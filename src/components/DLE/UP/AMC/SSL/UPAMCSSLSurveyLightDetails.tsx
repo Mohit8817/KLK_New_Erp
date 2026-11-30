@@ -163,8 +163,10 @@ export default function UPAMCSSLSurveyLightDetails() {
   const location = useLocation();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [raw, setRaw] = useState<any>(location.state?.row || null);
-  const [loading, setLoading] = useState(!location.state?.row);
+  const [raw, setRaw] = useState<any>(() =>
+    location.state?.row || (id ? dleService.peekAmcLightRecord('up', id) : null)
+  );
+  const [loading, setLoading] = useState(!raw);
   const [error, setError] = useState<string | null>(null);
   const [activePhoto, setActivePhoto] = useState<{ url: string; label: string } | null>(null);
 
@@ -249,7 +251,7 @@ export default function UPAMCSSLSurveyLightDetails() {
 
     return {
       id: str(r.id),
-      companyId: str(r.company_id || r.companyId || 'KLK19022025'),
+      companyId: str(r.company_id || r.companyId),
       userId: str(r.user_id || r.userId),
       state: str(r.state || 'Uttar Pradesh'),
       district: str(r.district || r.district_name),

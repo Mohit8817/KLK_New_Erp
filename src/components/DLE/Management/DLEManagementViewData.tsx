@@ -166,8 +166,11 @@ const APPROVALS = ['All', 'Pending', 'Approved', 'Rejected'];
 /* ---------- Page ---------- */
 export function DleUsers() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [rows, setRows] = useState<UserRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialSnap = useMemo(() => dleService.peekAdminUsers(), []);
+  const [rows, setRows] = useState<UserRow[]>(() =>
+    initialSnap ? filterByCompany(extractList(initialSnap.data)).map(normalize) : []
+  );
+  const [loading, setLoading] = useState(!initialSnap);
   const [q, setQ] = useState('');
   const [approval, setApproval] = useState('All');
   const [sortKey, setSortKey] = useState<SortKey>('createdTs');
@@ -196,11 +199,11 @@ export function DleUsers() {
     if (approvalParam && APPROVALS.includes(approvalParam)) setApproval(approvalParam);
   }, [searchParams]);
 
-  const load = useCallback(async (signal?: AbortSignal, silent = false) => {
-    if (!silent) setLoading(true);
+  const load = useCallback(async (signal?: AbortSignal, silent = false, force = false) => {
+    if (!silent && !dleService.peekAdminUsers()) setLoading(true);
 
     try {
-      const json = await dleService.getAdminUsers(signal);
+      const json = await dleService.getAdminUsers(signal, { force });
       const list = extractList(json);
 
       if (!list.length) {
@@ -224,9 +227,9 @@ export function DleUsers() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    load(ctrl.signal);
+    load(ctrl.signal, Boolean(initialSnap), false);
     return () => ctrl.abort();
-  }, [load]);
+  }, [load, initialSnap]);
 
   const urlState = searchParams.get('state') || 'All';
   const urlDistrict = searchParams.get('district') || 'All';
@@ -431,10 +434,10 @@ export function DleUsers() {
       setApproveFor(null);
       setToast({ type: 'ok', msg: `${u.name} ${isApprove ? 'approved' : 'rejected'}` });
       // Re-sync with the server so the lock always reflects what is actually saved in the DB
-      load(undefined, true);
+      load(undefined, true, true);
     } catch (e) {
       setToast({ type: 'err', msg: (e as Error).message || `Could not ${isApprove ? 'approve' : 'reject'} the user` });
-      load(undefined, true); // state may have changed on the server (e.g. already approved)
+      load(undefined, true, true); // state may have changed on the server (e.g. already approved)
     } finally {
       setBusyId(null);
     }

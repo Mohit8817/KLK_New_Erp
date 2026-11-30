@@ -102,6 +102,9 @@ const BiharAMCSSLSurveyLightDetails = lazy(() => import('../components/DLE/Bihar
 const BiharULAInstallationDashboard = lazy(() => import('../components/DLE/Bihar/Installation/ULA/BiharULAInstallationDashboard'));
 const BiharULAInstallationViewData = lazy(() => import('../components/DLE/Bihar/Installation/ULA/BiharULAInstallationViewData'));
 const BiharULAInstallationViewDataDetails = lazy(() => import('../components/DLE/Bihar/Installation/ULA/BiharULAInstallationViewDataDetails'));
+const BiharULAInspectionCreate = lazy(() => import('../components/DLE/Bihar/Inspection/ULA/BiharULAInspectionCreate'));
+const BiharULAInspectionViewData = lazy(() => import('../components/DLE/Bihar/Inspection/ULA/BiharULAInspectionViewData'));
+const BiharULAInspectionDetails = lazy(() => import('../components/DLE/Bihar/Inspection/ULA/BiharULAInspectionDetails'));
 const UPAMCSSLAssignLights = lazy(() => import('../components/DLE/UP/AMC/SSL/UPAMCSSLAssignLights'));
 const UPAMCSSLViewAssignLight = lazy(() => import('../components/DLE/UP/AMC/SSL/UPAMCSSLViewAssignLight'));
 const UPAMCSSLViewSurveyLight = lazy(() => import('../components/DLE/UP/AMC/SSL/UPAMCSSLViewSurveyLight'));
@@ -120,6 +123,9 @@ const dleRoutesMap: Record<string, PageComponent> = {
   'dle/bihar/ula/installation/dashboard': BiharULAInstallationDashboard,
   'dle/bihar/ula/installation/view': BiharULAInstallationViewData,
   'dle/bihar/ula/installation/view/:id': BiharULAInstallationViewDataDetails,
+  'dle/bihar/ula/inspection/create': BiharULAInspectionCreate,
+  'dle/bihar/ula/inspection/view': BiharULAInspectionViewData,
+  'dle/bihar/ula/inspection/view/:id': BiharULAInspectionDetails,
   'dle/up/ssl/amc/create-assign-light': UPAMCSSLAssignLights,
   'dle/up/ssl/amc/view-assign-light': UPAMCSSLViewAssignLight,
   'dle/up/ssl/amc/view-verify-light': UPAMCSSLViewSurveyLight,

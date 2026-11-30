@@ -158,6 +158,9 @@ export function BiharAMCSSLAssignLight() {
   } | null>(null);
 
   const msRef = useRef<HTMLDivElement>(null);
+  const geoAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => geoAbortRef.current?.abort(), []);
 
   const set = (k: keyof typeof f, v: string) => {
     setF((s) => ({
@@ -247,6 +250,7 @@ export function BiharAMCSSLAssignLight() {
      ───────────────────────────────────────────── */
 
   const onVolume = (v: string) => {
+    geoAbortRef.current?.abort();
     setF((s) => ({
       ...s,
       volume: v,
@@ -261,9 +265,13 @@ export function BiharAMCSSLAssignLight() {
 
     if (!v) return;
 
+    const ac = new AbortController();
+    geoAbortRef.current = ac;
     biharSslAmc
-      .getDistricts(v)
-      .then((j) => setDistricts(toOptions(j)))
+      .getDistricts(v, ac.signal)
+      .then((j) => {
+        if (!ac.signal.aborted) setDistricts(toOptions(j));
+      })
       .catch(fail);
   };
 
@@ -272,6 +280,7 @@ export function BiharAMCSSLAssignLight() {
      ───────────────────────────────────────────── */
 
   const onDistrict = (v: string) => {
+    geoAbortRef.current?.abort();
     setF((s) => ({
       ...s,
       district_id: v,
@@ -284,9 +293,13 @@ export function BiharAMCSSLAssignLight() {
 
     if (!v) return;
 
+    const ac = new AbortController();
+    geoAbortRef.current = ac;
     biharSslAmc
-      .getBlocks(v, f.volume)
-      .then((j) => setBlocks(toOptions(j)))
+      .getBlocks(v, f.volume, ac.signal)
+      .then((j) => {
+        if (!ac.signal.aborted) setBlocks(toOptions(j));
+      })
       .catch(fail);
   };
 
@@ -295,6 +308,7 @@ export function BiharAMCSSLAssignLight() {
      ───────────────────────────────────────────── */
 
   const onBlock = (v: string) => {
+    geoAbortRef.current?.abort();
     setF((s) => ({
       ...s,
       block_id: v,
@@ -305,9 +319,13 @@ export function BiharAMCSSLAssignLight() {
 
     if (!v) return;
 
+    const ac = new AbortController();
+    geoAbortRef.current = ac;
     biharSslAmc
-      .getPanchayats(v, f.district_id, f.volume)
-      .then((j) => setPanchayats(toOptions(j)))
+      .getPanchayats(v, f.district_id, f.volume, ac.signal)
+      .then((j) => {
+        if (!ac.signal.aborted) setPanchayats(toOptions(j));
+      })
       .catch(fail);
   };
 

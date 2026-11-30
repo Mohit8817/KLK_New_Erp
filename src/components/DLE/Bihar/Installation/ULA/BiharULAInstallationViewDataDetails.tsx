@@ -148,46 +148,137 @@ const InfoCard = ({ label, value }: { label: string; value: React.ReactNode }) =
   </div>
 );
 
+const parseRemarks = (value: unknown): Record<string, unknown> => {
+  if (!value) return {};
+  if (typeof value === 'object' && value !== null) return value as Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(String(value));
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+const str = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
+
+const visitStatus = (flag: unknown, text: unknown): string => {
+  if (flag !== undefined && flag !== null && flag !== '') {
+    const ok = flag === true || flag === 1 || ['true', '1', 'yes', 'completed', 'complete'].includes(String(flag).trim().toLowerCase());
+    return ok ? 'Completed' : 'Pending';
+  }
+  return str(text) || 'Pending';
+};
+
+const R2_BASE = ((import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');
+const resolveImg = (u: string): string => {
+  if (!u) return '';
+  if (/^(https?:)?\/\//i.test(u) || u.startsWith('data:')) return u;
+  return R2_BASE ? `${R2_BASE}/${u.replace(/^\/+/, '')}` : `/uploads/${u.replace(/^\/+/, '')}`;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mapUlaDetailData = (data: any) => {
+  const remarks = parseRemarks(data.remarks);
+  const r = {
+    id: str(data.id),
+    companyId: str(data.company_id || data.companyId),
+    caNo: str(data.ca_no || data.caNo),
+    caName: str(data.ca_name || data.caName),
+    beneficiary: str(data.beneficiary || data.beneficiary_name || data.ca_name || data.caName),
+    contact: str(data.beneficiary_contact || data.contact),
+    state: str(data.state || 'Bihar'),
+    district: str(data.district),
+    block: str(data.block),
+    panchayat: str(data.panchayat),
+    village: str(data.village),
+    surveyDate: str(data.survey_date || data.surveyDate),
+    panel1: str(data.panel1 || data.panel_no_1 || data.panel_one_no),
+    panel2: str(data.panel2 || data.panel_no_2 || data.panel_two_no),
+    inverter: str(data.inverter || data.inverter_no),
+    surveyor: str(data.surveyor || data.surveyor_name || data.first_visit_surveyor || data.user_name),
+    surveyor2: str(data.surveyor2 || data.surveyor_name_2 || data.second_visit_surveyor || remarks.surveyor2 || remarks.surveyor_2),
+    userId: str(data.user_id || data.userId),
+    userName: str(data.user_name || data.userName),
+    visit1: {
+      status: visitStatus(data.visit_1 || data.first_visit_complete, data.first_visit),
+      at: str(data.visit_1_at || data.first_visit_at || data.visit_1_date || data.survey_date),
+    },
+    visit2: {
+      status: visitStatus(data.visit_2 || data.second_visit_complete, data.second_visit),
+      at: str(data.visit_2_at || data.second_visit_at || data.visit_2_date),
+    },
+    visit1Note: str(data.visit_1_note || data.visit1Note || remarks.visit1Note || remarks.visit_1_note || data.remarks),
+    visit2Note: str(data.visit_2_note || data.visit2Note || remarks.visit2Note || remarks.visit_2_note),
+    lat: data.latitude ? Number(data.latitude) : data.lat ? Number(data.lat) : null,
+    lng: data.longitude ? Number(data.longitude) : data.lng ? Number(data.lng) : null,
+    lat2: data.latitude_2 ? Number(data.latitude_2) : data.lat2 ? Number(data.lat2) : null,
+    lng2: data.longitude_2 ? Number(data.longitude_2) : data.lng2 ? Number(data.lng2) : null,
+    firstVisitComplete: ['true', '1', 'yes', 'completed', 'complete'].includes(str(data.first_visit_complete || data.visit_1).trim().toLowerCase()),
+    approvalStatus: str(data.approval_status || 'Pending'),
+    images: [] as Array<{ label: string; url: string; serial?: string; visit?: string }>,
+  };
+
+  const imageSources: Array<{ label: string; value: unknown; serial?: string; visit?: string }> = [
+    { label: 'Panel 1 (QR Code)', value: data.panel_one_img_url || data.panel_one_img, serial: r.panel1, visit: '1st Visit' },
+    { label: 'Panel 2 (QR Code)', value: data.panel_two_img_url || data.panel_two_img, serial: r.panel2, visit: '1st Visit' },
+    { label: 'Inverter (QR Code)', value: data.inverter_img_url || data.inverter_img, serial: r.inverter, visit: '1st Visit' },
+    { label: 'Smart Meter', value: data.smart_meter_img_url || data.smart_meter_img, visit: '1st Visit' },
+    { label: 'ACDB Box', value: data.acdb_img_url || data.acdb_img, visit: '1st Visit' },
+    { label: 'System (ACDB + Inverter + Wiring)', value: data.system_img_url || data.system_img, visit: '1st Visit' },
+    { label: 'Solar Meter', value: data.solar_meter_img_url || data.solar_meter_img, visit: '1st Visit' },
+    { label: 'Structure', value: data.structure_img_url || data.structure_img || remarks.structure_img, visit: '1st Visit' },
+    { label: 'Solar Meter 2', value: data.solar_meter_img2_url || data.solar_meter_img2, visit: '2nd Visit' },
+    { label: 'System 2', value: data.system_img2_url || data.system_img2, visit: '2nd Visit' },
+  ];
+
+  const rawImgs = Array.isArray(data.images) ? data.images : typeof data.images === 'string' ? (() => { try { return JSON.parse(data.images); } catch { return []; } })() : [];
+  if (Array.isArray(rawImgs)) {
+    rawImgs.forEach((im: any, k: number) => {
+      imageSources.push({
+        label: str(im?.label) || `Photo ${k + 1}`,
+        value: typeof im === 'string' ? im : im?.url ?? im?.path,
+        serial: str(im?.serial),
+        visit: str(im?.visit || '1st Visit'),
+      });
+    });
+  }
+
+  const seen = new Set<string>();
+  r.images = imageSources
+    .map(({ label, value, serial, visit }) => ({
+      label,
+      url: resolveImg(str(value)),
+      serial,
+      visit,
+    }))
+    .filter((im) => {
+      if (!im.url || seen.has(im.url)) return false;
+      seen.add(im.url);
+      return true;
+    });
+
+  return r;
+};
+
 export default function BiharULAInstallationViewDataDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [row, setRow] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [row, setRow] = useState<any>(() => {
+    if (!id) return null;
+    const snap = dleService.peekBiharUlaDetail(id);
+    if (!snap?.data) return null;
+    let raw = Array.isArray(snap.data) ? snap.data[0] : snap.data?.data ?? snap.data;
+    if (Array.isArray(raw)) raw = raw[0];
+    return raw ? mapUlaDetailData(raw) : null;
+  });
+  const [loading, setLoading] = useState(!row);
   const [error, setError] = useState<string | null>(null);
   const [activePhoto, setActivePhoto] = useState<{ url: string; label: string; serial?: string } | null>(null);
 
-  const parseRemarks = (value: unknown): Record<string, unknown> => {
-    if (!value) return {};
-    if (typeof value === 'object' && value !== null) return value as Record<string, unknown>;
-    try {
-      const parsed = JSON.parse(String(value));
-      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  };
-
-  const str = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
-
-  const visitStatus = (flag: unknown, text: unknown): string => {
-    if (flag !== undefined && flag !== null && flag !== '') {
-      const ok = flag === true || flag === 1 || ['true', '1', 'yes', 'completed', 'complete'].includes(String(flag).trim().toLowerCase());
-      return ok ? 'Completed' : 'Pending';
-    }
-    return str(text) || 'Pending';
-  };
-
-  const R2_BASE = ((import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');
-  const resolveImg = (u: string): string => {
-    if (!u) return '';
-    if (/^(https?:)?\/\//i.test(u) || u.startsWith('data:')) return u;
-    return R2_BASE ? `${R2_BASE}/${u.replace(/^\/+/, '')}` : `/uploads/${u.replace(/^\/+/, '')}`;
-  };
-
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!id) return;
-    setLoading(true);
+    if (!dleService.peekBiharUlaDetail(id)) setLoading(true);
     setError(null);
     try {
       const json = await dleService.getBiharUlaDetail(id, signal);
@@ -197,89 +288,12 @@ export default function BiharULAInstallationViewDataDetails() {
 
       if (!data) throw new Error('Record not found');
 
-      const remarks = parseRemarks(data.remarks);
-      const r = {
-        id: str(data.id),
-        companyId: str(data.company_id || data.companyId),
-        caNo: str(data.ca_no || data.caNo),
-        caName: str(data.ca_name || data.caName),
-        beneficiary: str(data.beneficiary || data.beneficiary_name || data.ca_name || data.caName),
-        contact: str(data.beneficiary_contact || data.contact),
-        state: str(data.state || 'Bihar'),
-        district: str(data.district),
-        block: str(data.block),
-        panchayat: str(data.panchayat),
-        village: str(data.village),
-        surveyDate: str(data.survey_date || data.surveyDate),
-        panel1: str(data.panel1 || data.panel_no_1 || data.panel_one_no),
-        panel2: str(data.panel2 || data.panel_no_2 || data.panel_two_no),
-        inverter: str(data.inverter || data.inverter_no),
-        surveyor: str(data.surveyor || data.surveyor_name || data.first_visit_surveyor || data.user_name),
-        surveyor2: str(data.surveyor2 || data.surveyor_name_2 || data.second_visit_surveyor || remarks.surveyor2 || remarks.surveyor_2),
-        userId: str(data.user_id || data.userId),
-        userName: str(data.user_name || data.userName),
-        visit1: {
-          status: visitStatus(data.visit_1 || data.first_visit_complete, data.first_visit),
-          at: str(data.visit_1_at || data.first_visit_at || data.visit_1_date || data.survey_date),
-        },
-        visit2: {
-          status: visitStatus(data.visit_2 || data.second_visit_complete, data.second_visit),
-          at: str(data.visit_2_at || data.second_visit_at || data.visit_2_date),
-        },
-        visit1Note: str(data.visit_1_note || data.visit1Note || remarks.visit1Note || remarks.visit_1_note || data.remarks),
-        visit2Note: str(data.visit_2_note || data.visit2Note || remarks.visit2Note || remarks.visit_2_note),
-        lat: data.latitude ? Number(data.latitude) : data.lat ? Number(data.lat) : null,
-        lng: data.longitude ? Number(data.longitude) : data.lng ? Number(data.lng) : null,
-        lat2: data.latitude_2 ? Number(data.latitude_2) : data.lat2 ? Number(data.lat2) : null,
-        lng2: data.longitude_2 ? Number(data.longitude_2) : data.lng2 ? Number(data.lng2) : null,
-        firstVisitComplete: ['true', '1', 'yes', 'completed', 'complete'].includes(str(data.first_visit_complete || data.visit_1).trim().toLowerCase()),
-        approvalStatus: str(data.approval_status || 'Pending'),
-        images: [] as Array<{ label: string; url: string; serial?: string; visit?: string }>,
-      };
-
-      const imageSources: Array<{ label: string; value: unknown; serial?: string; visit?: string }> = [
-        { label: 'Panel 1 (QR Code)', value: data.panel_one_img_url || data.panel_one_img, serial: r.panel1, visit: '1st Visit' },
-        { label: 'Panel 2 (QR Code)', value: data.panel_two_img_url || data.panel_two_img, serial: r.panel2, visit: '1st Visit' },
-        { label: 'Inverter (QR Code)', value: data.inverter_img_url || data.inverter_img, serial: r.inverter, visit: '1st Visit' },
-        { label: 'Smart Meter', value: data.smart_meter_img_url || data.smart_meter_img, visit: '1st Visit' },
-        { label: 'ACDB Box', value: data.acdb_img_url || data.acdb_img, visit: '1st Visit' },
-        { label: 'System (ACDB + Inverter + Wiring)', value: data.system_img_url || data.system_img, visit: '1st Visit' },
-        { label: 'Solar Meter', value: data.solar_meter_img_url || data.solar_meter_img, visit: '1st Visit' },
-        { label: 'Structure', value: data.structure_img_url || data.structure_img || remarks.structure_img, visit: '1st Visit' },
-        { label: 'Solar Meter 2', value: data.solar_meter_img2_url || data.solar_meter_img2, visit: '2nd Visit' },
-        { label: 'System 2', value: data.system_img2_url || data.system_img2, visit: '2nd Visit' },
-      ];
-
-      const rawImgs = Array.isArray(data.images) ? data.images : typeof data.images === 'string' ? (() => { try { return JSON.parse(data.images); } catch { return []; } })() : [];
-      if (Array.isArray(rawImgs)) {
-        rawImgs.forEach((im: any, k: number) => {
-          imageSources.push({
-            label: str(im?.label) || `Photo ${k + 1}`,
-            value: typeof im === 'string' ? im : im?.url ?? im?.path,
-            serial: str(im?.serial),
-            visit: str(im?.visit || '1st Visit'),
-          });
-        });
-      }
-
-      const seen = new Set<string>();
-      r.images = imageSources
-        .map(({ label, value, serial, visit }) => ({
-          label,
-          url: resolveImg(str(value)),
-          serial,
-          visit,
-        }))
-        .filter((im) => {
-          if (!im.url || seen.has(im.url)) return false;
-          seen.add(im.url);
-          return true;
-        });
-
-      setRow(r);
+      setRow(mapUlaDetailData(data));
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
-      setError((e as Error).message || 'Failed to load details');
+      if (!dleService.peekBiharUlaDetail(id)) {
+        setError((e as Error).message || 'Failed to load details');
+      }
     } finally {
       setLoading(false);
     }

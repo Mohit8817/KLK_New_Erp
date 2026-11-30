@@ -4,6 +4,13 @@
  * Bihar  : https://klkerp.com/api/user/dle/bihar/ssl/amc
  */
 import { getDleToken } from './dleServices';
+import {
+  cachedDleRequest,
+  DLE_CACHE_KEYS,
+  invalidateDleCache,
+  peekDleCache,
+  type CachedRequestOptions,
+} from './dleCache';
 import { BIHAR_API } from '../../V-Portal/V_Portal_APIS/Bihar_API';
 
 const ROOT = (import.meta.env.VITE_KLKERP_API_BASE_URL ?? 'https://klkerp.com').replace(/\/+$/, '');
@@ -91,21 +98,79 @@ async function request<T = any>(url: string, options: RequestInit = {}, params?:
   return json;
 }
 
+const GEO_STALE_MS = 30 * 60_000;
+const GEO_TTL_MS = 60 * 60_000;
+
 /* ───────────── Uttar Pradesh ───────────── */
 export const upSslAmc = {
-  getDistricts: (signal?: AbortSignal) => request(`${UP_SSL_AMC_BASE}/district`, { method: 'GET', signal }),                         // GET
-  getBlocks: (district: string, signal?: AbortSignal) => request(`${UP_SSL_AMC_BASE}/fetch-block`, { method: 'GET', signal }, { district, district_id: district }),       // GET
-  getPanchayats: (block: string, district: string, signal?: AbortSignal) => request(`${UP_SSL_AMC_BASE}/fetch-panchayat`, { method: 'GET', signal }, { block, block_id: block, district }),     // GET
-  storeAssignLight: (payload: Record<string, any>) => request(`${UP_SSL_AMC_BASE}/store-assign-light`, { method: 'POST', body: JSON.stringify(payload) }), // POST
-  viewAssignLight: (signal?: AbortSignal) => request(`${UP_SSL_AMC_BASE}/view-assign-light`, { method: 'GET', signal }),              // GET
+  getDistricts: (signal?: AbortSignal) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.UP_SSL_DISTRICTS,
+      () => request(`${UP_SSL_AMC_BASE}/district`, { method: 'GET' }),
+      { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
+    ),
+  getBlocks: (district: string, signal?: AbortSignal) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.upSslBlocks(district),
+      () => request(`${UP_SSL_AMC_BASE}/fetch-block`, { method: 'GET' }, { district, district_id: district }),
+      { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
+    ),
+  getPanchayats: (block: string, district: string, signal?: AbortSignal) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.upSslPanchayats(district, block),
+      () => request(`${UP_SSL_AMC_BASE}/fetch-panchayat`, { method: 'GET' }, { block, block_id: block, district }),
+      { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
+    ),
+  storeAssignLight: async (payload: Record<string, any>) => {
+    const res = await request(`${UP_SSL_AMC_BASE}/store-assign-light`, { method: 'POST', body: JSON.stringify(payload) });
+    invalidateDleCache(DLE_CACHE_KEYS.UP_SSL_VIEW_ASSIGN);
+    return res;
+  },
+  viewAssignLight: (signal?: AbortSignal, options?: CachedRequestOptions) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.UP_SSL_VIEW_ASSIGN,
+      () => request(`${UP_SSL_AMC_BASE}/view-assign-light`, { method: 'GET', cache: 'no-store' }),
+      { staleTimeMs: 60_000, ttlMs: 10 * 60_000, ...options, signal }
+    ),
+  peekViewAssignLight: () => peekDleCache<any>(DLE_CACHE_KEYS.UP_SSL_VIEW_ASSIGN, 10 * 60_000),
 };
 
 /* ───────────── Bihar ───────────── */
 export const biharSslAmc = {
-  getVolumes: (signal?: AbortSignal) => request(BIHAR_API.AMC.SSL.VOLUMES, { method: 'GET', signal }),                           // GET
-  getDistricts: (volume: string, signal?: AbortSignal) => request(`${BIHAR_SSL_AMC_BASE}/fetch-district`, { method: 'GET', signal }, { volume }),       // GET
-  getBlocks: (district: string, volume: string, signal?: AbortSignal) => request(`${BIHAR_SSL_AMC_BASE}/fetch-block`, { method: 'GET', signal }, { district, district_id: district, volume }),   // GET
-  getPanchayats: (block: string, district: string, volume: string, signal?: AbortSignal) => request(`${BIHAR_SSL_AMC_BASE}/fetch-panchayat`, { method: 'GET', signal }, { block, block_id: block, district, volume }), // GET
-  storeAssignLight: (payload: Record<string, any>) => request(BIHAR_API.AMC.SSL.STORE_ASSIGN_LIGHT, { method: 'POST', body: JSON.stringify(payload) }), // POST
-  viewAssignLight: (signal?: AbortSignal) => request(BIHAR_API.AMC.SSL.VIEW_ASSIGN_LIGHT, { method: 'GET', signal }),           // GET
+  getVolumes: (signal?: AbortSignal) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.BIHAR_SSL_VOLUMES,
+      () => request(BIHAR_API.AMC.SSL.VOLUMES, { method: 'GET' }),
+      { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
+    ),
+  getDistricts: (volume: string, signal?: AbortSignal) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.biharSslDistricts(volume),
+      () => request(`${BIHAR_SSL_AMC_BASE}/fetch-district`, { method: 'GET' }, { volume }),
+      { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
+    ),
+  getBlocks: (district: string, volume: string, signal?: AbortSignal) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.biharSslBlocks(volume, district),
+      () => request(`${BIHAR_SSL_AMC_BASE}/fetch-block`, { method: 'GET' }, { district, district_id: district, volume }),
+      { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
+    ),
+  getPanchayats: (block: string, district: string, volume: string, signal?: AbortSignal) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.biharSslPanchayats(volume, district, block),
+      () => request(`${BIHAR_SSL_AMC_BASE}/fetch-panchayat`, { method: 'GET' }, { block, block_id: block, district, volume }),
+      { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
+    ),
+  storeAssignLight: async (payload: Record<string, any>) => {
+    const res = await request(BIHAR_API.AMC.SSL.STORE_ASSIGN_LIGHT, { method: 'POST', body: JSON.stringify(payload) });
+    invalidateDleCache(DLE_CACHE_KEYS.BIHAR_SSL_VIEW_ASSIGN);
+    return res;
+  },
+  viewAssignLight: (signal?: AbortSignal, options?: CachedRequestOptions) =>
+    cachedDleRequest(
+      DLE_CACHE_KEYS.BIHAR_SSL_VIEW_ASSIGN,
+      () => request(BIHAR_API.AMC.SSL.VIEW_ASSIGN_LIGHT, { method: 'GET', cache: 'no-store' }),
+      { staleTimeMs: 60_000, ttlMs: 10 * 60_000, ...options, signal }
+    ),
+  peekViewAssignLight: () => peekDleCache<any>(DLE_CACHE_KEYS.BIHAR_SSL_VIEW_ASSIGN, 10 * 60_000),
 };

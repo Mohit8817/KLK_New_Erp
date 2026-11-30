@@ -399,10 +399,15 @@ const ULA_VIEW_ROUTE = '/dle/bihar/ula/installation/view';
 export function BiharULAInstallationDashboard() {
   const navigate = useNavigate();
   const isMobile = useIsMobile(640);
-  const [records, setRecords] = useState<Rec[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialSnap = useMemo(() => dleService.peekBiharUlaList(), []);
+  const [records, setRecords] = useState<Rec[]>(() =>
+    initialSnap ? filterByCompanyStrict(extractList(initialSnap.data)).map(normalize) : []
+  );
+  const [loading, setLoading] = useState(!initialSnap);
   const [error, setError] = useState<string | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(() =>
+    initialSnap ? new Date(initialSnap.updatedAt) : null
+  );
   const [qVisits, setQVisits] = useState('');
   const [qDistrict, setQDistrict] = useState('');
   const [qSurveyor, setQSurveyor] = useState('');
@@ -427,15 +432,16 @@ export function BiharULAInstallationDashboard() {
   const openVisitStatus = (status: string) => openUlaView({ visitStatus: status });
   const openToday = () => openUlaView({ today: '1' });
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
+  const load = useCallback(async (signal?: AbortSignal, force = false) => {
+    if (force || !dleService.peekBiharUlaList()) {
+      setLoading(true);
+    }
     setError(null);
     try {
       // dleService relative URL (/api/bihar/ula/list) use karta hai -> Vite proxy
-      const json = await dleService.getBiharUlaList(signal);
+      const json = await dleService.getBiharUlaList(signal, { force });
       const list = extractList(json);
       const mine = filterByCompanyStrict(list); // login user ki company_id se match
-      console.info('[ULA] rows:', list.length, '→ my company:', mine.length, 'first record:', list[0]);
       setRecords(mine.map(normalize));
       setUpdatedAt(new Date());
     } catch (e: any) {
@@ -511,17 +517,39 @@ export function BiharULAInstallationDashboard() {
       .map((s) => ({ name: s.name, first: s.first, second: s.second, total: s.total, today: s.today, districts: s.ds.size, last: s.last }))
       .sort((a, b) => b.total - a.total);
 
-    // Last 14 days daily activity (for chart + sparklines)
-    const days: Date[] = [];
-    for (let k = 13; k >= 0; k--) { const d = new Date(now); d.setDate(d.getDate() - k); days.push(d); }
-    const dailyRows = days.map((d) => {
-      const dv = vs.filter((v) => sameDay(v.ts, d));
-      return {
+    // Last 14 days daily activity (single-pass O(V) bucket aggregation)
+    const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const dailyMap = new Map<string, { label: string; iso: string; first: number; second: number; surveyors: Set<string> }>();
+    const orderedKeys: string[] = [];
+    for (let k = 13; k >= 0; k--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - k);
+      const key = dayKey(d);
+      orderedKeys.push(key);
+      dailyMap.set(key, {
         label: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`,
         iso: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-        first: dv.filter((v) => v.type === '1st Visit').length,
-        second: dv.filter((v) => v.type === '2nd Visit').length,
-        active: new Set(dv.map((v) => v.surveyor.toLowerCase())).size,
+        first: 0,
+        second: 0,
+        surveyors: new Set<string>(),
+      });
+    }
+    for (let i = 0; i < vs.length; i++) {
+      const v = vs[i];
+      const b = dailyMap.get(dayKey(v.ts));
+      if (!b) continue;
+      if (v.type === '1st Visit') b.first += 1;
+      else b.second += 1;
+      b.surveyors.add(v.surveyor.toLowerCase());
+    }
+    const dailyRows = orderedKeys.map((k) => {
+      const b = dailyMap.get(k)!;
+      return {
+        label: b.label,
+        iso: b.iso,
+        first: b.first,
+        second: b.second,
+        active: b.surveyors.size,
       };
     });
 
@@ -560,9 +588,9 @@ export function BiharULAInstallationDashboard() {
   const fDistricts = useMemo(() => districts.filter((d) => match(deferredQDistrict, d.name)), [districts, deferredQDistrict]);
   const fSurveyors = useMemo(() => surveyors.filter((s) => match(deferredQSurveyor, s.name)), [surveyors, deferredQSurveyor]);
 
-  const pV = usePagination({ data: fVisits, initialPageSize: 15 });
-  const pD = usePagination({ data: fDistricts, initialPageSize: 15 });
-  const pS = usePagination({ data: fSurveyors, initialPageSize: 15 });
+  const pV = usePagination({ data: fVisits, initialPageSize: 100 });
+  const pD = usePagination({ data: fDistricts, initialPageSize: 100 });
+  const pS = usePagination({ data: fSurveyors, initialPageSize: 100 });
 
   // Search / filter badalne par page 1 par wapas jao
   useEffect(() => { pV.setPage(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [qVisits, selectedDistrict, selectedSurveyor]);
@@ -627,7 +655,7 @@ export function BiharULAInstallationDashboard() {
   const exportToCSV = <T,>(data: T[], columns: ExportColumn<T>[], filename: string) => {
     if (!data.length || !columns.length) return;
     const rows = [
-      columns.map((column) => column.header ?? column.label ?? ''),
+      columns.map((column) => column.header),
       ...data.map((row) => columns.map((column) => escapeExportValue(getExportValue(row, column)))),
     ];
     const csv = rows.map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n');
@@ -637,7 +665,7 @@ export function BiharULAInstallationDashboard() {
   const copyToClipboard = async <T,>(data: T[], columns: ExportColumn<T>[]) => {
     if (!data.length || !columns.length) return;
     const textToCopy = [
-      columns.map((column) => column.header ?? column.label ?? '').join('\t'),
+      columns.map((column) => column.header).join('\t'),
       ...data.map((row) => columns.map((column) => escapeExportValue(getExportValue(row, column))).join('\t')),
     ].join('\n');
     try {
@@ -678,7 +706,7 @@ export function BiharULAInstallationDashboard() {
   const makeToolbarColumns = <T,>(columns: ExportColumn<T>[], hidden: string[]) =>
     columns.map((column, index) => ({
       key: `${column.header}-${index}`,
-      label: column.header ?? column.label ?? '',
+      label: column.header,
       visible: !hidden.includes(`${column.header}-${index}`),
     }));
 
@@ -729,7 +757,7 @@ export function BiharULAInstallationDashboard() {
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
               <span className="ax-badge__dot" /> State: Bihar
             </span>
-            <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" aria-label="Refresh dashboard" onClick={() => load()} disabled={loading}>
+            <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" aria-label="Refresh dashboard" onClick={() => load(undefined, true)} disabled={loading}>
               {ICON_REFRESH}
             </button>
           </div>
@@ -740,7 +768,7 @@ export function BiharULAInstallationDashboard() {
         {error && (
           <div className="ax-col--12" style={{ padding: '10px 14px', background: 'color-mix(in oklab, var(--ax-viz-red) 12%, transparent)', color: 'var(--ax-viz-red)', borderRadius: 'var(--ax-radius-md)', fontSize: 'var(--ax-text-sm)' }}>
             <b>Error:</b> {error}{' '}
-            <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={() => load()}>Retry</button>
+            <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={() => load(undefined, true)}>Retry</button>
           </div>
         )}
 

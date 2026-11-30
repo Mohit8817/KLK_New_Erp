@@ -6,6 +6,13 @@
  */
 
 import { authService } from '../../../services/authService';
+import {
+  cachedDleRequest,
+  DLE_CACHE_KEYS,
+  invalidateDleCache,
+  peekDleCache,
+  type CachedRequestOptions,
+} from './dleCache';
 
 export const DLE_BASE_URL = (
   import.meta.env.VITE_DLE_API_BASE_URL ?? ''
@@ -25,6 +32,16 @@ export const DLE_ENDPOINTS = {
     `${DLE_BASE_URL}/api/bihar/ula/${id}`,
   BIHAR_ULA_DOWNLOAD_IMAGES: (id: string | number) =>
     `${DLE_BASE_URL}/api/bihar/ula/${id}/download-images`,
+
+  // Bihar ULA Inspection
+  BIHAR_ULA_INSPECTION_LIST: `${DLE_BASE_URL}/api/bihar/ula/inspection/list`,
+  BIHAR_ULA_INSPECTION_SITE: `${DLE_BASE_URL}/api/bihar/ula/inspection/site`,
+  BIHAR_ULA_INSPECTION_DETAIL: (id: string | number) =>
+    `${DLE_BASE_URL}/api/bihar/ula/inspection/${id}`,
+  BIHAR_ULA_INSPECTION_STORE: `${DLE_BASE_URL}/api/bihar/ula/inspection/store`,
+  BIHAR_ULA_INSPECTION_APPROVAL_STATUS: `${DLE_BASE_URL}/api/bihar/ula/inspection/approval/status`,
+  BIHAR_ULA_INSPECTION_APPROVAL_BY_ID: (id: string | number) =>
+    `${DLE_BASE_URL}/api/bihar/ula/inspection/${id}/approval`,
 
   // Admin Management
   ADMIN_USERS: `${DLE_BASE_URL}/api/admin/users`,
@@ -100,9 +117,18 @@ export const getDleAuthHeaders = (
 export const extractList = (res: any): any[] => {
   if (Array.isArray(res)) return res;
   if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.inspections)) return res.inspections;
   if (Array.isArray(res?.users)) return res.users;
+  if (Array.isArray(res?.rows)) return res.rows;
+  if (Array.isArray(res?.records)) return res.records;
+  if (Array.isArray(res?.list)) return res.list;
+  if (Array.isArray(res?.items)) return res.items;
+  if (Array.isArray(res?.data?.inspections)) return res.data.inspections;
   if (Array.isArray(res?.data?.users)) return res.data.users;
   if (Array.isArray(res?.data?.data)) return res.data.data;
+  if (Array.isArray(res?.data?.rows)) return res.data.rows;
+  if (Array.isArray(res?.data?.list)) return res.data.list;
+  if (Array.isArray(res?.data?.items)) return res.data.items;
 
   return [];
 };
@@ -125,7 +151,9 @@ export const getRecordCompanyId = (u: any): string =>
       u?.companyId ??
       u?.company_code ??
       u?.company?.company_id ??
-      u?.company?.id
+      u?.company?.id ??
+      u?.site?.company_id ??
+      u?.site?.companyId
   );
 
 /**
@@ -314,26 +342,30 @@ export class DleService {
      1. Bihar ULA Endpoints
      ───────────────────────────────────────────────────────────── */
 
-  async getBiharUlaList(signal?: AbortSignal) {
-    return this.request(
-      DLE_ENDPOINTS.BIHAR_ULA_LIST,
-      {
-        method: 'GET',
-        signal,
-      }
+  async getBiharUlaList(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.BIHAR_ULA_LIST,
+      () =>
+        this.request(DLE_ENDPOINTS.BIHAR_ULA_LIST, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 60_000, ttlMs: 10 * 60_000, ...options, signal }
     );
   }
 
   async getBiharUlaDetail(
     id: string | number,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
   ) {
-    return this.request(
-      DLE_ENDPOINTS.BIHAR_ULA_DETAIL(id),
-      {
-        method: 'GET',
-        signal,
-      }
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.biharUlaDetail(id),
+      () =>
+        this.request(DLE_ENDPOINTS.BIHAR_ULA_DETAIL(id), {
+          method: 'GET',
+        }),
+      { staleTimeMs: 60_000, ttlMs: 10 * 60_000, persist: false, ...options, signal }
     );
   }
 
@@ -387,6 +419,103 @@ export class DleService {
   }
 
   /* ─────────────────────────────────────────────────────────────
+     1b. Bihar ULA Inspection Endpoints
+     ───────────────────────────────────────────────────────────── */
+
+  async getBiharUlaInspectionList(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.BIHAR_ULA_INSPECTION_LIST,
+      () =>
+        this.request(DLE_ENDPOINTS.BIHAR_ULA_INSPECTION_LIST, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async lookupBiharUlaInspectionSite(
+    params: { ca_no: string; inspection_date?: string },
+    signal?: AbortSignal
+  ) {
+    const qs = buildQuery({
+      ca_no: params.ca_no.trim(),
+      inspection_date: params.inspection_date?.trim() || undefined,
+    });
+    return this.request(`${DLE_ENDPOINTS.BIHAR_ULA_INSPECTION_SITE}${qs}`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal,
+    });
+  }
+
+  async getBiharUlaInspectionDetail(
+    id: string | number,
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
+  ) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.biharUlaInspectionDetail(id),
+      () =>
+        this.request(DLE_ENDPOINTS.BIHAR_ULA_INSPECTION_DETAIL(id), {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, persist: false, ...options, signal }
+    );
+  }
+
+  async storeBiharUlaInspection(formData: FormData, signal?: AbortSignal) {
+    const res = await this.request(DLE_ENDPOINTS.BIHAR_ULA_INSPECTION_STORE, {
+      method: 'POST',
+      body: formData,
+      signal,
+    });
+    invalidateDleCache([
+      DLE_CACHE_KEYS.BIHAR_ULA_INSPECTION_LIST,
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
+  }
+
+  async updateBiharUlaInspectionApproval(
+    payload: {
+      id: string | number;
+      approval_status: number;
+      approval_remarks?: string;
+    },
+    options?: { method?: 'PATCH' | 'POST'; useIdPath?: boolean },
+    signal?: AbortSignal
+  ) {
+    const useIdPath = options?.useIdPath ?? true;
+    const method = options?.method ?? (useIdPath ? 'PATCH' : 'POST');
+    const url = useIdPath
+      ? DLE_ENDPOINTS.BIHAR_ULA_INSPECTION_APPROVAL_BY_ID(payload.id)
+      : DLE_ENDPOINTS.BIHAR_ULA_INSPECTION_APPROVAL_STATUS;
+
+    const body = {
+      ...(useIdPath ? {} : { id: payload.id }),
+      approval_status: payload.approval_status,
+      approval_remarks: payload.approval_remarks ?? '',
+    };
+
+    const res = await this.request(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+    invalidateDleCache([
+      DLE_CACHE_KEYS.BIHAR_ULA_INSPECTION_LIST,
+      DLE_CACHE_KEYS.biharUlaInspectionDetail(payload.id),
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
+  }
+
+  /* ─────────────────────────────────────────────────────────────
      2. Admin Users & Approval Endpoints
      ───────────────────────────────────────────────────────────── */
 
@@ -399,14 +528,15 @@ export class DleService {
    * cache: 'no-store' → approve/reject ke baad hamesha fresh list aaye,
    * browser purani (stale) list na de.
    */
-  async getAdminUsers(signal?: AbortSignal) {
-    return this.request(
-      DLE_ENDPOINTS.ADMIN_USERS,
-      {
-        method: 'GET',
-        cache: 'no-store',
-        signal,
-      }
+  async getAdminUsers(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.ADMIN_USERS,
+      () =>
+        this.request(DLE_ENDPOINTS.ADMIN_USERS, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 60_000, ttlMs: 10 * 60_000, ...options, signal }
     );
   }
 
@@ -414,8 +544,8 @@ export class DleService {
    * Get DLE admin users sirf login user ki company_id ke hisaab se.
    * Returns: filtered ARRAY (response object nahi).
    */
-  async getCompanyAdminUsers(signal?: AbortSignal): Promise<any[]> {
-    const res = await this.getAdminUsers(signal);
+  async getCompanyAdminUsers(signal?: AbortSignal, options?: CachedRequestOptions): Promise<any[]> {
+    const res = await this.getAdminUsers(signal, options);
 
     return filterByCompany(extractList(res));
   }
@@ -429,7 +559,7 @@ export class DleService {
     payload: UpdateApprovalPayload,
     signal?: AbortSignal
   ) {
-    return this.request(
+    const res = await this.request(
       DLE_ENDPOINTS.ADMIN_APPROVAL_STATUS,
       {
         method: 'POST',
@@ -440,6 +570,8 @@ export class DleService {
         signal,
       }
     );
+    invalidateDleCache([DLE_CACHE_KEYS.ADMIN_USERS, DLE_CACHE_KEYS.DASHBOARD_INTEGRATION]);
+    return res;
   }
 
   /**
@@ -452,7 +584,7 @@ export class DleService {
     payload: Omit<UpdateApprovalPayload, 'id'>,
     signal?: AbortSignal
   ) {
-    return this.request(
+    const res = await this.request(
       DLE_ENDPOINTS.ADMIN_APPROVE_BY_ID(id),
       {
         method: 'PATCH',
@@ -463,6 +595,8 @@ export class DleService {
         signal,
       }
     );
+    invalidateDleCache([DLE_CACHE_KEYS.ADMIN_USERS, DLE_CACHE_KEYS.DASHBOARD_INTEGRATION]);
+    return res;
   }
 
   /* ─────────────────────────────────────────────────────────────
@@ -470,14 +604,17 @@ export class DleService {
      ───────────────────────────────────────────────────────────── */
 
   async getUpAmcLightList(
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
   ) {
-    return this.request(
-      DLE_ENDPOINTS.UP_AMC_LIGHT_LIST,
-      {
-        method: 'GET',
-        signal,
-      }
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.UP_AMC_LIGHT_LIST,
+      () =>
+        this.request(DLE_ENDPOINTS.UP_AMC_LIGHT_LIST, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
     );
   }
 
@@ -488,19 +625,22 @@ export class DleService {
    */
   async getUpAmcLight(
     params?: Record<string, string | number>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
   ) {
-    return this.request(
-      `${DLE_ENDPOINTS.UP_AMC_LIGHT_GET}${buildQuery({
-        region: 'up',
-        company_id: getLoginCompanyId(),
-        ...params,
-      })}`,
-      {
-        method: 'GET',
-        cache: 'no-store',
-        signal,
-      }
+    const qs = buildQuery({
+      region: 'up',
+      company_id: getLoginCompanyId(),
+      ...params,
+    });
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.upAmcLight(qs),
+      () =>
+        this.request(`${DLE_ENDPOINTS.UP_AMC_LIGHT_GET}${qs}`, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
     );
   }
 
@@ -509,14 +649,17 @@ export class DleService {
      ───────────────────────────────────────────────────────────── */
 
   async getBiharAmcLightList(
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
   ) {
-    return this.request(
-      DLE_ENDPOINTS.BIHAR_AMC_LIGHT_LIST,
-      {
-        method: 'GET',
-        signal,
-      }
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.BIHAR_AMC_LIGHT_LIST,
+      () =>
+        this.request(DLE_ENDPOINTS.BIHAR_AMC_LIGHT_LIST, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
     );
   }
 
@@ -527,19 +670,22 @@ export class DleService {
    */
   async getBiharAmcLight(
     params?: Record<string, string | number>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
   ) {
-    return this.request(
-      `${DLE_ENDPOINTS.BIHAR_AMC_LIGHT_GET}${buildQuery({
-        region: 'bihar',
-        company_id: getLoginCompanyId(),
-        ...params,
-      })}`,
-      {
-        method: 'GET',
-        cache: 'no-store',
-        signal,
-      }
+    const qs = buildQuery({
+      region: 'bihar',
+      company_id: getLoginCompanyId(),
+      ...params,
+    });
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.biharAmcLight(qs),
+      () =>
+        this.request(`${DLE_ENDPOINTS.BIHAR_AMC_LIGHT_GET}${qs}`, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
     );
   }
 
@@ -562,7 +708,7 @@ export class DleService {
         ? DLE_ENDPOINTS.UP_AMC_APPROVAL_STATUS
         : DLE_ENDPOINTS.BIHAR_AMC_APPROVAL_STATUS;
 
-    return this.request(url, {
+    const res = await this.request(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -573,6 +719,11 @@ export class DleService {
       }),
       signal,
     });
+    invalidateDleCache([
+      region === 'up' ? 'up-amc-light' : 'bihar-amc-light',
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
   }
 
   /* ─────────────────────────────────────────────────────────────
@@ -638,7 +789,7 @@ export class DleService {
         ? DLE_ENDPOINTS.UP_AMC_LIGHT_APPROVAL_STATUS
         : DLE_ENDPOINTS.BIHAR_AMC_LIGHT_APPROVAL_STATUS;
 
-    return this.request(url, {
+    const res = await this.request(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -649,17 +800,27 @@ export class DleService {
       }),
       signal,
     });
+    invalidateDleCache([
+      region === 'up' ? 'up-amc-light' : 'bihar-amc-light',
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
   }
 
   /**
    * Get DLE Portal Integration Dashboard Summary Data
    * Backend: GET /api/portal/integration/dle-dashboard
    */
-  async getDleDashboardIntegration(signal?: AbortSignal) {
-    return this.request(DLE_ENDPOINTS.DLE_DASHBOARD_INTEGRATION, {
-      method: 'GET',
-      signal,
-    });
+  async getDleDashboardIntegration(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+      () =>
+        this.request(DLE_ENDPOINTS.DLE_DASHBOARD_INTEGRATION, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 5 * 60_000, ...options, signal }
+    );
   }
 
   /**
@@ -674,14 +835,92 @@ export class DleService {
       year?: string | number;
       month?: string | number;
     },
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
   ) {
     const qs = params ? buildQuery(params) : '';
-    return this.request(`${DLE_ENDPOINTS.ATTENDANCE_INTEGRATION_LIST}${qs}`, {
-      method: 'GET',
-      cache: 'no-store',
-      signal,
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.attendanceList(qs),
+      () =>
+        this.request(`${DLE_ENDPOINTS.ATTENDANCE_INTEGRATION_LIST}${qs}`, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 30_000, ttlMs: 5 * 60_000, ...options, signal }
+    );
+  }
+
+  /** Synchronous cache snapshot helpers for 0ms initial page hydration */
+  peekAdminUsers() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.ADMIN_USERS, 10 * 60_000);
+  }
+  peekDashboardIntegration() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.DASHBOARD_INTEGRATION, 5 * 60_000);
+  }
+  peekBiharUlaList() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.BIHAR_ULA_LIST, 10 * 60_000);
+  }
+  peekBiharUlaDetail(id: string | number) {
+    const direct = peekDleCache<any>(DLE_CACHE_KEYS.biharUlaDetail(id), 10 * 60_000);
+    if (direct) return direct;
+    const listSnap = peekDleCache<any>(DLE_CACHE_KEYS.BIHAR_ULA_LIST, 10 * 60_000);
+    if (!listSnap) return null;
+    const list = extractList(listSnap.data);
+    const match = list.find((r: any) => String(r?.id ?? r?._id) === String(id));
+    return match ? { ...listSnap, data: match } : null;
+  }
+  peekBiharUlaInspectionList() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.BIHAR_ULA_INSPECTION_LIST, 10 * 60_000);
+  }
+  peekBiharUlaInspectionDetail(id: string | number) {
+    const direct = peekDleCache<any>(DLE_CACHE_KEYS.biharUlaInspectionDetail(id), 10 * 60_000);
+    if (direct) return direct;
+    const listSnap = peekDleCache<any>(DLE_CACHE_KEYS.BIHAR_ULA_INSPECTION_LIST, 10 * 60_000);
+    if (!listSnap) return null;
+    const list = extractList(listSnap.data);
+    const match = list.find(
+      (r: any) => String(r?.id ?? r?._id ?? r?.inspection_id) === String(id)
+    );
+    return match ? { ...listSnap, data: match } : null;
+  }
+  peekAmcLight(region: 'bihar' | 'up', params?: Record<string, string | number>) {
+    const qs = buildQuery({
+      region,
+      company_id: getLoginCompanyId(),
+      ...params,
     });
+    const key = region === 'up' ? DLE_CACHE_KEYS.upAmcLight(qs) : DLE_CACHE_KEYS.biharAmcLight(qs);
+    return peekDleCache<any>(key, 10 * 60_000);
+  }
+  peekAmcLightRecord(region: 'bihar' | 'up', id: string | number) {
+    const qs = buildQuery({
+      region,
+      company_id: getLoginCompanyId(),
+    });
+    const listSnap = peekDleCache<any>(
+      region === 'up' ? DLE_CACHE_KEYS.upAmcLight(qs) : DLE_CACHE_KEYS.biharAmcLight(qs),
+      10 * 60_000
+    );
+    if (!listSnap) return null;
+    const list = extractList(listSnap.data);
+    return (
+      list.find(
+        (item: any) =>
+          String(item?.id) === String(id) ||
+          String(item?.ssl_id) === String(id) ||
+          String(item?.unique_id) === String(id)
+      ) ?? null
+    );
+  }
+  peekAttendanceList(params?: {
+    user_id?: string | number;
+    date_from?: string;
+    date_to?: string;
+    year?: string | number;
+    month?: string | number;
+  }) {
+    const qs = params ? buildQuery(params) : '';
+    return peekDleCache<any>(DLE_CACHE_KEYS.attendanceList(qs), 5 * 60_000);
   }
 }
 

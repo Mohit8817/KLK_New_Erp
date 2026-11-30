@@ -7,7 +7,6 @@ import { SearchInput } from '../../../../../common/search/SearchInput';
 import { Pagination } from '../../../../../common/pagination/Pagination';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { dleService, filterByCompanyStrict, APPROVAL_APPROVED } from '../../../dle-services';
-import { authService } from '../../../../../services/authService';
 
 
 interface ImageItem { label: string; url: string; raw: string; }
@@ -390,17 +389,27 @@ function RowAction({ onApprove, approved, busy }: { onApprove: () => void; appro
   );
 }
 
+const extractSurveyRows = (json: any): LightRow[] => {
+  let raw: any = Array.isArray(json) ? json : json?.data ?? json?.rows ?? json?.records ?? json;
+  if (raw?.data && Array.isArray(raw.data)) raw = raw.data;
+  const list: any[] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
+  return filterByCompanyStrict(list).map(normalize);
+};
+
 /* ---------- Page ---------- */
 export function UPAMCSSLViewSurveyLight() {
   const navigate = useNavigate();
-  const [rows, setRows] = useState<LightRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialSnap = useMemo(() => dleService.peekAmcLight('up'), []);
+  const [rows, setRows] = useState<LightRow[]>(() =>
+    initialSnap ? extractSurveyRows(initialSnap.data) : []
+  );
+  const [loading, setLoading] = useState(!initialSnap);
   const [errorMsg, setErrorMsg] = useState('');
   const [q, setQ] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('amcDate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(100);
   const [preview, setPreview] = useState<LightRow | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [columns, setColumns] = useState<ColumnDef[]>(INITIAL_COLUMNS);
@@ -408,20 +417,19 @@ export function UPAMCSSLViewSurveyLight() {
   const toggleColumn = (key: string) =>
     setColumns((prev) => prev.map((c) => (c.key === key ? { ...c, visible: !c.visible } : c)));
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
+  const load = useCallback(async (signal?: AbortSignal, force = false) => {
+    if (force || !dleService.peekAmcLight('up')) {
+      setLoading(true);
+    }
     setErrorMsg('');
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const json: any = await dleService.getUpAmcLight(undefined, signal);
+      const json: any = await dleService.getUpAmcLight(undefined, signal, { force });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let raw: any = Array.isArray(json) ? json : json?.data ?? json?.rows ?? json?.records ?? json;
       if (raw?.data && Array.isArray(raw.data)) raw = raw.data; // paginated response
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const list: any[] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
-
-      console.info('[UP AMC light] rows:', list.length, 'first record:', list[0]);
-      console.info('[UP AMC light] my company_id:', authService.getCompanyId());
 
       if (!list.length) {
         setRows([]);
@@ -429,15 +437,12 @@ export function UPAMCSSLViewSurveyLight() {
       } else {
         // 1) company_id same ho (null wale hide)
         const allowed = filterByCompanyStrict(list);
-
-        console.info('[UP AMC light] after filter:', allowed.length);
-
         setRows(allowed.map(normalize));
       }
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
       setErrorMsg((e as Error).message || 'Failed to fetch data from the server.');
-      setRows([]);
+      if (!dleService.peekAmcLight('up')) setRows([]);
     } finally {
       setLoading(false);
     }
@@ -445,7 +450,7 @@ export function UPAMCSSLViewSurveyLight() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    load(ctrl.signal);
+    load(ctrl.signal, false);
     return () => ctrl.abort();
   }, [load]);
 
@@ -617,7 +622,7 @@ export function UPAMCSSLViewSurveyLight() {
         title="UP AMC Light"
         subtitle="Quarterly AMC visits with light status, complaints, photos and approval."
         actions={
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" onClick={() => load()} aria-label="Refresh data" aria-busy={loading}>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" onClick={() => load(undefined, true)} aria-label="Refresh data" aria-busy={loading}>
             <span className="ax-btn__icon">{ICON.refresh}</span>
           </button>
         }
@@ -628,7 +633,7 @@ export function UPAMCSSLViewSurveyLight() {
           <div className="ax-col--12">
             <div className="ax-alert ax-alert--warning" role="status" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--ax-space-3)', flexWrap: 'wrap' }}>
               <span>{errorMsg}</span>
-              <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => load()}>Retry</button>
+              <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => load(undefined, true)}>Retry</button>
             </div>
           </div>
         )}
@@ -709,7 +714,7 @@ export function UPAMCSSLViewSurveyLight() {
                   setPerPage(size);
                   setPage(1);
                 }}
-                pageSizeOptions={[10, 20, 40]}
+                pageSizeOptions={[10, 20, 50, 100]}
                 showSummary
               />
             </div>

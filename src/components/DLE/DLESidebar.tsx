@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { canAccessSlug, canAccessState } from '../../services/stateAccess';
+import { prefetchDleRoute } from './dle-services/dlePrefetch';
 import './dle-sidebar.css';
 
 interface NavLeaf {
@@ -21,7 +22,7 @@ interface NavSubGroup {
 interface NavGroup {
   id: string;
   title: string;
-  icon: 'dashboard' | 'amc' | 'installation' | 'management' | 'attendance';
+  icon: 'dashboard' | 'amc' | 'installation' | 'inspection' | 'management' | 'attendance';
   badge?: string;
   children: (NavLeaf | NavSubGroup)[];
 }
@@ -82,6 +83,22 @@ const DLE_SECTIONS: NavSection[] = [
           },
         ],
       },
+      {
+        id: 'grp.dle.bihar.inspection',
+        title: 'Site Inspection',
+        icon: 'inspection',
+        children: [
+          {
+            id: 'grp.dle.bihar.inspection.ula',
+            title: 'ULA Lights',
+            tag: 'ULA',
+            children: [
+              { id: 'dle.bihar.ula.inspection.create', title: 'Create Inspection', to: '/dle/bihar/ula/inspection/create', iconType: 'assign' },
+              { id: 'dle.bihar.ula.inspection.view', title: 'View Inspections', to: '/dle/bihar/ula/inspection/view', iconType: 'view-survey' },
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -138,7 +155,7 @@ const DLE_SECTIONS: NavSection[] = [
 
 ];
 
-function GroupIconBox({ icon }: { icon: 'dashboard' | 'amc' | 'installation' | 'management' | 'attendance' }) {
+function GroupIconBox({ icon }: { icon: 'dashboard' | 'amc' | 'installation' | 'inspection' | 'management' | 'attendance' }) {
   switch (icon) {
     case 'dashboard':
       return (
@@ -164,6 +181,16 @@ function GroupIconBox({ icon }: { icon: 'dashboard' | 'amc' | 'installation' | '
         <div className="dle-sb__icon-box dle-sb__icon-box--installation">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+      );
+    case 'inspection':
+      return (
+        <div className="dle-sb__icon-box dle-sb__icon-box--inspection">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path d="M9 14l2 2 4-4" />
           </svg>
         </div>
       );
@@ -330,6 +357,8 @@ export function DLESidebar({
                     to={item.to}
                     className={`dle-sb__item-link dle-sb__item-link--dashboard ${active ? 'is-active' : ''}`}
                     onClick={onNavigate}
+                    onMouseEnter={() => prefetchDleRoute(item.to)}
+                    onFocus={() => prefetchDleRoute(item.to)}
                     title={item.title}
                     data-tooltip={item.title}
                   >
@@ -445,6 +474,8 @@ function DLEGroupItem({
                   to={child.to}
                   className={`dle-sb__flyout-link ${cActive ? 'is-active' : ''}`}
                   onClick={onNavigate}
+                  onMouseEnter={() => prefetchDleRoute(child.to)}
+                  onFocus={() => prefetchDleRoute(child.to)}
                 >
                   <LeafIcon type={child.iconType} />
                   <span>{child.title}</span>
@@ -470,6 +501,8 @@ function DLEGroupItem({
                     to={sc.to}
                     className={`dle-sb__flyout-link ${isLeafActive(sc.to) ? 'is-active' : ''}`}
                     onClick={onNavigate}
+                    onMouseEnter={() => prefetchDleRoute(sc.to)}
+                    onFocus={() => prefetchDleRoute(sc.to)}
                   >
                     <LeafIcon type={sc.iconType} />
                     <span>{sc.title}</span>
@@ -496,6 +529,8 @@ function DLEGroupItem({
                     to={child.to}
                     className={`dle-sb__leaf-link ${cActive ? 'is-active' : ''}`}
                     onClick={onNavigate}
+                    onMouseEnter={() => prefetchDleRoute(child.to)}
+                    onFocus={() => prefetchDleRoute(child.to)}
                   >
                     <LeafIcon type={child.iconType} />
                     <span className="dle-sb__label">{child.title}</span>
@@ -588,6 +623,8 @@ function DLESubGroupItem({
                   to={c.to}
                   className={`dle-sb__leaf-link ${cActive ? 'is-active' : ''}`}
                   onClick={onNavigate}
+                  onMouseEnter={() => prefetchDleRoute(c.to)}
+                  onFocus={() => prefetchDleRoute(c.to)}
                 >
                   <LeafIcon type={c.iconType} />
                   <span className="dle-sb__label">{c.title}</span>

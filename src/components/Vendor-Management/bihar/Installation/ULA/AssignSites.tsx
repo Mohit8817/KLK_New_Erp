@@ -455,75 +455,8 @@ export function BiharULAInstallationAssignSites() {
   const [blockList, setBlockList] = useState<string[]>([]);
   const [villageList, setVillageList] = useState<string[]>([]);
 
-  // Beneficiaries / Unassigned Sites Pool
-  const [beneficiaries, setBeneficiaries] = useState<BeneficiaryItem[]>([
-    {
-      id: 201,
-      unique_id: 'ULA-PAT-201',
-      beneficiary_name: 'Rajendra Prasad',
-      father_name: 'Ramdhari Prasad',
-      contact_number: '9876543210',
-      district: 'Patna',
-      block: 'Danapur',
-      village: 'Khagaul',
-      application_no: 'ULA-PAT-2024-001',
-    },
-    {
-      id: 202,
-      unique_id: 'ULA-PAT-202',
-      beneficiary_name: 'Dinesh Mandal',
-      father_name: 'Shankar Mandal',
-      contact_number: '9876543211',
-      district: 'Patna',
-      block: 'Danapur',
-      village: 'Khagaul',
-      application_no: 'ULA-PAT-2024-002',
-    },
-    {
-      id: 203,
-      unique_id: 'ULA-GAY-203',
-      beneficiary_name: 'Satish Kumar',
-      father_name: 'Mahesh Kumar',
-      contact_number: '9876543212',
-      district: 'Gaya',
-      block: 'Bodh Gaya',
-      village: 'Bakrour',
-      application_no: 'ULA-GAY-2024-003',
-    },
-    {
-      id: 204,
-      unique_id: 'ULA-MUZ-204',
-      beneficiary_name: 'Manoj Tiwari',
-      father_name: 'Kailash Tiwari',
-      contact_number: '9876543215',
-      district: 'Muzaffarpur',
-      block: 'Kanti',
-      village: 'Damodarpur',
-      application_no: 'ULA-MUZ-2024-004',
-    },
-    {
-      id: 205,
-      unique_id: 'ULA-NAL-205',
-      beneficiary_name: 'Ajay Singh',
-      father_name: 'Bhagwan Singh',
-      contact_number: '9876543216',
-      district: 'Nalanda',
-      block: 'Bihar Sharif',
-      village: 'Pawapuri',
-      application_no: 'ULA-NAL-2024-005',
-    },
-    {
-      id: 206,
-      unique_id: 'ULA-VAI-206',
-      beneficiary_name: 'Rameshwar Rai',
-      father_name: 'Tribhuvan Rai',
-      contact_number: '9876543218',
-      district: 'Vaishali',
-      block: 'Hajipur',
-      village: 'Lalganj',
-      application_no: 'ULA-VAI-2024-006',
-    },
-  ]);
+  // Beneficiaries / Unassigned Sites Pool (Empty initially until location is selected)
+  const [beneficiaries, setBeneficiaries] = useState<BeneficiaryItem[]>([]);
 
   const [beneficiarySearchQuery, setBeneficiarySearchQuery] = useState('');
 
@@ -593,16 +526,20 @@ export function BiharULAInstallationAssignSites() {
     setDistrict('');
     setBlock('');
     setVillage('');
+    setDistrictList([]);
     setBlockList([]);
     setVillageList([]);
+    setBeneficiaries([]);
     setSelectedBeneficiaryIds([]);
 
     if (!val) return;
     setDistrictsLoading(true);
     try {
       const res = await biharAdminService.getUlaDistricts(val);
-      if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        setDistrictList(res.data.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)));
+      if (res) {
+        const raw = res.data || res.districts || res;
+        const arr = Array.isArray(raw) ? raw : (Array.isArray(res.data?.districts) ? res.data.districts : []);
+        setDistrictList(arr.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)).filter(Boolean));
       }
     } catch (err) {
       console.warn('[AssignSites ULA] District fetch failed:', err);
@@ -611,78 +548,106 @@ export function BiharULAInstallationAssignSites() {
     }
   };
 
-  // 3. When district changes, load blocks & beneficiaries
+  // 3. When district changes, load blocks (do NOT fetch beneficiaries here)
   const handleDistrictChange = async (val: string) => {
     setDistrict(val);
     setBlock('');
     setVillage('');
+    setBlockList([]);
     setVillageList([]);
+    setBeneficiaries([]);
     setSelectedBeneficiaryIds([]);
 
-    if (!val) {
-      setBlockList([]);
-      return;
-    }
+    if (!val) return;
 
     setBlocksLoading(true);
-    setBeneficiariesLoading(true);
     try {
-      const [blockRes, benRes] = await Promise.allSettled([
-        biharAdminService.getUlaBlocks(volume, val),
-        biharAdminService.getUlaBeneficiaries({ district: val }),
-      ]);
-
-      if (blockRes.status === 'fulfilled' && blockRes.value?.data && Array.isArray(blockRes.value.data)) {
-        setBlockList(blockRes.value.data.map((b: any) => (typeof b === 'string' ? b : b.block || b.name)));
-      } else {
-        setBlockList(['Danapur', 'Patna Sadar', 'Barh', 'Phulwari Sharif', 'Bodh Gaya', 'Kanti', 'Bihar Sharif', 'Hajipur']);
-      }
-
-      if (benRes.status === 'fulfilled' && benRes.value?.data && Array.isArray(benRes.value.data) && benRes.value.data.length > 0) {
-        setBeneficiaries(
-          benRes.value.data.map((item: any, idx: number) => ({
-            id: item.id || idx + 1,
-            unique_id: item.unique_id || `ULA-${val.slice(0, 3).toUpperCase()}-${String(idx + 1).padStart(3, '0')}`,
-            beneficiary_name: item.beneficiary_name || item.name || 'Farmer Beneficiary',
-            father_name: item.father_name,
-            contact_number: item.contact_number || item.phone,
-            district: val,
-            block: item.block,
-            village: item.village,
-            application_no: item.application_no || `APP-ULA-${item.id || idx + 1}`,
-          }))
-        );
+      const blockRes = await biharAdminService.getUlaBlocks({ volume, district: val });
+      if (blockRes) {
+        const raw = blockRes.data || blockRes.blocks || blockRes;
+        const arr = Array.isArray(raw) ? raw : (Array.isArray(blockRes.data?.blocks) ? blockRes.data.blocks : []);
+        const list = arr.map((b: any) => (typeof b === 'string' ? b : b.block || b.name || b.block_name)).filter(Boolean);
+        setBlockList(list);
       }
     } catch (err) {
-      console.warn('[AssignSites ULA] Failed to fetch blocks/beneficiaries:', err);
+      console.warn('[AssignSites ULA] Failed to fetch blocks:', err);
     } finally {
       setBlocksLoading(false);
-      setBeneficiariesLoading(false);
     }
   };
 
-  // 4. When block changes, load villages
+  // 4. When block changes, load villages (do NOT fetch beneficiaries here)
   const handleBlockChange = async (val: string) => {
     setBlock(val);
     setVillage('');
+    setVillageList([]);
+    setBeneficiaries([]);
+    setSelectedBeneficiaryIds([]);
 
-    if (!val) {
-      setVillageList([]);
-      return;
-    }
+    if (!val) return;
 
     setVillagesLoading(true);
     try {
-      const res = await biharAdminService.getUlaVillages(val, district);
-      if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        setVillageList(res.data.map((v: any) => (typeof v === 'string' ? v : v.village || v.name)));
-      } else {
-        setVillageList(['Khagaul', 'Bakrour', 'Damodarpur', 'Pawapuri', 'Lalganj', 'Maner', 'Bihta']);
+      const res = await biharAdminService.getUlaVillages({ volume, district, block: val });
+      if (res) {
+        const raw = res.data || res.villages || res;
+        const arr = Array.isArray(raw) ? raw : (Array.isArray(res.data?.villages) ? res.data.villages : []);
+        const list = arr.map((v: any) => (typeof v === 'string' ? v : v.village || v.name || v.village_name)).filter(Boolean);
+        setVillageList(list);
       }
     } catch (err) {
-      setVillageList(['Khagaul', 'Bakrour', 'Damodarpur', 'Pawapuri', 'Lalganj']);
+      console.warn('[AssignSites ULA] Failed to fetch villages:', err);
     } finally {
       setVillagesLoading(false);
+    }
+  };
+
+  // 5. When village changes, fetch beneficiaries for the selected volume, district, block & village
+  const handleVillageChange = async (val: string) => {
+    setVillage(val);
+    setBeneficiaries([]);
+    setSelectedBeneficiaryIds([]);
+
+    if (!val) return;
+
+    setBeneficiariesLoading(true);
+    try {
+      const res = await biharAdminService.getUlaBeneficiaries({ volume, district, block, village: val });
+      if (res) {
+        const raw = res.data || res.sites || res.beneficiaries || res;
+        const arr = Array.isArray(raw)
+          ? raw
+          : Array.isArray(res.data?.sites)
+          ? res.data.sites
+          : Array.isArray(res.data?.beneficiaries)
+          ? res.data.beneficiaries
+          : [];
+        const mapped = arr.map((item: any, idx: number) => ({
+          id: item.id || idx + 1,
+          unique_id:
+            item.unique_id ||
+            item.f_customer_no ||
+            `ULA-${(district || 'BIH').slice(0, 3).toUpperCase()}-${String(item.id || idx + 1).padStart(3, '0')}`,
+          beneficiary_name:
+            item.beneficiary_name ||
+            item.name ||
+            item.f_farmer_name ||
+            item.farmer_name ||
+            item.site_name ||
+            'Farmer Beneficiary',
+          father_name: item.father_name || item.f_father_name || '',
+          contact_number: item.contact_number || item.f_contact_number || item.phone || item.contact || '',
+          district: item.district || district,
+          block: item.block || block,
+          village: item.village || val,
+          application_no: item.application_no || item.f_app_no || item.app_no || `APP-ULA-${item.id || idx + 1}`,
+        }));
+        setBeneficiaries(mapped);
+      }
+    } catch (err) {
+      console.warn('[AssignSites ULA] Failed to fetch beneficiaries:', err);
+    } finally {
+      setBeneficiariesLoading(false);
     }
   };
 
@@ -746,6 +711,14 @@ export function BiharULAInstallationAssignSites() {
       setErrorMessage('Please select a district.');
       return;
     }
+    if (!block) {
+      setErrorMessage('Please select a block.');
+      return;
+    }
+    if (!village) {
+      setErrorMessage('Please select a village.');
+      return;
+    }
     if (selectedBeneficiaryIds.length === 0) {
       setErrorMessage('Please select at least one beneficiary / site for installation.');
       return;
@@ -757,14 +730,21 @@ export function BiharULAInstallationAssignSites() {
 
     setSubmitting(true);
     try {
+      const selectedVendor = vendorList.find((v) => v.name === vendorName);
+      const vendorIdVal = selectedVendor ? String(selectedVendor.id) : vendorName;
+
       const formData = new FormData();
+      formData.append('vendor', vendorIdVal);
+      formData.append('vendor_id', vendorIdVal);
       formData.append('vendor_name', vendorName);
       formData.append('volume', volume);
+      formData.append('state', 'bihar');
       formData.append('district', district);
-      if (block) formData.append('block', block);
-      if (village) formData.append('village', village);
+      formData.append('block', block);
+      formData.append('village', village);
 
       selectedBeneficiaryIds.forEach((id) => {
+        formData.append('site[]', String(id));
         formData.append('site_id[]', String(id));
         formData.append('beneficiary_id[]', String(id));
       });
@@ -1012,7 +992,7 @@ export function BiharULAInstallationAssignSites() {
                 </label>
               </div>
 
-              {/* Block */}
+              {/* Block * */}
               <div className="ax-float">
                 <select
                   id="block_select"
@@ -1020,13 +1000,14 @@ export function BiharULAInstallationAssignSites() {
                   value={block}
                   onChange={(e) => handleBlockChange(e.target.value)}
                   disabled={!district || blocksLoading || submitting}
+                  required
                 >
                   <option value="">
                     {!district
                       ? '-- Select District First --'
                       : blocksLoading
                       ? 'Loading Blocks...'
-                      : '-- Select Block (Optional) --'}
+                      : '-- Select Block --'}
                   </option>
                   {blockList.map((b, idx) => (
                     <option key={idx} value={b}>
@@ -1035,25 +1016,26 @@ export function BiharULAInstallationAssignSites() {
                   ))}
                 </select>
                 <label htmlFor="block_select" className="ax-float__label floating">
-                  Block
+                  Block <span style={{ color: '#ef4444' }}>*</span>
                 </label>
               </div>
 
-              {/* Village */}
+              {/* Village * */}
               <div className="ax-float">
                 <select
                   id="village_select"
                   className="ax-float__input"
                   value={village}
-                  onChange={(e) => setVillage(e.target.value)}
+                  onChange={(e) => handleVillageChange(e.target.value)}
                   disabled={!block || villagesLoading || submitting}
+                  required
                 >
                   <option value="">
                     {!block
                       ? '-- Select Block First --'
                       : villagesLoading
                       ? 'Loading Villages...'
-                      : '-- Select Village (Optional) --'}
+                      : '-- Select Village --'}
                   </option>
                   {villageList.map((v, idx) => (
                     <option key={idx} value={v}>
@@ -1062,7 +1044,7 @@ export function BiharULAInstallationAssignSites() {
                   ))}
                 </select>
                 <label htmlFor="village_select" className="ax-float__label floating">
-                  Village
+                  Village <span style={{ color: '#ef4444' }}>*</span>
                 </label>
               </div>
             </div>
@@ -1110,13 +1092,15 @@ export function BiharULAInstallationAssignSites() {
                     setSelectedBeneficiaryIds((prev) => [...prev, val]);
                   }
                 }}
-                disabled={beneficiariesLoading || filteredBeneficiaries.length === 0 || submitting}
+                disabled={!village || beneficiariesLoading || filteredBeneficiaries.length === 0 || submitting}
               >
                 <option value="">
-                  {beneficiariesLoading
+                  {!volume || !district || !block || !village
+                    ? '-- Select Volume, District, Block & Village First --'
+                    : beneficiariesLoading
                     ? 'Loading Beneficiaries...'
                     : filteredBeneficiaries.length === 0
-                    ? 'No beneficiaries found for selected location'
+                    ? 'No unassigned sites found for selected village'
                     : '-- Quick Add Beneficiary Name --'}
                 </option>
                 {filteredBeneficiaries.map((b) => (
@@ -1130,11 +1114,30 @@ export function BiharULAInstallationAssignSites() {
               </label>
             </div>
 
-            {/* Multi-select interactive grid */}
-            {beneficiariesLoading ? (
+            {/* Guidance or Multi-select interactive grid */}
+            {!volume || !district || !block || !village ? (
+              <div
+                style={{
+                  padding: '24px 16px',
+                  background: 'var(--ax-surface-subtle, #f8fafc)',
+                  border: '1.5px dashed var(--ax-border, #cbd5e1)',
+                  borderRadius: 10,
+                  textAlign: 'center',
+                  color: 'var(--ax-text-muted, #64748b)',
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ fontWeight: 600, color: '#334155', marginBottom: 4 }}>
+                  Location Selection Required
+                </div>
+                <div>
+                  Please select <strong>Volume</strong>, <strong>District</strong>, <strong>Block</strong>, and <strong>Village</strong> above to load available unassigned installation sites.
+                </div>
+              </div>
+            ) : beneficiariesLoading ? (
               <div style={{ padding: '28px', textAlign: 'center', color: '#2563eb', fontSize: 13 }}>
                 <span className="ax-spinner" style={{ marginRight: 8 }} />
-                Fetching beneficiaries for district &ldquo;{district}&rdquo;...
+                Fetching unassigned installation sites for {village}, {block}, {district}...
               </div>
             ) : filteredBeneficiaries.length === 0 ? (
               <div
@@ -1148,7 +1151,7 @@ export function BiharULAInstallationAssignSites() {
                   textAlign: 'center',
                 }}
               >
-                No beneficiaries found matching current location criteria.
+                No unassigned installation sites found for Village &ldquo;{village}&rdquo; ({block}, {district}).
               </div>
             ) : (
               <div style={{ border: '1px solid var(--ax-border, #e2e8f0)', borderRadius: 10, overflow: 'hidden', background: 'var(--ax-surface-solid, #ffffff)' }}>
