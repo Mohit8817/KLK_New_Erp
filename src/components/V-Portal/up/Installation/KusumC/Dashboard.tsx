@@ -221,6 +221,7 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, parts, spa
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1 && spark.some((v) => v > 0);
   const safeSpark = spark;
+<<<<<<< HEAD
   const isMultiPart = Boolean(parts && parts.length > 1);
   const cardClickable = Boolean(onClick && !isMultiPart);
 
@@ -232,6 +233,17 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, parts, spa
       role={cardClickable ? 'button' : undefined}
       tabIndex={cardClickable ? 0 : undefined}
       onKeyDown={cardClickable && onClick ? onActivate(onClick) : undefined}
+=======
+
+  return (
+    <div
+      className={`ax-card ax-col--3 ${onClick ? 'asw-interactive-kpi' : ''}`}
+      style={{ cursor: onClick ? 'pointer' : 'default', transition: 'transform 0.15s ease' }}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? onActivate(onClick) : undefined}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     >
       <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
@@ -963,10 +975,17 @@ export function UP_Installation_KusumC_Dashboard() {
     const q = dist ? `?district=${encodeURIComponent(dist)}` : '';
     navigate(`${BASE}${slug}${q}`);
   };
+<<<<<<< HEAD
   const P = (slug: string, value: number, label?: string) => {
     const dist = selectedDistrict !== 'All' ? selectedDistrict : undefined;
     const q = dist ? `?district=${encodeURIComponent(dist)}` : '';
     return { label, value, to: `${BASE}${slug}${q}` };
+=======
+  const P = (slug: string, value: number) => {
+    const dist = selectedDistrict !== 'All' ? selectedDistrict : undefined;
+    const q = dist ? `?district=${encodeURIComponent(dist)}` : '';
+    return { value, to: `${BASE}${slug}${q}` };
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   };
 
   return (
@@ -1038,6 +1057,7 @@ export function UP_Installation_KusumC_Dashboard() {
           ]}
         />
 
+<<<<<<< HEAD
         <KpiCard
           icon={I_PIN}
           tone="accent"
@@ -1137,6 +1157,34 @@ export function UP_Installation_KusumC_Dashboard() {
           badge={(k.inst_pay_done || 0) > 0 ? 'Disbursed' : undefined}
           spark={spk((d) => d.payment_done)}
         />
+=======
+        <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value="" sub="Total assigned pumps"
+          parts={[P('total', totalSites)]} spark={spk((d) => d.total)} onClick={() => openDrillDown('total')} />
+        <KpiCard icon={I_PIN} tone="violet" label="Assigned Status" value="" sub="Assigned / Acceptance Pending / Pending"
+          parts={[P('site-assigned', k.site_assigned || 0), P('accept-pending', k.accept_pending || 0), P('site-not-assigned', k.site_not_assigned || 0)]}
+          onClick={() => openDrillDown('site-assigned')} />
+        <KpiCard icon={I_BOLT} tone="cyan" label="Installation Status" value="" sub="Installed / Pending"
+          parts={[P('complete', completedSites), P('pending', pendingSites)]} badge={`${compPct}% Done`} spark={spk((d) => d.complete)}
+          onClick={() => openDrillDown('complete')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Verification Status" value="" sub="Approved / Pending / Rejected"
+          parts={[P('verify-approved', verifiedSites), P('verify-pending', k.verify_pending || 0), P('verify-reject', k.verify_reject || 0)]}
+          badge={verifiedSites > 0 ? `${verPct}% Approved` : undefined} spark={spk((d) => d.verify_approved)}
+          onClick={() => openDrillDown('verify-approved')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Document Status" value="" sub="Approved / Pending / Rejected"
+          parts={[P('doc-approved', docVerified), P('doc-pending', k.doc_pending || 0), P('doc-reject', k.doc_reject || 0)]}
+          onClick={() => openDrillDown('doc-approved')} />
+        <KpiCard icon={I_DOC} tone="amber" label="Claim Status" value="" sub="Applicable / Raised"
+          parts={[P('claim-applicable', k.claim_applicable || 0), P('claim-raised', k.claim_raised || 0)]}
+          badge={(k.claim_raised || 0) > 0 ? `${num(k.claim_raised || 0)} Raised` : undefined} spark={spk((d) => d.claim_raised)}
+          onClick={() => openDrillDown('claim-raised')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Claim Verify Status" value="" sub="Approved / Pending"
+          parts={[P('claim-approved', k.claim_approved || 0), P('claim-pending', k.claim_pending || 0)]}
+          onClick={() => openDrillDown('claim-approved')} />
+        <KpiCard icon={I_COIN} tone="cyan" label="Payment Status" value="" sub="Paid / Partially / Pending"
+          parts={[P('pay-done', k.inst_pay_done || 0), P('pay-partially', k.inst_pay_partially || 0), P('pay-pending', k.inst_pay_pending || 0)]}
+          badge={(k.inst_pay_done || 0) > 0 ? 'Disbursed' : undefined} spark={spk((d) => d.payment_done)}
+          onClick={() => openDrillDown('pay-done')} />
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
         <MonthlyCard
           eyebrow="Execution Throughput"
@@ -1248,6 +1296,7 @@ export function UP_Installation_KusumC_Dashboard() {
                         >
                           <b>{d.district}</b>
                         </td>
+<<<<<<< HEAD
                         <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
                           <span
                             style={{ cursor: 'pointer', color: 'var(--ax-text-strong)' }}
@@ -1377,6 +1426,62 @@ export function UP_Installation_KusumC_Dashboard() {
                             {num(d.payment_pending)}
                           </span>
                         </td>
+=======
+                        <td
+                          className="ax-table__td ax-table__td--num ax-num"
+                          style={{ fontWeight: 600, cursor: 'pointer' }}
+                          onClick={() => openDrillDown('total', d.district)}
+                          title={`View total assigned sites in ${d.district}`}
+                        >
+                          {num(d.total)}
+                        </td>
+                        <td className="ax-table__td ax-table__td--num">
+                          <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
+                            <span
+                              className="ax-badge ax-badge--soft ax-badge--success"
+                              style={{ fontWeight: 600, padding: '2px 7px', cursor: 'pointer' }}
+                              onClick={() => openDrillDown('complete', d.district)}
+                              title={`View completed sites in ${d.district}`}
+                            >
+                              {num(d.complete)}
+                            </span>
+                            <span style={{ color: 'var(--ax-text-muted)', fontSize: '11px' }}>/</span>
+                            <span
+                              className="ax-badge ax-badge--soft ax-badge--warning"
+                              style={{ fontWeight: 600, padding: '2px 7px', cursor: 'pointer' }}
+                              onClick={() => openDrillDown('pending', d.district)}
+                              title={`View pending sites in ${d.district}`}
+                            >
+                              {num(d.pending)}
+                            </span>
+                          </div>
+                        </td>
+                        <td
+                          className="ax-table__td ax-table__td--num ax-num"
+                          style={{ cursor: 'pointer', color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}
+                          onClick={() => openDrillDown('verify-approved', d.district)}
+                          title={`View verified approved sites in ${d.district}`}
+                        >
+                          {num(d.verify_approved)}
+                        </td>
+                        <td
+                          className="ax-table__td ax-table__td--num ax-num"
+                          style={{ cursor: 'pointer', color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}
+                          onClick={() => openDrillDown('claim-raised', d.district)}
+                          title={`View claims raised in ${d.district}`}
+                        >
+                          {num(d.claim_raised)}
+                        </td>
+                        <td
+                          className="ax-table__td ax-table__td--num ax-num"
+                          style={{ fontWeight: 700, color: 'var(--ax-accent)', cursor: 'pointer' }}
+                          onClick={() => openDrillDown('pay-done', d.district)}
+                          title={`View payment done sites in ${d.district}`}
+                        >
+                          {num(d.payment_done)}
+                        </td>
+                        <td className="ax-table__td"><Bar pct={pctOf(d.complete, d.total)} /></td>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           <button
                             type="button"
@@ -1399,6 +1504,7 @@ export function UP_Installation_KusumC_Dashboard() {
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)', background: 'var(--ax-surface-subtle)', cursor: 'pointer' }} onClick={() => openDrillDown('total')}>Total ({filteredRows.length} Districts)</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('total')}>{num(totals.total)}</td>
                     <td className="ax-table__td ax-table__td--num">
+<<<<<<< HEAD
                       <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontWeight: 700, cursor: 'pointer' }} onClick={() => openDrillDown('site-assigned')}>{num(totals.total_assigned)}</span>
                     </td>
                     <td className="ax-table__td ax-table__td--num">
@@ -1434,6 +1540,18 @@ export function UP_Installation_KusumC_Dashboard() {
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('pay-pending')}>
                       <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ fontWeight: 700 }}>{num(totals.payment_pending)}</span>
                     </td>
+=======
+                      <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
+                        <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontWeight: 700, cursor: 'pointer' }} onClick={() => openDrillDown('complete')}>{num(totals.complete)}</span>
+                        <span>/</span>
+                        <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ fontWeight: 700, cursor: 'pointer' }} onClick={() => openDrillDown('pending')}>{num(totals.pending)}</span>
+                      </div>
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('verify-approved')}>{num(totals.verify_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('claim-raised')}>{num(totals.claim_raised)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('pay-done')}>{num(totals.payment_done)}</td>
+                    <td className="ax-table__td"><Bar pct={Math.round(pctOf(totals.complete, totals.total))} /></td>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                     <td />
                   </tr>
                 )}

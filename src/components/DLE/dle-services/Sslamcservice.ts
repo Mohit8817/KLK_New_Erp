@@ -22,7 +22,13 @@ export interface Option { value: string; label: string }
 /** Backend response kuch bhi ho (array / {data: []}) -> hamesha array */
 export const toArray = (json: any): any[] => {
   if (Array.isArray(json)) return json;
-  const KEYS = ['assign', 'assigns', 'users', 'volumes', 'districts', 'blocks', 'panchayats', 'list', 'rows', 'records', 'items', 'data'];
+  if (!json || typeof json !== 'object') return [];
+  const KEYS = [
+    'districts', 'f_districts', 'district', 'f_district',
+    'blocks', 'f_blocks', 'block', 'f_block',
+    'panchayats', 'f_panchayats', 'panchayat', 'f_panchayat',
+    'assign', 'assigns', 'users', 'volumes', 'list', 'rows', 'records', 'items', 'data'
+  ];
   const walk = (d: any, depth: number): any[] => {
     if (Array.isArray(d)) return d;
     if (!d || typeof d !== 'object' || depth > 3) return [];
@@ -39,7 +45,7 @@ export const toArray = (json: any): any[] => {
   return walk(json, 0);
 };
 
-/** {volume:"2"} / {district:"Patna"} / {id,name} / "text" -> {value,label}. null/khali values hata deta hai, duplicates bhi. */
+/** {f_district:"Velit non architecto"} / {district:"Patna"} / {id,name} / "text" -> {value,label} */
 export const toOptions = (json: any): Option[] => {
   const seen = new Set<string>();
   const out: Option[] = [];
@@ -48,10 +54,45 @@ export const toOptions = (json: any): Option[] => {
     if (o === null || o === undefined) return;
     if (typeof o === 'string' || typeof o === 'number') { value = o; label = o; }
     else {
-      value = o.id ?? o.value ?? o.user_id ?? o.district_id ?? o.block_id ?? o.panchayat_id ??
-        o.volume ?? o.district ?? o.block ?? o.panchayat ?? o.name;
-      label = o.name ?? o.label ?? o.user_name ?? o.district_name ?? o.block_name ?? o.panchayat_name ??
-        o.volume_name ?? o.volume ?? o.district ?? o.block ?? o.panchayat ?? value;
+      const geo =
+        o.f_district ??
+        o.f_block ??
+        o.f_panchayat ??
+        o.district ??
+        o.district_name ??
+        o.block ??
+        o.block_name ??
+        o.panchayat ??
+        o.panchayat_name ??
+        o.volume ??
+        o.volume_name;
+
+      value =
+        geo ??
+        o.id ??
+        o.value ??
+        o.user_id ??
+        o.district_id ??
+        o.block_id ??
+        o.panchayat_id ??
+        o.name;
+
+      label =
+        o.name ??
+        o.label ??
+        o.user_name ??
+        o.f_district ??
+        o.district_name ??
+        o.district ??
+        o.f_block ??
+        o.block_name ??
+        o.block ??
+        o.f_panchayat ??
+        o.panchayat_name ??
+        o.panchayat ??
+        o.volume_name ??
+        o.volume ??
+        value;
     }
     if (value === null || value === undefined || String(value).trim() === '') return;
     const v = String(value);
@@ -98,10 +139,14 @@ async function request<T = any>(url: string, options: RequestInit = {}, params?:
   return json;
 }
 
+<<<<<<< HEAD
 const GEO_STALE_MS = 30 * 60_000;
 const GEO_TTL_MS = 60 * 60_000;
 
 /* ───────────── Uttar Pradesh ───────────── */
+=======
+/* ───────────── Uttar Pradesh: SSL AMC ───────────── */
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 export const upSslAmc = {
   getDistricts: (signal?: AbortSignal) =>
     cachedDleRequest(
@@ -135,7 +180,7 @@ export const upSslAmc = {
   peekViewAssignLight: () => peekDleCache<any>(DLE_CACHE_KEYS.UP_SSL_VIEW_ASSIGN, 10 * 60_000),
 };
 
-/* ───────────── Bihar ───────────── */
+/* ───────────── Bihar: SSL AMC ───────────── */
 export const biharSslAmc = {
   getVolumes: (signal?: AbortSignal) =>
     cachedDleRequest(

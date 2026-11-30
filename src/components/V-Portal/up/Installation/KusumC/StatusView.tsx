@@ -65,6 +65,7 @@ const txt = (row: UpKusumCInstalledSiteItem, key: string): string => {
   return String(v).trim();
 };
 
+<<<<<<< HEAD
 const getStateName = (row: UpKusumCInstalledSiteItem): string =>
   (row.state || (row as any).f_state || 'UP').trim();
 
@@ -167,6 +168,27 @@ const fmtSerials = (val?: any): string => {
   if (!val) return DASH;
   const list = parseModuleSerials(val);
   return list.length > 0 ? list.join(', ') : DASH;
+=======
+const fmtSerials = (val?: any): string => {
+  if (!val) return DASH;
+  if (Array.isArray(val)) {
+    const valid = val.map(String).map((s) => s.trim()).filter(Boolean);
+    return valid.length > 0 ? valid.join(', ') : DASH;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed || trimmed === '[]' || trimmed === '[""]') return DASH;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        const valid = parsed.map(String).map((s) => s.trim()).filter(Boolean);
+        return valid.length > 0 ? valid.join(', ') : DASH;
+      }
+    } catch {}
+    return trimmed.replace(/[\[\]"']/g, '').trim() || DASH;
+  }
+  return String(val);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 };
 
 /* ── Status Metadata Catalog for UP Kusum-C ── */
@@ -509,6 +531,7 @@ function RowActionDropdown({
   );
 }
 
+<<<<<<< HEAD
 /* ───────── Solar Module Serials Modal & Cell ───────── */
 interface ModuleSerialsModalProps {
   serials: string[];
@@ -845,6 +868,8 @@ function ModuleSerialsCell({
   );
 }
 
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 /* ───────── Overlay CSS (modals + dropdown; global because they render in <body>) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
@@ -1191,6 +1216,7 @@ function KpiCard({
   );
 }
 
+<<<<<<< HEAD
 // Full comprehensive columns tailored for UP Kusum-C Solar Pump Installation (Matching View Kusum-C Sites)
 const COMMON_HEADERS = [
   'Sr. No.',
@@ -1208,12 +1234,43 @@ const COMMON_HEADERS = [
   'Module Photo',
   'Inverter & VFD Photo',
   'Running Water Photo',
+=======
+// Full comprehensive columns tailored for UP Kusum-C Solar Pump Installation
+const COMMON_HEADERS = [
+  'Sr. No.',
+  'Site ID',
+  'State',
+  'District',
+  'Tehsil / Block',
+  'Village',
+  'Beneficiary Name',
+  'Father Name',
+  'Contact No.',
+  'App No. / UID',
+  'Pump Capacity',
+  'VFD / Controller No.',
+  'Inverter / VFD S/N',
+  'Pump S/N',
+  'Motor S/N',
+  'IMEI / RMS No.',
+  'Module Serials',
+  'Module Photo',
+  'Inverter / VFD Photo',
+  'Structure Photo',
+  'Discharge Photo',
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   'Latitude',
   'Longitude',
   'Remark',
   'Verify Status',
+<<<<<<< HEAD
   'Document Status',
   'Claim Status',
+=======
+  'HOC Status',
+  'Claim Status',
+  'Payment Status',
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   'Action',
 ];
 
@@ -1333,6 +1390,7 @@ export function UP_Installation_KusumC_StatusView() {
     if (q) {
       list = list.filter((s) => {
         const sid = String(s.id || s.excel_id || '').toLowerCase();
+<<<<<<< HEAD
         const ben = String(s.f_farmer_name || s.farmer_name || (s as any).applicant_name || (s as any).beneficiary_name || '').toLowerCase();
         const fth = String(s.f_father_name || s.father_name || '').toLowerCase();
         const ph = String(s.f_contact || (s as any).contact_no || '').toLowerCase();
@@ -1342,6 +1400,19 @@ export function UP_Installation_KusumC_StatusView() {
         const vil = String(s.f_village || s.village || '').toLowerCase();
         const inv = String(s.Inverter_no || (s as any).inverter_no || (s as any).inverter_serial_no || '').toLowerCase();
         const vfd = String(s.vfd_no || (s as any).vfd_serial_no || '').toLowerCase();
+=======
+        const ben = String(s.f_farmer_name || s.farmer_name || s.applicant_name || s.beneficiary_name || '').toLowerCase();
+        const fth = String(s.f_father_name || s.father_name || '').toLowerCase();
+        const ph = String(s.f_contact || s.contact_no || '').toLowerCase();
+        const app = String(s.f_customer_no || s.uid || '').toLowerCase();
+        const dist = String(s.f_district || s.district || '').toLowerCase();
+        const teh = String(s.f_tehsil || s.f_block || s.block || '').toLowerCase();
+        const vil = String(s.f_village || s.village || '').toLowerCase();
+        const vfd = String(s.vfd_no || s.vfd_serial_no || s.Inverter_no || s.inverter_no || '').toLowerCase();
+        const pmp = String((s as any).pump_no || '').toLowerCase();
+        const mot = String((s as any).motor_no || '').toLowerCase();
+        const imei = String((s as any).imei_no || (s as any).rms_no || '').toLowerCase();
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         const mod = typeof s.module_serial_no === 'string' ? s.module_serial_no.toLowerCase() : Array.isArray(s.module_serial_no) ? s.module_serial_no.join(' ').toLowerCase() : '';
         return (
           sid.includes(q) ||
@@ -1352,8 +1423,15 @@ export function UP_Installation_KusumC_StatusView() {
           dist.includes(q) ||
           teh.includes(q) ||
           vil.includes(q) ||
+<<<<<<< HEAD
           inv.includes(q) ||
           vfd.includes(q) ||
+=======
+          vfd.includes(q) ||
+          pmp.includes(q) ||
+          mot.includes(q) ||
+          imei.includes(q) ||
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           mod.includes(q)
         );
       });
@@ -1412,6 +1490,7 @@ export function UP_Installation_KusumC_StatusView() {
   // Export columns (exact match with table structure)
   const exportCols: ExportColumn<UpKusumCInstalledSiteItem>[] = useMemo(() => [
     { header: 'Sr. No.', accessor: (_r: UpKusumCInstalledSiteItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
+<<<<<<< HEAD
     { header: 'State', accessor: (r) => getStateName(r).toUpperCase() || 'UP' },
     { header: 'District', accessor: (r) => getDistrict(r) },
     { header: 'Block / Village', accessor: (r) => getBlockVillage(r) },
@@ -1426,19 +1505,49 @@ export function UP_Installation_KusumC_StatusView() {
     { header: 'Module Photo', accessor: (r) => r.module_image || r.farmer_module_image || r.f_module_image || '' },
     { header: 'Inverter & VFD Photo', accessor: (r) => r.inverter_vfd_image || r.inverter_image || r.vfd_image || '' },
     { header: 'Running Water Photo', accessor: (r) => r.running_water_image || r.water_image || '' },
+=======
+    { header: 'Site ID', accessor: (r) => String(r.id || r.excel_id || '') },
+    { header: 'State', accessor: (r) => txt(r, 'f_state') || txt(r, 'state') || 'Uttar Pradesh' },
+    { header: 'District', accessor: (r) => txt(r, 'f_district') || txt(r, 'district') },
+    { header: 'Tehsil / Block', accessor: (r) => txt(r, 'f_tehsil') || txt(r, 'f_block') || txt(r, 'block') || '' },
+    { header: 'Village', accessor: (r) => txt(r, 'f_village') || txt(r, 'village') || '' },
+    { header: 'Beneficiary Name', accessor: (r) => txt(r, 'f_farmer_name') || txt(r, 'farmer_name') || txt(r, 'applicant_name') || txt(r, 'beneficiary_name') || '' },
+    { header: 'Father Name', accessor: (r) => txt(r, 'f_father_name') || txt(r, 'father_name') || '' },
+    { header: 'Contact No.', accessor: (r) => txt(r, 'f_contact') || txt(r, 'contact_no') || '' },
+    { header: 'App No. / UID', accessor: (r) => txt(r, 'f_customer_no') || txt(r, 'uid') || '' },
+    { header: 'Pump Capacity', accessor: (r) => txt(r, 'pump_capacity') || '5HP' },
+    { header: 'VFD / Controller No.', accessor: (r) => txt(r, 'vfd_no') || txt(r, 'Inverter_no') || txt(r, 'inverter_no') || '' },
+    { header: 'Inverter / VFD S/N', accessor: (r) => txt(r, 'vfd_serial_no') || txt(r, 'inverter_serial_no') || '' },
+    { header: 'Pump S/N', accessor: (r) => (r as any).pump_no || (r as any).pump_serial_no || '' },
+    { header: 'Motor S/N', accessor: (r) => (r as any).motor_no || (r as any).motor_serial_no || '' },
+    { header: 'IMEI / RMS No.', accessor: (r) => (r as any).imei_no || (r as any).rms_no || '' },
+    { header: 'Module Serials', accessor: (r) => fmtSerials(r.module_serial_no) },
+    { header: 'Module Photo', accessor: (r) => r.module_image || r.farmer_module_image || r.f_module_image || '' },
+    { header: 'Inverter Photo', accessor: (r) => r.inverter_vfd_image || r.inverter_image || r.vfd_image || '' },
+    { header: 'Structure Photo', accessor: (r) => (r as any).structure_image || r.ins_structure || '' },
+    { header: 'Discharge Photo', accessor: (r) => r.running_water_image || r.water_image || '' },
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     { header: 'Latitude', accessor: (r) => r.latitude || (r as any).inst_latitude || '' },
     { header: 'Longitude', accessor: (r) => r.longitude || (r as any).inst_longitude || '' },
     { header: 'Remark', accessor: (r) => r.inst_remarks || r.remarks || '' },
     {
       header: 'Verify Status',
       accessor: (r) => {
+<<<<<<< HEAD
         const v = getVerifyVal(r);
         if (v === 1) return 'Approved';
         if (v === 2) return 'Rejected';
+=======
+        const v = Number(r.inst_verify_status ?? r.verify_status);
+        const str = String(r.inst_verify_status ?? r.verify_status ?? '').toLowerCase().trim();
+        if (v === 1 || str === '1' || str === 'approved') return 'Approved';
+        if (v === 2 || str === '2' || str === 'rejected') return 'Rejected';
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         return 'Pending';
       },
     },
     {
+<<<<<<< HEAD
       header: 'Document Status',
       accessor: (r) => {
         const s = Number(r.inst_doc_status ?? (r as any).document_status ?? 0);
@@ -1447,10 +1556,15 @@ export function UP_Installation_KusumC_StatusView() {
         if (s === 1) return 'Submitted';
         return 'Pending';
       },
+=======
+      header: 'HOC Status',
+      accessor: (r) => (Number(r.inst_doc_status) === 2 ? 'Approved' : Number(r.inst_doc_status) === 3 ? 'Reject' : Number(r.inst_doc_status) === 1 ? 'Submitted' : 'Pending'),
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     },
     {
       header: 'Claim Status',
       accessor: (r) => {
+<<<<<<< HEAD
         const c = Number(r.inst_claim_status ?? (r as any).claim_status ?? 0);
         if (c === 1) return 'Claim Applicable';
         if (c === 2) return 'Approved';
@@ -1458,6 +1572,16 @@ export function UP_Installation_KusumC_StatusView() {
         return 'Not Applicable';
       },
     },
+=======
+        const c = Number(r.inst_claim_status ?? r.claim_status ?? 0);
+        return c === 2 ? 'Approved' : c === 3 ? 'Reject' : c === 1 ? 'Claim Applicable' : 'Not Applicable';
+      },
+    },
+    {
+      header: 'Payment Status',
+      accessor: (r) => (Number(r.inst_pay_status ?? r.payment_status ?? r.pay_status) === 2 ? 'Paid' : 'Pending'),
+    },
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   ], []);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -1786,6 +1910,7 @@ export function UP_Installation_KusumC_StatusView() {
                   const lat = txt(row, 'latitude') || txt(row, 'inst_latitude');
                   const lng = txt(row, 'longitude') || txt(row, 'inst_longitude');
                   const hasGeo = lat !== '' && lng !== '' && !Number.isNaN(Number(lat)) && !Number.isNaN(Number(lng));
+<<<<<<< HEAD
                   const farmerName = getFarmerName(row);
                   const farmerLabel = farmerName || `Site ${row.id}`;
                   const vStatus = getVerifyVal(row);
@@ -1804,10 +1929,26 @@ export function UP_Installation_KusumC_StatusView() {
                   const docUrl = rawDoc ? resolveUpMediaUrl(rawDoc) : null;
                   const moduleSerialsList = getRowModuleSerials(row);
                   const blockVillage = getBlockVillage(row);
+=======
+                  const siteLabel = row.id ? `Site ${row.id}` : `Kusum-C ${index + 1}`;
+                  const vStatus = Number(row.inst_verify_status ?? row.verify_status ?? 0);
+                  const rawVerifyStr = String(row.inst_verify_status ?? row.verify_status ?? '').toLowerCase().trim();
+                  const isVerifyApproved = vStatus === 1 || rawVerifyStr === '1' || rawVerifyStr === 'approved';
+                  const isVerifyRejected = vStatus === 2 || rawVerifyStr === '2' || rawVerifyStr === 'rejected' || rawVerifyStr === 'reject';
+                  const isActionLocked = isVerifyApproved || isVerifyRejected;
+                  const cStatus = Number(row.inst_claim_status ?? row.claim_status ?? 0);
+                  const pStatus = Number(row.inst_pay_status ?? row.payment_status ?? row.pay_status ?? 0);
+
+                  const modulePhoto = row.module_image || row.farmer_module_image || row.f_module_image;
+                  const inverterPhoto = row.inverter_vfd_image || row.inverter_image || row.vfd_image;
+                  const structurePhoto = (row as any).structure_image || row.ins_structure;
+                  const dischargePhoto = row.running_water_image || row.water_image;
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
                   return (
                     <tr key={row.id || index} className="ax-table__row">
                       <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + index + 1}</td>
+<<<<<<< HEAD
                       <td className="ax-table__td" style={{ textTransform: 'uppercase' }}>
                         {getStateName(row).toUpperCase() || 'UP'}
                       </td>
@@ -1845,27 +1986,86 @@ export function UP_Installation_KusumC_StatusView() {
                           pumpCapacity={row.pump_capacity}
                           district={getDistrict(row)}
                         />
+=======
+                      <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--asw-primary)' }}>
+                        {row.id || row.excel_id || DASH}
+                      </td>
+                      <td className="ax-table__td">{txt(row, 'f_state') || txt(row, 'state') || 'Uttar Pradesh'}</td>
+                      <td className="ax-table__td"><b>{txt(row, 'f_district') || txt(row, 'district') || DASH}</b></td>
+                      <td className="ax-table__td">{txt(row, 'f_tehsil') || txt(row, 'f_block') || txt(row, 'block') || DASH}</td>
+                      <td className="ax-table__td">{txt(row, 'f_village') || txt(row, 'village') || DASH}</td>
+                      <td className="ax-table__td">
+                        <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+                          {txt(row, 'f_farmer_name') || txt(row, 'farmer_name') || txt(row, 'applicant_name') || txt(row, 'beneficiary_name') || DASH}
+                        </span>
+                      </td>
+                      <td className="ax-table__td">{txt(row, 'f_father_name') || txt(row, 'father_name') || DASH}</td>
+                      <td className="ax-table__td" style={monoCell}>{txt(row, 'f_contact') || txt(row, 'contact_no') || DASH}</td>
+                      <td className="ax-table__td" style={monoCell}>{txt(row, 'f_customer_no') || txt(row, 'uid') || DASH}</td>
+                      <td className="ax-table__td">
+                        <span className="ax-badge ax-badge--soft ax-badge--accent" style={{ fontSize: 11 }}>
+                          {txt(row, 'pump_capacity') || '5HP'}
+                        </span>
+                      </td>
+                      <td className="ax-table__td" style={monoCell}>
+                        {txt(row, 'vfd_no') || txt(row, 'Inverter_no') || txt(row, 'inverter_no') || DASH}
+                      </td>
+                      <td className="ax-table__td" style={monoCell}>
+                        {txt(row, 'vfd_serial_no') || txt(row, 'inverter_serial_no') || DASH}
+                      </td>
+                      <td className="ax-table__td" style={monoCell}>
+                        {(row as any).pump_no || (row as any).pump_serial_no || DASH}
+                      </td>
+                      <td className="ax-table__td" style={monoCell}>
+                        {(row as any).motor_no || (row as any).motor_serial_no || DASH}
+                      </td>
+                      <td className="ax-table__td" style={monoCell}>
+                        {(row as any).imei_no || (row as any).rms_no || DASH}
+                      </td>
+                      <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {fmtSerials(row.module_serial_no)}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                       </td>
 
                       {/* Photo Thumbnails: NO BORDER RADIUS, Real Candidates, Click-to-Zoom */}
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={modulePhoto}
+<<<<<<< HEAD
                           alt={`${farmerLabel} - Module Photo`}
+=======
+                          alt={`${siteLabel} - Module Photo`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                           onPreview={openPreview}
                         />
                       </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={inverterPhoto}
+<<<<<<< HEAD
                           alt={`${farmerLabel} - Inverter & VFD Photo`}
+=======
+                          alt={`${siteLabel} - Inverter/VFD Photo`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                           onPreview={openPreview}
                         />
                       </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
+<<<<<<< HEAD
                           src={waterPhoto}
                           alt={`${farmerLabel} - Running Water Photo`}
+=======
+                          src={structurePhoto}
+                          alt={`${siteLabel} - Structure Photo`}
+                          onPreview={openPreview}
+                        />
+                      </td>
+                      <td className="ax-table__td">
+                        <InstallationThumbnail
+                          src={dischargePhoto}
+                          alt={`${siteLabel} - Discharge Water Photo`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                           onPreview={openPreview}
                         />
                       </td>
@@ -1895,6 +2095,7 @@ export function UP_Installation_KusumC_StatusView() {
 
                       {/* Status Badges */}
                       <td className="ax-table__td">
+<<<<<<< HEAD
                         <VerifyBadge value={vStatus} raw={row.inst_verify_status ?? (row as any).verify_status} />
                       </td>
                       <td className="ax-table__td">
@@ -1917,10 +2118,22 @@ export function UP_Installation_KusumC_StatusView() {
                             </a>
                           )}
                         </div>
+=======
+                        <VerifyBadge value={vStatus} raw={row.inst_verify_status ?? row.verify_status} />
+                      </td>
+                      <td className="ax-table__td">
+                        <DocBadge status={row.inst_doc_status} docUrl={row.inst_doc || row.hoc_photo || row.doc_hoc_photo} />
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                       </td>
                       <td className="ax-table__td">
                         <ClaimBadge status={cStatus} />
                       </td>
+<<<<<<< HEAD
+=======
+                      <td className="ax-table__td">
+                        <PaymentBadge status={pStatus} />
+                      </td>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
                       {/* Action: Locked if Verify Status is Approved or Rejected, otherwise RowActionDropdown */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -1998,6 +2211,7 @@ export function UP_Installation_KusumC_StatusView() {
             <div className="ax-modal__header">
               <div>
                 <h4 style={{ margin: 0, fontSize: 16, fontWeight: 700 }} id="kusumc-detail-title">
+<<<<<<< HEAD
                   Kusum-C Installation Record #{detailModalItem.id || detailModalItem.excel_id}
                 </h4>
                 <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
@@ -2005,11 +2219,21 @@ export function UP_Installation_KusumC_StatusView() {
                 </p>
               </div>
               <button type="button" className="ax-modal__close" onClick={() => setDetailModalItem(null)} aria-label="Close dialog">
+=======
+                  Kusum-C Installation Record {detailModalItem.id || detailModalItem.excel_id}
+                </h4>
+                <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
+                  {detailModalItem.f_district || detailModalItem.district ? `District: ${detailModalItem.f_district || detailModalItem.district} · ` : ''}State: Uttar Pradesh
+                </p>
+              </div>
+              <button type="button" className="ax-modal__close" onClick={() => setDetailModalItem(null)}>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 {X_ICON}
               </button>
             </div>
             <div className="ax-modal__body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="ula-m-grid">
+<<<<<<< HEAD
                 <div className="ula-m-info"><span>Farmer Name:</span> <b>{getFarmerName(detailModalItem) || DASH}</b></div>
                 <div className="ula-m-info"><span>Father Name:</span> <b>{getFatherName(detailModalItem) || DASH}</b></div>
                 <div className="ula-m-info"><span>Contact No:</span> <b>{getContact(detailModalItem) || DASH}</b></div>
@@ -2024,6 +2248,23 @@ export function UP_Installation_KusumC_StatusView() {
                 <div className="ula-m-info"><span>Verify Status:</span> <b>{getVerifyVal(detailModalItem) === 1 ? 'Approved' : getVerifyVal(detailModalItem) === 2 ? 'Rejected' : 'Pending'}</b></div>
                 <div className="ula-m-info"><span>Document Status:</span> <b>{Number(detailModalItem.inst_doc_status) === 2 ? 'Approved' : Number(detailModalItem.inst_doc_status) === 3 ? 'Reject' : Number(detailModalItem.inst_doc_status) === 1 ? 'Submitted' : 'Pending'}</b></div>
                 <div className="ula-m-info"><span>Claim Status:</span> <b>{Number(detailModalItem.inst_claim_status) === 1 ? 'Claim Applicable' : Number(detailModalItem.inst_claim_status) === 2 ? 'Approved' : Number(detailModalItem.inst_claim_status) === 3 ? 'Reject' : 'Not Applicable'}</b></div>
+=======
+                <div className="ula-m-info"><span>Beneficiary:</span> <b>{txt(detailModalItem, 'f_farmer_name') || txt(detailModalItem, 'farmer_name') || txt(detailModalItem, 'applicant_name') || DASH}</b></div>
+                <div className="ula-m-info"><span>Father Name:</span> <b>{txt(detailModalItem, 'f_father_name') || txt(detailModalItem, 'father_name') || DASH}</b></div>
+                <div className="ula-m-info"><span>Contact No:</span> <b>{txt(detailModalItem, 'f_contact') || txt(detailModalItem, 'contact_no') || DASH}</b></div>
+                <div className="ula-m-info"><span>App / UID:</span> <b>{txt(detailModalItem, 'f_customer_no') || txt(detailModalItem, 'uid') || DASH}</b></div>
+                <div className="ula-m-info"><span>District:</span> <b>{txt(detailModalItem, 'f_district') || txt(detailModalItem, 'district') || DASH}</b></div>
+                <div className="ula-m-info"><span>Block / Tehsil:</span> <b>{txt(detailModalItem, 'f_tehsil') || txt(detailModalItem, 'f_block') || txt(detailModalItem, 'block') || DASH}</b></div>
+                <div className="ula-m-info"><span>Village:</span> <b>{txt(detailModalItem, 'f_village') || txt(detailModalItem, 'village') || DASH}</b></div>
+                <div className="ula-m-info"><span>Pump Spec:</span> <b>{txt(detailModalItem, 'pump_capacity') || '5HP'} Solar Pump</b></div>
+                <div className="ula-m-info"><span>VFD / Inverter No:</span> <b>{txt(detailModalItem, 'vfd_no') || txt(detailModalItem, 'Inverter_no') || DASH}</b></div>
+                <div className="ula-m-info"><span>VFD / Inverter S/N:</span> <b>{txt(detailModalItem, 'vfd_serial_no') || txt(detailModalItem, 'inverter_serial_no') || DASH}</b></div>
+                <div className="ula-m-info"><span>Pump S/N:</span> <b>{(detailModalItem as any).pump_no || DASH}</b></div>
+                <div className="ula-m-info"><span>Motor S/N:</span> <b>{(detailModalItem as any).motor_no || DASH}</b></div>
+                <div className="ula-m-info"><span>IMEI / RMS:</span> <b>{(detailModalItem as any).imei_no || (detailModalItem as any).rms_no || DASH}</b></div>
+                <div className="ula-m-info"><span>Latitude:</span> <b>{detailModalItem.latitude || (detailModalItem as any).inst_latitude || DASH}</b></div>
+                <div className="ula-m-info"><span>Longitude:</span> <b>{detailModalItem.longitude || (detailModalItem as any).inst_longitude || DASH}</b></div>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
               </div>
 
               {/* Module Serials */}
@@ -2043,9 +2284,15 @@ export function UP_Installation_KusumC_StatusView() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginTop: 4 }}>
                 {[
                   { label: 'PV Modules', src: detailModalItem.module_image || detailModalItem.farmer_module_image || detailModalItem.f_module_image },
+<<<<<<< HEAD
                   { label: 'Inverter & VFD', src: detailModalItem.inverter_vfd_image || detailModalItem.inverter_image || detailModalItem.vfd_image },
                   { label: 'Running Water', src: detailModalItem.running_water_image || detailModalItem.water_image },
                   { label: 'HOC / Document', src: detailModalItem.inst_doc || (detailModalItem as any).doc_file || (detailModalItem as any).doc_hoc_photo },
+=======
+                  { label: 'VFD / Inverter', src: detailModalItem.inverter_vfd_image || detailModalItem.inverter_image || detailModalItem.vfd_image },
+                  { label: 'Structure', src: (detailModalItem as any).structure_image || detailModalItem.ins_structure },
+                  { label: 'Discharge Water', src: detailModalItem.running_water_image || detailModalItem.water_image },
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 ].map((p, idx) => {
                   const resolved = p.src ? resolveUpMediaUrl(p.src) : '';
                   return (

@@ -369,6 +369,7 @@ function ImagePlaceholder({
   );
 }
 
+<<<<<<< HEAD
 const ZOOM_STEPS = [1, 1.5, 2, 3];
 
 function ImagePreviewModal({
@@ -546,6 +547,8 @@ const resolveFileUrl = (file?: string | null) => {
   return resolveUpMediaUrl(file) || '';
 };
 
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 /* ── Action Dropdown (Portal to <body> — Exact Kusum-C Pattern) ── */
 const MENU_W = 160;
 
@@ -751,12 +754,17 @@ export function UP_Installation_Resco_MonthlyBill() {
   const [loadingPastBills, setLoadingPastBills] = useState(false);
   const [billsSearch, setBillsSearch] = useState('');
 
+<<<<<<< HEAD
   // Lightbox Preview State (Same as AssignedSites)
   const [previewImg, setPreviewImg] = useState<{ url: string; title: string } | null>(null);
 
   const openPreview = (url: string, title: string) => {
     setPreviewImg({ url, title });
   };
+=======
+  // Document image preview modal state
+  const [previewDocUrl, setPreviewDocUrl] = useState<string | null>(null);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
   // Voucher modal state for printing/viewing a bill
   const [voucherModalBill, setVoucherModalBill] = useState<UpRescoBillItem | null>(null);
@@ -1844,6 +1852,7 @@ export function UP_Installation_Resco_MonthlyBill() {
                     </tr>
                   )}
                   {!loadingPastBills &&
+<<<<<<< HEAD
                     flattenedBillRows.map((row, idx) => {
                       const fileUrl = resolveFileUrl(row.documentFile);
                       const fileExt = getFileExt(row.documentFile);
@@ -1903,6 +1912,96 @@ export function UP_Installation_Resco_MonthlyBill() {
                               <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                             )}
                           </td>
+=======
+                    flattenedBillRows.map((row, idx) => (
+                      <tr key={idx} className="ax-table__row">
+                        <td className="ax-table__td ax-num">{row.srNo}</td>
+                        <td className="ax-table__td">{row.billingFrom}</td>
+                        <td className="ax-table__td">{row.billingTo}</td>
+                        <td className="ax-table__td">{row.dueDate}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: '#2563eb' }}>
+                          {row.billNo}
+                        </td>
+                        <td className="ax-table__td ax-num">{row.totalReading}</td>
+                        <td className="ax-table__td ax-num" style={{ fontWeight: 700 }}>
+                          ₹{Number(row.billAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.inverterNo}</td>
+                        <td className="ax-table__td ax-num">{row.previousReading}</td>
+                        <td className="ax-table__td ax-num">{row.currentReading}</td>
+                        <td className="ax-table__td ax-num" style={{ fontWeight: 600, color: '#10b981' }}>
+                          {row.generatedReading}
+                        </td>
+                        <td className="ax-table__td ax-num" style={{ fontWeight: 700 }}>
+                          ₹{Number(row.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          {row.documentFile ? (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                              <a
+                                href={resolveUpMediaUrl(row.documentFile)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="ax-btn ax-btn--ghost ax-btn--xs"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  color: '#2563eb',
+                                  fontWeight: 600,
+                                  textDecoration: 'none',
+                                  padding: '3px 8px',
+                                  borderRadius: 4,
+                                  background: '#eff6ff',
+                                  border: '1px solid #bfdbfe',
+                                }}
+                                title={`Open document: ${row.documentFile}`}
+                              >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                  <polyline points="14 2 14 8 20 8" />
+                                  <line x1="16" y1="13" x2="8" y2="13" />
+                                  <line x1="16" y1="17" x2="8" y2="17" />
+                                </svg>
+                                <span>View Doc</span>
+                              </a>
+                              {/\.(jpe?g|png|webp|gif|bmp)$/i.test(row.documentFile) && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewDocUrl(resolveUpMediaUrl(row.documentFile))}
+                                  className="ax-btn ax-btn--ghost ax-btn--xs"
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    padding: '3px 6px',
+                                    color: '#059669',
+                                    background: '#ecfdf5',
+                                    border: '1px solid #a7f3d0',
+                                    borderRadius: 4,
+                                  }}
+                                  title="Quick preview image"
+                                >
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                  </svg>
+                                </button>
+                              )}
+                            </div>
+                          ) : (
+                            <ImagePlaceholder size={30} label="No bill document uploaded" />
+                          )}
+                        </td>
+                        <td className="ax-table__td">
+                          {Number(row.verifyStatus) === 1 ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--success">Verified</span>
+                          ) : Number(row.verifyStatus) === 2 ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--primary">Generated</span>
+                          ) : (
+                            <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
+                          )}
+                        </td>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           <button
                             type="button"
@@ -2076,6 +2175,7 @@ export function UP_Installation_Resco_MonthlyBill() {
         </Modal>
       )}
 
+<<<<<<< HEAD
       {/* ── Image Lightbox Modal (Same as AssignedSites) ── */}
       {previewImg && (
         <ImagePreviewModal
@@ -2083,6 +2183,78 @@ export function UP_Installation_Resco_MonthlyBill() {
           title={previewImg.title}
           onClose={() => setPreviewImg(null)}
         />
+=======
+      {/* ─────────────────────────────────────────────────────────────
+       * 5. DOCUMENT IMAGE PREVIEW MODAL
+       * ───────────────────────────────────────────────────────────── */}
+      {previewDocUrl && (
+        <Modal
+          open={!!previewDocUrl}
+          onClose={() => setPreviewDocUrl(null)}
+          labelledBy="preview-reading-doc-title"
+          dialogStyle={{ maxWidth: 760, width: '95%' }}
+        >
+          <div
+            className="ax-modal__header"
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '14px 20px',
+              borderBottom: '1px solid var(--ax-border)',
+            }}
+          >
+            <div>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#2563eb', textTransform: 'uppercase' }}>
+                Reading Document File
+              </span>
+              <h3 id="preview-reading-doc-title" style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
+                Document Preview
+              </h3>
+            </div>
+            <button
+              type="button"
+              className="ax-modal__close"
+              onClick={() => setPreviewDocUrl(null)}
+              aria-label="Close dialog"
+            >
+              {X_ICON}
+            </button>
+          </div>
+          <div className="ax-modal__body" style={{ padding: 16, textAlign: 'center', background: '#0f172a' }}>
+            <img
+              src={previewDocUrl}
+              alt="Reading Document"
+              style={{ maxWidth: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 6 }}
+            />
+          </div>
+          <div
+            className="ax-modal__footer"
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              padding: '12px 20px',
+              borderTop: '1px solid var(--ax-border)',
+            }}
+          >
+            <a
+              href={previewDocUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ax-btn ax-btn--secondary ax-btn--sm"
+            >
+              Open Full Image in New Tab
+            </a>
+            <button
+              type="button"
+              className="ax-btn ax-btn--primary ax-btn--sm"
+              onClick={() => setPreviewDocUrl(null)}
+            >
+              Close
+            </button>
+          </div>
+        </Modal>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       )}
     </div>
   );

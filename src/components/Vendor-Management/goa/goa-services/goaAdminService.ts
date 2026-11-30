@@ -636,11 +636,21 @@ class GoaAdminService {
     const candidateList: string[] = [];
     const inputs = Array.isArray(endpointOrCandidates) ? endpointOrCandidates : [endpointOrCandidates];
     for (const item of inputs) {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       if (typeof item === 'string' && (item.startsWith('http://') || item.startsWith('https://') || item.startsWith('/'))) {
         candidateList.push(item);
       } else {
         buildCandidateUrls(item).forEach((u) => candidateList.push(u));
       }
+<<<<<<< HEAD
+=======
+=======
+      buildCandidateUrls(item).forEach((u) => candidateList.push(u));
+>>>>>>> 70f527ba60f555fe6ad1fa61874f359bd66bf9d7
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     }
 
     let lastError: any = null;
@@ -1419,18 +1429,52 @@ class GoaAdminService {
     return this.getAMCDashboard();
   }
 
+<<<<<<< HEAD
   // Backwards compatibility / Drilldown (derived from authentic AMC routes)
+=======
+<<<<<<< HEAD
+  // Backwards compatibility / Drilldown (derived from authentic AMC routes)
+=======
+  // Backwards compatibility / Drilldown
+>>>>>>> 70f527ba60f555fe6ad1fa61874f359bd66bf9d7
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   async getAMCViewData(): Promise<any[]> {
     try {
       const res = await this.getAMCVerifyView();
       return [...(res.srt || []), ...(res.coms || [])];
     } catch {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+      const res = await this.request(GOA_ADMIN_AMC_API.VIEW_DATA_CANDIDATES(), { method: 'GET' });
+      const payload = res?.data || res;
+      if (Array.isArray(payload?.totalsite)) return payload.totalsite;
+      if (Array.isArray(payload)) return payload;
+>>>>>>> 70f527ba60f555fe6ad1fa61874f359bd66bf9d7
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       return [];
     }
   }
 
   async getAMCDrilldown(status: string): Promise<any[]> {
     try {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+      const res = await this.request(GOA_ADMIN_AMC_API.DRILLDOWN_CANDIDATES(status), { method: 'GET' });
+      const payload = res?.data || res;
+      if (Array.isArray(payload?.totalsite)) return payload.totalsite;
+      if (Array.isArray(payload?.data)) return payload.data;
+      if (Array.isArray(payload)) return payload;
+    } catch {
+      // Fallback: derive drilldown from verify view or view-assign
+    }
+
+    try {
+>>>>>>> 70f527ba60f555fe6ad1fa61874f359bd66bf9d7
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       const verifyData = await this.getAMCVerifyView();
       const allVerify = [
         ...(verifyData.srt || []).map((x) => ({ ...x, visit_done: true, verify_status: x.amcverify_status ?? 0 })),
@@ -1444,10 +1488,25 @@ class GoaAdminService {
       if (s === 'verify-pending') return allVerify.filter((x) => Number(x.verify_status) === 0);
       if (s === 'verify-reject' || s === 'rejected') return allVerify.filter((x) => Number(x.verify_status) === 2);
       if (s === 'total-site' || s === 'all') return allVerify;
+<<<<<<< HEAD
+      return allVerify;
+=======
+<<<<<<< HEAD
       return allVerify;
     } catch {
       return [];
     }
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
+    } catch {
+      return [];
+    }
+<<<<<<< HEAD
+=======
+
+    return [];
+>>>>>>> 70f527ba60f555fe6ad1fa61874f359bd66bf9d7
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   }
 }
 

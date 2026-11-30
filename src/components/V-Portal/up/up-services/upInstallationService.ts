@@ -1859,6 +1859,7 @@ class UpInstallationService {
     return { payments: [], pay1: [], pay2: [], pay3: [] };
   }
 
+<<<<<<< HEAD
   /** Resco Claim Helper: List claims */
   async getRescoClaims(): Promise<UpRescoClaimItem[]> {
     const data = await this.getRescoClaimData();
@@ -1869,6 +1870,10 @@ class UpInstallationService {
    * API 2: POST /up/resco/installation/add-claim
    */
   async storeRescoClaim(fd: FormData): Promise<{ status: boolean; message?: string; errors?: any; data?: any }> {
+=======
+  /** Resco Claim Helper: Submit claim */
+  async storeRescoClaim(fd: FormData): Promise<{ status: boolean; message?: string; errors?: any }> {
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     const endpoints = [
       'up/resco/installation/add-claim',
       'up/resco/installation/claim-store',
@@ -1885,6 +1890,13 @@ class UpInstallationService {
         });
         if (res.status !== false && res.success !== false) {
           return { status: true, message: res.message || 'Claim raised successfully.', data: res.data };
+        }
+        if (res.errors && typeof res.errors === 'object') {
+          const errMsg = Object.values(res.errors).flat().join(' ');
+          return { status: false, message: errMsg || res.message || 'Validation failed.', errors: res.errors };
+        }
+        if (res.message && !String(res.message).toLowerCase().includes('not found') && !String(res.message).includes('404')) {
+          lastError = res;
         }
         if (res.errors && typeof res.errors === 'object') {
           const errMsg = Object.values(res.errors).flat().join(' ');
@@ -2116,6 +2128,7 @@ class UpInstallationService {
   /** Kusum-C 10: Site dropdown list (uses success flag) */
   async getKusumCAvailableSites(): Promise<{ id: number; f_farmer_name: string; [key: string]: any }[]> {
     const res = await apiRequest('up/kusumc/installation/fetch-site');
+<<<<<<< HEAD
     if (Array.isArray(res)) return res;
     if (Array.isArray(res?.data)) return res.data;
     if (Array.isArray(res?.data?.data)) return res.data.data;
@@ -2123,6 +2136,12 @@ class UpInstallationService {
     if (Array.isArray(res?.data?.site)) return res.data.site;
     if (Array.isArray(res?.sites)) return res.sites;
     if (Array.isArray(res?.site)) return res.site;
+=======
+    if (Array.isArray(res.data)) return res.data;
+    if (Array.isArray(res.data?.data)) return res.data.data;
+    if (Array.isArray(res.sites)) return res.sites;
+    if (Array.isArray((res as any).data?.sites)) return (res as any).data.sites;
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     return [];
   }
 

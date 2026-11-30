@@ -10,6 +10,7 @@ import {
   opts,
   getTodayFormatted,
   formatDateForInput,
+<<<<<<< HEAD
   extractBackendError,
   formatMissingRequiredMsg,
   scrollToFirstError,
@@ -17,6 +18,11 @@ import {
 } from '../CommonSharedComplaints';
 import { getMediaUrl, upComplaintService, type UpKusumBDetails } from '../../up-services';
 import { authService } from '../../../../../services/authService';
+=======
+  type SectionItem,
+} from '../CommonSharedComplaints';
+import { getMediaUrl, upComplaintService, type UpKusumBDetails } from '../../up-services';
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
 const SECTIONS: SectionItem[] = [
   { id: 'kb-sec-1', num: '1', title: 'Complaint & Beneficiary' },
@@ -103,8 +109,13 @@ export function UPComplaintKBAdd() {
 
     const applyRecord = async (rec: Record<string, any>) => {
       if (!active || !rec) return;
+<<<<<<< HEAD
       const dist = String(rec.district || rec.f_district || '').trim();
       const village = String(rec.village || rec.f_village || '').trim();
+=======
+      const dist = String(rec.district || '').trim();
+      const village = String(rec.village || '').trim();
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       const bName = String(rec.beneficiary_name || rec.farmer_name || rec.f_name || '').trim();
       const bId = String(rec.kbid || rec.kb_id || rec.beneficiary_id || rec.farmer_id || bName || '').trim();
       const rawSms = String(rec.sms ?? rec.send_sms ?? 'No').trim().toLowerCase();
@@ -119,9 +130,15 @@ export function UPComplaintKBAdd() {
         beneficiary_name: bName,
         gender: String(rec.gender || ''),
         contact_no: String(rec.contact_no || rec.contact_number || rec.f_mobile || ''),
+<<<<<<< HEAD
         application_no: String(rec.application_no || rec.app_no || ''),
         location: String(rec.location || ''),
         father_name: String(rec.father_name || rec.f_father_name || ''),
+=======
+        application_no: String(rec.application_no || ''),
+        location: String(rec.location || ''),
+        father_name: String(rec.father_name || ''),
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         category: String(rec.category || ''),
         aadhar_status: String(rec.aadhar_status || ''),
         saral_id: String(rec.saral_id || ''),
@@ -130,8 +147,13 @@ export function UPComplaintKBAdd() {
         pump_make: String(rec.pump_make || ''),
         module_make: String(rec.module_make || ''),
         spv_capacity: String(rec.spv_capacity || ''),
+<<<<<<< HEAD
         sys_installed_date: formatDateForInput(rec.sys_installed || rec.sys_installed_date || rec.installation_date || rec.inst_date),
         total_pump_cost: String(rec.total_pumb_cost ?? rec.total_pump_cost ?? rec.pumb_cost ?? rec.pump_cost ?? ''),
+=======
+        sys_installed_date: formatDateForInput(rec.sys_installed_date || rec.installation_date),
+        total_pump_cost: String(rec.total_pump_cost ?? rec.total_pumb_cost ?? ''),
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         complaint: String(rec.complaint || ''),
         sms: rawSms === 'yes' || rawSms === '1' || rawSms === 'true' ? 'Yes' : 'No',
       });
@@ -148,11 +170,15 @@ export function UPComplaintKBAdd() {
             const matched = bList.find((b) => String(b.id) === bId || b.name === bName);
             if (matched) {
               setBeneficiaries(bList);
+<<<<<<< HEAD
               setForm((p) => ({
                 ...p,
                 beneficiary_id: String(matched.id),
                 beneficiary_name: matched.name && matched.name !== bId ? matched.name : p.beneficiary_name || matched.name,
               }));
+=======
+              setForm((p) => ({ ...p, beneficiary_id: String(matched.id), beneficiary_name: matched.name }));
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             } else if (bId || bName) {
               setBeneficiaries([{ id: bId || bName, name: bName || bId }, ...bList]);
             } else {
@@ -163,6 +189,7 @@ export function UPComplaintKBAdd() {
           }
         }
       }
+<<<<<<< HEAD
 
       // If beneficiary name in edit mode was saved as raw ID (e.g. "1936"), auto-fetch details to resolve real name
       if (bId && (!bName || bName === bId || /^\d+$/.test(bName))) {
@@ -177,6 +204,8 @@ export function UPComplaintKBAdd() {
           })
           .catch(() => {});
       }
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     };
 
     const stateRow = (location.state as any)?.editComplaint;
@@ -284,6 +313,7 @@ export function UPComplaintKBAdd() {
           ...p,
           beneficiary_name: resolvedName ? String(resolvedName) : p.beneficiary_name,
           gender: det.gender ? String(det.gender) : p.gender,
+<<<<<<< HEAD
           contact_no: resolvedContact ? String(resolvedContact) : p.contact_no,
           application_no: resolvedAppNo ? String(resolvedAppNo) : p.application_no,
           location: resolvedLocation ? String(resolvedLocation) : p.location,
@@ -298,6 +328,22 @@ export function UPComplaintKBAdd() {
           spv_capacity: resolvedSpv ? String(resolvedSpv) : p.spv_capacity,
           sys_installed_date: rawInstDate ? String(rawInstDate).split('T')[0] : p.sys_installed_date,
           total_pump_cost: resolvedCost !== undefined && resolvedCost !== null && resolvedCost !== '' ? String(resolvedCost) : p.total_pump_cost,
+=======
+          contact_no: det.contact_no ? String(det.contact_no) : p.contact_no,
+          application_no: det.application_no ? String(det.application_no) : p.application_no,
+          location: det.location ? String(det.location) : p.location,
+          father_name: det.father_name ? String(det.father_name) : p.father_name,
+          category: det.category ? String(det.category) : p.category,
+          aadhar_status: det.aadhar_status ? String(det.aadhar_status) : p.aadhar_status,
+          saral_id: det.saral_id ? String(det.saral_id) : p.saral_id,
+          required_pump: String(det.required_pump || det.pump_type || p.required_pump),
+          pump_sub_type: det.pump_sub_type ? String(det.pump_sub_type) : p.pump_sub_type,
+          pump_make: det.pump_make ? String(det.pump_make) : p.pump_make,
+          module_make: det.module_make ? String(det.module_make) : p.module_make,
+          spv_capacity: det.spv_capacity ? String(det.spv_capacity) : p.spv_capacity,
+          sys_installed_date: det.sys_installed_date || det.installation_date ? String(det.sys_installed_date || det.installation_date).split('T')[0] : p.sys_installed_date,
+          total_pump_cost: det.total_pump_cost ?? det.total_pumb_cost ? String(det.total_pump_cost ?? det.total_pumb_cost) : p.total_pump_cost,
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         }));
       }
     } catch {}
@@ -349,6 +395,7 @@ export function UPComplaintKBAdd() {
       Object.entries(form).forEach(([k, v]) => {
         if (v !== '' && v !== null && v !== undefined) fd.append(k, String(v));
       });
+<<<<<<< HEAD
 
       // Beneficiary / Farmer ID & aliases
       const kbidVal = form.beneficiary_id || (form as any).kbid;
@@ -358,6 +405,18 @@ export function UPComplaintKBAdd() {
         fd.set('beneficiary_id', String(kbidVal));
         fd.set('farmer_id', String(kbidVal));
         if (!isEdit) fd.set('id', String(kbidVal));
+=======
+      if (form.beneficiary_id) {
+        fd.set('kbid', form.beneficiary_id);
+        fd.set('kb_id', form.beneficiary_id);
+        fd.set('beneficiary_id', form.beneficiary_id);
+        fd.set('farmer_id', form.beneficiary_id);
+        if (!isEdit) fd.set('id', form.beneficiary_id);
+      }
+      if (isEdit && editId) {
+        fd.set('id', String(editId));
+        if (complaintCode) fd.set('complaint_id', complaintCode);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       }
 
       // Edit Mode ID & complaint_id
@@ -382,6 +441,7 @@ export function UPComplaintKBAdd() {
         fd.set('name', form.beneficiary_name.trim());
       }
 
+<<<<<<< HEAD
       // Contact No aliases
       if (form.contact_no) {
         fd.set('contact_no', form.contact_no.trim());
@@ -481,6 +541,8 @@ export function UPComplaintKBAdd() {
         fd.set('file1', file);
       }
 
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       const res =
         isEdit && editId
           ? await upComplaintService.updateKusumBComplaint(editId, fd)
@@ -495,10 +557,24 @@ export function UPComplaintKBAdd() {
           navigate('/v/complaint/up/kusumb-view-complaint');
         }, 1200);
       } else {
+<<<<<<< HEAD
         const extracted = extractBackendError(res, isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.');
         setErrors((prev) => ({ ...prev, ...extracted.fieldErrors }));
         setToast({ type: 'error', message: extracted.message });
         setTimeout(() => scrollToFirstError(), 50);
+=======
+        if (res.errors) {
+          const mapped: Record<string, string> = {};
+          Object.entries(res.errors).forEach(([k, v]) => {
+            mapped[k] = Array.isArray(v) ? v[0] : String(v);
+          });
+          setErrors(mapped);
+          const firstErr = Object.values(mapped)[0];
+          setToast({ type: 'error', message: firstErr || res.message || 'Validation failed.' });
+        } else {
+          setToast({ type: 'error', message: res.message || (isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.') });
+        }
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       }
     } catch (err: any) {
       const extracted = extractBackendError(err, 'Error occurred.');
