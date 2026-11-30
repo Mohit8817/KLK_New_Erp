@@ -131,10 +131,71 @@ const getAvatarColor = (name: string) => {
   return colors[Math.abs(hash) % colors.length];
 };
 
+const normalizeAttendanceList = (res: any, myCompanyId: string): AttendanceRecord[] => {
+  const rawList: any[] = Array.isArray(res?.data)
+    ? res.data
+    : Array.isArray(res)
+    ? res
+    : [];
+
+  // 1. Company ID filter matching
+  const targetCompany = String(myCompanyId || res?.meta?.company_id || '').trim().toLowerCase();
+  let companyFiltered = rawList;
+  if (targetCompany) {
+    const matched = rawList.filter((item) => {
+      const itemComp = String(item.company_id || item.companyId || '').trim().toLowerCase();
+      return !itemComp || itemComp === 'null' || itemComp === 'undefined' || itemComp === targetCompany;
+    });
+    if (matched.length > 0) {
+      companyFiltered = matched;
+    }
+  }
+
+  // 2. Role-based State Access filter
+  const stateFiltered = filterByState(companyFiltered);
+
+  // Normalize records
+  const normalized: AttendanceRecord[] = stateFiltered.map((r, i) => ({
+    id: str(r.id || `att-${i}`),
+    user_id: str(r.user_id),
+    company_id: str(r.company_id),
+    attendance_date: str(r.attendance_date),
+    punch_in_at: str(r.punch_in_at),
+    punch_in_latitude: r.punch_in_latitude ? str(r.punch_in_latitude) : null,
+    punch_in_longitude: r.punch_in_longitude ? str(r.punch_in_longitude) : null,
+    punch_out_at: r.punch_out_at ? str(r.punch_out_at) : null,
+    punch_out_latitude: r.punch_out_latitude ? str(r.punch_out_latitude) : null,
+    punch_out_longitude: r.punch_out_longitude ? str(r.punch_out_longitude) : null,
+    punch_out_auto: Boolean(r.punch_out_auto),
+    created_at: str(r.created_at),
+    updated_at: str(r.updated_at),
+    user_name: str(r.user_name || 'Unknown User'),
+    user_email: str(r.user_email),
+    user_contact_no: str(r.user_contact_no),
+    user_state: str(r.user_state),
+    user_district: str(r.user_district),
+    user_block: str(r.user_block),
+    user_panchayat: str(r.user_panchayat),
+  }));
+
+  // Sort newest first by punch_in_at or attendance_date
+  normalized.sort((a, b) => {
+    const tA = new Date(a.punch_in_at || a.attendance_date).getTime() || 0;
+    const tB = new Date(b.punch_in_at || b.attendance_date).getTime() || 0;
+    return tB - tA;
+  });
+
+  return normalized;
+};
+
 export function DLEAttendanceViewData() {
   const navigate = useNavigate();
-  const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const myCompanyId = getLoginCompanyId();
+  const initialSnap = useMemo(() => dleService.peekAttendanceList(), []);
+  const [records, setRecords] = useState<AttendanceRecord[]>(() =>
+    initialSnap ? normalizeAttendanceList(initialSnap.data, myCompanyId) : []
+  );
+  const [loading, setLoading] = useState(!initialSnap);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'working' | 'completed' | 'auto'>('all');
   const [stateFilter, setStateFilter] = useState('All');
@@ -144,73 +205,20 @@ export function DLEAttendanceViewData() {
 
   // Pagination
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-
-  const myCompanyId = getLoginCompanyId();
+  const [pageSize, setPageSize] = useState(100);
 
   // Load attendance
-  const loadData = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
+  const loadData = useCallback(async (signal?: AbortSignal, force = false) => {
+    if (force || !dleService.peekAttendanceList()) {
+      setLoading(true);
+    }
     try {
-      const res: any = await dleService.getAttendanceList(undefined, signal);
-      const rawList: any[] = Array.isArray(res?.data)
-        ? res.data
-        : Array.isArray(res)
-        ? res
-        : [];
-
-      // 1. Company ID filter matching
-      const targetCompany = String(myCompanyId || res?.meta?.company_id || '').trim().toLowerCase();
-      let companyFiltered = rawList;
-      if (targetCompany) {
-        const matched = rawList.filter((item) => {
-          const itemComp = String(item.company_id || item.companyId || '').trim().toLowerCase();
-          return !itemComp || itemComp === 'null' || itemComp === 'undefined' || itemComp === targetCompany;
-        });
-        if (matched.length > 0) {
-          companyFiltered = matched;
-        }
-      }
-
-      // 2. Role-based State Access filter
-      const stateFiltered = filterByState(companyFiltered);
-
-      // Normalize records
-      const normalized: AttendanceRecord[] = stateFiltered.map((r, i) => ({
-        id: str(r.id || `att-${i}`),
-        user_id: str(r.user_id),
-        company_id: str(r.company_id),
-        attendance_date: str(r.attendance_date),
-        punch_in_at: str(r.punch_in_at),
-        punch_in_latitude: r.punch_in_latitude ? str(r.punch_in_latitude) : null,
-        punch_in_longitude: r.punch_in_longitude ? str(r.punch_in_longitude) : null,
-        punch_out_at: r.punch_out_at ? str(r.punch_out_at) : null,
-        punch_out_latitude: r.punch_out_latitude ? str(r.punch_out_latitude) : null,
-        punch_out_longitude: r.punch_out_longitude ? str(r.punch_out_longitude) : null,
-        punch_out_auto: Boolean(r.punch_out_auto),
-        created_at: str(r.created_at),
-        updated_at: str(r.updated_at),
-        user_name: str(r.user_name || 'Unknown User'),
-        user_email: str(r.user_email),
-        user_contact_no: str(r.user_contact_no),
-        user_state: str(r.user_state),
-        user_district: str(r.user_district),
-        user_block: str(r.user_block),
-        user_panchayat: str(r.user_panchayat),
-      }));
-
-      // Sort newest first by punch_in_at or attendance_date
-      normalized.sort((a, b) => {
-        const tA = new Date(a.punch_in_at || a.attendance_date).getTime() || 0;
-        const tB = new Date(b.punch_in_at || b.attendance_date).getTime() || 0;
-        return tB - tA;
-      });
-
-      setRecords(normalized);
+      const res: any = await dleService.getAttendanceList(undefined, signal, { force });
+      setRecords(normalizeAttendanceList(res, myCompanyId));
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         console.error('Failed to load attendance list:', err);
-        setRecords([]);
+        if (!dleService.peekAttendanceList()) setRecords([]);
       }
     } finally {
       setLoading(false);
@@ -219,7 +227,7 @@ export function DLEAttendanceViewData() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    loadData(ctrl.signal);
+    loadData(ctrl.signal, false);
     return () => ctrl.abort();
   }, [loadData]);
 
@@ -385,7 +393,7 @@ export function DLEAttendanceViewData() {
       {/* Header */}
       <PageHead
         title="Attendance Monitoring"
-        subtitle={`Field technician punch in/out & GPS tracking log · Company ID: ${myCompanyId || 'KLK19022025'}`}
+        subtitle={`Field technician punch in/out & GPS tracking log${myCompanyId ? ` · Company ID: ${myCompanyId}` : ''}`}
         breadcrumbs={[
           { label: 'DLE Portal', href: '/dle/dashboard' },
           { label: 'Attendance' },
@@ -395,7 +403,7 @@ export function DLEAttendanceViewData() {
             <button
               type="button"
               className="ax-btn ax-btn--secondary ax-btn--sm"
-              onClick={() => loadData()}
+              onClick={() => loadData(undefined, true)}
               disabled={loading}
               title="Refresh attendance"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500 }}

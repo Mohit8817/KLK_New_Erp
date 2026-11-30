@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -169,6 +169,9 @@ export function UPAMCSSLAssignLights() {
     type: 'success' | 'danger';
     msg: string;
   } | null>(null);
+  const geoAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => geoAbortRef.current?.abort(), []);
 
   const set = (k: keyof typeof f, v: string) => {
     setF((s) => ({
@@ -257,6 +260,7 @@ export function UPAMCSSLAssignLights() {
      ───────────────────────────────────────────── */
 
   const onDistrict = (v: string) => {
+    geoAbortRef.current?.abort();
     setF((s) => ({
       ...s,
       district_id: v,
@@ -269,9 +273,13 @@ export function UPAMCSSLAssignLights() {
 
     if (!v) return;
 
+    const ac = new AbortController();
+    geoAbortRef.current = ac;
     upSslAmc
-      .getBlocks(v)
-      .then((j) => setBlocks(toOptions(j)))
+      .getBlocks(v, ac.signal)
+      .then((j) => {
+        if (!ac.signal.aborted) setBlocks(toOptions(j));
+      })
       .catch((e: any) => {
         if (e?.name !== 'AbortError') {
           setAlert({
@@ -287,6 +295,7 @@ export function UPAMCSSLAssignLights() {
      ───────────────────────────────────────────── */
 
   const onBlock = (v: string) => {
+    geoAbortRef.current?.abort();
     setF((s) => ({
       ...s,
       block_id: v,
@@ -297,9 +306,13 @@ export function UPAMCSSLAssignLights() {
 
     if (!v) return;
 
+    const ac = new AbortController();
+    geoAbortRef.current = ac;
     upSslAmc
-      .getPanchayats(v, f.district_id)
-      .then((j) => setPanchayats(toOptions(j)))
+      .getPanchayats(v, f.district_id, ac.signal)
+      .then((j) => {
+        if (!ac.signal.aborted) setPanchayats(toOptions(j));
+      })
       .catch((e: any) => {
         if (e?.name !== 'AbortError') {
           setAlert({

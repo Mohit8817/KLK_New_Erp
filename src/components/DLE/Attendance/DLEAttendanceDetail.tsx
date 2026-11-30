@@ -171,14 +171,47 @@ const MapPill = ({ href, label, color, bg, border, dot, badge }: {
   </a>
 );
 
+const mapAttendanceRecord = (found: any): AttendanceRecord => ({
+  id: str(found.id),
+  user_id: str(found.user_id),
+  company_id: str(found.company_id),
+  attendance_date: str(found.attendance_date),
+  punch_in_at: str(found.punch_in_at),
+  punch_in_latitude: found.punch_in_latitude ? str(found.punch_in_latitude) : null,
+  punch_in_longitude: found.punch_in_longitude ? str(found.punch_in_longitude) : null,
+  punch_out_at: found.punch_out_at ? str(found.punch_out_at) : null,
+  punch_out_latitude: found.punch_out_latitude ? str(found.punch_out_latitude) : null,
+  punch_out_longitude: found.punch_out_longitude ? str(found.punch_out_longitude) : null,
+  punch_out_auto: Boolean(found.punch_out_auto),
+  created_at: str(found.created_at),
+  updated_at: str(found.updated_at),
+  user_name: str(found.user_name || 'Unknown User'),
+  user_email: str(found.user_email),
+  user_contact_no: str(found.user_contact_no),
+  user_state: str(found.user_state),
+  user_district: str(found.user_district),
+  user_block: str(found.user_block),
+  user_panchayat: str(found.user_panchayat),
+});
+
 export function DLEAttendanceDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [record, setRecord] = useState<AttendanceRecord | null>(
-    (location.state as { record?: AttendanceRecord } | null)?.record ?? null
-  );
+  const [record, setRecord] = useState<AttendanceRecord | null>(() => {
+    const fromState = (location.state as { record?: AttendanceRecord } | null)?.record;
+    if (fromState) return fromState;
+    const snap = dleService.peekAttendanceList();
+    if (!snap || !id) return null;
+    const rawList: any[] = Array.isArray(snap.data?.data)
+      ? snap.data.data
+      : Array.isArray(snap.data)
+      ? snap.data
+      : [];
+    const found = rawList.find((r) => String(r.id) === String(id));
+    return found ? mapAttendanceRecord(found) : null;
+  });
   const [loading, setLoading] = useState(!record);
   const [notFound, setNotFound] = useState(false);
 
@@ -197,28 +230,7 @@ export function DLEAttendanceDetail() {
 
         const found = rawList.find((r) => String(r.id) === String(id));
         if (found) {
-          setRecord({
-            id: str(found.id),
-            user_id: str(found.user_id),
-            company_id: str(found.company_id),
-            attendance_date: str(found.attendance_date),
-            punch_in_at: str(found.punch_in_at),
-            punch_in_latitude: found.punch_in_latitude ? str(found.punch_in_latitude) : null,
-            punch_in_longitude: found.punch_in_longitude ? str(found.punch_in_longitude) : null,
-            punch_out_at: found.punch_out_at ? str(found.punch_out_at) : null,
-            punch_out_latitude: found.punch_out_latitude ? str(found.punch_out_latitude) : null,
-            punch_out_longitude: found.punch_out_longitude ? str(found.punch_out_longitude) : null,
-            punch_out_auto: Boolean(found.punch_out_auto),
-            created_at: str(found.created_at),
-            updated_at: str(found.updated_at),
-            user_name: str(found.user_name || 'Unknown User'),
-            user_email: str(found.user_email),
-            user_contact_no: str(found.user_contact_no),
-            user_state: str(found.user_state),
-            user_district: str(found.user_district),
-            user_block: str(found.user_block),
-            user_panchayat: str(found.user_panchayat),
-          });
+          setRecord(mapAttendanceRecord(found));
         } else {
           setNotFound(true);
         }

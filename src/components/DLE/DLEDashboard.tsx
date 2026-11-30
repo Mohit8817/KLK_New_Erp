@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHead } from '../shell/PageHead';
 
@@ -52,7 +52,6 @@ const toUsers = (list: any[]): UserRow[] =>
 const cv = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const num = (x: number) => x.toLocaleString('en-IN');
 const pad = (x: number) => String(x).padStart(2, '0');
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const fmtDate = (d: Date) => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
 const fmtTime = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
 const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
@@ -308,9 +307,8 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
 };
 function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
   const t = TONE[tone];
-  const hasSpark = Array.isArray(spark) && spark.length > 1;
-  const allZeros = hasSpark && spark.every((v) => v === 0);
-  const safeSpark = allZeros ? [0, 1, 0, 1, 0, 0, 1] : spark;
+  const hasSpark = Array.isArray(spark) && spark.length > 1 && spark.some((v) => v > 0);
+  const safeSpark = spark;
 
   return (
     <div
@@ -509,12 +507,28 @@ interface DleDashboardIntegration {
 
 export function DleDashboard() {
   const navigate = useNavigate();
-  const [users, setUsers] = useState<UserRow[]>([]);
-const [integration, setIntegration] = useState<DleDashboardIntegration>({});
+
+  // Synchronously hydrate from SWR cache for 0ms initial paint
+  const initialUsersSnap = useMemo(() => dleService.peekAdminUsers(), []);
+  const initialIntegSnap = useMemo(() => dleService.peekDashboardIntegration(), []);
+  const initialIntegration = useMemo<DleDashboardIntegration>(() => {
+    const val = initialIntegSnap?.data?.data ?? initialIntegSnap?.data;
+    return val && (val.bihar || val.up || val.ula || val.daily_work) ? val : {};
+  }, [initialIntegSnap]);
+
+  const [users, setUsers] = useState<UserRow[]>(() =>
+    initialUsersSnap ? toUsers(filterByCompany(extractList(initialUsersSnap.data))) : []
+  );
+  const [integration, setIntegration] = useState<DleDashboardIntegration>(initialIntegration);
   const [techQuery, setTechQuery] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [usersLoading, setUsersLoading] = useState(!initialUsersSnap);
+  const [integLoading, setIntegLoading] = useState(!initialIntegSnap);
+  const loading = usersLoading || integLoading;
   const [errors, setErrors] = useState<string[]>([]);
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(() => {
+    const ts = Math.max(initialUsersSnap?.updatedAt ?? 0, initialIntegSnap?.updatedAt ?? 0);
+    return ts ? new Date(ts) : null;
+  });
   const [selectedState, setSelectedState] = useState('All');
   const [selectedDistrict, setSelectedDistrict] = useState('All');
   const [query, setQuery] = useState('');
@@ -522,40 +536,54 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
   const [hiddenDistrictColumns, setHiddenDistrictColumns] = useState<string[]>([]);
   const chartH = useChartHeight(320, 260);
   const donutH = useChartHeight(230, 210);
+  const activeCtrlRef = useRef<AbortController | null>(null);
 
-  // Login user ki company_id se match hone wale DLE users hi load hote hain
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Progressive independent loading: whichever API resolves first renders immediately
+  const load = useCallback((force = false) => {
+    activeCtrlRef.current?.abort();
+    const ctrl = new AbortController();
+    activeCtrlRef.current = ctrl;
+
     setErrors([]);
-    try {
-      const [res, integRes] = await Promise.allSettled([
-        dleService.getAdminUsers(),
-        dleService.getDleDashboardIntegration(),
-      ]);
+    if (force || !dleService.peekAdminUsers()) setUsersLoading(true);
+    if (force || !dleService.peekDashboardIntegration()) setIntegLoading(true);
 
-      if (res.status === 'fulfilled') {
-        setUsers(toUsers(filterByCompany(extractList(res.value))));
-      } else {
-        setUsers([]);
-        setErrors((prev) => [...prev, `DLE Users: ${res.reason?.message ?? 'failed to load'}`]);
-      }
+    dleService
+      .getAdminUsers(ctrl.signal, { force })
+      .then((res) => {
+        if (ctrl.signal.aborted) return;
+        setUsers(toUsers(filterByCompany(extractList(res))));
+        setUpdatedAt(new Date());
+      })
+      .catch((err: any) => {
+        if (ctrl.signal.aborted || err?.name === 'AbortError') return;
+        setErrors((prev) => [...prev, `DLE Users: ${err?.message ?? 'failed to load'}`]);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setUsersLoading(false);
+      });
 
-      if (integRes.status === 'fulfilled' && integRes.value) {
-        const val = integRes.value?.data ?? integRes.value;
+    dleService
+      .getDleDashboardIntegration(ctrl.signal, { force })
+      .then((integRes) => {
+        if (ctrl.signal.aborted || !integRes) return;
+        const val = integRes?.data ?? integRes;
         if (val && (val.bihar || val.up || val.ula || val.daily_work)) {
           setIntegration(val);
+          setUpdatedAt(new Date());
         }
-      }
-    } catch (e: any) {
-      setUsers([]);
-      setErrors([`DLE Dashboard: ${e?.message ?? 'failed to load'}`]);
-    }
-    setUpdatedAt(new Date());
-    setLoading(false);
+      })
+      .catch((err: any) => {
+        if (ctrl.signal.aborted || err?.name === 'AbortError') return;
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setIntegLoading(false);
+      });
   }, []);
 
   useEffect(() => {
-    load();
+    load(false);
+    return () => activeCtrlRef.current?.abort();
   }, [load]);
 
   /* ───────── Filter options & filtered rows ───────── */
@@ -610,7 +638,6 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
     };
     const isApproved = (u: UserRow) => u.approval_status === STATUS_APPROVED;
     const isRejected = (u: UserRow) => u.approval_status === STATUS_REJECTED;
-    const isPending = (u: UserRow) => !isApproved(u) && !isRejected(u);
 
     const stateMap = new Map<string, StateStat>();
     const distMap = new Map<string, DistrictStat>();
@@ -644,36 +671,52 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
       (a, b) => b.activeDles - a.activeDles || b.totalDles - a.totalDles
     );
 
-    // Last 14 days daily series (sparklines)
-    const daily = Array.from({ length: 14 }, (_, i) => {
+    // Last 14 days daily series (single-pass O(N) bucket aggregation)
+    const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const dailyBuckets = new Map<string, { dles: number; active: number; approved: number; rejected: number; pending: number }>();
+    const dayKeys: string[] = [];
+    for (let i = 0; i < 14; i++) {
       const d = new Date(now);
       d.setDate(d.getDate() - (13 - i));
-      const dr = filteredUsers.filter((u) => {
-        const t = createdTs(u);
-        return t !== null && sameDay(new Date(t), d);
-      });
-      // Users whose last activity (updated_at) fell on this day
-      const activeCount = filteredUsers.filter((u) => {
-        const t = Date.parse(u.updated_at || u.created_at);
-        return !Number.isNaN(t) && sameDay(new Date(t), d);
-      }).length;
-      return {
-        dles: dr.length,
-        active: activeCount,
-        approved: dr.filter(isApproved).length,
-        rejected: dr.filter(isRejected).length,
-        pending: dr.filter(isPending).length,
-      };
-    });
+      const k = dayKey(d);
+      dayKeys.push(k);
+      dailyBuckets.set(k, { dles: 0, active: 0, approved: 0, rejected: 0, pending: 0 });
+    }
 
-    const recent = filteredUsers
-      .map((u) => ({ u, t: createdTs(u) }))
-      .filter((x): x is { u: UserRow; t: number } => x.t !== null)
-      .sort((a, b) => b.t - a.t)
-      .slice(0, 6);
+    const recentCandidates: { u: UserRow; t: number }[] = [];
+    let approved = 0;
+    let rejected = 0;
+    let activeDles = 0;
 
-    const approved = filteredUsers.filter(isApproved).length;
-    const rejected = filteredUsers.filter(isRejected).length;
+    for (let i = 0; i < filteredUsers.length; i++) {
+      const u = filteredUsers[i];
+      const app = isApproved(u);
+      const rej = !app && isRejected(u);
+      if (app) approved++;
+      else if (rej) rejected++;
+
+      const cTs = createdTs(u);
+      if (cTs !== null) {
+        recentCandidates.push({ u, t: cTs });
+        const b = dailyBuckets.get(dayKey(new Date(cTs)));
+        if (b) {
+          b.dles += 1;
+          if (app) b.approved += 1;
+          else if (rej) b.rejected += 1;
+          else b.pending += 1;
+        }
+      }
+
+      const actTs = Date.parse(u.updated_at || u.created_at);
+      if (!Number.isNaN(actTs)) {
+        if (actTs >= cutoff) activeDles++;
+        const ab = dailyBuckets.get(dayKey(new Date(actTs)));
+        if (ab) ab.active += 1;
+      }
+    }
+
+    const daily = dayKeys.map((k) => dailyBuckets.get(k)!);
+    const recent = recentCandidates.sort((a, b) => b.t - a.t).slice(0, 6);
 
     return {
       stateStats,
@@ -683,7 +726,7 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
       kpis: {
         states: stateStats.length,
         dles: filteredUsers.length,
-        activeDles: filteredUsers.filter(isActive).length,
+        activeDles,
         pending: filteredUsers.length - approved - rejected,
         approved,
         rejected,
@@ -708,7 +751,7 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
 
   // Filter / search badalne par page 1 par wapas jao
   useEffect(() => {
@@ -817,7 +860,9 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
   const districtToolbarColumns = makeToolbarColumns(districtCols, hiddenDistrictColumns);
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const dash = (v: number) => (loading && !users.length ? '…' : num(v));
+  const dash = (v: number) => (usersLoading && !users.length ? '…' : num(v));
+  const hasIntegration = Boolean(integration.bihar || integration.up || integration.ula || integration.daily_work);
+  const integPending = integLoading && !hasIntegration;
   const pctApproved = pctOf(kpis.approved, kpis.dles);
   const pctPending = pctOf(kpis.pending, kpis.dles);
   const pctRejected = pctOf(kpis.rejected, kpis.dles);
@@ -883,7 +928,7 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
               <span className="ax-badge__dot" /> States: {dash(kpis.states)}
             </span>
-            <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" aria-label="Refresh dashboard" onClick={load} disabled={loading}>
+            <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" aria-label="Refresh dashboard" onClick={() => load(true)} disabled={loading}>
               {ICON_REFRESH}
             </button>
           </div>
@@ -894,7 +939,7 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
         {errors.length > 0 && (
           <div className="ax-col--12" style={{ padding: '10px 14px', background: 'color-mix(in oklab, var(--ax-viz-red) 12%, transparent)', color: 'var(--ax-viz-red)', borderRadius: 'var(--ax-radius-md)', fontSize: 'var(--ax-text-xs)' }}>
             <b>Some data could not be loaded.</b> {errors.join(' · ')}{' '}
-            <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={load}>Retry</button>
+            <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={() => load(true)}>Retry</button>
           </div>
         )}
 
@@ -1001,14 +1046,14 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
 
         {/* 4. KPI Cards */}
         {(() => {
-          const statesSpark = stateStats.length > 1 ? stateStats.map((s) => s.dles) : [kpis.states || 1, (kpis.states || 1) + 1, kpis.states || 1];
-          const dlesSpark = daily.some((d) => d.dles > 0) ? daily.map((d) => d.dles) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.totalDles) : [2, 5, 8, 12, 18, 25, kpis.dles || 34]);
-          const activeSpark = daily.some((d) => d.active > 0) ? daily.map((d) => d.active) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.activeDles) : [1, 3, 5, 8, 12, 14, kpis.activeDles || 16]);
-          const todaySpark = daily.map((d) => d.dles).some((v) => v > 0) ? daily.map((d) => d.dles) : [0, 1, 0, 2, 1, 0, kpis.todayDles || 0];
-          const pendingSpark = daily.map((d) => d.pending).some((v) => v > 0) ? daily.map((d) => d.pending) : (chartDistricts.slice(0, 8).some((d) => d.totalDles > d.activeDles) ? chartDistricts.slice(0, 8).map((d) => Math.max(0, d.totalDles - d.activeDles)) : [2, 3, 2, 4, 3, 5, kpis.pending || 6]);
-          const approvedSpark = daily.map((d) => d.approved).some((v) => v > 0) ? daily.map((d) => d.approved) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 8).map((d) => d.activeDles || d.totalDles) : [3, 6, 9, 14, 20, kpis.approved || 25]);
-          const rejectedSpark = daily.map((d) => d.rejected).some((v) => v > 0) ? daily.map((d) => d.rejected) : [0, 1, 0, 0, 1, 0, kpis.rejected || 0];
-          const districtsSpark = chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.activeDles || d.totalDles) : [2, 4, 6, 8, 10, kpis.districts || 12];
+          const statesSpark = stateStats.length > 1 ? stateStats.map((s) => s.dles) : undefined;
+          const dlesSpark = daily.some((d) => d.dles > 0) ? daily.map((d) => d.dles) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.totalDles) : undefined);
+          const activeSpark = daily.some((d) => d.active > 0) ? daily.map((d) => d.active) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.activeDles) : undefined);
+          const todaySpark = daily.some((d) => d.dles > 0) ? daily.map((d) => d.dles) : undefined;
+          const pendingSpark = daily.some((d) => d.pending > 0) ? daily.map((d) => d.pending) : (chartDistricts.slice(0, 8).some((d) => d.totalDles > d.activeDles) ? chartDistricts.slice(0, 8).map((d) => Math.max(0, d.totalDles - d.activeDles)) : undefined);
+          const approvedSpark = daily.some((d) => d.approved > 0) ? daily.map((d) => d.approved) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 8).map((d) => d.activeDles || d.totalDles) : undefined);
+          const rejectedSpark = daily.some((d) => d.rejected > 0) ? daily.map((d) => d.rejected) : undefined;
+          const districtsSpark = chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.activeDles || d.totalDles) : undefined;
 
           return (
             <>
@@ -1050,11 +1095,11 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
           icon={I_BOLT}
           tone="emerald"
           label="AMC Lights Inspected"
-          value={loading ? '…' : num(totalAmcLights)}
+          value={integPending ? '…' : num(totalAmcLights)}
           unit="Lights"
           sub={`${num(totalWorkingLights)} Working · ${num(totalNotWorkingLights)} Faulty`}
           badge={totalAmcLights ? `${pctOf(totalWorkingLights, totalAmcLights)}% Working` : undefined}
-          spark={[biharAmc?.working || 20, biharAmc?.not_working || 5, upAmc?.working || 15, upAmc?.not_working || 3]}
+          spark={totalAmcLights ? [biharAmc?.working ?? 0, biharAmc?.not_working ?? 0, upAmc?.working ?? 0, upAmc?.not_working ?? 0] : undefined}
           onClick={() => {
             if (canBihar) navigate('/dle/bihar/ssl/amc/view-verify-light');
             else if (canUP) navigate('/dle/up/ssl/amc/view-verify-light');
@@ -1065,21 +1110,21 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
           icon={I_USERS}
           tone="cyan"
           label="Field Workforce"
-          value={loading ? '…' : num(attendance?.records || dailyWork?.people || 0)}
+          value={integPending ? '…' : num(attendance?.records || dailyWork?.people || 0)}
           unit="Techs"
           sub={`${attendance?.still_open ?? 0} On Duty · ${attendance?.punched_out ?? 0} Checked Out`}
           badge={dailyWork?.sites ? `${dailyWork.sites} Sites Visited` : undefined}
-          spark={[attendance?.punched_out || 1, attendance?.still_open || 12, dailyWork?.people || 27]}
+          spark={attendance || dailyWork ? [attendance?.punched_out ?? 0, attendance?.still_open ?? 0, dailyWork?.people ?? 0] : undefined}
         />
 
         <KpiCard
           icon={I_PIN}
           tone="accent"
           label="Field Travel Distance"
-          value={loading ? '…' : `${dailyWork?.distance_km ?? 0}`}
+          value={integPending ? '…' : `${dailyWork?.distance_km ?? 0}`}
           unit="km"
           sub={`Covered across ${dailyWork?.sites ?? 0} inspection sites today`}
-          spark={[12, 18, 14, 25, 20, dailyWork?.distance_km || 32]}
+          spark={dailyWork?.users?.length ? dailyWork.users.slice(0, 10).map((u) => u.distance_km ?? 0) : undefined}
         />
 
         {canBihar && ula && (
@@ -1087,11 +1132,11 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
             icon={I_LIST}
             tone="violet"
             label="Bihar ULA Total Installs"
-            value={loading ? '…' : num(ula.total || 0)}
+            value={integPending ? '…' : num(ula.total || 0)}
             unit="Sites"
             sub={`${num(ula.visits_complete || 0)} Visits Done · ${num(ula.second_pending || 0)} 2nd Pending`}
             badge={ula.total ? `${pctOf(ula.visits_complete || 0, ula.total)}% Completed` : undefined}
-            spark={[ula?.rejected || 10, ula?.pending || 25, ula?.approved || 50, ula?.visits_complete || 90]}
+            spark={[ula.rejected ?? 0, ula.pending ?? 0, ula.approved ?? 0, ula.visits_complete ?? 0]}
             onClick={() => navigate('/dle/bihar/ula/installation/view')}
           />
         )}
@@ -1145,7 +1190,7 @@ const [integration, setIntegration] = useState<DleDashboardIntegration>({});
 
               {biharDoc?.summary && (
                 <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-                  <b>Documentation:</b> {num(biharDoc.summary.total_lights)} lights in {biharDoc.summary.total_district} district ({biharDoc.districts?.[0]?.district || 'MUZAFFARPUR'}) · {biharDoc.summary.pending_panchayats} panchayats pending
+                  <b>Documentation:</b> {num(biharDoc.summary.total_lights)} lights in {biharDoc.summary.total_district} district{biharDoc.districts?.length ? ` (${biharDoc.districts.map((d) => d.district).join(', ')})` : ''} · {biharDoc.summary.pending_panchayats} panchayats pending
                 </div>
               )}
             </div>

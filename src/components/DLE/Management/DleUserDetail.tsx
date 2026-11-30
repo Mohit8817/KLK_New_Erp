@@ -69,9 +69,16 @@ export function DleUserDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const [user, setUser] = useState<UserRow | null>(
-    (location.state as { user?: UserRow } | null)?.user ?? null,
-  );
+  const [user, setUser] = useState<UserRow | null>(() => {
+    const fromState = (location.state as { user?: UserRow } | null)?.user;
+    if (fromState) return fromState;
+    const snap = dleService.peekAdminUsers();
+    if (!snap || !id) return null;
+    const list = extractList(snap.data);
+    const mine = filterByCompany(list);
+    const candidates = (mine.length ? mine : list).map(normalize);
+    return candidates.find((x) => String(x.id) === String(id)) ?? null;
+  });
   const [loading, setLoading] = useState(!user);
   const [notFound, setNotFound] = useState(false);
   const [broken, setBroken] = useState<Record<string, boolean>>({});

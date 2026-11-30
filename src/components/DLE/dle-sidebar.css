@@ -335,6 +335,11 @@
   color: #059669;
 }
 
+.dle-sb__icon-box--inspection {
+  background: rgba(20, 184, 166, 0.1);
+  color: #0d9488;
+}
+
 .dle-sb__icon-box--management {
   background: rgba(139, 92, 246, 0.08);
   color: #7c3aed;

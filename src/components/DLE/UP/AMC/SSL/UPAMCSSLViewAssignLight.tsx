@@ -233,31 +233,44 @@ const footerStyle = {
 const centerCell = { textAlign: 'center', padding: 24 } as const;
 
 export function UPAMCSSLViewAssignLight() {
-  const [rows, setRows] = useState<any[]>([]);
-  const [users, setUsers] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
+  const initialAssignSnap = useMemo(() => upSslAmc.peekViewAssignLight(), []);
+  const initialUsersSnap = useMemo(() => dleService.peekAdminUsers(), []);
+  const [rows, setRows] = useState<any[]>(() =>
+    initialAssignSnap ? toArray(initialAssignSnap.data) : []
+  );
+  const [users, setUsers] = useState<Record<string, string>>(() =>
+    initialUsersSnap ? buildUserMap(initialUsersSnap.data) : {}
+  );
+  const [loading, setLoading] = useState(!initialAssignSnap);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
 
   useEffect(() => {
     const ac = new AbortController();
-    (async () => {
-      try {
-        const [assign, usersRes] = await Promise.all([
-          upSslAmc.viewAssignLight(ac.signal),
-          dleService.getAdminUsers(ac.signal).catch(() => null), // naam na mile to bhi page chale
-        ]);
-        const list = toArray(assign);
-        console.info('[UP assign] rows:', list.length, 'first:', list[0]);
-        setRows(list);
-        if (usersRes) setUsers(buildUserMap(usersRes));
-      } catch (e: any) {
+
+    // Progressive independent fetches: table renders as soon as viewAssignLight resolves
+    upSslAmc
+      .viewAssignLight(ac.signal)
+      .then((assign) => {
+        if (ac.signal.aborted) return;
+        setRows(toArray(assign));
+      })
+      .catch((e: any) => {
         if (e?.name !== 'AbortError') setError(e?.message || 'Failed to load data');
-      } finally {
-        setLoading(false);
-      }
-    })();
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setLoading(false);
+      });
+
+    dleService
+      .getAdminUsers(ac.signal)
+      .then((usersRes) => {
+        if (ac.signal.aborted || !usersRes) return;
+        setUsers(buildUserMap(usersRes));
+      })
+      .catch(() => null);
+
     return () => ac.abort();
   }, []);
 
@@ -289,13 +302,13 @@ export function UPAMCSSLViewAssignLight() {
       r.panchayat.some((p) => p.toLowerCase().includes(s)) ||
       r.date.toLowerCase().includes(s) ||
       r.remarks.toLowerCase().includes(s) ||
-      r.volume.toLowerCase().includes(s)
+      r.lights.toLowerCase().includes(s)
     );
   }, [data, deferredQ]);
 
   /* ───────── Pagination (common) ───────── */
   const { paginatedData, currentPage, pageSize, totalItems, setPage, setPageSize } =
-    usePagination({ data: filtered, initialPageSize: 10 });
+    usePagination({ data: filtered, initialPageSize: 100 });
 
   // Search badalne par page 1 par wapas jao
   useEffect(() => {
@@ -473,7 +486,7 @@ export function UPAMCSSLViewAssignLight() {
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
-                pageSizeOptions={[10, 20, 40]}
+                pageSizeOptions={[10, 20, 50, 100]}
               />
             </div>
           </div>

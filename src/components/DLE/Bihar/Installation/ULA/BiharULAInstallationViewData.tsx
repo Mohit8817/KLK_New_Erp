@@ -587,21 +587,34 @@ function UlaModal({
 
 /* ---------- Page ---------- */
 
+const extractUlaRows = (json: any): UlaRow[] => {
+  let raw: any = Array.isArray(json) ? json : json?.data ?? json?.rows ?? json?.records ?? json;
+  if (raw?.data && Array.isArray(raw.data)) raw = raw.data;
+  const list: any[] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
+  return filterByCompanyStrict(list).map(normalize);
+};
+
 export function BiharULAInstallationViewData({ id: idProp }: { id?: string }) {
   const params = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const id = idProp ?? params.id ?? '';
 
-  const [rows, setRows] = useState<UlaRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialSnap = useMemo(
+    () => (id ? dleService.peekBiharUlaDetail(id) : dleService.peekBiharUlaList()),
+    [id]
+  );
+  const [rows, setRows] = useState<UlaRow[]>(() =>
+    initialSnap ? extractUlaRows(initialSnap.data) : []
+  );
+  const [loading, setLoading] = useState(!initialSnap);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('surveyDate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
   const [columns, setColumns] = useState<ColumnDef[]>(INITIAL_COLUMNS);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(100);
   const visibleCols = columns.filter((c) => c.visible);
 
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -623,31 +636,23 @@ export function BiharULAInstallationViewData({ id: idProp }: { id?: string }) {
   const toggleColumn = (key: string) =>
     setColumns((prev) => prev.map((c) => c.key === key ? { ...c, visible: !c.visible } : c));
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
+  const load = useCallback(async (signal?: AbortSignal, force = false) => {
+    const hasSnap = id ? dleService.peekBiharUlaDetail(id) : dleService.peekBiharUlaList();
+    if (force || !hasSnap) {
+      setLoading(true);
+    }
     setError(null);
     try {
       // id hai to detail API (/api/bihar/ula/:id), nahi to poori list
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const json: any = id
-        ? await dleService.getBiharUlaDetail(id, signal)
-        : await dleService.getBiharUlaList(signal);
+        ? await dleService.getBiharUlaDetail(id, signal, { force })
+        : await dleService.getBiharUlaList(signal, { force });
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let raw: any = Array.isArray(json) ? json : json?.data ?? json?.rows ?? json?.records ?? json;
-      if (raw?.data && Array.isArray(raw.data)) raw = raw.data; // paginated response
-      // detail API aksar single object deti hai -> array bana do
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const list: any[] = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
-      const mine = filterByCompanyStrict(list);
-
-      console.info('[ULA view] rows:', list.length, '→ my company:', mine.length, 'first record:', list[0]);
-
-      // empty ho to table ka "No records found" state dikhega
-      setRows(mine.map(normalize));
+      setRows(extractUlaRows(json));
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
-      setRows([]);
+      if (!hasSnap) setRows([]);
       setError((e as Error).message || 'Failed to load data');
     } finally {
       setLoading(false);
@@ -656,7 +661,7 @@ export function BiharULAInstallationViewData({ id: idProp }: { id?: string }) {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    load(ctrl.signal);
+    load(ctrl.signal, false);
     return () => ctrl.abort();
   }, [load]);
 
@@ -790,7 +795,7 @@ export function BiharULAInstallationViewData({ id: idProp }: { id?: string }) {
   };
 
   const triggerRefresh = () => {
-    load();
+    load(undefined, true);
   };
 
   const ariaSort = (k: TableSortKey): 'ascending' | 'descending' | 'none' =>
@@ -1046,7 +1051,7 @@ export function BiharULAInstallationViewData({ id: idProp }: { id?: string }) {
                 setPerPage(size);
                 setPage(1);
               }}
-              pageSizeOptions={[10, 20, 40]}
+              pageSizeOptions={[10, 20, 50, 100]}
               showSummary
               rangeStart={rangeStart}
               rangeEnd={rangeEnd}
