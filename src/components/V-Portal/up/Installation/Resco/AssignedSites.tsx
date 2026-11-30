@@ -14,6 +14,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
   copyTableDataToClipboard,
   exportDataToCSV,
   exportDataToExcel,
@@ -621,6 +622,7 @@ const getFileExt = (url?: string | null) => {
   const ext = clean.includes('.') ? clean.split('.').pop() : '';
   return ext ? ext.toUpperCase() : 'FILE';
 };
+void getFileExt;
 
 const resolveFileUrl = (file?: string | null) => {
   if (!file) return '';
@@ -1187,8 +1189,6 @@ export function UP_Installation_Resco_AssignedSites() {
                   const deadlineDate = getDeadlineDate(item);
                   const vendorLabel = getVendorLabel(item);
                   const fileUrl = resolveFileUrl(item.file);
-                  const fileExt = getFileExt(item.file);
-                  const imageSrc = getImageForSite(item);
 
                   return (
                     <tr key={item.id} className="ax-table__row">
@@ -1297,29 +1297,13 @@ export function UP_Installation_Resco_AssignedSites() {
                         {fmtDate(deadlineDate)}
                       </td>
 
-                      {/* 9. File (Thumbnail if Image, else File Link) */}
+                      {/* 9. File (Thumbnail with Lightbox Preview) */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {imageSrc || (item.file && isImage(item.file)) ? (
-                          <InstallationThumbnail
-                            src={imageSrc || item.file}
-                            alt={`${vendorLabel} - File Photo`}
-                            onPreview={openPreview}
-                            size={36}
-                          />
-                        ) : fileUrl ? (
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            style={{ color: 'var(--asw-primary)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                            title="View / Download Assigned Site File"
-                          >
-                            📎 {fileExt} ↗
-                          </a>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                        )}
+                        <FileThumbnail
+                          url={fileUrl}
+                          alt={`${vendorLabel} - File`}
+                          size={38}
+                        />
                       </td>
 
                       {/* 11. View Button (Requested by User) */}

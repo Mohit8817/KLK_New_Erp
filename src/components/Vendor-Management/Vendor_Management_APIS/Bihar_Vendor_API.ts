@@ -14,23 +14,39 @@ export function buildCandidateUrls(path: string): string[] {
   // 1. With /api/admin prefix (standard API route)
   candidates.push(`${API_ROOT}${cleanPath}`);
 
-  // 2. Direct with ROOT_URL (web route or non-api prefixed backend route)
-  candidates.push(`${ROOT_URL}${cleanPath}`);
-
-  // 3. Without /admin prefix if path starts with /admin (e.g. /api/bihar/... and /bihar/...)
+  // 2. Without /admin prefix if path starts with /admin (e.g. /api/bihar/...)
   if (cleanPath.startsWith('/admin/')) {
     const nonAdminPath = cleanPath.replace(/^\/admin/, '');
     candidates.push(`${API_ROOT}${nonAdminPath}`);
-    candidates.push(`${ROOT_URL}${nonAdminPath}`);
   }
 
-  // 4. Fallback with RAW_BASE
+  // 3. Fallback with RAW_BASE if distinct
   if (RAW_BASE !== API_ROOT && RAW_BASE !== ROOT_URL) {
     candidates.push(`${RAW_BASE}${cleanPath}`);
   }
 
+  // 4. Web root URLs (tried only as last resort)
+  candidates.push(`${ROOT_URL}${cleanPath}`);
+  if (cleanPath.startsWith('/admin/')) {
+    const nonAdminPath = cleanPath.replace(/^\/admin/, '');
+    candidates.push(`${ROOT_URL}${nonAdminPath}`);
+  }
+
   return Array.from(new Set(candidates));
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SHARED URL SETS (same endpoint used in more than one section)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const ULA_SURVEY_VERIFY_URLS = Array.from(new Set([
+  ...buildCandidateUrls('/admin/bihar/ula/survey/verify-survey-status'),
+  ...buildCandidateUrls('/admin/bihar/ula/survey/ajax-verify-survey-status'),
+  ...buildCandidateUrls('/admin/bihar/ula-surveys/verify-survey-status'),
+]));
+
+const SSL_ASSIGN_URLS = buildCandidateUrls('/admin/bihar/ssl/installation/assign');
+const SRT_VIEW_ASSIGN_URLS = buildCandidateUrls('/admin/bihar/srt/installation/view-assign');
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BIHAR SUPER ADMIN & VENDOR MANAGEMENT APIS
@@ -41,91 +57,69 @@ export const BIHAR_ADMIN_API = {
   // ── 3. Bihar SRT 200MW Survey ──
   // Controller: Biharsrt200mwSurveyController · Prefix: /admin/bihar/srt200mw/survey/
   SRT_200MW_SURVEY: {
+    // GET
     ASSIGN: buildCandidateUrls('/admin/bihar/srt200mw/survey/assign'),
+
+    // GET (district optional, query param ke through)
     FETCH_SITE: (district?: string) =>
-      Array.from(new Set([
-        ...(district
-          ? [
-              ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/fetch-site?district=${encodeURIComponent(district)}`),
-              ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/fetch-site/${encodeURIComponent(district)}`),
-              ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/fetch-site?district_name=${encodeURIComponent(district)}`),
-            ]
-          : []),
-        ...buildCandidateUrls('/admin/bihar/srt200mw/survey/fetch-site'),
-        ...buildCandidateUrls('/bihar/srt200mw/survey/fetch-site'),
-      ])),
+      buildCandidateUrls(
+        district
+          ? `/admin/bihar/srt200mw/survey/fetch-site?district=${encodeURIComponent(district)}`
+          : '/admin/bihar/srt200mw/survey/fetch-site'
+      ),
+
+    // POST
     STORE_ASSIGN: buildCandidateUrls('/admin/bihar/srt200mw/survey/store-assign-survey'),
-    VIEW_ASSIGN: Array.from(new Set([
-      // Primary documented controller endpoint: view-assign-survey
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/view-assign-survey'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/view-assign-survey'),
-      ...buildCandidateUrls('/admin/bihar/srt200mw/view-assign-survey'),
-      ...buildCandidateUrls('/bihar/srt200mw/view-assign-survey'),
 
-      // Alternative standard endpoint patterns (view-assign)
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/view-assign'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/view-assign'),
-      ...buildCandidateUrls('/admin/bihar/srt200mw/view-assign'),
-      ...buildCandidateUrls('/bihar/srt200mw/view-assign'),
+    // GET
+    VIEW_ASSIGN: buildCandidateUrls('/admin/bihar/srt200mw/survey/view-assign-survey'),
 
-      // UI route matching patterns (assign-view)
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/assign-view'),
-      ...buildCandidateUrls('/admin/bihar/srt200mw-survey-assign-view'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/assign-view'),
-
-      // Unified survey view & vendor portal endpoints
-      ...buildCandidateUrls('/bihar/srt200mw-view-survey'),
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/view-survey'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/view-survey'),
-      ...buildCandidateUrls('/bihar/srt200mw-survey'),
-    ])),
+    // POST approval-assign/{id} (optional fallback)
     APPROVAL_ASSIGN: (id: string | number) =>
-      Array.from(new Set([
-        ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/approval-assign/${encodeURIComponent(id)}`),
-        ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/approvel-assign/${encodeURIComponent(id)}`),
-        ...buildCandidateUrls(`/bihar/srt200mw/survey/approval-assign/${encodeURIComponent(id)}`),
-      ])),
-    VIEW_SURVEY: Array.from(new Set([
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/view-survey'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/view-survey'),
-      ...buildCandidateUrls('/bihar/srt200mw-view-survey'),
-      ...buildCandidateUrls('/bihar/srt200mw-survey'),
-    ])),
-    VERIFY_STATUS: Array.from(new Set([
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/verify-survey-status'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/verify-survey-status'),
-    ])),
-    DASHBOARD: Array.from(new Set([
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/dashbboard'),
-      ...buildCandidateUrls('/admin/bihar/srt200mw/survey/dashboard'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/dashbboard'),
-      ...buildCandidateUrls('/bihar/srt200mw/survey/dashboard'),
-      ...buildCandidateUrls('/bihar/srt200mw-survey-dashbboard'),
-    ])),
+      buildCandidateUrls(`/admin/bihar/srt200mw/survey/approval-assign/${encodeURIComponent(id)}`),
+
+    // GET
+    VIEW_SURVEY: buildCandidateUrls('/admin/bihar/srt200mw/survey/view-survey'),
+
+    // ANY
+    VERIFY_STATUS: buildCandidateUrls('/admin/bihar/srt200mw/survey/verify-survey-status'),
+
+    // ANY  (backend spelling: "dashbboard", fallback: "dashboard")
+    DASHBOARD: Array.from(
+      new Set([
+        ...buildCandidateUrls('/admin/bihar/srt200mw/survey/dashbboard'),
+        ...buildCandidateUrls('/admin/bihar/srt200mw/survey/dashboard'),
+      ])
+    ),
+
+    // ANY  view-dashbboard/{status?} (fallback: view-dashboard)
     VIEW_DASHBOARD: (status?: string) =>
-      Array.from(new Set([
-        ...(status
-          ? [
-              ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/view-dashbboard/${encodeURIComponent(status)}`),
-              ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/view-dashboard/${encodeURIComponent(status)}`),
-              ...buildCandidateUrls(`/bihar/srt200mw/survey/view-dashbboard/${encodeURIComponent(status)}`),
-            ]
-          : [
-              ...buildCandidateUrls('/admin/bihar/srt200mw/survey/view-dashbboard'),
-              ...buildCandidateUrls('/admin/bihar/srt200mw/survey/view-dashboard'),
-              ...buildCandidateUrls('/bihar/srt200mw/survey/view-dashbboard'),
-            ]),
-      ])),
+      Array.from(
+        new Set([
+          ...buildCandidateUrls(
+            status
+              ? `/admin/bihar/srt200mw/survey/view-dashbboard/${encodeURIComponent(status)}`
+              : '/admin/bihar/srt200mw/survey/view-dashbboard'
+          ),
+          ...buildCandidateUrls(
+            status
+              ? `/admin/bihar/srt200mw/survey/view-dashboard/${encodeURIComponent(status)}`
+              : '/admin/bihar/srt200mw/survey/view-dashboard'
+          ),
+        ])
+      ),
+
+    // ANY  vendorwise-data/{status}/{vendor}
     VENDORWISE_DATA: (status: string, vendor: string) =>
-      Array.from(new Set([
-        ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`),
-        ...buildCandidateUrls(`/bihar/srt200mw/survey/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`),
-      ])),
+      buildCandidateUrls(
+        `/admin/bihar/srt200mw/survey/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`
+      ),
+
+    // ANY  districtwise-data/{status}/{district}
     DISTRICTWISE_DATA: (status: string, district: string) =>
-      Array.from(new Set([
-        ...buildCandidateUrls(`/admin/bihar/srt200mw/survey/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`),
-        ...buildCandidateUrls(`/bihar/srt200mw/survey/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`),
-      ])),
+      buildCandidateUrls(
+        `/admin/bihar/srt200mw/survey/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`
+      ),
   },
 
   // ── 4. Bihar ULA Survey ──
@@ -135,87 +129,73 @@ export const BIHAR_ADMIN_API = {
       ...buildCandidateUrls('/admin/bihar/ula/survey/view-survey'),
       ...buildCandidateUrls('/admin/bihar/ula/survey/view'),
       ...buildCandidateUrls('/admin/bihar/ula-surveys/view'),
-      ...buildCandidateUrls('/bihar/ula-surveys/view'),
-      ...buildCandidateUrls('/bihar/ula/survey/view-survey'),
-      ...buildCandidateUrls('/bihar/ula/survey/view'),
       ...buildCandidateUrls('/admin/bihar/ula/view-survey'),
     ])),
-    VERIFY_STATUS: Array.from(new Set([
-      ...buildCandidateUrls('/admin/bihar/ula/survey/verify-survey-status'),
-      ...buildCandidateUrls('/admin/bihar/ula/survey/ajax-verify-survey-status'),
-      ...buildCandidateUrls('/admin/bihar/ula-surveys/verify-survey-status'),
-      ...buildCandidateUrls('/bihar/ula/survey/verify-survey-status'),
-    ])),
-    AJAX_VERIFY_STATUS: Array.from(new Set([
-      ...buildCandidateUrls('/admin/bihar/ula/survey/ajax-verify-survey-status'),
-      ...buildCandidateUrls('/admin/bihar/ula/survey/verify-survey-status'),
-    ])),
+    VERIFY_STATUS: ULA_SURVEY_VERIFY_URLS,
+    AJAX_VERIFY_STATUS: ULA_SURVEY_VERIFY_URLS,
   },
 
   // ── 5. Bihar SSL Installation ──
   // Controller: BiharSslInstallationController · Prefix: /admin/bihar/ssl/installation/
   SSL_INSTALLATION: {
     // 5.1 Assignment & Master Data
-    ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/assign'),
-    STORE_ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/store-assign'),
-    VIEW_ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/view-assign'),
-    EDIT_ASSIGN: (id: string | number) =>
+    ASSIGN: SSL_ASSIGN_URLS,                                                            // GET
+    STORE_ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/store-assign'),     // POST
+    VIEW_ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/view-assign'),       // GET
+    EDIT_ASSIGN: (id: string | number) =>                                               // GET
       buildCandidateUrls(`/admin/bihar/ssl/installation/edit-assign/${encodeURIComponent(id)}`),
-    UPDATE_ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/update-assign'),
-    VENDOR_WISE_DETAILS: (id: string | number) =>
+    UPDATE_ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/update-assign'),   // POST (id body me jayegi)
+    VENDOR_WISE_DETAILS: (id: string | number) =>                                       // GET
       buildCandidateUrls(`/admin/bihar/ssl/installation/vendor-wise-details/${encodeURIComponent(id)}`),
-    FETCH_DISTRICT: (volume: string) =>
+    FETCH_DISTRICT: (volume: string) =>                                                 // GET
       buildCandidateUrls(`/admin/bihar/ssl/installation/fetch-district/${encodeURIComponent(volume)}`),
-    FETCH_BLOCK: (district: string, volume?: string) => {
+    FETCH_BLOCK: (district: string, volume?: string) => {                               // GET
       const q = volume ? `?volume=${encodeURIComponent(volume)}` : '';
       return buildCandidateUrls(`/admin/bihar/ssl/installation/fetch-block/${encodeURIComponent(district)}${q}`);
     },
-    FETCH_PANCHAYAT: (block: string, district?: string, volume?: string) => {
+    FETCH_PANCHAYAT: (block: string, district?: string, volume?: string) => {          // GET
       const qs = new URLSearchParams();
       if (district) qs.set('district', district);
-      if (block) qs.set('block', block);
       if (volume) qs.set('volume', volume);
       const q = qs.toString() ? `?${qs.toString()}` : '';
       return buildCandidateUrls(`/admin/bihar/ssl/installation/fetch-panchayat/${encodeURIComponent(block)}${q}`);
     },
-    APPROVAL_ASSIGN: (id: string | number) =>
+    APPROVAL_ASSIGN: (id: string | number) =>                                           // ANY
       buildCandidateUrls(`/admin/bihar/ssl/installation/approval-assign/${encodeURIComponent(id)}`),
-    PAYMENT_FILTER: buildCandidateUrls('/admin/bihar/ssl/installation/payment-filter'),
-    MATCH_MATERIAL: buildCandidateUrls('/admin/bihar/ssl/installation/match-material'),
+    PAYMENT_FILTER: buildCandidateUrls('/admin/bihar/ssl/installation/payment-filter'), // GET
+    MATCH_MATERIAL: buildCandidateUrls('/admin/bihar/ssl/installation/match-material'), // POST
 
-    // 5.2 Material Import
+    // 5.2 Material Import (POST, file upload)
     SIM_IMPORT: buildCandidateUrls('/admin/bihar/ssl/installation/sim-import'),
     PANEL_IMPORT: buildCandidateUrls('/admin/bihar/ssl/installation/panel-import'),
     BATTERY_IMPORT: buildCandidateUrls('/admin/bihar/ssl/installation/battery-import'),
     IMEI_IMPORT: buildCandidateUrls('/admin/bihar/ssl/installation/imei-import'),
 
     // 5.3 Installation Verification
-    VIEW_INSTALLATION: buildCandidateUrls('/admin/bihar/ssl/installation/view-installation'),
-    VERIFY_INSTALLATION_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/verify-installation-status'),
-    REVERIFY_CMS_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/reverify-cms-status'),
-    PUSH_SINGLE_VERIFIED_DATA: buildCandidateUrls('/admin/bihar/ssl/installation/push-single-verified-data'),
+    VIEW_INSTALLATION: buildCandidateUrls('/admin/bihar/ssl/installation/view-installation'),                   // GET
+    VERIFY_INSTALLATION_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/verify-installation-status'), // POST
 
     // 5.4 Claims & Payment
-    VIEW_CLAIM: buildCandidateUrls('/admin/bihar/ssl/installation/view-claim'),
-    DOWNLOAD_CLAIM_PDF: buildCandidateUrls('/admin/bihar/ssl/installation/download_claim_pdf'),
-    UPDATE_CLAIM_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/update-claim-status'),
-    VIEW_CLAIM_DETAIL: (id: string | number) =>
+    VIEW_CLAIM: buildCandidateUrls('/admin/bihar/ssl/installation/view-claim'),                         // GET
+    DOWNLOAD_CLAIM_PDF: buildCandidateUrls('/admin/bihar/ssl/installation/download_claim_pdf'),         // GET
+    UPDATE_CLAIM_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/update-claim-status'),       // POST
+    VIEW_CLAIM_DETAIL: (id: string | number) =>                                                         // GET
       buildCandidateUrls(`/admin/bihar/ssl/installation/view-claim-detail/${encodeURIComponent(id)}`),
-    PAYMENT_VIEW: buildCandidateUrls('/admin/bihar/ssl/installation/payment-view'),
-    PAYMENT_UPDATE_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/payment-update-status'),
-    APPROVAL_MANUAL_PAYMENT: (id: string | number) =>
+    PAYMENT_VIEW: buildCandidateUrls('/admin/bihar/ssl/installation/payment-view'),                     // GET
+    PAYMENT_UPDATE_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/payment-update-status'),   // POST
+    APPROVAL_MANUAL_PAYMENT: (id: string | number) =>                                                   // GET
       buildCandidateUrls(`/admin/bihar/ssl/installation/approval-manual-payment/${encodeURIComponent(id)}`),
 
     // 5.5 Supply Inspection & Installation Inspection
-    VIEW_SUPPLY_INSPECTION: buildCandidateUrls('/admin/bihar/ssl/installation/view-supply-inspection'),
-    SUPPLY_INSPECTION_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/supply-inspection-status'),
-    SUPPLY_INSPECTION_CLAIM_PDF: buildCandidateUrls('/admin/bihar/ssl/installation/supply_inspection_claim_pdf'),
-    VIEW_INSPECTION_REQUEST: buildCandidateUrls('/admin/bihar/ssl/installation/view-inspection-request'),
-    INSPECTION_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/inspection-status'),
-    INSPECTION_CLAIM_PDF: buildCandidateUrls('/admin/bihar/ssl/installation/inspection_claim_pdf'),
-    VIEW_INSPECTION: (id: string | number) =>
+    VIEW_SUPPLY_INSPECTION: buildCandidateUrls('/admin/bihar/ssl/installation/view-supply-inspection'),             // GET
+    SUPPLY_INSPECTION_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/supply-inspection-status'),         // POST
+    SUPPLY_INSPECTION_CLAIM_PDF: buildCandidateUrls('/admin/bihar/ssl/installation/supply_inspection_claim_pdf'),   // GET
+    VIEW_INSPECTION_REQUEST: buildCandidateUrls('/admin/bihar/ssl/installation/view-inspection-request'),           // GET
+    INSPECTION_STATUS: buildCandidateUrls('/admin/bihar/ssl/installation/inspection-status'),                       // POST
+    INSPECTION_CLAIM_PDF: buildCandidateUrls('/admin/bihar/ssl/installation/inspection_claim_pdf'),                 // GET
+    VIEW_INSPECTION: (id: string | number) =>                                                                       // GET
       buildCandidateUrls(`/admin/bihar/ssl/installation/view-inspection/${encodeURIComponent(id)}`),
-    INSPECTION_PAYMENT_STATUS: (id: string | number) =>
+    INSPECTION_PAYMENT_STATUS: (id: string | number) =>                                                             // GET
       buildCandidateUrls(`/admin/bihar/ssl/installation/inspection-payment-status/${encodeURIComponent(id)}`),
 
     // 5.6 Dashboard
@@ -243,12 +223,12 @@ export const BIHAR_ADMIN_API = {
   // ── 6. Bihar SRT Installation ──
   // Controller: BiharSrtInstallationController · Prefix: /admin/bihar/srt/installation/
   SRT_INSTALLATION: {
-    ASSIGN: buildCandidateUrls('/admin/bihar/srt/installation/assign'),
-    FETCH_DISTRICT: (state: string = 'bihar') =>
+    ASSIGN: buildCandidateUrls('/admin/bihar/srt/installation/assign'),                 // GET
+    FETCH_DISTRICT: (state: string = 'bihar') =>                                        // GET
       buildCandidateUrls(
         `/admin/bihar/srt/installation/fetch-district?state=${encodeURIComponent(String(state || 'bihar').trim())}`
       ),
-    FETCH_SITE: (district?: string, state?: string) => {
+    FETCH_SITE: (district?: string, state?: string) => {                                // GET
       const qs = new URLSearchParams();
       if (district) qs.set('district', district);
       if (state) qs.set('state', state);
@@ -259,39 +239,34 @@ export const BIHAR_ADMIN_API = {
           : '/admin/bihar/srt/installation/fetch-site'
       );
     },
-    STORE_ASSIGN: buildCandidateUrls('/admin/bihar/srt/installation/store-assign'),
-    EDIT_ASSIGN: (id: string | number) =>
+    STORE_ASSIGN: buildCandidateUrls('/admin/bihar/srt/installation/store-assign'),     // POST
+    EDIT_ASSIGN: (id: string | number) =>                                               // GET
       buildCandidateUrls(`/admin/bihar/srt/installation/edit-assign/${encodeURIComponent(id)}`),
-    UPDATE_ASSIGN: (id: string | number) =>
+    UPDATE_ASSIGN: (id: string | number) =>                                             // ANY
       buildCandidateUrls(`/admin/bihar/srt/installation/update-assign/${encodeURIComponent(id)}`),
-    VIEW_ASSIGN: [
-      ...buildCandidateUrls('/admin/bihar/srt/installation/view-assign'),
-      ...buildCandidateUrls('/admin/bihar/srt/installation/view-assign-site'),
-      ...buildCandidateUrls('/admin/bihar/srt/installation/view-assign-sites'),
-      ...buildCandidateUrls('/admin/bihar/srt/view-assign-site'),
-    ],
-    VIEW_ASSIGN_DETAILS: (id: string | number) =>
+    VIEW_ASSIGN: SRT_VIEW_ASSIGN_URLS,                                                  // GET
+    VIEW_ASSIGN_DETAILS: (id: string | number) =>                                       // GET
       buildCandidateUrls(`/admin/bihar/srt/installation/view-assign-details/${encodeURIComponent(id)}`),
-    VERIFY: buildCandidateUrls('/admin/bihar/srt/installation/verify'),
-    APPROVAL_ASSIGN: (id: string | number) =>
+    VERIFY: buildCandidateUrls('/admin/bihar/srt/installation/verify'),                 // GET
+    APPROVAL_ASSIGN: (id: string | number) =>                                           // ANY
       buildCandidateUrls(`/admin/bihar/srt/installation/approval-assign/${encodeURIComponent(id)}`),
-    VIEW_INSTALLATION: buildCandidateUrls('/admin/bihar/srt/installation/view-installation'),
-    VERIFY_INSTALLATION_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/verify-installation-status'),
-    VERIFY_INSTALLATION_DOC_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/verify-installation-doc-status'),
-    VIEW_CLAIMS: buildCandidateUrls('/admin/bihar/srt/installation/view-claims'),
-    UPDATE_CLAIM_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/update-claim-status'),
-    INSPECTION_UPDATE_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/inspection-update-status'),
-    PAYMENT_VIEW: buildCandidateUrls('/admin/bihar/srt/installation/payment-view'),
-    PAYMENT_UPDATE_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/payment-update-status'),
-    VIEW_DATA: buildCandidateUrls('/admin/bihar/srt/installation/view-data'),
-    VERIFY_PAY3: buildCandidateUrls('/admin/bihar/srt/installation/verify-pay3'),
-    PAYMENT_FILTER: buildCandidateUrls('/admin/bihar/srt/installation/payment-filter'),
-    DASHBOARD: buildCandidateUrls('/admin/bihar/srt/installation/dashboard'),
-    DASHBOARD_VIEW_DATA: (status: string) =>
+    VIEW_INSTALLATION: buildCandidateUrls('/admin/bihar/srt/installation/view-installation'),                           // GET
+    VERIFY_INSTALLATION_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/verify-installation-status'),         // ANY
+    VERIFY_INSTALLATION_DOC_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/verify-installation-doc-status'), // ANY
+    VIEW_CLAIMS: buildCandidateUrls('/admin/bihar/srt/installation/view-claims'),                                       // GET
+    UPDATE_CLAIM_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/update-claim-status'),                       // ANY
+    INSPECTION_UPDATE_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/inspection-update-status'),             // ANY
+    PAYMENT_VIEW: buildCandidateUrls('/admin/bihar/srt/installation/payment-view'),                                     // ANY
+    PAYMENT_UPDATE_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/payment-update-status'),                   // ANY
+    VIEW_DATA: buildCandidateUrls('/admin/bihar/srt/installation/view-data'),                                           // GET
+    VERIFY_PAY3: buildCandidateUrls('/admin/bihar/srt/installation/verify-pay3'),                                       // ANY
+    PAYMENT_FILTER: buildCandidateUrls('/admin/bihar/srt/installation/payment-filter'),                                 // GET
+    DASHBOARD: buildCandidateUrls('/admin/bihar/srt/installation/dashboard'),                                           // GET
+    DASHBOARD_VIEW_DATA: (status: string) =>                                                                            // GET
       buildCandidateUrls(`/admin/bihar/srt/installation/dashboard-view-data/${encodeURIComponent(status)}`),
-    VENDORWISE_DATA: (status: string, vendor: string) =>
+    VENDORWISE_DATA: (status: string, vendor: string) =>                                                                // GET
       buildCandidateUrls(`/admin/bihar/srt/installation/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`),
-    DISTRICTWISE_DATA: (status: string, district: string) =>
+    DISTRICTWISE_DATA: (status: string, district: string) =>                                                            // GET
       buildCandidateUrls(`/admin/bihar/srt/installation/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`),
   },
 
@@ -338,7 +313,7 @@ export const BIHAR_ADMIN_API = {
   // Controller: BiharSslAssignAmcConroller · Prefix: /admin/bihar/ssl/installation/
   SSL_AMC: {
     ASSIGN_VENDOR: buildCandidateUrls('/admin/bihar/ssl/installation/amc-assign-vendor'),
-    ASSIGN: buildCandidateUrls('/admin/bihar/ssl/installation/assign'),
+    ASSIGN: SSL_ASSIGN_URLS,
     GET_DISTRICT: buildCandidateUrls('/admin/bihar/ssl/installation/get-district'),
     GET_BLOCKS: buildCandidateUrls('/admin/bihar/ssl/installation/get-blocks'),
     GET_PANCHAYATS: buildCandidateUrls('/admin/bihar/ssl/installation/get-panchayats'),
@@ -371,12 +346,7 @@ export const BIHAR_ADMIN_API = {
     ASSIGN_VENDOR: buildCandidateUrls('/admin/bihar/srt/installation/assign-vendor'),
     GET_DISTRICT_NAME: buildCandidateUrls('/admin/bihar/srt/installation/get-district-name'),
     GET_SITE_NAME: buildCandidateUrls('/admin/bihar/srt/installation/get-site-name'),
-    VIEW_ASSIGN: [
-      ...buildCandidateUrls('/admin/bihar/srt/installation/view-assign'),
-      ...buildCandidateUrls('/admin/bihar/srt/installation/view-assign-site'),
-      ...buildCandidateUrls('/admin/bihar/srt/installation/view-assign-sites'),
-      ...buildCandidateUrls('/admin/bihar/srt/view-assign-site'),
-    ],
+    VIEW_ASSIGN: SRT_VIEW_ASSIGN_URLS,
     ASSIGN_AMC: buildCandidateUrls('/admin/bihar/srt/installation/assign-amc'),
     VIEW_INSTALLATION_AMC: buildCandidateUrls('/admin/bihar/srt/installation/view-installation-amc'),
     VERIFY_AMC_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/verify-amc-status'),

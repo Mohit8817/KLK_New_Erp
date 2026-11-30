@@ -606,72 +606,53 @@ export function ViewAssignBiharSRT200MWSurvey() {
 
     let list: any[] = [];
     let summary: any = null;
+    let apiCallSucceeded = false;
 
-    // 1. Primary Attempt: Call View Assign API
+    // 1. Dedicated Page API: Fetch View Assign SRT 200MW Survey data only
     try {
       const res = await biharAdminService.getViewAssignSrt200mwSurveys();
-      if (res) {
+      if (res && (res.status === true || res.data || res.srtRecords)) {
+        apiCallSucceeded = true;
+        const d = res?.data;
         const rawList =
-          res?.data?.srt200mw ||
-          res?.data?.assignments ||
-          res?.data?.assign_data ||
-          res?.data?.verification ||
-          res?.data?.surveys ||
-          res?.data?.data ||
-          res?.data ||
-          res?.assignments ||
-          res?.srt200mw ||
+          (Array.isArray(d?.srtRecords) && d.srtRecords) ||
+          (Array.isArray(res?.srtRecords) && res.srtRecords) ||
+          (Array.isArray(d?.assigns) && d.assigns) ||
+          (Array.isArray(d?.assignments) && d.assignments) ||
+          (Array.isArray(d?.assign_data) && d.assign_data) ||
+          (Array.isArray(d?.assigned_data) && d.assigned_data) ||
+          (Array.isArray(d?.assigned_sites) && d.assigned_sites) ||
+          (Array.isArray(d?.srt200mw) && d.srt200mw) ||
+          (Array.isArray(d?.records) && d.records) ||
+          (Array.isArray(d?.sites) && d.sites) ||
+          (Array.isArray(d?.verification) && d.verification) ||
+          (Array.isArray(d?.data) && d.data) ||
+          (Array.isArray(d) && d) ||
+          (Array.isArray(res?.assignments) && res.assignments) ||
+          (Array.isArray(res?.assigns) && res.assigns) ||
+          (Array.isArray(res?.srt200mw) && res.srt200mw) ||
+          (Array.isArray(res?.data) && res.data) ||
           (Array.isArray(res) ? res : []);
 
-        if (Array.isArray(rawList) && rawList.length > 0) {
+        if (Array.isArray(rawList)) {
           list = rawList;
         }
-        if (res?.data?.survey_detail || res?.survey_detail || res?.data?.summary || res?.summary || res?.data) {
-          summary = res?.data?.survey_detail || res?.survey_detail || res?.data?.summary || res?.summary || res?.data;
+
+        const sumObj =
+          d?.summary ||
+          d?.survey_detail ||
+          d?.kpi ||
+          res?.summary ||
+          res?.survey_detail ||
+          res?.kpi ||
+          (d && typeof d === 'object' && !Array.isArray(d) ? d : null);
+
+        if (sumObj) {
+          summary = sumObj;
         }
       }
     } catch (err: any) {
-      console.warn('[ViewAssignSurvey] Primary view-assign fetch encountered error:', err);
-    }
-
-    // 2. Secondary Attempt: Fallback to SRT 200MW Dashboard and View Survey data
-    if (list.length === 0) {
-      try {
-        const [dashRes, surveysRes] = await Promise.allSettled([
-          biharAdminService.getSrt200mwDashboard(),
-          biharAdminService.getViewSrt200mwSurveys(),
-        ]);
-
-        if (dashRes.status === 'fulfilled' && dashRes.value) {
-          const dVal = dashRes.value?.data || dashRes.value;
-          if (dVal?.survey_detail || dVal?.summary || dVal) {
-            summary = dVal.survey_detail || dVal.summary || dVal;
-          }
-          if (Array.isArray(dVal?.verification) && dVal.verification.length > 0) {
-            list = dVal.verification;
-          }
-        }
-
-        if (surveysRes.status === 'fulfilled' && surveysRes.value) {
-          const sVal = surveysRes.value?.data || surveysRes.value;
-          const sList =
-            sVal?.srt200mw ||
-            sVal?.pending ||
-            sVal?.verify ||
-            sVal?.verification ||
-            sVal?.surveys ||
-            (Array.isArray(sVal) ? sVal : []);
-
-          if (Array.isArray(sList) && sList.length > 0) {
-            list = sList;
-          }
-          if (!summary && (sVal?.survey_detail || sVal?.summary || sVal)) {
-            summary = sVal.survey_detail || sVal.summary || sVal;
-          }
-        }
-      } catch (err2) {
-        console.warn('[ViewAssignSurvey] Fallback dashboard/surveys fetch error:', err2);
-      }
+      console.warn('[ViewAssignSurvey] View-assign fetch encountered error:', err);
     }
 
     // Check local storage for any newly created assignments to merge
@@ -685,8 +666,8 @@ export function ViewAssignBiharSRT200MWSurvey() {
       }
     } catch {}
 
-    // 3. Fallback: If still empty (e.g. backend 500 error or empty table), use initial fallback assignments
-    if (list.length === 0) {
+    // 3. Fallback: If network failed completely and no local records, use fallback
+    if (!apiCallSucceeded && list.length === 0) {
       list = INITIAL_FALLBACK_ASSIGNMENTS;
     }
 
@@ -732,16 +713,17 @@ export function ViewAssignBiharSRT200MWSurvey() {
 
     setRecords(mapped);
 
-    // Dynamic KPIs from API detail or counts
-    const total = Number(summary?.total ?? summary?.assigned ?? summary?.assignsite ?? summary?.totalsite ?? mapped.length);
-    const complete = Number(summary?.complete ?? summary?.survey_done ?? summary?.complete_survey ?? mapped.filter((r) => r.status === 1 || r.status === 2).length);
-    const pending = Number(summary?.pending ?? summary?.survey_pending ?? summary?.pending_survey ?? summary?.pendingsite ?? Math.max(0, total - complete));
-    const pendingAssign = Number(summary?.pending_assign ?? summary?.not_assigned ?? summary?.pendingsite ?? 0);
+    // Dynamic KPIs from API summary: { totalsite, assignsite, not_assign, complete_survey, pending_survey }
+    const total = Number(summary?.totalsite ?? summary?.total ?? mapped.length);
+    const assignSites = Number(summary?.assignsite ?? summary?.assigned ?? total);
+    const notAssigned = Number(summary?.not_assign ?? summary?.pending_assign ?? summary?.not_assigned ?? Math.max(0, total - assignSites));
+    const complete = Number(summary?.complete_survey ?? summary?.survey_done ?? summary?.complete ?? mapped.filter((r) => r.status === 1 || r.status === 2).length);
+    const pending = Number(summary?.pending_survey ?? summary?.survey_pending ?? summary?.pending ?? Math.max(0, assignSites - complete));
 
     setKpiCounts({
       totalSites: total,
-      totalAssignSites: total,
-      pendingAssignSite: pendingAssign,
+      totalAssignSites: assignSites,
+      pendingAssignSite: notAssigned,
       completeSurvey: complete,
       pendingSurvey: pending,
     });

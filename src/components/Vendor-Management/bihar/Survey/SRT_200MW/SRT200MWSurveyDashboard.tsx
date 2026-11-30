@@ -10,7 +10,11 @@ import {
   TableExportToolbar,
   type ExportColumn,
 } from '../../../../../common';
-import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
+import {
+  biharAdminService,
+  resolveBiharMediaUrl,
+  normalizeSrtStatusParam,
+} from '../../bihar-services/biharAdminService';
 import { BIHAR_DISTRICTS } from '../../bihar-types';
 
 // Code-split ApexCharts so Bihar SRT 200MW Survey Dashboard shell renders instantly
@@ -1121,7 +1125,8 @@ export function BiharSRT200MWSurveyDashboard() {
   const openDrillDown = (statusKey: string, _label?: string, district?: string, vendor?: string | number) => {
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
     const params = new URLSearchParams();
-    params.set('status', statusKey);
+    const normStatus = normalizeSrtStatusParam(statusKey) || 'assigned';
+    params.set('status', normStatus);
     if (targetDistrict) params.set('district', targetDistrict);
     if (vendor !== undefined && vendor !== null && vendor !== '') params.set('vendor', String(vendor));
     navigate(`/vendor-management/bihar/srt200mw/survey/status-view?${params.toString()}`);
@@ -1165,7 +1170,7 @@ export function BiharSRT200MWSurveyDashboard() {
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
               <span className="ax-badge__dot" /> State: Bihar
             </span>
-            <Link to="/vendor-management/bihar/srt200mw/survey/status-view?status=complete" className="ax-btn ax-btn--secondary ax-btn--sm">
+            <Link to="/vendor-management/bihar/srt200mw/survey/status-view?status=survey-done" className="ax-btn ax-btn--secondary ax-btn--sm">
               Status Register
             </Link>
             <Link to="/vendor-management/bihar/srt200mw/survey/assign-view" className="ax-btn ax-btn--secondary ax-btn--sm">

@@ -9,6 +9,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
   type ExportColumn,
 } from '../../../../../common';
 import {
@@ -1172,6 +1173,7 @@ export function InstallationRequest() {
       return Boolean(clean && isImage(clean));
     });
   }, [filtered]);
+  void itemsWithFiles;
 
   // Pagination hook - default 100 items per user requirement
   const { paginatedData, currentPage, pageSize, totalItems, setPage, setPageSize } =
@@ -1484,65 +1486,7 @@ export function InstallationRequest() {
           </div>
         </div>
 
-        {/* ── Top Photo Strip (Small thumbnails matching other pages) ── */}
-        {itemsWithFiles.length > 0 && (
-          <div
-            style={{
-              padding: '10px 16px',
-              background: 'var(--ax-surface-subtle, #f8fafc)',
-              borderBottom: '1px solid var(--ax-border, #e2e8f0)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              overflowX: 'auto',
-              WebkitOverflowScrolling: 'touch',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-              <span style={{ fontSize: 13 }}>📷</span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
-                Batch Photos ({itemsWithFiles.length}):
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflowX: 'auto' }}>
-              {itemsWithFiles.map((item) => {
-                const aId = getAssignId(item) || item.id;
-                const dist = item.district || (item.Names && item.Names[0]?.district) || 'Karnataka';
-                return (
-                  <div
-                    key={item.id}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '3px 8px',
-                      borderRadius: 6,
-                      background: '#ffffff',
-                      border: '1px solid var(--ax-border, #e2e8f0)',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <InstallationThumbnail
-                      src={item.file}
-                      alt={`Assign #${aId} Photo`}
-                      onPreview={openPreview}
-                      size={28}
-                    />
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ax-text-strong)', whiteSpace: 'nowrap' }}>
-                        #{aId}
-                      </span>
-                      <span style={{ fontSize: 10, color: 'var(--ax-text-muted)', whiteSpace: 'nowrap' }}>
-                        {dist}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+   
 
         {/* All table columns fully scrollable horizontally - no sticky column */}
         <div className="ax-table-wrap">
@@ -1767,54 +1711,13 @@ export function InstallationRequest() {
                         {fmtDate(item.deadline_date)}
                       </td>
 
-                      {/* 9. File (Thumbnail if Image, else File Link) */}
+                      {/* 9. File (Thumbnail with Lightbox Preview) */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {item.file ? (
-                          (() => {
-                            const cleanFile = extractFilePath(item.file);
-                            const fileUrl = resolveKarnatakaMediaUrl(cleanFile || item.file);
-                            const isImg = isImage(cleanFile || item.file);
-                            const ext = cleanFile ? cleanFile.split('.').pop()?.toUpperCase() || 'FILE' : 'FILE';
-
-                            if (isImg) {
-                              return (
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
-                                  <InstallationThumbnail
-                                    src={item.file}
-                                    alt={`Assign #${getAssignId(item) || item.id} File`}
-                                    onPreview={openPreview}
-                                    size={36}
-                                  />
-                                  <a
-                                    href={fileUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="ax-btn ax-btn--ghost ax-btn--xs"
-                                    style={{ color: 'var(--asw-primary, #2563eb)', padding: '2px 5px', fontSize: 11 }}
-                                    title="Open original file in new tab"
-                                  >
-                                    ↗
-                                  </a>
-                                </div>
-                              );
-                            }
-
-                            return (
-                              <a
-                                href={fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="ax-btn ax-btn--ghost ax-btn--sm"
-                                style={{ color: 'var(--asw-primary)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                                title="View / Download Assignment File"
-                              >
-                                📎 {ext} ↗
-                              </a>
-                            );
-                          })()
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                        )}
+                        <FileThumbnail
+                          url={item.file ? resolveKarnatakaMediaUrl(extractFilePath(item.file) || item.file) : null}
+                          alt={`Assign #${getAssignId(item) || item.id} File`}
+                          size={38}
+                        />
                       </td>
 
                       {/* 10. View */}
@@ -2115,35 +2018,11 @@ export function InstallationRequest() {
                           {fmtDate(assignDate)}
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {sFile ? (
-                            (() => {
-                              const clean = extractFilePath(sFile);
-                              const isImg = isImage(clean);
-                              if (isImg) {
-                                return (
-                                  <InstallationThumbnail
-                                    src={sFile}
-                                    alt={`Site ${siteId} File`}
-                                    onPreview={openPreview}
-                                    size={30}
-                                  />
-                                );
-                              }
-                              return (
-                                <a
-                                  href={resolveKarnatakaMediaUrl(sFile)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="ax-btn ax-btn--ghost ax-btn--xs"
-                                  style={{ color: 'var(--asw-primary)', padding: '2px 6px', fontSize: 11 }}
-                                >
-                                  📎 File ↗
-                                </a>
-                              );
-                            })()
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                          )}
+                          <FileThumbnail
+                            url={sFile ? resolveKarnatakaMediaUrl(extractFilePath(sFile) || sFile) : null}
+                            alt={`Site ${siteId} File`}
+                            size={32}
+                          />
                         </td>
                       </tr>
                     );

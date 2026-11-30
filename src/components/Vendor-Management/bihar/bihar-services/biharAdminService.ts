@@ -86,14 +86,17 @@ export async function fetchWithCandidateUrls<T = any>(
         if (response.ok) {
           return json;
         }
-        // Even if status is 400/422, return parsed json so caller can read error message
-        if (response.status === 400 || response.status === 422) {
+        // Return parsed json for 400, 404, 409, 422 so caller can read error message, validation errors or empty array
+        if (response.status === 400 || response.status === 409 || response.status === 422) {
+          return json;
+        }
+        if (response.status === 404 && json && (json.message?.includes('No site') || json.status === true || json.sites)) {
           return json;
         }
 
-        // Method fallback if 405 or 500
+        // Method fallback if 405 (Method Not Allowed)
         const method = (options.method || 'GET').toUpperCase();
-        if ((response.status === 405 || response.status === 500) && method === 'GET') {
+        if (response.status === 405 && method === 'GET') {
           try {
             const postRes = await fetch(url, {
               credentials: 'include',
@@ -145,6 +148,21 @@ export async function fetchWithCandidateUrls<T = any>(
 /* ═══════════════════════════════════════════════════════════════════════════
    BIHAR ADMIN SERVICE
    ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Normalize SRT 200MW Status Param according to backend controller specs ──
+   Backend accepted statuses: assigned, not-assigned, survey-done, survey-pending, verify-pending, verify-done, verify-reject */
+export function normalizeSrtStatusParam(status?: string): string {
+  if (!status) return '';
+  const s = status.toLowerCase().trim();
+  if (s === 'complete' || s === 'completed' || s === 'survey-done' || s === 'done' || s === 'survey_done') return 'survey-done';
+  if (s === 'pending' || s === 'survey-pending' || s === 'survey_pending') return 'survey-pending';
+  if (s === 'total' || s === 'assigned' || s === 'all') return 'assigned';
+  if (s === 'not-assigned' || s === 'not_assigned' || s === 'unassigned') return 'not-assigned';
+  if (s === 'verify-approved' || s === 'verify-done' || s === 'approved' || s === 'verify_approved' || s === 'verify_complete') return 'verify-done';
+  if (s === 'verify-pending' || s === 'verify_pending') return 'verify-pending';
+  if (s === 'verify-reject' || s === 'verify-rejected' || s === 'verify_reject' || s === 'rejected') return 'verify-reject';
+  return s;
+}
 
 export class BiharAdminService {
   /* ─────────────────────────────────────────────────────────────────────────
@@ -202,15 +220,18 @@ export class BiharAdminService {
   }
 
   async getSrt200mwViewDashboard(status?: string) {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_200MW_SURVEY.VIEW_DASHBOARD(status));
+    const norm = normalizeSrtStatusParam(status);
+    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_200MW_SURVEY.VIEW_DASHBOARD(norm || undefined));
   }
 
   async getSrt200mwVendorWiseData(status: string, vendor: string) {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_200MW_SURVEY.VENDORWISE_DATA(status, vendor));
+    const norm = normalizeSrtStatusParam(status) || 'assigned';
+    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_200MW_SURVEY.VENDORWISE_DATA(norm, vendor));
   }
 
   async getSrt200mwDistrictWiseData(status: string, district: string) {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_200MW_SURVEY.DISTRICTWISE_DATA(status, district));
+    const norm = normalizeSrtStatusParam(status) || 'assigned';
+    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_200MW_SURVEY.DISTRICTWISE_DATA(norm, district));
   }
 
   /* ─────────────────────────────────────────────────────────────────────────
@@ -559,47 +580,124 @@ export class BiharAdminService {
   }
 
   async getUlaBlocks(arg1?: any, arg2?: any) {
-    const district = typeof arg1 === 'string' ? (arg2 || arg1) : (arg1?.district || arg2?.district);
-    const volume = typeof arg1 === 'object' ? arg1?.volume : (typeof arg2 === 'string' ? arg2 : undefined);
-    let urls = BIHAR_ADMIN_API.ULA_INSTALLATION.FETCH_BLOCK;
-    const qs = new URLSearchParams();
-    if (volume) qs.set('volume', volume);
-    if (district) qs.set('district', district);
-    if (qs.toString()) {
-      urls = urls.map((u) => `${u}?${qs.toString()}`);
+    let volume: string | undefined;
+    let district: string | undefined;
+
+    if (arg1 && typeof arg1 === 'object') {
+      volume = arg1.volume ? String(arg1.volume).trim() : undefined;
+      district = arg1.district ? String(arg1.district).trim() : undefined;
+    } else if (typeof arg1 === 'string' && typeof arg2 === 'string') {
+      volume = arg1.trim();
+      district = arg2.trim();
+    } else if (typeof arg1 === 'string') {
+      district = arg1.trim();
     }
-    return fetchWithCandidateUrls(urls);
+
+    const baseList = BIHAR_ADMIN_API.ULA_INSTALLATION.FETCH_BLOCK;
+    const candidates: string[] = [];
+
+    baseList.forEach((baseUrl) => {
+      const qs = new URLSearchParams();
+      if (volume) qs.set('volume', volume);
+      if (district) qs.set('district', district);
+      const query = qs.toString();
+      if (query) {
+        candidates.push(`${baseUrl}?${query}`);
+      }
+
+      if (district) {
+        const pathUrl = baseUrl.replace(/\/fetch-block\/?$/, `/fetch-block/${encodeURIComponent(district)}`);
+        if (volume) {
+          candidates.push(`${pathUrl}?volume=${encodeURIComponent(volume)}`);
+        } else {
+          candidates.push(pathUrl);
+        }
+      }
+
+      candidates.push(baseUrl);
+    });
+
+    return fetchWithCandidateUrls(Array.from(new Set(candidates)));
   }
 
   async getUlaVillages(arg1?: any, arg2?: any, arg3?: any) {
-    const block = typeof arg1 === 'string' ? arg1 : arg1?.block;
-    const district = typeof arg2 === 'string' ? arg2 : (arg1?.district || arg3?.district);
-    const volume = typeof arg3 === 'string' ? arg3 : arg1?.volume;
-    let urls = BIHAR_ADMIN_API.ULA_INSTALLATION.FETCH_VILLAGE;
-    const qs = new URLSearchParams();
-    if (volume) qs.set('volume', volume);
-    if (district) qs.set('district', district);
-    if (block) qs.set('block', block);
-    if (qs.toString()) {
-      urls = urls.map((u) => `${u}?${qs.toString()}`);
+    let volume: string | undefined;
+    let district: string | undefined;
+    let block: string | undefined;
+
+    if (arg1 && typeof arg1 === 'object') {
+      volume = arg1.volume ? String(arg1.volume).trim() : undefined;
+      district = arg1.district ? String(arg1.district).trim() : undefined;
+      block = arg1.block ? String(arg1.block).trim() : undefined;
+    } else {
+      block = typeof arg1 === 'string' ? arg1.trim() : undefined;
+      district = typeof arg2 === 'string' ? arg2.trim() : undefined;
+      volume = typeof arg3 === 'string' ? arg3.trim() : undefined;
     }
-    return fetchWithCandidateUrls(urls);
+
+    const baseList = BIHAR_ADMIN_API.ULA_INSTALLATION.FETCH_VILLAGE;
+    const candidates: string[] = [];
+
+    baseList.forEach((baseUrl) => {
+      const qs = new URLSearchParams();
+      if (volume) qs.set('volume', volume);
+      if (district) qs.set('district', district);
+      if (block) qs.set('block', block);
+      const query = qs.toString();
+      if (query) {
+        candidates.push(`${baseUrl}?${query}`);
+      }
+
+      if (block) {
+        const pathUrl = baseUrl.replace(/\/fetch-village\/?$/, `/fetch-village/${encodeURIComponent(block)}`);
+        const subQs = new URLSearchParams();
+        if (district) subQs.set('district', district);
+        if (volume) subQs.set('volume', volume);
+        if (subQs.toString()) {
+          candidates.push(`${pathUrl}?${subQs.toString()}`);
+        } else {
+          candidates.push(pathUrl);
+        }
+      }
+
+      candidates.push(baseUrl);
+    });
+
+    return fetchWithCandidateUrls(Array.from(new Set(candidates)));
   }
 
   async getUlaBeneficiaries(arg1?: any, arg2?: any, arg3?: any, arg4?: any) {
-    const village = typeof arg1 === 'string' ? arg1 : arg1?.village;
-    const block = typeof arg2 === 'string' ? arg2 : (arg1?.block || arg3?.block);
-    const district = typeof arg3 === 'string' ? arg3 : (arg1?.district || arg4?.district);
-    const volume = typeof arg4 === 'string' ? arg4 : arg1?.volume;
-    let urls = BIHAR_ADMIN_API.ULA_INSTALLATION.FETCH_BENEFICIARY_NAME;
-    const qs = new URLSearchParams();
-    if (volume) qs.set('volume', volume);
-    if (district) qs.set('district', district);
-    if (block) qs.set('block', block);
-    if (village) qs.set('village', village);
-    if (qs.toString()) {
-      urls = urls.map((u) => `${u}?${qs.toString()}`);
+    let volume: string | undefined;
+    let district: string | undefined;
+    let block: string | undefined;
+    let village: string | undefined;
+
+    if (arg1 && typeof arg1 === 'object') {
+      volume = arg1.volume ? String(arg1.volume).trim() : undefined;
+      district = arg1.district ? String(arg1.district).trim() : undefined;
+      block = arg1.block ? String(arg1.block).trim() : undefined;
+      village = arg1.village ? String(arg1.village).trim() : undefined;
+    } else {
+      village = typeof arg1 === 'string' ? arg1.trim() : undefined;
+      block = typeof arg2 === 'string' ? arg2.trim() : undefined;
+      district = typeof arg3 === 'string' ? arg3.trim() : undefined;
+      volume = typeof arg4 === 'string' ? arg4.trim() : undefined;
     }
+
+    // Backend requires volume, district, block, and village. If any missing, do not call to avoid 422
+    if (!volume || !district || !block || !village) {
+      return { status: false, message: 'volume, district, block, and village are all required to fetch beneficiaries.', data: [] };
+    }
+
+    const baseList = BIHAR_ADMIN_API.ULA_INSTALLATION.FETCH_BENEFICIARY_NAME;
+    const qs = new URLSearchParams();
+    qs.set('volume', volume);
+    qs.set('district', district);
+    qs.set('block', block);
+    qs.set('village', village);
+    const query = qs.toString();
+
+    const urls = baseList.map((u) => `${u}?${query}`);
     return fetchWithCandidateUrls(urls);
   }
 

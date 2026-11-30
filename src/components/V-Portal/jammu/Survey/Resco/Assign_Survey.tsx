@@ -10,6 +10,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
 } from '../../../../../common';
 import {
   jammuRescoSurveyService,
@@ -779,21 +780,12 @@ export function Assign_Survey() {
                         {siteDisplay}
                       </td>
                       <td className="ax-table__td ax-num" style={{ fontWeight: 600 }}>{siteCount}</td>
-                      <td className="ax-table__td">
-                        {fileUrl ? (
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--xs"
-                            style={{ color: '#2563eb', padding: '2px 8px', fontSize: 11 }}
-                            title="Open file in new tab"
-                          >
-                            View File ↗
-                          </a>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                        )}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <FileThumbnail
+                          url={fileUrl}
+                          alt={`Survey #${row.id} File`}
+                          size={38}
+                        />
                       </td>
                       <td className="ax-table__td">{remarksText}</td>
                     </tr>

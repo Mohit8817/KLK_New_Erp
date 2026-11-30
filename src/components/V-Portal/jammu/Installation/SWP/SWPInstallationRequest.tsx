@@ -11,6 +11,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
 } from '../../../../../common';
 import {
   jammuSwpService,
@@ -255,6 +256,7 @@ const X_ICON = (
 
 const isImage = (url?: string | null) =>
   Boolean(url && /\.(jpe?g|png|webp|gif|svg)(\?.*)?$/i.test(String(url)));
+void isImage;
 
 const getFileExt = (url?: string | null) => {
   if (!url) return 'FILE';
@@ -262,8 +264,10 @@ const getFileExt = (url?: string | null) => {
   const ext = clean.includes('.') ? clean.split('.').pop() : '';
   return ext ? ext.toUpperCase() : 'FILE';
 };
+void getFileExt;
 
 /* ── Lightbox Thumbnail & Preview Modal ── */
+void InstallationThumbnail;
 function InstallationThumbnail({
   src,
   alt = 'Site Photo',
@@ -1031,8 +1035,6 @@ export function SWPInstallationRequest() {
                   const applicants = getApplicants(row);
                   const count = Number(row.site_count || row.count || applicants.length || row.site_id?.length || 1);
                   const fileUrl = row.file ? resolveJammuSwpMediaUrl(row.file) : '';
-                  const fileExt = getFileExt(row.file);
-                  const isImg = isImage(row.file);
 
                   return (
                     <tr key={row.id || idx} className="ax-table__row">
@@ -1116,29 +1118,13 @@ export function SWPInstallationRequest() {
                         </button>
                       </td>
 
-                      {/* File Column (Thumbnail if Image, link if Document) */}
+                      {/* File Column (Thumbnail with Lightbox Preview) */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {row.file && isImg ? (
-                          <InstallationThumbnail
-                            src={row.file}
-                            alt={`${vendorName} - File Photo`}
-                            onPreview={(url, title) => setPreviewImg({ url, title })}
-                            size={34}
-                          />
-                        ) : fileUrl ? (
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            style={{ color: 'var(--asw-primary, #2563eb)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                            title="View / Download Assigned Site File"
-                          >
-                            📎 {fileExt} ↗
-                          </a>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                        )}
+                        <FileThumbnail
+                          url={fileUrl}
+                          alt={`${vendorName} - File`}
+                          size={36}
+                        />
                       </td>
 
                       <td className="ax-table__td" style={{ maxWidth: 160, whiteSpace: 'normal', fontSize: '12px' }}>
@@ -1368,17 +1354,13 @@ export function SWPInstallationRequest() {
                         </div>
                       )}
                       {detailModalItem.file && (
-                        <div style={{ fontSize: 12.5 }}>
+                        <div style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                           <span style={{ color: 'var(--ax-text-muted)', fontWeight: 600 }}>File Attachment: </span>
-                          <a
-                            href={resolveJammuSwpMediaUrl(detailModalItem.file)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--xs"
-                            style={{ color: '#2563eb', padding: '2px 8px' }}
-                          >
-                            📄 View File ↗
-                          </a>
+                          <FileThumbnail
+                            url={resolveJammuSwpMediaUrl(detailModalItem.file)}
+                            alt="Attachment File"
+                            size={44}
+                          />
                         </div>
                       )}
                     </div>

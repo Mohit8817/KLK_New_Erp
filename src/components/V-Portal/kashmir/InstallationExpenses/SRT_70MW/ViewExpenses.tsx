@@ -12,6 +12,7 @@ import {
   SearchInput,
   Pagination,
   TableEmptyState,
+  FileThumbnail,
   copyTableDataToClipboard,
   exportDataToCSV,
   exportDataToExcel,
@@ -792,19 +793,11 @@ export function Kashmir_Expenses_ViewExpenses() {
                         ₹{Number(r.amount || 0).toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {r.file ? (
-                          <a
-                            href={getKashmirMediaUrl(r.file)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            style={{ padding: '2px 8px', fontSize: 11 }}
-                          >
-                            View File ↗
-                          </a>
-                        ) : (
-                          DASH
-                        )}
+                        <FileThumbnail
+                          url={r.file ? getKashmirMediaUrl(r.file) : null}
+                          alt={`Expense #${r.id} File`}
+                          size={38}
+                        />
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 220, whiteSpace: 'normal', fontSize: 12 }}>
                         {pick(r, 'remarks', 'remark') || DASH}

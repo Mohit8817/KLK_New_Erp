@@ -14,6 +14,7 @@ import {
   SearchInput,
   Pagination,
   TableEmptyState,
+  FileThumbnail,
   copyTableDataToClipboard,
   exportDataToCSV,
   exportDataToExcel,
@@ -459,6 +460,7 @@ function ImagePreviewModal({
   );
 }
 
+void InstallationThumbnail;
 function InstallationThumbnail({
   src,
   alt,
@@ -531,6 +533,7 @@ function InstallationThumbnail({
 
 const isImage = (url?: string | null) =>
   Boolean(url && /\.(jpe?g|png|webp|gif|svg)(\?.*)?$/i.test(String(url)));
+void isImage;
 
 const getFileExt = (url?: string | null) => {
   if (!url) return 'FILE';
@@ -538,6 +541,7 @@ const getFileExt = (url?: string | null) => {
   const ext = clean.includes('.') ? clean.split('.').pop() : '';
   return ext ? ext.toUpperCase() : 'FILE';
 };
+void getFileExt;
 
 const resolveFileUrl = (file?: string | null) => {
   if (!file) return '';
@@ -756,6 +760,7 @@ export function UP_Installation_Resco_MonthlyBill() {
   const openPreview = (url: string, title: string) => {
     setPreviewImg({ url, title });
   };
+  void previewImg; void openPreview;
 
   // Voucher modal state for printing/viewing a bill
   const [voucherModalBill, setVoucherModalBill] = useState<UpRescoBillItem | null>(null);
@@ -1853,7 +1858,6 @@ export function UP_Installation_Resco_MonthlyBill() {
                   {!loadingPastBills &&
                     flattenedBillRows.map((row, idx) => {
                       const fileUrl = resolveFileUrl(row.documentFile);
-                      const fileExt = getFileExt(row.documentFile);
 
                       return (
                         <tr key={idx} className="ax-table__row">
@@ -1877,29 +1881,13 @@ export function UP_Installation_Resco_MonthlyBill() {
                           <td className="ax-table__td ax-num" style={{ fontWeight: 700 }}>
                             ₹{Number(row.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>
-                          {/* File (Thumbnail if Image, else File Link - same as AssignedSites) */}
+                          {/* File (Thumbnail with Lightbox Preview) */}
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                            {row.documentFile && isImage(row.documentFile) ? (
-                              <InstallationThumbnail
-                                src={row.documentFile}
-                                alt={`Bill #${row.billNo} Doc`}
-                                onPreview={openPreview}
-                                size={36}
-                              />
-                            ) : fileUrl ? (
-                              <a
-                                href={fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="ax-btn ax-btn--ghost ax-btn--sm"
-                                style={{ color: 'var(--asw-primary, #2563eb)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                                title="View / Download Bill Document File"
-                              >
-                                📎 {fileExt} ↗
-                              </a>
-                            ) : (
-                              <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                            )}
+                            <FileThumbnail
+                              url={fileUrl}
+                              alt={`Bill #${row.billNo} Doc`}
+                              size={38}
+                            />
                           </td>
                           <td className="ax-table__td">
                             {Number(row.verifyStatus) === 1 ? (

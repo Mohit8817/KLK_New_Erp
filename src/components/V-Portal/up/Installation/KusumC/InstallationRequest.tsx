@@ -8,6 +8,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
   copyTableDataToClipboard,
   exportDataToCSV,
   exportDataToExcel,
@@ -453,6 +454,7 @@ const getFileExt = (url?: string | null) => {
   const ext = clean.includes('.') ? clean.split('.').pop() : '';
   return ext ? ext.toUpperCase() : 'FILE';
 };
+void getFileExt;
 
 const resolveFileUrl = (file?: string | null) => {
   if (!file) return '';
@@ -600,6 +602,7 @@ function ImagePreviewModal({
   );
 }
 
+void InstallationThumbnail;
 function InstallationThumbnail({
   src,
   alt,
@@ -698,6 +701,7 @@ export function UP_Installation_KusumC_InstallationRequest() {
   const openPreview = useCallback((url: string, title: string) => {
     setLightbox({ url, title });
   }, []);
+  void lightbox; void openPreview;
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -1183,9 +1187,7 @@ export function UP_Installation_KusumC_InstallationRequest() {
                   const districtVal = item.district || (item.details && item.details[0]?.f_district) || DASH;
                   const namesList = item.Names || item.details || [];
                   const imageSrc = getImageForAssignment(item);
-                  const isImg = Boolean(imageSrc || (item.file && isImage(item.file)));
                   const fileUrl = resolveFileUrl(imageSrc || item.file);
-                  const fileExt = getFileExt(item.file);
 
                   return (
                     <tr key={item.id} className="ax-table__row">
@@ -1337,29 +1339,13 @@ export function UP_Installation_KusumC_InstallationRequest() {
                         {fmtDate(item.deadline_date)}
                       </td>
 
-                      {/* 9. File (Thumbnail if Image, else File Link) */}
+                      {/* 9. File (Thumbnail with Lightbox Preview) */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isImg ? (
-                          <InstallationThumbnail
-                            src={imageSrc || item.file}
-                            alt={`${item.vendor || 'Kusum-C'} - Site File`}
-                            onPreview={openPreview}
-                            size={36}
-                          />
-                        ) : fileUrl ? (
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            style={{ color: 'var(--asw-primary)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                            title="View / Download Assigned Site File"
-                          >
-                            📎 {fileExt} ↗
-                          </a>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                        )}
+                        <FileThumbnail
+                          url={fileUrl}
+                          alt={`${item.vendor || 'Kusum-C'} - Site File`}
+                          size={38}
+                        />
                       </td>
 
                       {/* 10. View */}

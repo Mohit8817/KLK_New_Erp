@@ -467,7 +467,7 @@ export function BiharSSLInstallationAssignLight() {
     };
   }, []);
 
-  // Fetch districts when volume changes
+  // Fetch districts when volume changes (API only — no static fallback)
   useEffect(() => {
     if (!selectedVolume) {
       setDistrictList([]);
@@ -475,12 +475,19 @@ export function BiharSSLInstallationAssignLight() {
     }
     let mounted = true;
     setLoadingDistricts(true);
+    setDistrictList([]);
     biharAdminService
       .getSslDistrictsByVolume(selectedVolume)
       .then((res: any) => {
         if (!mounted) return;
         const list = res?.districts || res?.data?.districts || res?.data || (Array.isArray(res) ? res : []);
-        setDistrictList(Array.isArray(list) ? list.map((d: any) => typeof d === 'string' ? d : d.district || d.name) : []);
+        setDistrictList(
+          Array.isArray(list)
+            ? list
+                .map((d: any) => (typeof d === 'string' ? d : d?.district || d?.name))
+                .filter((d: any): d is string => Boolean(d))
+            : []
+        );
       })
       .catch((err) => {
         console.warn('Failed to fetch districts by volume:', err);
@@ -542,7 +549,16 @@ export function BiharSSLInstallationAssignLight() {
         if (item) {
           const vId = item.vendor ?? item.vendors?.id ?? item.vendors?.vendor_id ?? '';
           if (vId) setSelectedVendor(String(vId));
-          if (item.volume) setSelectedVolume(String(item.volume).replace(/[^0-9]/g, '') || String(item.volume));
+
+          // Keep the volume in the same format as BIHAR_VOLUMES (e.g. "Volume 1")
+          if (item.volume) {
+            const raw = String(item.volume).trim();
+            const match = (BIHAR_VOLUMES as string[]).find(
+              (v: string) => v === raw || v.replace(/[^0-9]/g, '') === raw.replace(/[^0-9]/g, '')
+            );
+            setSelectedVolume(match || raw);
+          }
+
           if (item.district) setSelectedDistrict(String(item.district));
           if (item.block) setSelectedBlock(String(item.block));
 
@@ -592,6 +608,13 @@ export function BiharSSLInstallationAssignLight() {
   const scrollTo = (ref: React.RefObject<HTMLDivElement | null>) => {
     ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // In edit mode the saved district may load before the API list arrives;
+  // keep it visible in the dropdown so the select doesn't look empty.
+  const districtOptions =
+    selectedDistrict && !districtList.includes(selectedDistrict)
+      ? [selectedDistrict, ...districtList]
+      : districtList;
 
   // Submit Handler
   const handleSubmit = async (e: FormEvent) => {
@@ -937,7 +960,12 @@ export function BiharSSLInstallationAssignLight() {
                   id="volume_select"
                   className="ax-float__input"
                   value={selectedVolume}
-                  onChange={(e) => setSelectedVolume(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedVolume(e.target.value);
+                    // Volume changed → old district/block no longer valid
+                    setSelectedDistrict('');
+                    setSelectedBlock('');
+                  }}
                   disabled={submitting || isAcceptedLocked}
                   required
                 >
@@ -969,7 +997,7 @@ export function BiharSSLInstallationAssignLight() {
             </div>
 
             <div className="ax-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-              {/* District * */}
+              {/* District * (API only) */}
               <div className="ax-float">
                 <select
                   id="district_select"
@@ -979,12 +1007,20 @@ export function BiharSSLInstallationAssignLight() {
                     setSelectedDistrict(e.target.value);
                     setSelectedBlock('');
                   }}
-                  disabled={submitting || isAcceptedLocked}
+                  disabled={!selectedVolume || submitting || isAcceptedLocked}
                   required
                 >
-                  <option value="">{loadingDistricts ? '-- Loading Districts... --' : '-- Select District --'}</option>
-                  {(districtList.length > 0 ? districtList : ['Patna', 'Gaya', 'Muzaffarpur', 'Nalanda', 'Bhagalpur']).map((d, idx) => (
-                    <option key={idx} value={d}>
+                  <option value="">
+                    {!selectedVolume
+                      ? '-- Select Volume First --'
+                      : loadingDistricts
+                      ? '-- Loading Districts... --'
+                      : districtOptions.length === 0
+                      ? '-- No Districts Found --'
+                      : '-- Select District --'}
+                  </option>
+                  {districtOptions.map((d, idx) => (
+                    <option key={`${d}-${idx}`} value={d}>
                       {d}
                     </option>
                   ))}

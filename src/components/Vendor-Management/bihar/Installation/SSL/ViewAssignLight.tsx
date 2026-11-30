@@ -8,6 +8,7 @@ import {
   SearchInput,
   Pagination,
   TableEmptyState,
+  FileThumbnail,
   KpiSkeleton,
   copyTableDataToClipboard,
   exportDataToCSV,
@@ -785,75 +786,40 @@ export function BiharSSLInstallationViewAssignLight() {
                             {row.data_match || 'Match'}
                           </span>
                         </td>
-                        <td className="ax-table__td">
-                          {row.unique_id_file ? (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              style={{ fontSize: 11, padding: '2px 8px' }}
-                              onClick={() => setPreviewFile({ title: "Unique ID's File", filename: row.unique_id_file! })}
-                            >
-                              View File
-                            </button>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                          )}
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <FileThumbnail
+                            url={row.unique_id_file ? resolveBiharMediaUrl(row.unique_id_file) : null}
+                            alt="Unique ID File"
+                            size={34}
+                          />
                         </td>
-                        <td className="ax-table__td">
-                          {row.battery_no_file ? (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              style={{ fontSize: 11, padding: '2px 8px' }}
-                              onClick={() => setPreviewFile({ title: 'Battery No. File', filename: row.battery_no_file! })}
-                            >
-                              View File
-                            </button>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                          )}
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <FileThumbnail
+                            url={row.battery_no_file ? resolveBiharMediaUrl(row.battery_no_file) : null}
+                            alt="Battery No File"
+                            size={34}
+                          />
                         </td>
-                        <td className="ax-table__td">
-                          {row.sim_no_file ? (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              style={{ fontSize: 11, padding: '2px 8px' }}
-                              onClick={() => setPreviewFile({ title: 'Sim No. File', filename: row.sim_no_file! })}
-                            >
-                              View File
-                            </button>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                          )}
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <FileThumbnail
+                            url={row.sim_no_file ? resolveBiharMediaUrl(row.sim_no_file) : null}
+                            alt="Sim No File"
+                            size={34}
+                          />
                         </td>
-                        <td className="ax-table__td">
-                          {row.panel_no_file ? (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              style={{ fontSize: 11, padding: '2px 8px' }}
-                              onClick={() => setPreviewFile({ title: 'Panel No. File', filename: row.panel_no_file! })}
-                            >
-                              View File
-                            </button>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                          )}
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <FileThumbnail
+                            url={row.panel_no_file ? resolveBiharMediaUrl(row.panel_no_file) : null}
+                            alt="Panel No File"
+                            size={34}
+                          />
                         </td>
-                        <td className="ax-table__td">
-                          {row.imei_no_file ? (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              style={{ fontSize: 11, padding: '2px 8px' }}
-                              onClick={() => setPreviewFile({ title: 'IMEI No. File', filename: row.imei_no_file! })}
-                            >
-                              View File
-                            </button>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                          )}
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <FileThumbnail
+                            url={row.imei_no_file ? resolveBiharMediaUrl(row.imei_no_file) : null}
+                            alt="IMEI No File"
+                            size={34}
+                          />
                         </td>
                         <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: 12 }}>
                           {txt(row.remarks)}

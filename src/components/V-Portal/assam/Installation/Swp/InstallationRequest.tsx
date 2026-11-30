@@ -9,6 +9,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
   type ExportColumn,
 } from '../../../../../common';
 import {
@@ -1188,22 +1189,13 @@ export function InstallationRequest() {
                         {fmtDate(item.deadline_date)}
                       </td>
 
-                      {/* 9. File */}
+                      {/* 9. File (Thumbnail with Lightbox Preview) */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {item.file ? (
-                          <a
-                            href={resolveAssamMediaUrl(item.file)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            style={{ color: 'var(--asw-primary)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                            title="View / Download Assignment File"
-                          >
-                            📎 File ↗
-                          </a>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                        )}
+                        <FileThumbnail
+                          url={item.file ? resolveAssamMediaUrl(item.file) : null}
+                          alt={`Assign #${getAssignId(item) || item.id} File`}
+                          size={38}
+                        />
                       </td>
 
                       {/* 10. View */}

@@ -3,6 +3,139 @@
    Clean, Professional Mobile View — Preserves Elegant Desktop Aesthetic
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* ── 0. GLOBAL HORIZONTAL OVERFLOW GUARDS (ALL VIEWPORTS) ────────────────── */
+/* 0.1 Quick Filter Tabs: Always sleek single-row touch scroll, NEVER wrap */
+.ax-quick-filter-strip,
+.solar-erp-page .ax-quick-filter-strip,
+div.ax-quick-filter-strip,
+.solar-erp-page div[style*="border-top: 1px dashed"],
+.solar-erp-page div[style*="borderTop: '1px dashed'"],
+.solar-erp-page div[style*="borderTop: 1px dashed"] {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-bottom: 6px !important;
+  box-sizing: border-box !important;
+}
+
+.ax-quick-filter-strip::-webkit-scrollbar,
+.solar-erp-page .ax-quick-filter-strip::-webkit-scrollbar,
+div.ax-quick-filter-strip::-webkit-scrollbar {
+  display: none !important;
+}
+
+.ax-quick-filter-strip > *,
+.solar-erp-page .ax-quick-filter-strip > *,
+div.ax-quick-filter-strip > * {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* 0.2 Page Head Action Buttons: Always clean single-row horizontal touch scroll */
+.ax-page-head__actions,
+.ax-page-head__actions > div,
+.ax-page-head__actions .ax-cluster {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  align-items: center !important;
+  max-width: 100% !important;
+  padding-bottom: 3px !important;
+}
+
+.ax-page-head__actions::-webkit-scrollbar,
+.ax-page-head__actions > div::-webkit-scrollbar,
+.ax-page-head__actions .ax-cluster::-webkit-scrollbar {
+  display: none !important;
+}
+
+.ax-page-head__actions .ax-btn,
+.ax-page-head__actions a.ax-btn,
+.ax-page-head__actions .ax-badge {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* 0.3 Pagination Controls: NEVER stack vertically into a column */
+.ax-pagination,
+nav.ax-pagination,
+.ax-pagination-mobile-nav {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  max-width: 100% !important;
+}
+
+.ax-pagination__pages,
+ul.ax-pagination__pages,
+.ax-pagination-mobile-pages {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  max-width: calc(100vw - 110px) !important;
+}
+
+.ax-pagination__pages::-webkit-scrollbar,
+.ax-pagination-mobile-pages::-webkit-scrollbar {
+  display: none !important;
+}
+
+.ax-pagination__pages > li {
+  display: inline-flex !important;
+  flex-shrink: 0 !important;
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.ax-pagination__page,
+.ax-pagination__prev,
+.ax-pagination__next {
+  display: inline-flex !important;
+  flex-shrink: 0 !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+}
+
+/* Override components.css:4525 button stretching on mobile card footer */
+.ax-card__footer > nav.ax-pagination,
+.ax-card__footer .ax-pagination,
+.ax-card__footer .ax-pagination__prev,
+.ax-card__footer .ax-pagination__next,
+.ax-card__footer .ax-pagination__page {
+  width: auto !important;
+}
+
 /* ── 1. GLOBAL MOBILE RESETS & VIEWPORT SAFETY ───────────────────────────── */
 @media (max-width: 767.98px) {
   /* Prevent horizontal screen blowout */

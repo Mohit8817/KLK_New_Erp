@@ -6,6 +6,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
   KpiSkeleton,
   copyTableDataToClipboard,
   exportDataToCSV,
@@ -244,13 +245,56 @@ const findArrayInResponse = (d: any, res: any): any[] => {
   return [];
 };
 
-const formatAssignDate = (val: unknown): string => {
+/* "2026-11-04 12:38:55" -> "04-11-2026 12:38" */
+const formatDateTime = (val: unknown): string => {
   const str = extractText(val, '');
   if (!str) return DASH;
-  if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
-    return str.slice(0, 10);
-  }
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]} ${m[4]}`;
+  const d = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (d) return `${d[3]}-${d[2]}-${d[1]}`;
   return str;
+};
+
+/* "2025-09-15 10:27:10" -> "15-09-2025" */
+const formatDateOnly = (val: unknown): string => {
+  const str = extractText(val, '');
+  if (!str) return '';
+  const d = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return d ? `${d[3]}-${d[2]}-${d[1]}` : str;
+};
+
+/* Vendor id -> vendor name map (vendor master response se) */
+const buildVendorMap = (res: any): Record<string, string> => {
+  const map: Record<string, string> = {};
+  if (!res || typeof res !== 'object') return map;
+  const d = res?.data && typeof res.data === 'object' && !Array.isArray(res.data) ? res.data : res;
+  const keys = ['vendors', 'vendor', 'vendorlist', 'vendor_list', 'vendorList', 'users', 'data'];
+  const lists: any[][] = [];
+  for (const c of [d, res]) {
+    if (Array.isArray(c)) lists.push(c);
+    else if (c && typeof c === 'object') {
+      for (const k of keys) if (Array.isArray(c[k])) lists.push(c[k]);
+    }
+  }
+  lists.forEach((list) =>
+    list.forEach((v: any) => {
+      if (!v || typeof v !== 'object') return;
+      const id = v.id ?? v.vendor_id ?? v.user_id;
+      const name = v.name ?? v.vendor_name ?? v.username ?? v.firm_name ?? v.company_name ?? v.agency_name;
+      if (id !== undefined && id !== null && name) map[String(id)] = String(name).trim();
+    })
+  );
+  return map;
+};
+
+/* amc_image1..amc_image10 me se pehli available image */
+const firstAmcImage = (item: any): string => {
+  for (let i = 1; i <= 10; i++) {
+    const v = item?.[`amc_image${i}`];
+    if (v) return String(v);
+  }
+  return '';
 };
 
 export function BiharSRTInstallationViewAssignSites() {
@@ -281,98 +325,71 @@ export function BiharSRTInstallationViewAssignSites() {
       const sum = d.summary || d.kpi || res?.summary || res?.kpi || d;
       setSummaryData(sum);
 
+      // Vendor id -> name map
+      let vendorMap: Record<string, string> = { ...buildVendorMap(res) };
+      if (!Object.keys(vendorMap).length) {
+        const vRes = await biharAdminService.getSrtAmcAssignVendorMaster().catch(() => null);
+        vendorMap = buildVendorMap(vRes);
+      }
+      if (!Object.keys(vendorMap).length) {
+        const vRes2 = await biharAdminService.getSrtAssignMaster().catch(() => null);
+        vendorMap = buildVendorMap(vRes2);
+      }
+
       const mapped: BiharSRTInstAssignRecord[] = rawList.map((item: any, idx: number) => {
         const srt = item?.srtdata && typeof item.srtdata === 'object' ? item.srtdata : {};
 
-        const vendorText = extractText(
+        // Vendor: id se name
+        const vendorId = String(
+          item?.amc_assigned_to ??
+            (typeof item?.vendor !== 'object' ? item?.vendor : '') ??
+            srt?.inst_vendor ??
+            srt?.vendor ??
+            ''
+        ).trim();
+        const vendorObjName = extractText(
           item?.vendors ??
             item?.vendor_detail ??
             (typeof item?.vendor === 'object' ? item.vendor : undefined) ??
             item?.vendor_name ??
-            item?.agency_name ??
-            srt?.firm_name ??
-            srt?.inst_assigned_by ??
-            item?.firm_name ??
-            item?.installation_assigned_by ??
-            item?.vendor ??
-            srt?.inst_vendor ??
-            srt?.vendor ??
-            item?.amc_assigned_to,
-          DASH
-        );
-
-        let parsedSiteIds: string[] = [];
-        if (typeof item?.site_name === 'string' && item.site_name.trim().startsWith('[')) {
-          try {
-            const arr = JSON.parse(item.site_name);
-            if (Array.isArray(arr)) parsedSiteIds = arr.map(String);
-          } catch {
-            // ignore JSON parse errors
-          }
-        }
-
-        const rawSiteLabel = extractText(
-          srt?.site_name ??
-            (parsedSiteIds.length > 0 ? `${parsedSiteIds.length} Site(s)` : item?.site_name) ??
-            item?.site ??
-            item?.beneficiary_name,
-          'Site'
-        );
-        const deadlineText = extractText(
-          item?.deadline ?? item?.installation_deadline ?? srt?.inst_deadline,
+            item?.agency_name,
           ''
         );
+        const vendorText = vendorMap[vendorId] || vendorObjName || (vendorId ? `Vendor #${vendorId}` : DASH);
 
-        const siteCountVal = Array.isArray(item?.sites)
-          ? item.sites.length
-          : parsedSiteIds.length > 0
-          ? parsedSiteIds.length
-          : Number(item?.site_count || item?.count || 1) || 1;
+        // Site name + deadline
+        const siteName = extractText(srt?.site_name ?? item?.site_name, 'Site');
+        const deadlineText = formatDateOnly(item?.deadline ?? item?.installation_deadline ?? srt?.inst_deadline);
 
-        const rawSt =
-          item?.status ??
-          item?.installation_status ??
-          (srt?.inst_accept !== undefined && srt?.inst_accept !== null && srt?.inst_accept !== ''
-            ? Number(srt.inst_accept) === 1
+        // Status (AMC): verified -> Approved(1), vendor submitted -> Accepted(2), else Pending(0)
+        let statusVal: 0 | 1 | 2 = 0;
+        if (item?.amc_status !== undefined || item?.amcverify_status !== undefined) {
+          if (Number(item?.amcverify_status) === 1) statusVal = 1;
+          else if (Number(item?.amc_status) === 1) statusVal = 2;
+        } else {
+          const rawStStr = String(item?.status ?? '').toLowerCase();
+          statusVal =
+            rawStStr.includes('accept') || rawStStr === '2'
               ? 2
-              : Number(srt.inst_accept)
-            : undefined) ??
-          0;
-        const rawStStr = String(rawSt).toLowerCase();
-        const statusVal: 0 | 1 | 2 =
-          rawSt === 2 || rawSt === '2' || rawStStr.includes('accept')
-            ? 2
-            : rawSt === 1 || rawSt === '1' || rawStStr.includes('approv') || rawStStr.includes('complet')
-            ? 1
-            : 0;
+              : rawStStr.includes('approv') || rawStStr === '1'
+              ? 1
+              : 0;
+        }
+
+        const rawState = extractText(item?.state ?? srt?.state, 'Bihar');
 
         return {
           id: Number(item?.id ?? srt?.id ?? idx + 1),
           vendor: vendorText,
-          assign_date: formatAssignDate(
-            item?.assign_date ??
-              item?.amc_assigned_time ??
-              srt?.inst_assign_date ??
-              item?.created_at ??
-              item?.date ??
-              item?.installation_assigned_date
+          assign_date: formatDateTime(
+            item?.amc_assigned_time ?? item?.assign_date ?? srt?.inst_assign_date ?? item?.created_at
           ),
-          state: extractText(item?.state ?? srt?.state, 'Bihar'),
+          state: rawState.charAt(0).toUpperCase() + rawState.slice(1),
           district: extractText(item?.district ?? srt?.district, DASH),
-          site_name_deadline:
-            extractText(item?.site_name_deadline, '') ||
-            `${rawSiteLabel}${deadlineText ? ` - ${deadlineText}` : ''}`,
-          site_count: siteCountVal,
-          file: extractText(item?.file ?? item?.allotment_file ?? item?.document ?? srt?.cr_doc, ''),
-          remarks: extractText(
-            item?.remarks ??
-              item?.remark ??
-              item?.inst_remark ??
-              item?.inst_remarks ??
-              item?.amc_remark ??
-              srt?.inst_remarks,
-            DASH
-          ),
+          site_name_deadline: `${siteName}${deadlineText ? ` - ${deadlineText}` : ''}`,
+          site_count: Array.isArray(item?.sites) ? item.sites.length : Number(item?.site_count || item?.count || 1) || 1,
+          file: firstAmcImage(item) || extractText(item?.file ?? item?.allotment_file ?? item?.document, ''),
+          remarks: extractText(item?.amc_remark ?? item?.remarks ?? item?.remark, DASH),
           status: statusVal,
         };
       });
@@ -670,20 +687,12 @@ export function BiharSRTInstallationViewAssignSites() {
                         <td className="ax-table__td">{r.district}</td>
                         <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{r.site_name_deadline}</td>
                         <td className="ax-table__td ax-num" style={{ textAlign: 'center', fontWeight: 600 }}>{r.site_count}</td>
-                        <td className="ax-table__td">
-                          {r.file ? (
-                            <a
-                              href={resolveBiharMediaUrl(r.file)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              title={r.file.split('/').pop()}
-                            >
-                              View File
-                            </a>
-                          ) : (
-                            DASH
-                          )}
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <FileThumbnail
+                            url={r.file ? resolveBiharMediaUrl(r.file) : null}
+                            alt={`Site #${r.id} File`}
+                            size={36}
+                          />
                         </td>
                         <td className="ax-table__td" style={{ maxWidth: 220, whiteSpace: 'normal', fontSize: 12 }}>{r.remarks}</td>
                         <td className="ax-table__td">

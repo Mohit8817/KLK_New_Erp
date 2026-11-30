@@ -480,6 +480,7 @@ export function AssignBiharSRT200MWSurvey() {
 
   // Dropdown & Sites data
   const [vendors, setVendors] = useState<Array<{ id: number | string; name: string }>>([]);
+  const [availableDistricts, setAvailableDistricts] = useState<string[]>(BIHAR_DISTRICTS);
   const [sites, setSites] = useState<any[]>([]);
 
   // UI state
@@ -529,6 +530,17 @@ export function AssignBiharSRT200MWSurvey() {
           );
         } else {
           setVendors(MOCK_VENDORS);
+        }
+
+        // Populate backend districts if available
+        const distData = res?.data?.districts || res?.districts;
+        if (Array.isArray(distData) && distData.length > 0) {
+          const parsed = distData
+            .map((d: any) => (typeof d === 'string' ? d : d.district))
+            .filter(Boolean);
+          if (parsed.length > 0) {
+            setAvailableDistricts(Array.from(new Set([...parsed, ...BIHAR_DISTRICTS])));
+          }
         }
       })
       .catch((err: any) => {
@@ -649,7 +661,9 @@ export function AssignBiharSRT200MWSurvey() {
     if (!stateName) errs.state = 'Please select a State.';
     if (!district) errs.district = 'Please select a District.';
     if (selectedSiteIds.length === 0) errs.site = 'Please select at least one Site.';
-    if (!editId && !file) errs.file = 'Please upload a file.';
+    if (file && file.size > 5 * 1024 * 1024) {
+      errs.file = 'File size must not exceed 5 MB.';
+    }
     setValidationErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -671,25 +685,32 @@ export function AssignBiharSRT200MWSurvey() {
       const formData = new FormData();
       formData.append('vendor', vendor);
       formData.append('vendor_id', vendor);
-      formData.append('state', stateName);
+      formData.append('state', (stateName || 'bihar').toLowerCase());
       formData.append('district', district);
       selectedSiteIds.forEach((id) => {
-        formData.append('site_name[]', String(id));
         formData.append('site[]', String(id));
+        formData.append('site_name[]', String(id));
       });
       if (selectedSiteIds.length > 0) {
         formData.append('site_name', selectedSiteIds.join(','));
         formData.append('site_count', String(selectedSiteIds.length));
       }
-      if (remarks) {
-        formData.append('remarks', remarks);
-        formData.append('remark', remarks);
+      if (remarks.trim()) {
+        formData.append('remarks', remarks.trim());
+        formData.append('remark', remarks.trim());
       }
       if (file) formData.append('file', file);
       if (editId) formData.append('id', editId);
 
       const res = await biharAdminService.storeSrt200mwSurveyAssign(formData);
-      if (res?.success === false) {
+      if (res?.status === false || res?.success === false) {
+        if (res?.errors && typeof res.errors === 'object') {
+          const fieldErrs: Record<string, string> = {};
+          Object.entries(res.errors).forEach(([k, msgs]) => {
+            fieldErrs[k] = Array.isArray(msgs) ? msgs.join(', ') : String(msgs);
+          });
+          setValidationErrors(fieldErrs);
+        }
         setErrorMsg(res?.message || 'Failed to save survey assignment.');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
@@ -738,7 +759,7 @@ export function AssignBiharSRT200MWSurvey() {
     { value: 'Bihar', label: 'Bihar' },
   ];
 
-  const districtOptions: Option[] = BIHAR_DISTRICTS.map((d) => ({
+  const districtOptions: Option[] = availableDistricts.map((d) => ({
     value: d,
     label: d,
   }));

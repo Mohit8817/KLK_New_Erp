@@ -67,7 +67,20 @@ export function PageHead({
           <h1 className="ax-page-head__title" style={{ margin: 0, lineHeight: 1.2 }}>{title}</h1>
           {subtitle && <div className="ax-page-head__subtitle" style={{ marginBlockStart: '4px' }}>{subtitle}</div>}
         </div>
-        {actions && <div className="ax-page-head__actions" style={{ margin: 0 }}>{actions}</div>}
+        {actions && (
+          <div
+            className="ax-page-head__actions"
+            style={{
+              margin: 0,
+              maxWidth: '100%',
+              overflowX: 'auto',
+              WebkitOverflowScrolling: 'touch',
+              scrollbarWidth: 'none',
+            }}
+          >
+            {actions}
+          </div>
+        )}
       </div>
     </div>
   );

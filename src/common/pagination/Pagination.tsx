@@ -271,11 +271,14 @@ export function Pagination({
           className="ax-pagination ax-pagination-mobile-nav"
           aria-label="Pagination"
           style={{
-            display: 'flex',
+            display: 'inline-flex',
+            flexDirection: 'row',
+            flexWrap: 'nowrap',
             alignItems: 'center',
             justifyContent: 'center',
             maxWidth: '100%',
             minWidth: 0,
+            gap: 6,
           }}
         >
           <button
@@ -286,9 +289,15 @@ export function Pagination({
             onClick={() => handlePage(activePage - 1)}
             aria-label="Previous page"
             style={{
+              display: 'inline-flex',
               flexShrink: 0,
               minWidth: 36,
+              width: 36,
+              height: 36,
               minHeight: 36,
+              padding: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             <svg
@@ -307,7 +316,8 @@ export function Pagination({
           <ul
             className="ax-pagination__pages ax-pagination-mobile-pages"
             style={{
-              display: 'flex',
+              display: 'inline-flex',
+              flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
               flexWrap: 'nowrap',
@@ -318,6 +328,8 @@ export function Pagination({
               msOverflowStyle: 'none',
               margin: 0,
               padding: 0,
+              listStyle: 'none',
+              gap: 4,
             }}
           >
             {pagesList.map((p, idx) => {
@@ -326,7 +338,7 @@ export function Pagination({
                   <li
                     key={`ell-${idx}`}
                     aria-hidden="true"
-                    style={{ flexShrink: 0 }}
+                    style={{ display: 'inline-flex', flexShrink: 0, listStyle: 'none' }}
                   >
                     <span
                       className="ax-pagination__ellipsis"
@@ -345,7 +357,9 @@ export function Pagination({
                 <li
                   key={p}
                   style={{
+                    display: 'inline-flex',
                     flexShrink: 0,
+                    listStyle: 'none',
                   }}
                 >
                   <button
@@ -358,8 +372,14 @@ export function Pagination({
                     }
                     onClick={() => handlePage(p)}
                     style={{
+                      display: 'inline-flex',
                       minWidth: 36,
+                      width: 36,
+                      height: 36,
                       minHeight: 36,
+                      padding: 0,
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       flexShrink: 0,
                     }}
                   >
@@ -378,11 +398,22 @@ export function Pagination({
             onClick={() => handlePage(activePage + 1)}
             aria-label="Next page"
             style={{
+              display: 'inline-flex',
               flexShrink: 0,
               minWidth: 36,
+              width: 36,
+              height: 36,
               minHeight: 36,
+              padding: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
+              {/* flexShrink: 0,
+              minWidth: 36,
+              minHeight: 36, */}
+            
+          
             <svg
               viewBox="0 0 24 24"
               fill="none"

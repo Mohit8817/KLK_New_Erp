@@ -10,6 +10,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
 } from '../../../../../common';
 import {
   jammuSslService,
@@ -821,21 +822,12 @@ export function AssignLights() {
                       <td className="ax-table__td ax-num" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
                         {countDisplay}
                       </td>
-                      <td className="ax-table__td">
-                        {fileUrl ? (
-                          <a
-                            href={resolveJammuSslMediaUrl(fileUrl)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--xs"
-                            style={{ color: '#2563eb', padding: '2px 8px', fontSize: 11 }}
-                            title="Download / View Unique IDs file"
-                          >
-                            📄 View File
-                          </a>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                        )}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <FileThumbnail
+                          url={fileUrl ? resolveJammuSslMediaUrl(fileUrl) : null}
+                          alt={`Assignment #${row.id} File`}
+                          size={38}
+                        />
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: 12 }}>
                         {remarksText}

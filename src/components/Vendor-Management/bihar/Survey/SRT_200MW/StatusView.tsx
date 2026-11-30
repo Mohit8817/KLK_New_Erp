@@ -4,6 +4,7 @@ import { PageHead } from '../../../../shell/PageHead';
 import {
   biharAdminService,
   resolveBiharMediaUrl,
+  normalizeSrtStatusParam,
 } from '../../bihar-services/biharAdminService';
 import { BIHAR_DISTRICTS } from '../../bihar-types';
 import {
@@ -202,7 +203,8 @@ function KpiCard({ icon, tone, label, value, sub }: { icon: ReactNode; tone: Kpi
 
 export function BiharSRT200MWSurveyStatusView() {
   const [searchParams] = useSearchParams();
-  const statusParam = searchParams.get('status') || 'complete';
+  const rawStatus = searchParams.get('status') || '';
+  const statusParam = normalizeSrtStatusParam(rawStatus) || 'assigned';
   const districtParam = searchParams.get('district');
   const vendorParam = searchParams.get('vendor');
 
@@ -218,11 +220,12 @@ export function BiharSRT200MWSurveyStatusView() {
   const [selectedRecord, setSelectedRecord] = useState<Row | null>(null);
 
   const pageTitle = useMemo(() => {
-    let t = `Bihar SRT 200MW Surveys: ${statusParam.replace(/-/g, ' ').toUpperCase()}`;
+    const displayStatus = rawStatus || statusParam;
+    let t = `Bihar SRT 200MW Surveys: ${displayStatus.replace(/-/g, ' ').toUpperCase()}`;
     if (districtParam && districtParam !== 'All') t += ` (${districtParam})`;
     if (vendorParam) t += ` (Vendor #${vendorParam})`;
     return t;
-  }, [statusParam, districtParam, vendorParam]);
+  }, [rawStatus, statusParam, districtParam, vendorParam]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -236,6 +239,15 @@ export function BiharSRT200MWSurveyStatusView() {
       } else {
         res = await biharAdminService.getSrt200mwViewDashboard(statusParam);
       }
+
+      if (res?.status === false && res?.message) {
+        if (res.message.includes('No survey records found')) {
+          setItems([]);
+          setLoading(false);
+          return;
+        }
+      }
+
       const raw = res?.data ?? res;
       let list: any[] = [];
       if (Array.isArray(raw)) {

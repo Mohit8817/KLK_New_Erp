@@ -8,6 +8,7 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  FileThumbnail,
   copyTableDataToClipboard,
   exportDataToCSV,
   exportDataToExcel,
@@ -483,6 +484,7 @@ function ImagePreviewModal({
   );
 }
 
+void InstallationThumbnail;
 function InstallationThumbnail({
   src,
   alt,
@@ -642,6 +644,7 @@ const fmtDate = (val?: string | null): string => {
 
 const isImage = (url?: string | null) =>
   Boolean(url && /\.(jpe?g|png|webp|gif|svg)(\?.*)?$/i.test(String(url)));
+void isImage;
 
 const getFileExt = (url?: string | null) => {
   if (!url) return 'FILE';
@@ -649,6 +652,7 @@ const getFileExt = (url?: string | null) => {
   const ext = clean.includes('.') ? clean.split('.').pop() : '';
   return ext ? ext.toUpperCase() : 'FILE';
 };
+void getFileExt;
 
 const resolveFileUrl = (file?: string | null) => {
   if (!file) return '';
@@ -753,6 +757,7 @@ export function Kashmir_Installation_AssignSite() {
   const openPreview = useCallback((url: string, title: string) => {
     setLightbox({ url, title });
   }, []);
+  void lightbox; void openPreview;
 
   // Accept Action state
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
@@ -1198,7 +1203,6 @@ export function Kashmir_Installation_AssignSite() {
                   const sitesList = getBatchSites(item);
                   const deadlineDate = getDeadlineDate(item);
                   const fileUrl = resolveFileUrl(a.file);
-                  const fileExt = getFileExt(a.file);
                   const vendorName = getVendorName(item);
                   const vendorLabel = vendorName || DASH;
 
@@ -1298,29 +1302,13 @@ export function Kashmir_Installation_AssignSite() {
                         {fmtDate(deadlineDate)}
                       </td>
 
-                      {/* 9. File (Thumbnail if Image, else File Link - matching UP RESCO) */}
+                      {/* 9. File (Thumbnail with Lightbox Preview) */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {a.file && isImage(a.file) ? (
-                          <InstallationThumbnail
-                            src={a.file}
-                            alt={`${vendorLabel} - File Photo`}
-                            onPreview={openPreview}
-                            size={36}
-                          />
-                        ) : fileUrl ? (
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            style={{ color: 'var(--asw-primary, #2563eb)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                            title="View / Download Assigned Site File"
-                          >
-                            📎 {fileExt} ↗
-                          </a>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                        )}
+                        <FileThumbnail
+                          url={fileUrl}
+                          alt={`${vendorLabel} - File`}
+                          size={38}
+                        />
                       </td>
 
                       {/* 10. View */}
@@ -1526,8 +1514,6 @@ export function Kashmir_Installation_AssignSite() {
                   const siteName = site.site_name || site.name || `Site #${siteId}`;
                   const siteFile = site.file || activeItem?.assign_srt?.file;
                   const fileUrl = resolveFileUrl(siteFile);
-                  const fileExt = getFileExt(siteFile);
-                  const isImg = isImage(siteFile);
 
                   return (
                     <tr key={site.id || idx} className="ax-table__row">
@@ -1550,27 +1536,11 @@ export function Kashmir_Installation_AssignSite() {
                         {fmtDate(deadlineDate)}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {siteFile && isImg ? (
-                          <InstallationThumbnail
-                            src={siteFile}
-                            alt={`${siteName} Photo`}
-                            onPreview={openPreview}
-                            size={34}
-                          />
-                        ) : fileUrl ? (
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            style={{ color: 'var(--asw-primary, #2563eb)', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px' }}
-                            title="View / Download File"
-                          >
-                            📎 {fileExt} ↗
-                          </a>
-                        ) : (
-                          <ImagePlaceholder size={34} label={`No image — ${siteName}`} />
-                        )}
+                        <FileThumbnail
+                          url={fileUrl}
+                          alt={`${siteName} File`}
+                          size={34}
+                        />
                       </td>
                     </tr>
                   );

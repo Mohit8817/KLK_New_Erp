@@ -661,16 +661,22 @@ export function VerifyBiharSRT200Survey() {
     setActionError('');
     const isApprove = verifyStatusAction === '1';
     try {
-      await biharAdminService.verifySrt200mwSurveyStatus({
-        id: actionItem.id,
+      const res = await biharAdminService.verifySrt200mwSurveyStatus({
+        id: Number(actionItem.id),
+        status: Number(verifyStatusAction),
+        remarks: remarksInput.trim(),
         survey_verify_status: verifyStatusAction,
         verify_status: verifyStatusAction,
-        status: verifyStatusAction,
         verify_remarks: remarksInput.trim(),
-        remarks: remarksInput.trim(),
-        remark: remarksInput.trim(),
       });
+
+      if (res?.status === false || res?.success === false) {
+        setActionError(res?.message || (res?.errors ? Object.values(res.errors).flat().join(', ') : 'Failed to update verification status.'));
+        return;
+      }
+
       setSuccessMsg(
+        res?.message ||
         `Site ${actionItem.site_name} (${actionItem.uid}) has been ${isApprove ? 'Approved' : 'Rejected'} successfully!`
       );
       setActionItem(null);

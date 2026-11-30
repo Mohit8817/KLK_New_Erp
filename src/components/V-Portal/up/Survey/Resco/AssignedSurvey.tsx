@@ -10,6 +10,7 @@ import {
   SearchInput,
   Pagination,
   TableEmptyState,
+  FileThumbnail,
   copyTableDataToClipboard,
   exportDataToCSV,
   exportDataToExcel,
@@ -426,32 +427,11 @@ export function UP_Survey_Resco_AssignedSurvey() {
                           </span>
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {fileUrl ? (
-                            <a
-                              href={fileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="ax-btn ax-btn--ghost ax-btn--xs"
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                width={14}
-                                height={14}
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth={1.75}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                              </svg>
-                              <span>View File</span>
-                            </a>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                          )}
+                          <FileThumbnail
+                            url={fileUrl}
+                            alt={`Survey #${row.id} File`}
+                            size={36}
+                          />
                         </td>
                         <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: 12 }}>
                           {txt(row.remarks)}

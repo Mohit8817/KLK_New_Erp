@@ -102,6 +102,9 @@ class BiharSrt200mwService {
       BIHAR_API.SURVEY.SRT_200MW.PENDING_SITES,
       API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw-survey',
       `${API_BASE_URL}/v/bihar/srt200mw-survey`,
+      `${API_BASE_URL}/bihar/srt200mw/survey/fetch-site`,
+      API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw/survey/fetch-site',
+      `${API_BASE_URL}/admin/bihar/srt200mw/survey/fetch-site`,
     ];
 
     for (const url of urlsToTry) {
@@ -247,35 +250,61 @@ class BiharSrt200mwService {
       },
     };
 
-    try {
-      const res = await fetch(BIHAR_API.SURVEY.SRT_200MW.VIEW_SURVEY, {
-        method: 'GET',
-        headers: this.getHeaders(),
-      });
-      if (!res.ok) {
-        // Try fallback with POST as route is Route::any
-        const postRes = await fetch(BIHAR_API.SURVEY.SRT_200MW.VIEW_SURVEY, {
+    const cleanBase = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+    const apiRoot = cleanBase.endsWith('/api') ? cleanBase : `${cleanBase}/api`;
+    const rootUrl = cleanBase.replace(/\/api\/?$/, '');
+
+    const candidateUrls = Array.from(new Set([
+      BIHAR_API.SURVEY.SRT_200MW.VIEW_SURVEY,
+      `${apiRoot}/bihar/srt200mw/survey/view-survey`,
+      `${rootUrl}/bihar/srt200mw/survey/view-survey`,
+      `${apiRoot}/admin/bihar/srt200mw/survey/view-survey`,
+      `${rootUrl}/admin/bihar/srt200mw/survey/view-survey`,
+      `${cleanBase}/bihar/srt200mw-view-survey`,
+      `${rootUrl}/bihar/srt200mw-view-survey`,
+    ]));
+
+    for (const url of candidateUrls) {
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: this.getHeaders(),
+        });
+        if (res.ok) {
+          const json = await res.json().catch(() => null);
+          if (json) {
+            return this.normalizeViewSurveyResponse(json, defaultResponse);
+          }
+        }
+        // Try fallback with POST as some routes are Route::any
+        const postRes = await fetch(url, {
           method: 'POST',
           headers: this.getHeaders(),
         });
-        if (!postRes.ok) return defaultResponse;
-        const postJson = await postRes.json();
-        return this.normalizeViewSurveyResponse(postJson, defaultResponse);
+        if (postRes.ok) {
+          const postJson = await postRes.json().catch(() => null);
+          if (postJson) {
+            return this.normalizeViewSurveyResponse(postJson, defaultResponse);
+          }
+        }
+      } catch (err) {
+        console.warn(`[biharSrt200mw] getViewSurveyData error trying ${url}:`, err);
       }
-      const json = await res.json();
-      return this.normalizeViewSurveyResponse(json, defaultResponse);
-    } catch (err) {
-      console.warn('[biharSrt200mw] getViewSurveyData error:', err);
-      return defaultResponse;
     }
+
+    return defaultResponse;
   }
 
   private normalizeViewSurveyResponse(raw: any, fallback: ViewSurveyResponse): ViewSurveyResponse {
     if (!raw) return fallback;
     const data = raw.data || raw;
-    const detail = data.survey_detail || {};
+    const detail = data.survey_detail || data.summary || {};
     const sites = Array.isArray(data.srt200mw)
       ? data.srt200mw
+      : (Array.isArray(data.pending) || Array.isArray(data.verify))
+      ? [...(data.pending || []), ...(data.verify || [])]
+      : Array.isArray(data.surveys)
+      ? data.surveys
       : Array.isArray(data)
       ? data
       : [];
@@ -284,12 +313,12 @@ class BiharSrt200mwService {
       status: raw.status ?? raw.success ?? true,
       data: {
         survey_detail: {
-          total: Number(detail.total ?? sites.length),
-          complete: Number(detail.complete ?? sites.filter((s: any) => s.survey_status === 1).length),
-          pending: Number(detail.pending ?? sites.filter((s: any) => s.survey_status !== 1).length),
-          verify_pending: Number(detail.verify_pending ?? sites.filter((s: any) => s.survey_verify_status === 0).length),
-          verify_complete: Number(detail.verify_complete ?? sites.filter((s: any) => s.survey_verify_status === 1).length),
-          verify_reject: Number(detail.verify_reject ?? sites.filter((s: any) => s.survey_verify_status === 2).length),
+          total: Number(detail.total ?? detail.totalsite ?? detail.assignsite ?? sites.length),
+          complete: Number(detail.complete ?? detail.complete_survey ?? detail.survey_done ?? sites.filter((s: any) => s.survey_status === 1).length),
+          pending: Number(detail.pending ?? detail.pending_survey ?? detail.survey_pending ?? sites.filter((s: any) => s.survey_status !== 1).length),
+          verify_pending: Number(detail.verify_pending ?? detail.survey_verify_pending ?? sites.filter((s: any) => s.survey_verify_status === 0).length),
+          verify_complete: Number(detail.verify_complete ?? detail.survey_verify ?? detail.survey_verify_complete ?? sites.filter((s: any) => s.survey_verify_status === 1).length),
+          verify_reject: Number(detail.verify_reject ?? detail.survey_verify_reject ?? sites.filter((s: any) => s.survey_verify_status === 2).length),
         },
         srt200mw: sites,
       },

@@ -13,6 +13,7 @@ import {
   SearchInput,
   Pagination,
   TableEmptyState,
+  FileThumbnail,
   KpiSkeleton,
   copyTableDataToClipboard,
   exportDataToCSV,
@@ -571,18 +572,11 @@ export function Bihar_AMC_SSL_ComplaintRaised() {
                         <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 11 }}>{txt(r.module_no)}</td>
                         <td className="ax-table__td">{txt(r.date_of_installation)}</td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {fileUrl ? (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--ghost ax-btn--sm"
-                              style={{ padding: '0 8px' }}
-                              onClick={() => setPreviewDoc({ url: fileUrl, complaintId: String(r.complaint_id) })}
-                            >
-                              View File
-                            </button>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                          )}
+                          <FileThumbnail
+                            url={fileUrl}
+                            alt={`Complaint #${r.complaint_id} File`}
+                            size={36}
+                          />
                         </td>
                       </tr>
                     );
