@@ -9,7 +9,12 @@ import {
   TableExportToolbar,
   TableEmptyState,
 } from '../../../../../common';
-import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
+import {
+  biharAdminService,
+  resolveBiharMediaUrl,
+  parseBiharArrayField,
+  resolveBiharVendorName,
+} from '../../bihar-services/biharAdminService';
 
 /* ───────── Responsive page CSS (Exact Karnataka SWP / Assam SWP reference) ───────── */
 const PAGE_CSS = `
@@ -496,6 +501,78 @@ export function BiharULAInstallationViewSite() {
     try {
       const res = await biharAdminService.getViewUlaInstallation();
       if (res && res.data) {
+        const vendorMap: Record<string, string> = {};
+        const vendorsList = Array.isArray(res.data.vendors)
+          ? res.data.vendors
+          : Array.isArray(res.vendors)
+          ? res.vendors
+          : [];
+        vendorsList.forEach((v: any) => {
+          if (v && v.id !== undefined) {
+            vendorMap[String(v.id)] = v.name || v.vendor_name || v.firm_name || `Vendor #${v.id}`;
+          }
+        });
+
+        const mapItem = (item: any, idx: number, fallbackStatus: number): UlaInstallSiteItem => {
+          const rawStatus =
+            item.inst_verify_status !== undefined && item.inst_verify_status !== null
+              ? item.inst_verify_status
+              : item.verify_status !== undefined && item.verify_status !== null
+              ? item.verify_status
+              : fallbackStatus;
+          const stCode =
+            rawStatus === 1 || rawStatus === '1' || rawStatus === 'Approved'
+              ? 1
+              : rawStatus === 2 || rawStatus === '2' || rawStatus === 'Rejected'
+              ? 2
+              : 0;
+
+          const smartMeterNo =
+            item.nm_sm_no ||
+            item.net_smart_meter_no ||
+            (item.smart_meter !== undefined && item.smart_meter !== null && String(item.smart_meter).trim() !== ''
+              ? Number(item.smart_meter) === 1
+                ? 'Yes (Smart Meter)'
+                : Number(item.smart_meter) === 0
+                ? 'No'
+                : String(item.smart_meter)
+              : '—');
+
+          return {
+            id: item.id || idx + 1,
+            unique_id: String(item.unique_id ?? item.site_code ?? item.id ?? `ULA-${item.district || 'PAT'}-${String(idx + 1).padStart(3, '0')}`),
+            volume: item.volume || 'Phase-1',
+            vendor: resolveBiharVendorName(item, vendorMap),
+            state: item.state || 'Bihar',
+            district: item.district || '—',
+            block: item.block || '—',
+            village: item.village || '—',
+            beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
+            contact_number: item.contact_number || item.contact_no || item.phone || '—',
+            solar_meter_no: item.solarmeter_no || item.solar_meter_no || item.meter_no || '—',
+            inverter_no: item.inverter_no || '—',
+            net_smart_meter_no: smartMeterNo,
+            logger_no: item.loger_no || item.logger_no || '—',
+            complete_photo: parseBiharArrayField(item.complete_photo || item.system_image)[0],
+            foundation_fastener_image: parseBiharArrayField(item.foundation_fastener_images ?? item.foundation_fastener_image)[0],
+            structure_image: parseBiharArrayField(item.structure_image || item.panel_image)[0],
+            module_serial_image: parseBiharArrayField(item.module_serial_image)[0],
+            inverter_image: parseBiharArrayField(item.inverter_image)[0],
+            earthing_image: parseBiharArrayField(item.earthing_image)[0],
+            acdb_image: parseBiharArrayField(item.acdb_image)[0],
+            solar_meter_image: parseBiharArrayField(item.solar_meter_image || item.nm_sm_image)[0],
+            la_image: parseBiharArrayField(item.la_image)[0],
+            latitude: item.inst_latitude || item.latitude || '—',
+            longitude: item.inst_longitude || item.longitude || '—',
+            remark: item.inst_remarks || item.remarks || item.remark || '',
+            verify_status: stCode === 1 ? 'Approved' : stCode === 2 ? 'Rejected' : 'Pending',
+            verify_status_code: stCode,
+            verify_remarks: item.inst_verify_remarks || item.inst_verify_remark || item.verify_remarks || '',
+            verify_date: item.inst_verify_date || item.verify_date,
+            verify_by: item.inst_verify_by || item.verify_by,
+          };
+        };
+
         // Direct pending / complete lists if returned
         const pendingRaw = Array.isArray(res.data.verify_pending)
           ? res.data.verify_pending
@@ -509,50 +586,6 @@ export function BiharULAInstallationViewSite() {
           : [];
 
         if (pendingRaw.length > 0 || completeRaw.length > 0) {
-          const mapItem = (item: any, idx: number, fallbackStatus: number): UlaInstallSiteItem => {
-            const stCode = item.verify_status === 1 || item.verify_status === 'Approved' || item.inst_verify_status === 1
-              ? 1
-              : item.verify_status === 2 || item.verify_status === 'Rejected' || item.inst_verify_status === 2
-              ? 2
-              : fallbackStatus;
-            return {
-              id: item.id || idx + 1,
-              unique_id: item.unique_id || item.site_code || `ULA-${item.district || 'PAT'}-${String(idx + 1).padStart(3, '0')}`,
-              volume: item.volume || 'Phase-1',
-              vendor: typeof item.vendor_name === 'string' && item.vendor_name
-                ? item.vendor_name
-                : typeof item.vendor === 'object' && item.vendor !== null
-                ? (item.vendor.name || item.vendor.firm || item.vendor.company || '—')
-                : (item.vendor || '—'),
-              state: item.state || 'Bihar',
-              district: item.district || '—',
-              block: item.block || '—',
-              village: item.village || '—',
-              beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
-              contact_number: item.contact_number || item.contact_no || item.phone || '—',
-              solar_meter_no: item.solar_meter_no || item.meter_no || '—',
-              inverter_no: item.inverter_no || '—',
-              net_smart_meter_no: item.net_smart_meter_no || '—',
-              logger_no: item.logger_no || '—',
-              complete_photo: item.complete_photo || item.system_image,
-              foundation_fastener_image: item.foundation_fastener_image,
-              structure_image: item.structure_image || item.panel_image,
-              module_serial_image: item.module_serial_image,
-              inverter_image: item.inverter_image,
-              earthing_image: item.earthing_image,
-              acdb_image: item.acdb_image,
-              solar_meter_image: item.solar_meter_image || item.nm_sm_image,
-              la_image: item.la_image,
-              latitude: item.latitude || item.inst_latitude || '—',
-              longitude: item.longitude || item.inst_longitude || '—',
-              remark: item.remarks || item.remark || item.inst_remarks || '',
-              verify_status: stCode === 1 ? 'Approved' : stCode === 2 ? 'Rejected' : 'Pending',
-              verify_status_code: stCode,
-              verify_remarks: item.verify_remarks || item.inst_verify_remark || '',
-              verify_date: item.inst_verify_date || item.verify_date,
-            };
-          };
-
           setVerifyPending(pendingRaw.map((it: any, i: number) => mapItem(it, i, 0)));
           setVerifyComplete(completeRaw.map((it: any, i: number) => mapItem(it, i, 1)));
         } else {
@@ -566,50 +599,7 @@ export function BiharULAInstallationViewSite() {
             : [];
 
           if (list.length > 0) {
-            const allItems: UlaInstallSiteItem[] = list.map((item: any, idx: number) => {
-              const stCode = item.verify_status === 1 || item.verify_status === 'Approved' || item.inst_verify_status === 1
-                ? 1
-                : item.verify_status === 2 || item.verify_status === 'Rejected' || item.inst_verify_status === 2
-                ? 2
-                : 0;
-              return {
-                id: item.id || idx + 1,
-                unique_id: item.unique_id || item.site_code || `ULA-${item.district || 'PAT'}-${String(idx + 1).padStart(3, '0')}`,
-                volume: item.volume || 'Phase-1',
-                vendor: typeof item.vendor_name === 'string' && item.vendor_name
-                ? item.vendor_name
-                : typeof item.vendor === 'object' && item.vendor !== null
-                ? (item.vendor.name || item.vendor.firm || item.vendor.company || '—')
-                : (item.vendor || '—'),
-                state: item.state || 'Bihar',
-                district: item.district || '—',
-                block: item.block || '—',
-                village: item.village || '—',
-                beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
-                contact_number: item.contact_number || item.contact_no || item.phone || '—',
-                solar_meter_no: item.solar_meter_no || item.meter_no || '—',
-                inverter_no: item.inverter_no || '—',
-                net_smart_meter_no: item.net_smart_meter_no || '—',
-                logger_no: item.logger_no || '—',
-                complete_photo: item.complete_photo || item.system_image,
-                foundation_fastener_image: item.foundation_fastener_image,
-                structure_image: item.structure_image || item.panel_image,
-                module_serial_image: item.module_serial_image,
-                inverter_image: item.inverter_image,
-                earthing_image: item.earthing_image,
-                acdb_image: item.acdb_image,
-                solar_meter_image: item.solar_meter_image || item.nm_sm_image,
-                la_image: item.la_image,
-                latitude: item.latitude || item.inst_latitude || '—',
-                longitude: item.longitude || item.inst_longitude || '—',
-                remark: item.remarks || item.remark || item.inst_remarks || '',
-                verify_status: stCode === 1 ? 'Approved' : stCode === 2 ? 'Rejected' : 'Pending',
-                verify_status_code: stCode,
-                verify_remarks: item.verify_remarks || item.inst_verify_remark || '',
-                verify_date: item.inst_verify_date || item.verify_date,
-              };
-            });
-
+            const allItems: UlaInstallSiteItem[] = list.map((item: any, idx: number) => mapItem(item, idx, 0));
             setVerifyPending(allItems.filter((s) => s.verify_status_code === 0));
             setVerifyComplete(allItems.filter((s) => s.verify_status_code === 1 || s.verify_status_code === 2));
           } else {

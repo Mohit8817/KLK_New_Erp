@@ -475,6 +475,67 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
+/* ───────── API item -> UlaDocumentItem mapper (inst_doc_* fields) ───────── */
+const mapDocItem = (item: any, idx: number, defaultCode = 0): UlaDocumentItem => {
+  const rawCode = item.inst_doc_verify_status ?? item.verify_status_code ?? item.verify_status;
+  const code =
+    rawCode === undefined || rawCode === null
+      ? defaultCode
+      : rawCode === 1 || rawCode === '1' || rawCode === 'Approved' || rawCode === 'Complete'
+      ? 1
+      : rawCode === 2 || rawCode === '2' || rawCode === 'Reject' || rawCode === 'Rejected'
+      ? 2
+      : 0;
+  const statusText = code === 1 ? 'Approved' : code === 2 ? 'Rejected' : 'Pending';
+
+  return {
+    id: item.id || idx + 1,
+    state: item.state || 'Bihar',
+    vendor_name:
+      typeof item.vendor_name === 'string' && item.vendor_name
+        ? item.vendor_name
+        : typeof item.vendor === 'object' && item.vendor !== null
+        ? item.vendor.name || item.vendor.firm || item.vendor.company || '—'
+        : item.inst_vendor
+        ? `Vendor #${item.inst_vendor}`
+        : '—',
+    district: item.district || '—',
+    block: item.block || '—',
+    tehsil: item.tehsil || item.block || '—',
+    village: item.village || '—',
+    f_post: item.f_post || item.post || '',
+    f_pincode: item.f_pincode || item.pincode || '',
+    beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
+    father_name: item.father_name || item.f_father_name || '—',
+    contact_number: item.contact_no || item.contact_number || item.phone || item.contact || '—',
+    aadhar_no: item.aadhar_no || item.aadhar || '—',
+    work_order_no: item.work_order_no || item.wo_no || '—',
+    volume: item.volume || item.phase || '—',
+    work_order_date: item.work_order_date || item.wo_date || '',
+    solar_meter_no: item.solar_meter_no || item.meter_no || '—',
+    inverter_no: item.inverter_no || '—',
+    net_smart_meter_no: item.nm_sm_no || item.net_smart_meter_no || '—',
+    logger_no: item.loger_no || item.logger_no || '—',
+    pump_capacity: item.pump_capacity || '—',
+    pump_sub_type: item.pump_sub_type || '—',
+    module_serial_no: item.module_serial_no || [],
+    document_file: item.inst_doc || item.document_file || item.file || '',
+    complete_photo: item.complete_photo || item.photo || '',
+    module_image: item.module_image || '',
+    inverter_image: item.inverter_image || '',
+    running_water_image: item.running_water_image || '',
+    submit_date: item.inst_doc_date || item.submit_date || item.created_at || '',
+    remarks: item.inst_doc_remarks || item.remarks || '',
+    verify_status: statusText,
+    verify_status_code: code,
+    verify_remarks: item.inst_doc_verify_remarks || item.verify_remarks || '',
+    verify_date: item.inst_doc_verify_date || item.verify_date || '',
+    verify_by: item.inst_doc_verify_by ? `User #${item.inst_doc_verify_by}` : item.verify_by || '',
+    latitude: item.inst_latitude || item.latitude || '',
+    longitude: item.inst_longitude || item.longitude || '',
+  };
+};
+
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function MediaFileThumbnail({
@@ -587,171 +648,50 @@ export function BiharULAInstallationViewDocument() {
     setErrorMsg('');
     try {
       const res = await biharAdminService.getViewUlaDocument();
-      if (res && res.data) {
-        // If API returns bifurcated data structure (verification / verified)
-        const pendingRaw = Array.isArray(res.data.verification)
-          ? res.data.verification
-          : Array.isArray(res.data.verify_pending)
-          ? res.data.verify_pending
-          : [];
-        const completeRaw = Array.isArray(res.data.verified)
-          ? res.data.verified
-          : Array.isArray(res.data.verify_complete)
-          ? res.data.verify_complete
-          : [];
+      const d = res?.data ?? res;
+      const firstArray = (o: any): any[] =>
+        o && typeof o === 'object' ? ((Object.values(o).find((v) => Array.isArray(v)) as any[]) || []) : [];
 
-        if (pendingRaw.length > 0 || completeRaw.length > 0) {
-          const mapDoc = (item: any, idx: number, defaultCode: number): UlaDocumentItem => {
-            const code =
-              item.verify_status_code !== undefined
-                ? Number(item.verify_status_code)
-                : item.verify_status === 1 || item.verify_status === 'Approved' || item.verify_status === 'Complete'
-                ? 1
-                : item.verify_status === 2 || item.verify_status === 'Reject' || item.verify_status === 'Rejected'
-                ? 2
-                : defaultCode;
+      const pendingRaw = Array.isArray(d?.verification)
+        ? d.verification
+        : Array.isArray(d?.verify_pending)
+        ? d.verify_pending
+        : [];
+      const completeRaw = Array.isArray(d?.verified)
+        ? d.verified
+        : Array.isArray(d?.verify_complete)
+        ? d.verify_complete
+        : [];
 
-            const statusText = code === 1 ? 'Approved' : code === 2 ? 'Rejected' : 'Pending';
-
-            return {
-              id: item.id || idx + 1,
-              state: item.state || 'Bihar',
-              vendor_name: typeof item.vendor_name === 'string' && item.vendor_name
-                ? item.vendor_name
-                : typeof item.vendor === 'object' && item.vendor !== null
-                ? (item.vendor.name || item.vendor.firm || item.vendor.company || '—')
-                : (item.vendor || '—'),
-              district: item.district || '—',
-              block: item.block || '—',
-              tehsil: item.tehsil || item.block || '—',
-              village: item.village || '—',
-              f_post: item.f_post || item.post || '',
-              f_pincode: item.f_pincode || item.pincode || '',
-              beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
-              father_name: item.father_name || item.f_father_name || '—',
-              contact_number: item.contact_number || item.phone || item.contact || '—',
-              aadhar_no: item.aadhar_no || item.aadhar || '—',
-              work_order_no: item.work_order_no || item.wo_no || `WO-BIH-ULA-2024-${item.id || idx + 1}`,
-              volume: item.volume || item.phase || 'Phase-1',
-              work_order_date: item.work_order_date || item.wo_date || '',
-              solar_meter_no: item.solar_meter_no || item.meter_no || '—',
-              inverter_no: item.inverter_no || '—',
-              net_smart_meter_no: item.net_smart_meter_no || '—',
-              logger_no: item.logger_no || '—',
-              pump_capacity: item.pump_capacity || '—',
-              pump_sub_type: item.pump_sub_type || '—',
-              module_serial_no: item.module_serial_no || [],
-              document_file: item.document_file || item.file || item.inst_doc || '',
-              complete_photo: item.complete_photo || item.photo || '',
-              module_image: item.module_image || '',
-              inverter_image: item.inverter_image || '',
-              running_water_image: item.running_water_image || '',
-              submit_date: item.submit_date || item.created_at || '',
-              remarks: item.remarks || '',
-              verify_status: statusText,
-              verify_status_code: code,
-              verify_remarks: item.verify_remarks || '',
-              verify_date: item.verify_date || '',
-              verify_by: item.verify_by || '',
-              latitude: item.latitude || '',
-              longitude: item.longitude || '',
-            };
-          };
-
-          setVerificationPending(pendingRaw.map((d: any, i: number) => mapDoc(d, i, 0)));
-          setVerifiedList(completeRaw.map((d: any, i: number) => mapDoc(d, i, 1)));
-          if (res.data.detail) setDetailSummary(res.data.detail);
-        } else {
-          // If API returns flat list
-          const rawList = Array.isArray(res.data)
-            ? res.data
-            : Array.isArray(res.data.documents)
-            ? res.data.documents
-            : Array.isArray(res.data.data)
-            ? res.data.data
-            : [];
-
-          if (rawList.length > 0) {
-            const mapped: UlaDocumentItem[] = rawList.map((item: any, idx: number) => {
-              const code =
-                item.verify_status_code !== undefined
-                  ? Number(item.verify_status_code)
-                  : item.verify_status === 1 || item.verify_status === 'Approved' || item.verify_status === 'Complete'
-                  ? 1
-                  : item.verify_status === 2 || item.verify_status === 'Reject' || item.verify_status === 'Rejected'
-                  ? 2
-                  : 0;
-
-              const statusText = code === 1 ? 'Approved' : code === 2 ? 'Rejected' : 'Pending';
-
-              return {
-                id: item.id || idx + 1,
-                state: item.state || 'Bihar',
-                vendor_name: typeof item.vendor_name === 'string' && item.vendor_name
-                  ? item.vendor_name
-                  : typeof item.vendor === 'object' && item.vendor !== null
-                  ? (item.vendor.name || item.vendor.firm || item.vendor.company || '—')
-                  : (item.vendor || '—'),
-                district: item.district || '—',
-                block: item.block || '—',
-                tehsil: item.tehsil || item.block || '—',
-                village: item.village || '—',
-                f_post: item.f_post || item.post || '',
-                f_pincode: item.f_pincode || item.pincode || '',
-                beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
-                father_name: item.father_name || item.f_father_name || '—',
-                contact_number: item.contact_number || item.phone || item.contact || '—',
-                aadhar_no: item.aadhar_no || item.aadhar || '—',
-                work_order_no: item.work_order_no || item.wo_no || `WO-BIH-ULA-2024-${item.id || idx + 1}`,
-                volume: item.volume || item.phase || 'Phase-1',
-                work_order_date: item.work_order_date || item.wo_date || '',
-                solar_meter_no: item.solar_meter_no || item.meter_no || '—',
-                inverter_no: item.inverter_no || '—',
-                net_smart_meter_no: item.net_smart_meter_no || '—',
-                logger_no: item.logger_no || '—',
-                pump_capacity: item.pump_capacity || '—',
-                pump_sub_type: item.pump_sub_type || '—',
-                module_serial_no: item.module_serial_no || [],
-                document_file: item.document_file || item.file || item.inst_doc || '',
-                complete_photo: item.complete_photo || item.photo || '',
-                module_image: item.module_image || '',
-                inverter_image: item.inverter_image || '',
-                running_water_image: item.running_water_image || '',
-                submit_date: item.submit_date || item.created_at || '',
-                remarks: item.remarks || '',
-                verify_status: statusText,
-                verify_status_code: code,
-                verify_remarks: item.verify_remarks || '',
-                verify_date: item.verify_date || '',
-                verify_by: item.verify_by || '',
-                latitude: item.latitude || '',
-                longitude: item.longitude || '',
-              };
-            });
-
-            setVerificationPending(mapped.filter((d) => d.verify_status_code === 0));
-            setVerifiedList(mapped.filter((d) => d.verify_status_code === 1 || d.verify_status_code === 2));
-          } else {
-            setVerificationPending([]);
-            setVerifiedList([]);
-          }
-
-          if (res.data.total !== undefined) {
-            setDetailSummary({
-              total: Number(res.data.total) || 0,
-              assigned: Number(res.data.assigned) || 0,
-              not_assigned: Number(res.data.notAssigned || res.data.not_assigned) || 0,
-              complete: Number(res.data.installationComplete || res.data.complete) || 0,
-              pending: Number(res.data.installationPending || res.data.pending) || 0,
-              doc_pending: Number(res.data.documentPending || res.data.doc_pending) || 0,
-              doc_approved: Number(res.data.verifyComplete || res.data.doc_approved) || 0,
-              doc_reject: Number(res.data.verifyReject || res.data.doc_reject) || 0,
-            });
-          }
-        }
+      if (pendingRaw.length > 0 || completeRaw.length > 0) {
+        setVerificationPending(pendingRaw.map((x: any, i: number) => mapDocItem(x, i, 0)));
+        setVerifiedList(completeRaw.map((x: any, i: number) => mapDocItem(x, i, 1)));
       } else {
-        setVerificationPending([]);
-        setVerifiedList([]);
+        const rawList = Array.isArray(d)
+          ? d
+          : Array.isArray(d?.documents)
+          ? d.documents
+          : Array.isArray(d?.data)
+          ? d.data
+          : firstArray(d);
+        const mapped = rawList.map((x: any, i: number) => mapDocItem(x, i, 0));
+        setVerificationPending(mapped.filter((x: UlaDocumentItem) => x.verify_status_code === 0));
+        setVerifiedList(mapped.filter((x: UlaDocumentItem) => x.verify_status_code === 1 || x.verify_status_code === 2));
+      }
+
+      if (d?.detail) {
+        setDetailSummary(d.detail);
+      } else if (d?.total !== undefined) {
+        setDetailSummary({
+          total: Number(d.total) || 0,
+          assigned: Number(d.assigned) || 0,
+          not_assigned: Number(d.notAssigned || d.not_assigned) || 0,
+          complete: Number(d.installationComplete || d.complete) || 0,
+          pending: Number(d.installationPending || d.pending) || 0,
+          doc_pending: Number(d.documentPending || d.doc_pending) || 0,
+          doc_approved: Number(d.verifyComplete || d.doc_approved) || 0,
+          doc_reject: Number(d.verifyReject || d.doc_reject) || 0,
+        });
       }
     } catch (err: any) {
       console.warn('Bihar ULA document load warning:', err);
@@ -892,22 +832,12 @@ export function BiharULAInstallationViewDocument() {
       { header: 'Block', accessor: (r: UlaDocumentItem) => r.block || '—' },
       { header: 'Village', accessor: (r: UlaDocumentItem) => r.village || '—' },
       { header: 'Beneficiary Name', accessor: (r: UlaDocumentItem) => r.beneficiary_name || '—' },
-      { header: "Father's Name", accessor: (r: UlaDocumentItem) => r.father_name || '—' },
-      { header: 'Contact No.', accessor: (r: UlaDocumentItem) => r.contact_number || '—' },
-      { header: 'Aadhaar No.', accessor: (r: UlaDocumentItem) => r.aadhar_no || '—' },
-      { header: 'Work Order No.', accessor: (r: UlaDocumentItem) => r.work_order_no || '—' },
-      { header: 'Volume', accessor: (r: UlaDocumentItem) => r.volume || '—' },
-      { header: 'Solar Meter No.', accessor: (r: UlaDocumentItem) => r.solar_meter_no || '—' },
-      { header: 'Inverter No.', accessor: (r: UlaDocumentItem) => r.inverter_no || '—' },
-      {
-        header: 'Module Serial No.',
-        accessor: (r: UlaDocumentItem) => parseModuleSerials(r.module_serial_no).join(', ') || '—',
-      },
+      { header: 'Contact Number', accessor: (r: UlaDocumentItem) => r.contact_number || '—' },
       { header: 'Document File', accessor: (r: UlaDocumentItem) => r.document_file || '—' },
       { header: 'Submit Date', accessor: (r: UlaDocumentItem) => fmtDate(r.submit_date) },
-      { header: 'Vendor Remarks', accessor: (r: UlaDocumentItem) => r.remarks || '—' },
-      { header: 'QA Audit Remarks', accessor: (r: UlaDocumentItem) => r.verify_remarks || '—' },
+      { header: 'Remarks', accessor: (r: UlaDocumentItem) => r.remarks || '—' },
       { header: 'Verify Status', accessor: (r: UlaDocumentItem) => r.verify_status || 'Pending' },
+      { header: 'Verify Remarks', accessor: (r: UlaDocumentItem) => r.verify_remarks || '—' },
     ],
     []
   );
@@ -1207,30 +1137,29 @@ export function BiharULAInstallationViewDocument() {
 
         {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1600 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1300 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
                 <th className="ax-table__th">State</th>
                 <th className="ax-table__th">Vendor Name</th>
                 <th className="ax-table__th">District</th>
-                <th className="ax-table__th">Block / Tehsil</th>
-                <th className="ax-table__th">Village / GPS</th>
-                <th className="ax-table__th">Beneficiary Details</th>
-                <th className="ax-table__th">WO & Volume</th>
-                <th className="ax-table__th">Solar Meter & Inv</th>
-                <th className="ax-table__th">Module Serial No.</th>
+                <th className="ax-table__th">Block</th>
+                <th className="ax-table__th">Village</th>
+                <th className="ax-table__th">Beneficiary Name</th>
+                <th className="ax-table__th">Contact Number</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Document File</th>
                 <th className="ax-table__th">Submit Date</th>
                 <th className="ax-table__th">Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Verify Status</th>
+                <th className="ax-table__th">Verify Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={15} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading ULA installation documents...</span>
@@ -1239,7 +1168,7 @@ export function BiharULAInstallationViewDocument() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={15} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <TableEmptyState
                       title="No document records found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No records match this bifurcation view'}
@@ -1249,138 +1178,20 @@ export function BiharULAInstallationViewDocument() {
               ) : (
                 pagination.paged.map((row: UlaDocumentItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const isApproved = row.verify_status_code === 1 || row.verify_status === 'Approved' || row.verify_status === 'Complete';
-                  const isRejected = row.verify_status_code === 2 || row.verify_status === 'Rejected' || row.verify_status === 'Reject';
+                  const isApproved = row.verify_status_code === 1;
+                  const isRejected = row.verify_status_code === 2;
                   const isLocked = isApproved || isRejected;
 
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">BIHAR</td>
-                      <td className="ax-table__td">
-                        <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.vendor_name || '—'}</div>
-                      </td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || '—'}</td>
                       <td className="ax-table__td">{row.district || '—'}</td>
-                      <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.block || '—'}</div>
-                        {row.tehsil && row.tehsil !== '—' && (
-                          <div style={{ fontSize: 11, color: '#64748b' }}>Tehsil: {row.tehsil}</div>
-                        )}
-                      </td>
-                      <td className="ax-table__td">
-                        <div>{row.village || '—'}</div>
-                        {row.f_post && (
-                          <div style={{ fontSize: 10, color: '#64748b' }}>
-                            Post: {row.f_post} {row.f_pincode ? `- ${row.f_pincode}` : ''}
-                          </div>
-                        )}
-                        {row.latitude && row.longitude && row.latitude !== '0.0' && row.longitude !== '0.0' && (
-                          <a
-                            href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
-                              fontSize: 11,
-                              color: '#2563eb',
-                              textDecoration: 'none',
-                              marginTop: 2,
-                            }}
-                            title={`GPS: ${row.latitude}, ${row.longitude} (Click to open map)`}
-                          >
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
-                              <circle cx="12" cy="10" r="3" />
-                            </svg>
-                            <span>GPS Map</span>
-                          </a>
-                        )}
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ minWidth: 140 }}>
-                          <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.beneficiary_name}</div>
-                          {row.father_name && row.father_name !== '—' && (
-                            <div style={{ fontSize: 11, color: '#64748b' }}>S/o {row.father_name}</div>
-                          )}
-                          <div style={{ fontSize: 11, color: '#0284c7', fontFamily: 'monospace' }}>
-                            {row.contact_number}
-                          </div>
-                          {row.aadhar_no && row.aadhar_no !== '—' && (
-                            <div style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace' }}>
-                              UID: {row.aadhar_no}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ fontSize: 12 }}>
-                          <div><span style={{ color: '#64748b' }}>WO:</span> <strong style={{ fontFamily: 'monospace' }}>{row.work_order_no || '—'}</strong></div>
-                          {row.volume && row.volume !== '—' && <div><span style={{ color: '#64748b' }}>Vol:</span> <strong>{row.volume}</strong></div>}
-                          {row.work_order_date && <div style={{ fontSize: 11, color: '#64748b' }}>{row.work_order_date}</div>}
-                        </div>
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ fontSize: 12 }}>
-                          <div><span style={{ color: '#64748b' }}>Meter:</span> <strong style={{ fontFamily: 'monospace' }}>{row.solar_meter_no || '—'}</strong></div>
-                          <div><span style={{ color: '#64748b' }}>Inv:</span> <strong style={{ fontFamily: 'monospace' }}>{row.inverter_no || '—'}</strong></div>
-                          {row.net_smart_meter_no && row.net_smart_meter_no !== '—' && (
-                            <div style={{ fontSize: 10, color: '#64748b' }}>NSM: {row.net_smart_meter_no}</div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="ax-table__td">
-                        {(() => {
-                          const serials = parseModuleSerials(row.module_serial_no);
-                          if (!serials.length) return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
-                          return (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, maxWidth: 170 }}>
-                              {serials.slice(0, 2).map((s, i) => (
-                                <span
-                                  key={i}
-                                  style={{
-                                    fontFamily: 'monospace',
-                                    fontSize: 10,
-                                    background: '#f1f5f9',
-                                    border: '1px solid #cbd5e1',
-                                    padding: '1px 5px',
-                                    borderRadius: 4,
-                                    color: '#334155',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                  }}
-                                >
-                                  {s}
-                                </span>
-                              ))}
-                              {serials.length > 2 && (
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedSiteForDetails(row)}
-                                  style={{
-                                    fontSize: 10,
-                                    fontWeight: 700,
-                                    background: '#e0e7ff',
-                                    color: '#3730a3',
-                                    border: 'none',
-                                    borderRadius: 4,
-                                    padding: '1px 6px',
-                                    cursor: 'pointer',
-                                    textAlign: 'left',
-                                    width: 'fit-content',
-                                  }}
-                                  title={serials.join('\n')}
-                                >
-                                  +{serials.length - 2} more
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })()}
-                      </td>
-
-                      {/* Document File Thumbnail (Click to Lightbox Preview) */}
+                      <td className="ax-table__td">{row.block || '—'}</td>
+                      <td className="ax-table__td">{row.village || '—'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.beneficiary_name}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{row.contact_number}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaFileThumbnail
                           file={row.document_file}
@@ -1388,29 +1199,10 @@ export function BiharULAInstallationViewDocument() {
                           onClick={setLightboxUrl}
                         />
                       </td>
-
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        {fmtDate(row.submit_date)}
+                      <td className="ax-table__td">{fmtDate(row.submit_date)}</td>
+                      <td className="ax-table__td" style={{ whiteSpace: 'normal', minWidth: 160, maxWidth: 220, fontSize: 12 }}>
+                        {row.remarks || <span style={{ color: 'var(--ax-text-muted)' }}>—</span>}
                       </td>
-
-                      <td className="ax-table__td" style={{ maxWidth: 180, fontSize: 11, lineHeight: 1.3 }}>
-                        {row.remarks && (
-                          <div>
-                            <span style={{ color: '#64748b', fontWeight: 600 }}>Vendor: </span>
-                            <span>{row.remarks}</span>
-                          </div>
-                        )}
-                        {row.verify_remarks && (
-                          <div style={{ marginTop: row.remarks ? 3 : 0, color: '#b45309' }}>
-                            <span style={{ fontWeight: 600 }}>QA: </span>
-                            <span>{row.verify_remarks}</span>
-                          </div>
-                        )}
-                        {!row.remarks && !row.verify_remarks && (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                        )}
-                      </td>
-
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isApproved ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
@@ -1426,31 +1218,17 @@ export function BiharULAInstallationViewDocument() {
                           </span>
                         )}
                       </td>
-
+                      <td className="ax-table__td" style={{ whiteSpace: 'normal', minWidth: 160, maxWidth: 220, fontSize: 12 }}>
+                        {row.verify_remarks || <span style={{ color: 'var(--ax-text-muted)' }}>—</span>}
+                      </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <button
                             type="button"
                             onClick={() => setSelectedSiteForDetails(row)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: 6,
-                              background: '#f1f5f9',
-                              color: '#1e293b',
-                              border: '1px solid #cbd5e1',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
-                            }}
-                            title="View full site details"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
                           >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </svg>
                             Details
                           </button>
                           {isLocked ? (
@@ -1458,25 +1236,9 @@ export function BiharULAInstallationViewDocument() {
                               type="button"
                               disabled
                               title={`Document has been ${row.verify_status} (Locked)`}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 4,
-                                padding: '4px 10px',
-                                borderRadius: 6,
-                                background: '#f1f5f9',
-                                color: '#94a3b8',
-                                border: '1px solid #e2e8f0',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'not-allowed',
-                              }}
+                              className="ax-btn ax-btn--secondary ax-btn--sm"
+                              style={{ height: 26, padding: '0 10px', fontSize: 11.5, cursor: 'not-allowed' }}
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                              </svg>
                               Locked
                             </button>
                           ) : (
@@ -1485,21 +1247,10 @@ export function BiharULAInstallationViewDocument() {
                               onClick={() => {
                                 setSelectedSiteForAction(row);
                                 setActionStatus('1');
-                                setActionRemarks(row.remarks || '');
+                                setActionRemarks(row.verify_remarks || '');
                               }}
-                              style={{
-                                padding: '4px 12px',
-                                borderRadius: 6,
-                                background: '#2563eb',
-                                color: '#ffffff',
-                                border: 'none',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 3,
-                              }}
+                              className="ax-btn ax-btn--primary ax-btn--sm"
+                              style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
                             >
                               Verify
                             </button>
@@ -1577,7 +1328,7 @@ export function BiharULAInstallationViewDocument() {
                       setSelectedSiteForDetails(null);
                       setSelectedSiteForAction(site);
                       setActionStatus('1');
-                      setActionRemarks(site.remarks || '');
+                      setActionRemarks(site.verify_remarks || '');
                     }}
                     style={{
                       padding: '6px 14px',
@@ -1904,7 +1655,7 @@ export function BiharULAInstallationViewDocument() {
                 <span>{selectedSiteForDetails.verify_by || '—'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Verified Date:</span>
-                <span>{selectedSiteForDetails.verify_date || '—'}</span>
+                <span>{selectedSiteForDetails.verify_date ? fmtDate(selectedSiteForDetails.verify_date) : '—'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Review Remarks:</span>
                 <span style={{ fontWeight: 600, color: selectedSiteForDetails.verify_remarks ? '#b45309' : '#64748b' }}>

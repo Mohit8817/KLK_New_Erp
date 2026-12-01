@@ -326,7 +326,7 @@ export function BiharSRTInstallationViewAssignSites() {
       setSummaryData(sum);
 
       // Vendor id -> name map
-      let vendorMap: Record<string, string> = { ...buildVendorMap(res) };
+      let vendorMap: Record<string, string> = { ...buildVendorMap(d), ...buildVendorMap(res) };
       if (!Object.keys(vendorMap).length) {
         const vRes = await biharAdminService.getSrtAmcAssignVendorMaster().catch(() => null);
         vendorMap = buildVendorMap(vRes);
@@ -361,19 +361,24 @@ export function BiharSRTInstallationViewAssignSites() {
         const siteName = extractText(srt?.site_name ?? item?.site_name, 'Site');
         const deadlineText = formatDateOnly(item?.deadline ?? item?.installation_deadline ?? srt?.inst_deadline);
 
-        // Status (AMC): verified -> Approved(1), vendor submitted -> Accepted(2), else Pending(0)
+        // Status: 0 = Pending, 1 = Approved, 3 (or 2) = Accepted
         let statusVal: 0 | 1 | 2 = 0;
-        if (item?.amc_status !== undefined || item?.amcverify_status !== undefined) {
-          if (Number(item?.amcverify_status) === 1) statusVal = 1;
-          else if (Number(item?.amc_status) === 1) statusVal = 2;
-        } else {
-          const rawStStr = String(item?.status ?? '').toLowerCase();
+        const rawSt = item?.status ?? item?.assign_status;
+        const rawStNum = rawSt !== undefined && rawSt !== null && rawSt !== '' ? Number(rawSt) : NaN;
+        const rawStStr = String(rawSt ?? '').toLowerCase();
+
+        if (!isNaN(rawStNum)) {
+          statusVal = rawStNum === 3 || rawStNum === 2 ? 2 : rawStNum === 1 ? 1 : 0;
+        } else if (rawStStr) {
           statusVal =
-            rawStStr.includes('accept') || rawStStr === '2'
+            rawStStr.includes('accept') || rawStStr === '3' || rawStStr === '2'
               ? 2
               : rawStStr.includes('approv') || rawStStr === '1'
               ? 1
               : 0;
+        } else if (item?.amc_status !== undefined || item?.amcverify_status !== undefined) {
+          if (Number(item?.amcverify_status) === 1) statusVal = 1;
+          else if (Number(item?.amc_status) === 3 || Number(item?.amc_status) === 1) statusVal = 2;
         }
 
         const rawState = extractText(item?.state ?? srt?.state, 'Bihar');

@@ -11,6 +11,7 @@ import {
   mainPortalRoutes,
   vPortalRoutes,
   vendorManagementRoutes,
+  complaintsRoutes,
   templateRoutes,
   notFoundRoute,
 } from './routes';
@@ -45,6 +46,7 @@ export function App() {
               }
             >
               {mainPortalRoutes}
+              {complaintsRoutes}
               {vPortalRoutes}
               {vendorManagementRoutes}
               {templateRoutes}

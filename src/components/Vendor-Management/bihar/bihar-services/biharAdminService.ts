@@ -6,10 +6,61 @@ const R2_BASE = (
   'https://pub-21d2019fecbe4a96a88c93b2f091317a.r2.dev'
 ).replace(/\/+$/, '');
 
-/* ── Media Helpers ── */
+/* ── Media & Data Helpers ── */
+export function parseBiharArrayField(val: unknown): string[] {
+  if (!val) return [];
+  if (Array.isArray(val)) {
+    return val
+      .map((item) => (typeof item === 'string' ? item.trim().replace(/\\/g, '/') : String(item ?? '').trim()))
+      .filter(Boolean);
+  }
+  const str = String(val).trim();
+  if (!str || str === 'null' || str === 'undefined') return [];
+  if (str.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map((item) => (typeof item === 'string' ? item.trim().replace(/\\/g, '/') : String(item ?? '').trim()))
+          .filter(Boolean);
+      }
+    } catch {
+      // fall through
+    }
+  }
+  return [str.replace(/\\/g, '/')];
+}
+
+export function resolveBiharVendorName(item: any, vendorMap?: Record<string, string>): string {
+  if (!item) return '—';
+  if (typeof item.vendor_name === 'string' && item.vendor_name.trim()) return item.vendor_name.trim();
+  if (typeof item.inst_vendor_name === 'string' && item.inst_vendor_name.trim()) return item.inst_vendor_name.trim();
+  if (typeof item.vendor === 'object' && item.vendor !== null) {
+    const vName = item.vendor.name || item.vendor.vendor_name || item.vendor.firm || item.vendor.firm_name || item.vendor.company;
+    if (vName) return String(vName).trim();
+  }
+  if (typeof item.vendor === 'string' && item.vendor.trim()) {
+    const mapped = vendorMap?.[item.vendor.trim()];
+    return mapped || item.vendor.trim();
+  }
+  if (typeof item.inst_vendor === 'object' && item.inst_vendor !== null) {
+    const vName = item.inst_vendor.name || item.inst_vendor.vendor_name || item.inst_vendor.firm || item.inst_vendor.firm_name;
+    if (vName) return String(vName).trim();
+  }
+  if (item.inst_vendor !== undefined && item.inst_vendor !== null && String(item.inst_vendor).trim() !== '') {
+    const key = String(item.inst_vendor).trim();
+    if (vendorMap?.[key]) return vendorMap[key];
+    return item.firm_name ? `${item.firm_name} (#${key})` : `Vendor #${key}`;
+  }
+  if (typeof item.firm_name === 'string' && item.firm_name.trim()) return item.firm_name.trim();
+  return '—';
+}
+
 export function getBiharMediaCandidates(path?: string | null): string[] {
   if (!path) return [];
-  const clean = String(path).trim().replace(/\\/g, '/').replace(/^uploa\s+ds\//i, 'uploads/');
+  const rawList = parseBiharArrayField(path);
+  const firstPath = rawList[0] ?? '';
+  const clean = firstPath.trim().replace(/\\/g, '/').replace(/^uploa\s+ds\//i, 'uploads/');
   if (!clean) return [];
   if (/^(https?:)?\/\//i.test(clean) || clean.startsWith('data:') || clean.startsWith('blob:')) {
     return [clean];

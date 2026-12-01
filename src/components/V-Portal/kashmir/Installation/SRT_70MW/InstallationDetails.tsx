@@ -1254,9 +1254,10 @@ export function Kashmir_Installation_Details() {
     w.focus();
   };
 
-  const headers = isCompleted
-    ? [...COMMON_HEADERS, 'Verify Status', 'Claim Status', 'Action']
-    : [...COMMON_HEADERS, 'Payment 80%', 'Payment 20%', 'Claim Status'];
+ const headers = isCompleted
+  ? [...COMMON_HEADERS, 'Verify Status', 'Claim Status', 'Action']
+  : COMMON_HEADERS;
+  
   const TOTAL_COLUMNS = headers.length;
 
   return (

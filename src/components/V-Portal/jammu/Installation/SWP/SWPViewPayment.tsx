@@ -932,46 +932,52 @@ export function SWPViewPayment() {
     if (editFileRef.current) editFileRef.current.value = '';
   }, []);
 
-  // Load claims from API 10 and map farmer names from sites / installed sites
+  // Load claims and eligible sites strictly from API 10 (GET /jammu/swp/installation-claim)
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [claimsRes, installedRes] = await Promise.allSettled([
-        jammuSwpService.getClaims(),
-        jammuSwpService.getInstalledSites(),
-      ]);
-
-      const claimsData = claimsRes.status === 'fulfilled' ? claimsRes.value : { payments: [], sites: [] };
+      const claimsData = await jammuSwpService.getClaims();
       const paymentsList: JammuSwpClaimItem[] = Array.isArray(claimsData.payments) ? claimsData.payments : [];
       const directSites: JammuSwpClaimableSite[] = Array.isArray(claimsData.sites) ? claimsData.sites : [];
 
       const labelsMap = new Map<number, { name: string; district?: string }>();
       const seenSiteIds = new Set<number>();
-      const mergedClaimableSites: JammuSwpClaimableSite[] = [];
+      const claimableSitesList: JammuSwpClaimableSite[] = [];
 
-      // 1. From direct claim sites
+      // 1. Eligible sites for modal strictly from response data.sites
       directSites.forEach((s) => {
         if (s && s.id) {
           const numId = Number(s.id);
-          const farmerName = s.f_farmer_name || (s as any).farmer_name || '';
+          const farmerName =
+            s.f_farmer_name ||
+            (s as any).farmer_name ||
+            (s as any).beneficiary_name ||
+            (s as any).site_name ||
+            (s as any).name ||
+            '';
           const dist = s.district || '';
           if (farmerName) {
             labelsMap.set(numId, { name: farmerName, district: dist });
           }
           if (!seenSiteIds.has(numId)) {
             seenSiteIds.add(numId);
-            mergedClaimableSites.push(s);
+            claimableSitesList.push({
+              ...s,
+              id: numId,
+              f_farmer_name: farmerName || `Site #${numId}`,
+              district: dist,
+            });
           }
         }
       });
 
-      // 2. From payments' site_details
+      // 2. Map any site_details attached to payments for table display
       paymentsList.forEach((p) => {
         const details = Array.isArray(p.site_details) ? p.site_details : [];
         details.forEach((s: any) => {
           if (s && s.id) {
             const numId = Number(s.id);
-            const farmerName = s.f_farmer_name || s.farmer_name || s.name || '';
+            const farmerName = s.f_farmer_name || s.farmer_name || s.beneficiary_name || s.site_name || s.name || '';
             const dist = s.district || '';
             if (farmerName) {
               labelsMap.set(numId, { name: farmerName, district: dist });
@@ -980,34 +986,8 @@ export function SWPViewPayment() {
         });
       });
 
-      // 3. From installed sites
-      if (installedRes.status === 'fulfilled' && Array.isArray(installedRes.value?.sites)) {
-        installedRes.value.sites.forEach((site) => {
-          if (site && site.id) {
-            const numId = Number(site.id);
-            const farmerName = site.f_farmer_name || site.farmer_name || site.beneficiary_name || '';
-            const dist = site.district || '';
-            if (farmerName) {
-              labelsMap.set(numId, { name: farmerName, district: dist });
-            }
-            const isClaimable =
-              Number(site.inst_doc_status) === 2 ||
-              (Number(site.inst_status) === 1 && Number(site.inst_claim_status) !== 2);
-            if (isClaimable && !seenSiteIds.has(numId)) {
-              seenSiteIds.add(numId);
-              mergedClaimableSites.push({
-                id: numId,
-                f_farmer_name: farmerName || `Site #${numId}`,
-                district: dist,
-                inst_doc_status: site.inst_doc_status,
-              });
-            }
-          }
-        });
-      }
-
       setPayments(paymentsList);
-      setClaimableSites(mergedClaimableSites);
+      setClaimableSites(claimableSitesList);
       setSiteLabelMap(labelsMap);
     } catch (err: any) {
       console.error('[Jammu SWP Claims] load error:', err);

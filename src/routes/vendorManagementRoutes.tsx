@@ -784,6 +784,8 @@ export const vendorManagementRoutes: ReactElement[] = [
 
       <Route key="vm.up.amc.resco.vpay" path="vendor-management/up/resco/amc/view-payment" element={wrap(UPRescoAMCViewPayment)} />,
       <Route key="vm.up.amc.resco.vpay2" path="up/resco/amc/view-payment" element={wrap(UPRescoAMCViewPayment)} />,
+      <Route key="vm.up.amc.resco.vpay3" path="vendor-management/up/resco/amc/payment" element={wrap(UPRescoAMCViewPayment)} />,
+      <Route key="vm.up.amc.resco.vpay4" path="up/resco/amc/payment" element={wrap(UPRescoAMCViewPayment)} />,
 
       // UP AMC: Up SSL
       <Route key="vm.up.amc.ssl.assign" path="vendor-management/up/ssl/amc/assign-light" element={wrap(UPSSLAMCAssignLight)} />,

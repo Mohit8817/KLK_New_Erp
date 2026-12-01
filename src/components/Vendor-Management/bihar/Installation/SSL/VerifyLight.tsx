@@ -117,6 +117,27 @@ const PAGE_CSS = `
     background: var(--ax-surface-subtle, #f8fafc); display: flex; align-items: center; justify-content: space-between;
   }
 
+
+  /* Verify Status Modal - screenshot matching */
+  .ax-verify-status-modal { max-width: 520px !important; border-radius: 16px !important; }
+  .ax-verify-status-modal .ax-modal__header { padding: 22px 24px 18px; background: #f0f4fa; align-items: flex-start; }
+  .ax-verify-status-modal .ax-modal__title { font-size: 18px !important; font-weight: 700 !important; color: #111827; }
+  .ax-verify-status-modal .ax-modal__body { max-height: 75vh; }
+  .ax-verify-status-modal .ax-modal__footer { background: #f0f4fa; padding: 16px 24px; }
+  .ax-verify-status-modal .ax-verify-field { display: flex; flex-direction: column; gap: 7px; }
+  .ax-verify-status-modal .ax-verify-label { font-size: 12px; font-weight: 700; color: #1f2937; }
+  .ax-verify-status-modal .ax-verify-control { width: 100%; box-sizing: border-box; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 12px; background: #fff; color: #475569; font-size: 13px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+  .ax-verify-status-modal .ax-verify-control:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+  .ax-verify-status-modal .ax-verify-submit { background: #2858c9; border: 1px solid #2858c9; color: #fff; border-radius: 12px; padding: 10px 20px; min-height: 40px; font-weight: 600; cursor: pointer; box-shadow: 0 5px 12px rgba(37, 99, 235, 0.16); }
+  .ax-verify-status-modal .ax-verify-submit:hover { background: #1e4db5; }
+  .ax-verify-status-modal .ax-verify-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+  .ax-verify-status-modal .ax-verify-cancel { background: transparent; border: 1px solid #cbd5e1; color: #334155; border-radius: 12px; padding: 10px 16px; min-height: 40px; cursor: pointer; }
+  @media (max-width: 560px) {
+    .ax-verify-status-modal { max-width: 100% !important; }
+    .ax-verify-status-modal .ax-modal__header { padding: 18px; }
+    .ax-verify-status-modal .ax-modal__footer { padding: 14px 18px; }
+  }
+
   /* Image thumbnails */
   .solar-erp-page .kswp-thumb {
     display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
@@ -177,7 +198,7 @@ const X_ICON = (
 );
 
 function Modal({
-  open, onClose, labelledBy, title, subtitle, children, footer, dialogStyle,
+  open, onClose, labelledBy, title, subtitle, children, footer, dialogStyle, dialogClassName,
 }: {
   open: boolean;
   onClose: () => void;
@@ -187,6 +208,7 @@ function Modal({
   children: ReactNode;
   footer?: ReactNode;
   dialogStyle?: CSSProperties;
+  dialogClassName?: string;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open);
@@ -204,7 +226,7 @@ function Modal({
   return createPortal(
     <div className="ax-modal" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
       <div className="ax-modal__backdrop" onClick={onClose} />
-      <div ref={dialogRef} className="ax-modal__dialog" style={dialogStyle}>
+      <div ref={dialogRef} className={`ax-modal__dialog ${dialogClassName || ''}`} style={dialogStyle}>
         <div className="ax-modal__header">
           <div>
             <h2 className="ax-modal__title" id={labelledBy} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>{title}</h2>
@@ -300,7 +322,6 @@ export function BiharSSLInstallationVerifyLight() {
   // Verify action modal
   const [actionItem, setActionItem] = useState<Row | null>(null);
   const [verifyChoice, setVerifyChoice] = useState<'1' | '2'>('1');
-  const [remarks, setRemarks] = useState('');
   const [modalError, setModalError] = useState('');
   const [submittingAction, setSubmittingAction] = useState(false);
 
@@ -592,7 +613,6 @@ export function BiharSSLInstallationVerifyLight() {
   const openVerify = (row: Row) => {
     setActionItem(row);
     setVerifyChoice('1');
-    setRemarks('');
     setModalError('');
   };
 
@@ -600,7 +620,6 @@ export function BiharSSLInstallationVerifyLight() {
     if (!actionItem) return;
 
     const isApprove = verifyChoice === '1';
-    const trimmedRemarks = remarks.trim();
     setSubmittingAction(true);
     setModalError('');
     try {
@@ -609,13 +628,7 @@ export function BiharSSLInstallationVerifyLight() {
         verify_status: verifyChoice,
         inst_verify_status: Number(verifyChoice),
         status: verifyChoice,
-        remark: trimmedRemarks,
-        remarks: trimmedRemarks,
-        inst_remark: trimmedRemarks,
       };
-      if (actionItem.district_code) payload.district_code = actionItem.district_code;
-      if (actionItem.block_code) payload.block_code = actionItem.block_code;
-      if (actionItem.panchayat_code) payload.panchayat_code = actionItem.panchayat_code;
 
       const res: any = await biharAdminService.verifySslInstallationStatus(payload);
       if (res?.status === 'error' || res?.status === false || res?.success === false) {
@@ -627,8 +640,7 @@ export function BiharSSLInstallationVerifyLight() {
           `Light ${actionItem.uid} (${actionItem.pole_no}) marked as ${isApprove ? 'Approved' : 'Rejected'}!`
       );
       setActionItem(null);
-      setRemarks('');
-      loadInstallations();
+        loadInstallations();
     } catch (err: any) {
       setModalError(err?.message || 'Failed to update verification status. Please try again.');
     } finally {
@@ -939,101 +951,48 @@ export function BiharSSLInstallationVerifyLight() {
         </section>
       </div>
 
-      {/* ── Modal: Verify Light Installation ── */}
+      {/* ── Modal: Verify Installation Status ── */}
       <Modal
         open={!!actionItem}
-        onClose={() => setActionItem(null)}
+        onClose={() => { if (!submittingAction) setActionItem(null); }}
         labelledBy="bssl-verify-light-title"
-        title={`Verify Light Installation${actionItem ? ` #${actionItem.uid}` : ''}`}
-        subtitle={actionItem ? `Pole: ${actionItem.pole_no} · ${actionItem.panchayat}, ${actionItem.block}` : undefined}
-        dialogStyle={{ maxWidth: 560 }}
+        title="Verify Installation Status"
+        subtitle={actionItem ? `Site: ${actionItem.uid} • District: ${actionItem.district} • ID: #${actionItem.id}` : undefined}
+        dialogClassName="ax-verify-status-modal"
+        dialogStyle={{ maxWidth: 520 }}
         footer={
           <>
-            <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setActionItem(null)} disabled={submittingAction}>
+            <button type="button" className="ax-verify-cancel" onClick={() => setActionItem(null)} disabled={submittingAction}>
               Cancel
             </button>
-            <button
-              type="button"
-              className={`ax-btn ax-btn--sm ${verifyChoice === '1' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
-              onClick={handleVerifySubmit}
-              disabled={submittingAction}
-              style={verifyChoice === '2' ? { color: 'var(--ax-danger, #ef4444)', borderColor: 'var(--ax-danger, #ef4444)' } : undefined}
-            >
-              {submittingAction ? 'Updating…' : verifyChoice === '1' ? 'Confirm Approval' : 'Confirm Rejection'}
+            <button type="button" className="ax-verify-submit" onClick={handleVerifySubmit} disabled={submittingAction}>
+              {submittingAction ? 'Submitting…' : 'Submit Status'}
             </button>
           </>
         }
       >
-        <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {modalError && (
             <div className="ax-alert ax-alert--danger" role="alert">
               <div className="ax-alert__content">{modalError}</div>
             </div>
           )}
 
-          {actionItem && verifyChoice === '1' && !actionItem.district_code && !isValidBiharDistrict(actionItem.district) && (
-            <div className="ax-alert ax-alert--warning" role="status" style={{ fontSize: 12 }}>
-              <div className="ax-alert__content">
-                <b>Invalid District for BREDA Approval:</b> District &ldquo;{actionItem.district}&rdquo; is not a recognized Bihar district and has no District Code mapped. Server approval may fail with <i>&ldquo;District code not found&rdquo;</i>. Please fix the district on the assignment/record first, or select <b>Reject Light</b> if this is invalid/test data.
-              </div>
-            </div>
-          )}
-
-          {actionItem && (
-            <div style={{ background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)', borderRadius: 8, padding: 12, fontSize: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' }}>
-                <div><b>Vendor:</b> {actionItem.vendor}</div>
-                <div><b>Beneficiary:</b> {actionItem.beneficiary_name} ({actionItem.beneficiary_contact})</div>
-                <div><b>District:</b> {actionItem.district} {actionItem.district_code ? `(${actionItem.district_code})` : ''}</div>
-                <div><b>Block / Panchayat:</b> {actionItem.block} / {actionItem.panchayat}</div>
-                <div><b>Ward / Pole:</b> {actionItem.ward_no} / {actionItem.pole_no}</div>
-                <div><b>IMEI / Light No:</b> {actionItem.imei_no} / {actionItem.light_no}</div>
-                <div><b>Battery / Panel No:</b> {actionItem.battery_no} / {actionItem.panel_no}</div>
-                {actionItem.date_of_installation && <div><b>Installed On:</b> {actionItem.date_of_installation}</div>}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 8 }}>Verification Decision *</label>
-            <div style={{ display: 'flex', gap: 20 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-                <input
-                  type="radio"
-                  name="ssl_verify_choice"
-                  checked={verifyChoice === '1'}
-                  onChange={() => {
-                    setVerifyChoice('1');
-                    setModalError('');
-                  }}
-                />
-                <span style={{ fontWeight: 600, color: 'var(--ax-success, #10b981)' }}>Approve Light</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-                <input
-                  type="radio"
-                  name="ssl_verify_choice"
-                  checked={verifyChoice === '2'}
-                  onChange={() => {
-                    setVerifyChoice('2');
-                    setModalError('');
-                  }}
-                />
-                <span style={{ fontWeight: 600, color: 'var(--ax-danger, #ef4444)' }}>Reject Light</span>
-              </label>
-            </div>
+          <div className="ax-verify-field">
+            <label htmlFor="ssl_verify_status" className="ax-verify-label">
+              Verification Status <span style={{ color: '#ef4444' }}>*</span>
+            </label>
+            <select
+              id="ssl_verify_status"
+              className="ax-verify-control"
+              value={verifyChoice}
+              onChange={(e) => { setVerifyChoice(e.target.value as '1' | '2'); setModalError(''); }}
+            >
+              <option value="1">Approved</option>
+              <option value="2">Rejected</option>
+            </select>
           </div>
-          <div>
-            <label htmlFor="ssl_verify_remark" style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Verification Remarks</label>
-            <textarea
-              id="ssl_verify_remark"
-              className="ax-textarea"
-              rows={3}
-              placeholder="Enter verification notes…"
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-            />
-          </div>
+
         </div>
       </Modal>
 

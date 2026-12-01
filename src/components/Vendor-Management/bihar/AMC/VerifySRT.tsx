@@ -1795,7 +1795,7 @@ export function BiharSRTAMCVerifySite() {
               }}
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
-              {actionStatus === '1' ? 'Approve Site' : actionStatus === '2' ? 'Reject Site' : 'Submit Status'}
+              {submittingAction ? 'Updating...' : actionStatus === '1' ? 'Approve Site' : actionStatus === '2' ? 'Reject Site' : 'Save Status'}
             </button>
           </>
         }
@@ -1812,7 +1812,6 @@ export function BiharSRTAMCVerifySite() {
               className="ax-select"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
             >
-              <option value="">-- Select Status --</option>
               <option value="1">Approved</option>
               <option value="2">Rejected</option>
               <option value="0">Pending</option>
@@ -1821,13 +1820,13 @@ export function BiharSRTAMCVerifySite() {
 
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              QA Audit Remarks
+              Verification Remarks
             </label>
             <textarea
               rows={3}
               value={actionRemarks}
               onChange={(e) => setActionRemarks(e.target.value)}
-              placeholder="Enter generation audit notes, plant observations, or rejection details..."
+              placeholder="Enter audit QA remarks or rejection reason..."
               className="ax-textarea"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
             />

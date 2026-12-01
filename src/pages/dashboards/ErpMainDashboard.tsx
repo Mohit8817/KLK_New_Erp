@@ -89,7 +89,7 @@ type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 const ACCESS: { role: string; states: string[]; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
   states: ['up', 'bihar', 'haryana', 'punjab', 'jharkhand', 'assam', 'kashmir', 'goa', 'karnataka'],
-  modules: { dle: true, vendor: true, gallery: true, complaints: false },
+  modules: { dle: true, vendor: true, gallery: true, complaints: true },
 };
 const hasStateAccess = (id: string) => ACCESS.states.includes(id);
 
@@ -860,8 +860,8 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
           className="ax-card ax-col--3 ax-erp-module-tile"
           role="button"
           tabIndex={0}
-          onClick={() => openModule('complaints', 'Complaints Desk', '/complaints')}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModule('complaints', 'Complaints Desk', '/complaints'); } }}
+          onClick={() => openModule('complaints', 'Complaints Desk', '/complaint-dashboard')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModule('complaints', 'Complaints Desk', '/complaint-dashboard'); } }}
           style={{
             cursor: ACCESS.modules.complaints ? 'pointer' : 'not-allowed',
             border: ACCESS.modules.complaints ? '1px solid var(--ax-border)' : '1px dashed var(--ax-border)',
@@ -888,7 +888,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
               )}
             </div>
             <h3 style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-text-strong)', margin: '0 0 6px' }}>
-              Complaints & AMC
+              Complaints
             </h3>
             <p style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', margin: 0, lineHeight: 1.4 }}>
               Field service complaints, breakdown tickets, maintenance history and resolution.

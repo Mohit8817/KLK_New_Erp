@@ -1162,75 +1162,67 @@ export function BiharULAInstallationViewClaim() {
             ? `Claim ID: #${selectedClaimForAction.id} • Invoice: ${selectedClaimForAction.invoice} • Amount: ₹ ${Number(selectedClaimForAction.amount || 0).toLocaleString('en-IN')}`
             : ''
         }
-        maxWidth={500}
+        maxWidth={520}
         footer={
           <>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setSelectedClaimForAction(null)}
               disabled={submittingAction}
-              style={{ padding: '7px 14px', fontSize: 13, borderRadius: 6, cursor: 'pointer' }}
+              style={{
+                padding: '8px 18px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 10,
+                background: '#ffffff',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+              }}
             >
               Cancel
             </button>
             <button
               type="button"
+              className="ax-btn ax-btn--primary"
               onClick={handleActionSubmit}
               disabled={submittingAction}
               style={{
-                padding: '7px 18px',
+                padding: '8px 20px',
                 fontSize: 13,
+                fontWeight: 700,
+                borderRadius: 10,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                background: actionStatus === '1' ? '#10b981' : '#ef4444',
+                background: '#2563eb',
+                borderColor: '#2563eb',
                 color: '#ffffff',
-                border: 'none',
-                borderRadius: 6,
-                fontWeight: 700,
-                cursor: 'pointer',
+                boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
               }}
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
-              {submittingAction ? 'Updating...' : actionStatus === '1' ? 'Approve Claim' : 'Reject Claim'}
+              {submittingAction ? 'Saving...' : 'Save Claim Status'}
             </button>
           </>
         }
       >
         <form onSubmit={handleActionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ background: '#f8fafc', padding: '12px 14px', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 13, lineHeight: 1.5 }}>
-            <div><strong>Tranche Type:</strong> {selectedClaimForAction?.payment_type}</div>
-            <div><strong>Claim Amount:</strong> ₹{Number(selectedClaimForAction?.amount || 0).toLocaleString('en-IN')}</div>
-            <div><strong>Submission Date:</strong> {selectedClaimForAction?.date}</div>
-          </div>
-
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 8, color: 'var(--ax-text-strong)' }}>
-              Claim Approval Decision <span style={{ color: '#ef4444' }}>*</span>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+              Verification Status <span style={{ color: '#ef4444' }}>*</span>
             </label>
-            <div style={{ display: 'flex', gap: 20 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
-                <input
-                  type="radio"
-                  name="claim_action_status"
-                  value="1"
-                  checked={actionStatus === '1'}
-                  onChange={() => setActionStatus('1')}
-                />
-                <span style={{ color: '#15803d', fontWeight: 600 }}>Approve Claim</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
-                <input
-                  type="radio"
-                  name="claim_action_status"
-                  value="2"
-                  checked={actionStatus === '2'}
-                  onChange={() => setActionStatus('2')}
-                />
-                <span style={{ color: '#b91c1c', fontWeight: 600 }}>Reject Claim</span>
-              </label>
-            </div>
+            <select
+              value={actionStatus}
+              onChange={(e) => setActionStatus(e.target.value)}
+              required
+              className="ax-select"
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            >
+              <option value="1">Approved</option>
+              <option value="2">Rejected</option>
+              <option value="0">Pending</option>
+            </select>
           </div>
 
           <div>

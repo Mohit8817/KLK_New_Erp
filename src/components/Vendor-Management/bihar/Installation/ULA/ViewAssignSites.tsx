@@ -370,6 +370,24 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
+/* ── Status mapping: 0 = Pending, 1 = Approved, 2 = Accepted, 3 = Rejected ── */
+type AssignStatus = 'Pending' | 'Approved' | 'Accepted' | 'Rejected';
+
+const mapStatus = (raw: unknown): AssignStatus => {
+  const v = String(raw ?? '').trim().toLowerCase();
+  if (v === '1' || v === 'approved') return 'Approved';
+  if (v === '2' || v === 'accepted') return 'Accepted';
+  if (v === '3' || v === 'rejected') return 'Rejected';
+  return 'Pending'; // 0 / pending / unknown
+};
+
+const STATUS_TONE: Record<string, { fg: string; bg: string; border: string }> = {
+  Approved: { fg: '#16a34a', bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.25)' },
+  Accepted: { fg: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.25)' },
+  Rejected: { fg: '#dc2626', bg: 'rgba(220, 38, 38, 0.1)', border: 'rgba(220, 38, 38, 0.25)' },
+  Pending: { fg: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', border: 'rgba(217, 119, 6, 0.25)' },
+};
+
 /* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
   if (!file) {
@@ -483,7 +501,7 @@ export interface UlaAssignItem {
   count: number;
   file?: string;
   remarks?: string;
-  status: 'Approved' | 'Pending' | 'Rejected' | string;
+  status: 'Pending' | 'Approved' | 'Accepted' | 'Rejected' | string;
   site_details?: UlaBeneficiarySiteItem[];
 }
 
@@ -539,13 +557,8 @@ export function BiharULAInstallationViewAssignSites() {
 
         if (rawList.length > 0) {
           const mapped: UlaAssignItem[] = rawList.map((item: any, i: number) => {
-            const rawStatus = item.status;
-            let statusText = 'Pending';
-            if (rawStatus === 1 || rawStatus === '1' || rawStatus === 'Approved') {
-              statusText = 'Approved';
-            } else if (rawStatus === 2 || rawStatus === '2' || rawStatus === 'Rejected') {
-              statusText = 'Rejected';
-            }
+            // 0 = Pending, 1 = Approved, 2 = Accepted, 3 = Rejected
+            const statusText = mapStatus(item.status);
 
             const countNum = Number(item.count || item.site_count || (Array.isArray(item.sites) ? item.sites.length : 1)) || 1;
             const sites = Array.isArray(item.sites) && item.sites.length > 0
@@ -782,9 +795,10 @@ export function BiharULAInstallationViewAssignSites() {
     w.focus();
   };
 
-  // Status counts for subtitle
-  const approvedCount = useMemo(() => data.filter((r) => r.status === 'Approved').length, [data]);
+  // Status counts for subtitle & filter
   const pendingCount = useMemo(() => data.filter((r) => r.status === 'Pending').length, [data]);
+  const approvedCount = useMemo(() => data.filter((r) => r.status === 'Approved').length, [data]);
+  const acceptedCount = useMemo(() => data.filter((r) => r.status === 'Accepted').length, [data]);
   const rejectedCount = useMemo(() => data.filter((r) => r.status === 'Rejected').length, [data]);
 
   return (
@@ -922,7 +936,7 @@ export function BiharULAInstallationViewAssignSites() {
           }
           tone="emerald"
           label="Installation Status"
-          value={`${stats.installationComplete} Complete`}
+          value={`${stats.installationComplete} `}
           sub={`Pending: ${stats.installationPending}`}
         />
         <KpiCard
@@ -934,7 +948,7 @@ export function BiharULAInstallationViewAssignSites() {
           }
           tone="amber"
           label="Verify Status"
-          value={`${stats.verifyComplete} Complete`}
+          value={`${stats.verifyComplete}`}
           sub={`Pending: ${stats.verifyPending} / Reject: ${stats.verifyReject}`}
         />
       </div>
@@ -946,7 +960,7 @@ export function BiharULAInstallationViewAssignSites() {
             <h2 className="ax-card__title">View Assign Bihar ULA Installation Data</h2>
             <p className="ax-card__subtitle">
               <span className="ax-num">{filteredData.length}</span> of <span className="ax-num">{data.length}</span> allocations
-              {' '}· Approved <b className="ax-num">{approvedCount}</b> · Pending <b className="ax-num">{pendingCount}</b> · Rejected <b className="ax-num">{rejectedCount}</b>
+              {' '}· Pending <b className="ax-num">{pendingCount}</b> · Approved <b className="ax-num">{approvedCount}</b> · Accepted <b className="ax-num">{acceptedCount}</b> · Rejected <b className="ax-num">{rejectedCount}</b>
             </p>
           </div>
           <div className="ax-card__actions">
@@ -964,8 +978,9 @@ export function BiharULAInstallationViewAssignSites() {
                 aria-label="Filter by approval status"
               >
                 <option value="all">All Status</option>
-                <option value="Approved">Approved ({approvedCount})</option>
                 <option value="Pending">Pending ({pendingCount})</option>
+                <option value="Approved">Approved ({approvedCount})</option>
+                <option value="Accepted">Accepted ({acceptedCount})</option>
                 <option value="Rejected">Rejected ({rejectedCount})</option>
               </select>
 
@@ -1083,9 +1098,9 @@ export function BiharULAInstallationViewAssignSites() {
               ) : (
                 pagination.pagedItems.map((row: UlaAssignItem, idx: number) => {
                   const globalIdx = (pagination.currentPage - 1) * pagination.pageSize + idx + 1;
-                  const isApproved = row.status === 'Approved';
-                  const isRejected = row.status === 'Rejected';
-                  const isLocked = isApproved || isRejected;
+                  // Approve sirf Pending (0) pe allowed; Approved / Accepted / Rejected locked
+                  const isLocked = row.status !== 'Pending';
+                  const tone = STATUS_TONE[row.status] || STATUS_TONE.Pending;
 
                   return (
                     <tr key={row.id}>
@@ -1159,64 +1174,24 @@ export function BiharULAInstallationViewAssignSites() {
                         {row.remarks || '—'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isApproved ? (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#16a34a',
-                              background: 'rgba(22, 163, 74, 0.1)',
-                              border: '1px solid rgba(22, 163, 74, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16a34a' }} />
-                            Approved
-                          </span>
-                        ) : isRejected ? (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#dc2626',
-                              background: 'rgba(220, 38, 38, 0.1)',
-                              border: '1px solid rgba(220, 38, 38, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#dc2626' }} />
-                            Rejected
-                          </span>
-                        ) : (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#d97706',
-                              background: 'rgba(217, 119, 6, 0.1)',
-                              border: '1px solid rgba(217, 119, 6, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#d97706' }} />
-                            Pending
-                          </span>
-                        )}
+                        <span
+                          className="ax-badge"
+                          style={{
+                            padding: '3px 8px',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: tone.fg,
+                            background: tone.bg,
+                            border: `1px solid ${tone.border}`,
+                            borderRadius: 6,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: tone.fg }} />
+                          {row.status}
+                        </span>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isLocked ? (
@@ -1382,45 +1357,48 @@ export function BiharULAInstallationViewAssignSites() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(selectedAssignForSites.site_details || []).map((s, idx) => (
-                    <tr key={s.id || idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '10px 12px', fontWeight: 600 }}>{idx + 1}</td>
-                      <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#0284c7' }}>
-                        {s.unique_id}
-                      </td>
-                      <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#475569' }}>
-                        {s.ca_no}
-                      </td>
-                      <td style={{ padding: '10px 12px', fontWeight: 600, color: '#1e293b' }}>
-                        {s.beneficiary_name}
-                      </td>
-                      <td style={{ padding: '10px 12px', color: '#64748b' }}>
-                        {s.contact}
-                      </td>
-                      <td style={{ padding: '10px 12px', fontWeight: 600, color: '#0f766e' }}>
-                        {s.capacity || '5 HP'}
-                      </td>
-                      <td style={{ padding: '10px 12px', color: '#475569' }}>
-                        {s.block}, {s.village}
-                      </td>
-                      <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                        <span
-                          className="ax-badge"
-                          style={{
-                            padding: '2px 6px',
-                            fontSize: 10,
-                            fontWeight: 700,
-                            borderRadius: 4,
-                            background: s.status === 'Approved' ? '#ecfdf5' : s.status === 'Rejected' ? '#fef2f2' : '#fffbeb',
-                            color: s.status === 'Approved' ? '#16a34a' : s.status === 'Rejected' ? '#dc2626' : '#d97706',
-                            border: `1px solid ${s.status === 'Approved' ? '#a7f3d0' : s.status === 'Rejected' ? '#fecaca' : '#fde68a'}`,
-                          }}
-                        >
-                          {s.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {(selectedAssignForSites.site_details || []).map((s, idx) => {
+                    const st = STATUS_TONE[s.status] || STATUS_TONE.Pending;
+                    return (
+                      <tr key={s.id || idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 12px', fontWeight: 600 }}>{idx + 1}</td>
+                        <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#0284c7' }}>
+                          {s.unique_id}
+                        </td>
+                        <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#475569' }}>
+                          {s.ca_no}
+                        </td>
+                        <td style={{ padding: '10px 12px', fontWeight: 600, color: '#1e293b' }}>
+                          {s.beneficiary_name}
+                        </td>
+                        <td style={{ padding: '10px 12px', color: '#64748b' }}>
+                          {s.contact}
+                        </td>
+                        <td style={{ padding: '10px 12px', fontWeight: 600, color: '#0f766e' }}>
+                          {s.capacity || '5 HP'}
+                        </td>
+                        <td style={{ padding: '10px 12px', color: '#475569' }}>
+                          {s.block}, {s.village}
+                        </td>
+                        <td style={{ padding: '10px 12px', textAlign: 'center' }}>
+                          <span
+                            className="ax-badge"
+                            style={{
+                              padding: '2px 6px',
+                              fontSize: 10,
+                              fontWeight: 700,
+                              borderRadius: 4,
+                              background: st.bg,
+                              color: st.fg,
+                              border: `1px solid ${st.border}`,
+                            }}
+                          >
+                            {s.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

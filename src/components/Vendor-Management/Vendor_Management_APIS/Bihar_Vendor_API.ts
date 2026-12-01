@@ -5,34 +5,13 @@ export const API_ROOT = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`
 export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 
 /**
- * Build candidate URLs for a given route path (supporting both /api/admin/... and /admin/...)
+ * Sirf ek hi URL banata hai: {API_ROOT}/admin/...  ->  https://klkerp.com/api/admin/...
+ * Koi /bihar direct, /admin (bina /api) ya /api/bihar wala fallback URL nahi banta.
+ * Return type array hi rakha hai taaki baaki code (fetchWithCandidateUrls) na toote.
  */
 export function buildCandidateUrls(path: string): string[] {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const candidates: string[] = [];
-
-  // 1. With /api/admin prefix (standard API route)
-  candidates.push(`${API_ROOT}${cleanPath}`);
-
-  // 2. Without /admin prefix if path starts with /admin (e.g. /api/bihar/...)
-  if (cleanPath.startsWith('/admin/')) {
-    const nonAdminPath = cleanPath.replace(/^\/admin/, '');
-    candidates.push(`${API_ROOT}${nonAdminPath}`);
-  }
-
-  // 3. Fallback with RAW_BASE if distinct
-  if (RAW_BASE !== API_ROOT && RAW_BASE !== ROOT_URL) {
-    candidates.push(`${RAW_BASE}${cleanPath}`);
-  }
-
-  // 4. Web root URLs (tried only as last resort)
-  candidates.push(`${ROOT_URL}${cleanPath}`);
-  if (cleanPath.startsWith('/admin/')) {
-    const nonAdminPath = cleanPath.replace(/^\/admin/, '');
-    candidates.push(`${ROOT_URL}${nonAdminPath}`);
-  }
-
-  return Array.from(new Set(candidates));
+  return [`${API_ROOT}${cleanPath}`];
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

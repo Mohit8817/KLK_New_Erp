@@ -414,8 +414,6 @@ export function BiharSRTInstallationVerifySites() {
   // Action Popup State (Exact Karnataka SWP design)
   const [selectedSiteForAction, setSelectedSiteForAction] = useState<Row | null>(null);
   const [actionStatus, setActionStatus] = useState<string>('1'); // 1=Approved, 2=Rejected, 0=Pending
-  const [actionRemarks, setActionRemarks] = useState('');
-  const [actionFile, setActionFile] = useState<File | null>(null);
   const [modalError, setModalError] = useState('');
   const [submittingAction, setSubmittingAction] = useState(false);
 
@@ -515,8 +513,6 @@ export function BiharSRTInstallationVerifySites() {
     setSelectedSiteForAction(row);
     const curr = String(row.inst_verify_status ?? '0');
     setActionStatus(curr === '2' ? '2' : '1');
-    setActionRemarks(row.inst_verify_remarks || row.agency_remarks || row.inst_verify_remark || '');
-    setActionFile(null);
     setModalError('');
   };
 
@@ -536,8 +532,6 @@ export function BiharSRTInstallationVerifySites() {
       const formData = new FormData();
       formData.append('id', String(selectedSiteForAction.id));
       formData.append('status', actionStatus);
-      if (actionRemarks) formData.append('inst_verify_remarks', actionRemarks);
-      if (actionFile) formData.append('file', actionFile);
 
       const res = await biharAdminService.verifySrtInstallationStatus(formData);
 
@@ -545,7 +539,6 @@ export function BiharSRTInstallationVerifySites() {
       const updatedItem: Row = {
         ...selectedSiteForAction,
         inst_verify_status: actionStatus,
-        inst_verify_remarks: actionRemarks || (actionStatus === '1' ? 'Verified and approved' : 'Rejected'),
         inst_verify_date: new Date().toISOString().slice(0, 10),
         inst_verify_by: 'Super Admin',
       };
@@ -1116,6 +1109,7 @@ export function BiharSRTInstallationVerifySites() {
             : ''
         }
         maxWidth={520}
+        dialogStyle={{ borderRadius: 16 }}
         footer={
           <>
             <button
@@ -1123,7 +1117,7 @@ export function BiharSRTInstallationVerifySites() {
               className="ax-btn ax-btn--secondary"
               onClick={() => setSelectedSiteForAction(null)}
               disabled={submittingAction}
-              style={{ padding: '6px 14px', fontSize: 13 }}
+              style={{ padding: '10px 16px', fontSize: 13, borderRadius: 12 }}
             >
               Cancel
             </button>
@@ -1132,7 +1126,7 @@ export function BiharSRTInstallationVerifySites() {
               className="ax-btn ax-btn--primary"
               onClick={handleActionSubmit}
               disabled={submittingAction}
-              style={{ padding: '6px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              style={{ padding: '10px 20px', fontSize: 13, borderRadius: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
               Submit Status
@@ -1140,7 +1134,7 @@ export function BiharSRTInstallationVerifySites() {
           </>
         }
       >
-        <form onSubmit={handleActionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form onSubmit={handleActionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: 2 }}>
           {modalError && (
             <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 4 }}>
               <div className="ax-alert__content">{modalError}</div>
@@ -1156,39 +1150,14 @@ export function BiharSRTInstallationVerifySites() {
               onChange={(e) => setActionStatus(e.target.value)}
               required
               className="ax-select"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 9, border: '1px solid #cbd5e1', fontSize: 13, minHeight: 40 }}
             >
               <option value="">-- Select Status --</option>
               <option value="1">Approved</option>
               <option value="2">Rejected</option>
-              <option value="0">Pending</option>
             </select>
           </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Verification Remarks
-            </label>
-            <textarea
-              rows={3}
-              value={actionRemarks}
-              onChange={(e) => setActionRemarks(e.target.value)}
-              placeholder="Enter audit remarks or rejection reasons..."
-              className="ax-textarea"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Upload Inspection / Verification Slip (optional)
-            </label>
-            <input
-              type="file"
-              onChange={(e) => setActionFile(e.target.files?.[0] || null)}
-              style={{ width: '100%', fontSize: 12 }}
-            />
-          </div>
         </form>
       </Modal>
 

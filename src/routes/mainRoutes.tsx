@@ -146,7 +146,6 @@ export const mainPortalRoutes: ReactElement[] = [
 
   // ERP General Modules
   <Route key="main.gallery" path="gallery" element={wrap(AppsGallery)} />,
-  <Route key="main.complaints" path="complaints" element={wrap(ModulePlaceholder)} />,
   <Route key="main.reports.analytics" path="reports/analytics" element={wrap(DashboardsAnalytics)} />,
   <Route key="main.reports.geo" path="reports/geo-reports" element={wrap(MapsLeaflet)} />,
   <Route key="main.settings" path="settings" element={wrap(ModulePlaceholder)} />,

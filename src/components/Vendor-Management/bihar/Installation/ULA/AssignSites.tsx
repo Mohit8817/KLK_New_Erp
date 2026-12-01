@@ -695,79 +695,167 @@ export function BiharULAInstallationAssignSites() {
   };
 
   const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
+  e.preventDefault();
 
-    if (!vendorName) {
-      setErrorMessage('Please select a vendor.');
-      return;
-    }
-    if (!volume) {
-      setErrorMessage('Please select a volume.');
-      return;
-    }
-    if (!district) {
-      setErrorMessage('Please select a district.');
-      return;
-    }
-    if (!block) {
-      setErrorMessage('Please select a block.');
-      return;
-    }
-    if (!village) {
-      setErrorMessage('Please select a village.');
-      return;
-    }
-    if (selectedBeneficiaryIds.length === 0) {
-      setErrorMessage('Please select at least one beneficiary / site for installation.');
-      return;
-    }
-    if (!deadlineDate) {
-      setErrorMessage('Please specify the deadline date for installation completion.');
-      return;
+  setErrorMessage(null);
+  setSuccessMessage(null);
+
+  // 1. Required field validation
+  if (!vendorName) {
+    setErrorMessage('Please select a vendor.');
+    return;
+  }
+
+  if (!volume) {
+    setErrorMessage('Please select a volume.');
+    return;
+  }
+
+  if (!district) {
+    setErrorMessage('Please select a district.');
+    return;
+  }
+
+  if (!block) {
+    setErrorMessage('Please select a block.');
+    return;
+  }
+
+  if (!village) {
+    setErrorMessage('Please select a village.');
+    return;
+  }
+
+  if (selectedBeneficiaryIds.length === 0) {
+    setErrorMessage(
+      'Please select at least one beneficiary / site for installation.'
+    );
+    return;
+  }
+
+  if (!deadlineDate) {
+    setErrorMessage(
+      'Please specify the deadline date for installation completion.'
+    );
+    return;
+  }
+
+  // 2. Get selected beneficiary details
+  const selectedBeneficiaries = beneficiaries.filter((beneficiary) =>
+    selectedBeneficiaryIds.includes(beneficiary.id)
+  );
+
+  // 3. Get selected beneficiary names
+  const beneficiaryNames = selectedBeneficiaries
+    .map((beneficiary) => beneficiary.beneficiary_name?.trim())
+    .filter((name): name is string => Boolean(name));
+
+  if (beneficiaryNames.length === 0) {
+    setErrorMessage('Selected beneficiary names not found.');
+    return;
+  }
+
+  setSubmitting(true);
+
+  try {
+    // 4. Get selected vendor details
+    const selectedVendor = vendorList.find(
+      (vendor) => vendor.name === vendorName
+    );
+
+    const vendorIdVal = selectedVendor
+      ? String(selectedVendor.id)
+      : vendorName;
+
+    // 5. Create FormData
+    const formData = new FormData();
+
+    // Vendor details
+    formData.append('vendor', vendorIdVal);
+    formData.append('vendor_id', vendorIdVal);
+    formData.append('vendor_name', vendorName);
+
+    // Location details
+    formData.append('volume', volume);
+    formData.append('state', 'bihar');
+    formData.append('district', district);
+    formData.append('block', block);
+    formData.append('village', village);
+
+    // IMPORTANT: Beneficiary name (422 error fix)
+  beneficiaryNames.forEach((name) => {
+  formData.append('beneficiary_name[]', name);
+});
+
+    // Selected beneficiary / site IDs
+selectedBeneficiaries.forEach((b) => {
+  formData.append('site[]', String(b.id));
+  formData.append('site_id[]', String(b.id));
+  formData.append('beneficiary_id[]', String(b.id));
+  formData.append('beneficiary_name[]', b.beneficiary_name?.trim() || '');
+});
+
+    // Total selected sites
+    formData.append(
+      'site_count',
+      String(selectedBeneficiaryIds.length)
+    );
+
+    // Installation deadline
+    formData.append('deadline_date', deadlineDate);
+
+    // Optional file
+    if (file) {
+      formData.append('file', file);
     }
 
-    setSubmitting(true);
-    try {
-      const selectedVendor = vendorList.find((v) => v.name === vendorName);
-      const vendorIdVal = selectedVendor ? String(selectedVendor.id) : vendorName;
-
-      const formData = new FormData();
-      formData.append('vendor', vendorIdVal);
-      formData.append('vendor_id', vendorIdVal);
-      formData.append('vendor_name', vendorName);
-      formData.append('volume', volume);
-      formData.append('state', 'bihar');
-      formData.append('district', district);
-      formData.append('block', block);
-      formData.append('village', village);
-
-      selectedBeneficiaryIds.forEach((id) => {
-        formData.append('site[]', String(id));
-        formData.append('site_id[]', String(id));
-        formData.append('beneficiary_id[]', String(id));
-      });
-      formData.append('site_count', String(selectedBeneficiaryIds.length));
-      formData.append('deadline_date', deadlineDate);
-      if (file) {
-        formData.append('file', file);
-      }
-      if (remarks.trim()) {
-        formData.append('remarks', remarks.trim());
-      }
-
-      await biharAdminService.storeUlaAssign(formData);
-      setSuccessMessage('Bihar ULA site assigned successfully!');
-      setTimeout(() => {
-        navigate('/vendor-management/bihar/ula/installation/view-assign-site');
-      }, 1500);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to submit site assignment. Please try again.');
-    } finally {
-      setSubmitting(false);
+    // Optional remarks
+    if (remarks.trim()) {
+      formData.append('remarks', remarks.trim());
     }
-  };
+
+    // 6. API request
+    await biharAdminService.storeUlaAssign(formData);
+
+    // 7. Success message
+    setSuccessMessage('Bihar ULA site assigned successfully!');
+
+    // 8. Redirect after success
+    setTimeout(() => {
+      navigate(
+        '/vendor-management/bihar/ula/installation/view-assign-site'
+      );
+    }, 1500);
+
+  } catch (err: any) {
+    console.error(
+      '[Bihar ULA Assign] Submission Error:',
+      err
+    );
+
+    // Show backend validation errors
+    const validationErrors = err?.response?.data?.errors;
+
+    if (validationErrors) {
+      const firstError = Object.values(validationErrors)
+        .flat()
+        .find(Boolean);
+
+      setErrorMessage(
+        String(firstError || 'Validation failed.')
+      );
+    } else {
+      setErrorMessage(
+        err?.response?.data?.message ||
+        err?.message ||
+        'Failed to submit site assignment. Please try again.'
+      );
+    }
+
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   return (
     <div className="ax-page swp-inst-form">

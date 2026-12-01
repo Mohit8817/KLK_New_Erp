@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { DLESidebar } from '../DLE/DLESidebar';
 import { VPortalSidebar } from '../V-Portal/VPortalSidebar';
 import { VendorManagementSidebar } from '../Vendor-Management/VendorManagementSidebar';
+import { ComplaintsSidebar, COMPLAINT_ROUTE_PATHS } from '../Complaints/ComplaintsSidebar';
 import { MainErpSidebar } from './MainErpSidebar';
 
 export function Sidebar({
@@ -41,6 +42,9 @@ export function Sidebar({
     user?.role === 'vendor' ||
     !!user?.vendor_id ||
     (user?.user_type && String(user.user_type).toLowerCase() === 'vendor');
+
+  const isComplaintsPortal =
+    COMPLAINT_ROUTE_PATHS.includes(pathname) || pathname.startsWith('/complaint');
 
   const isVendorManagement =
     pathname.startsWith('/vendor-management') ||
@@ -200,7 +204,9 @@ export function Sidebar({
 
       {/* ===== NAV TREE ===== */}
       <nav className="ax-sidebar__nav" role="tree" aria-label="Main menu">
-        {isVendorManagement ? (
+        {isComplaintsPortal ? (
+          <ComplaintsSidebar filter={filter} onNavigate={onCloseDrawer} />
+        ) : isVendorManagement ? (
           <VendorManagementSidebar filter={filter} onNavigate={onCloseDrawer} />
         ) : isDlePortal ? (
           <DLESidebar filter={filter} onNavigate={onCloseDrawer} />

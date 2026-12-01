@@ -13,7 +13,7 @@ export type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 export const ACCESS: { role: string; states: string[]; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
   states: ['up', 'bihar', 'haryana', 'punjab', 'jharkhand', 'assam', 'kashmir', 'goa', 'karnataka'],
-  modules: { dle: true, vendor: true, gallery: true, complaints: false },
+  modules: { dle: true, vendor: true, gallery: true, complaints: true },
 };
 
 export const hasStateAccess = (id: string) => ACCESS.states.includes(id);
@@ -35,6 +35,8 @@ const PATH_MODULES: Array<[string, ModuleKey]> = [
   ['/apps/gallery', 'gallery'],
   ['/gallery', 'gallery'],
   ['/complaints', 'complaints'],
+  ['/complaint-dashboard', 'complaints'],
+  ['/complaint', 'complaints'],
 ];
 export const moduleFromPath = (pathname: string): ModuleKey | undefined =>
   PATH_MODULES.find(([p]) => pathname === p || pathname.startsWith(p + '/'))?.[1];
