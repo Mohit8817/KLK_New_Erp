@@ -992,7 +992,6 @@ const COMMON_HEADERS = [
   'District',
   'Block / Village',
   'Farmer Name',
-  'Father Name',
   'Contact Number',
   'Pump Capacity',
   'Pump Type',
@@ -1264,8 +1263,6 @@ export function KarnatakaViewInstallation() {
           txt(s, 'village').toLowerCase().includes(q) ||
           txt(s, 'farmer_name').toLowerCase().includes(q) ||
           txt(s, 'f_farmer_name').toLowerCase().includes(q) ||
-          txt(s, 'father_name').toLowerCase().includes(q) ||
-          txt(s, 'f_father_name').toLowerCase().includes(q) ||
           txt(s, 'contact_no').toLowerCase().includes(q) ||
           txt(s, 'f_contact_no').toLowerCase().includes(q) ||
           txt(s, 'work_order_no').toLowerCase().includes(q) ||
@@ -1327,7 +1324,6 @@ export function KarnatakaViewInstallation() {
     { header: 'District', accessor: (r) => txt(r, 'district') },
     { header: 'Block / Village', accessor: (r) => `${txt(r, 'block') || txt(r, 'tehsil') || txt(r, 'f_tehsil')} / ${txt(r, 'village') || txt(r, 'f_village')}` },
     { header: 'Farmer Name', accessor: (r) => txt(r, 'f_farmer_name') || txt(r, 'farmer_name') },
-    { header: 'Father Name', accessor: (r) => txt(r, 'f_father_name') || txt(r, 'father_name') },
     { header: 'Contact Number', accessor: (r) => txt(r, 'f_contact_no') || txt(r, 'contact_no') },
     { header: 'Pump Capacity', accessor: (r) => txt(r, 'hp') ? `${txt(r, 'hp')} HP` : txt(r, 'pump_capacity') },
     { header: 'Pump Type', accessor: (r) => txt(r, 'pump_type') },
@@ -1674,7 +1670,6 @@ export function KarnatakaViewInstallation() {
                           {row.f_farmer_name || row.farmer_name || DASH}
                         </span>
                       </td>
-                      <td className="ax-table__td">{row.f_father_name || row.father_name || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.f_contact || row.f_contact_no || row.contact_no || row.contact || DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--asw-primary)' }}>
                         {row.pump_capacity || (row.hp ? `${row.hp} HP` : DASH)}

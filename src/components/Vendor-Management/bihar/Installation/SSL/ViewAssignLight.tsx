@@ -48,7 +48,37 @@ const assignState = (r: Row): AssignState => {
   return s === 2 ? 'accepted' : s === 1 ? 'approved' : 'pending';
 };
 const stateLabel = (s: AssignState) => (s === 'accepted' ? 'Accepted' : s === 'approved' ? 'Approved' : 'Pending');
-const stateTone = (s: AssignState) => (s === 'accepted' ? 'success' : s === 'approved' ? 'info' : 'warning');
+
+/* Assam-style status colours: Accepted = blue, Approved = green, Pending = amber */
+const STATE_BADGE: Record<AssignState, { color: string; bg: string; border: string }> = {
+  accepted: { color: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.25)' },
+  approved: { color: '#16a34a', bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.25)' },
+  pending: { color: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', border: 'rgba(217, 119, 6, 0.25)' },
+};
+
+function StatusBadge({ state }: { state: AssignState }) {
+  const b = STATE_BADGE[state];
+  return (
+    <span
+      className="ax-badge"
+      style={{
+        padding: '3px 8px',
+        fontSize: 11,
+        fontWeight: 700,
+        color: b.color,
+        background: b.bg,
+        border: `1px solid ${b.border}`,
+        borderRadius: 6,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+      }}
+    >
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: b.color }} />
+      {stateLabel(state)}
+    </span>
+  );
+}
 
 const fmtDate = (val?: string | null): string => {
   if (!val) return DASH;
@@ -759,7 +789,8 @@ export function BiharSSLInstallationViewAssignLight() {
                   paged.map((row, idx) => {
                     const srNo = (currentPage - 1) * pageSize + idx + 1;
                     const st = assignState(row);
-                    const isPending = Number(row.status) === 0;
+                    const isPending = st === 'pending';
+                    const isAccepted = st === 'accepted';
 
                     return (
                       <tr key={row.id ?? idx} className="ax-table__row">
@@ -825,39 +856,111 @@ export function BiharSSLInstallationViewAssignLight() {
                           {txt(row.remarks)}
                         </td>
                         <td className="ax-table__td">
-                          <span className={`ax-badge ax-badge--soft ax-badge--pill ax-badge--${stateTone(st)}`}>
-                            <span className="ax-badge__dot" />
-                            {stateLabel(st)}
-                          </span>
+                          <StatusBadge state={st} />
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                             {isPending && (
                               <button
                                 type="button"
-                                className="ax-btn ax-btn--primary ax-btn--sm"
                                 onClick={() => handleApprove(row.id)}
                                 disabled={approvingId === row.id}
                                 title="Approve Site Assignment"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '4px 10px',
+                                  borderRadius: 6,
+                                  background: '#10b981',
+                                  color: '#ffffff',
+                                  border: 'none',
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  cursor: approvingId === row.id ? 'not-allowed' : 'pointer',
+                                  opacity: approvingId === row.id ? 0.7 : 1,
+                                }}
                               >
-                                {approvingId === row.id ? 'Approving…' : 'Approve'}
+                                {approvingId === row.id ? (
+                                  <>
+                                    <span className="ax-spinner" style={{ width: 10, height: 10 }} />
+                                    Approving...
+                                  </>
+                                ) : (
+                                  'Approve'
+                                )}
                               </button>
                             )}
+
+                            {isAccepted ? (
+                              <button
+                                type="button"
+                                disabled
+                                title="Accepted by Vendor (Locked for editing)"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '4px 8px',
+                                  borderRadius: 6,
+                                  background: '#f1f5f9',
+                                  color: '#94a3b8',
+                                  border: '1px solid #cbd5e1',
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  cursor: 'not-allowed',
+                                }}
+                              >
+                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                                Locked
+                              </button>
+                            ) : (
+                              <Link
+                                to={`/vendor-management/bihar/ssl/installation/assign?id=${row.id}`}
+                                title="Edit Assignment"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '4px 8px',
+                                  borderRadius: 6,
+                                  background: 'rgba(37, 99, 235, 0.08)',
+                                  color: '#2563eb',
+                                  border: '1px solid rgba(37, 99, 235, 0.2)',
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  textDecoration: 'none',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                </svg>
+                                Edit
+                              </Link>
+                            )}
+
                             <button
                               type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
                               onClick={() => setSelectedRecord(row)}
                               title="View Details"
+                              style={{
+                                padding: '4px 8px',
+                                borderRadius: 6,
+                                background: 'var(--ax-surface-subtle, #f1f5f9)',
+                                border: '1px solid var(--ax-border, #cbd5e1)',
+                                color: 'var(--ax-text-strong)',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
                             >
                               Details
                             </button>
-                            <Link
-                              to={`/vendor-management/bihar/ssl/installation/assign?id=${row.id}`}
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              title="Edit Assignment"
-                            >
-                              Edit
-                            </Link>
                           </div>
                         </td>
                       </tr>
@@ -929,10 +1032,7 @@ export function BiharSSLInstallationViewAssignLight() {
               </div>
               <div>
                 <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Status</span>
-                <span className={`ax-badge ax-badge--soft ax-badge--pill ax-badge--${stateTone(assignState(selectedRecord))}`}>
-                  <span className="ax-badge__dot" />
-                  {stateLabel(assignState(selectedRecord))}
-                </span>
+                <StatusBadge state={assignState(selectedRecord)} />
               </div>
               <div style={{ gridColumn: 'span 2' }}>
                 <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }}>Remarks</span>

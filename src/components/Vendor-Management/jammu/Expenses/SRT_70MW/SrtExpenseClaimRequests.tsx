@@ -288,17 +288,15 @@ const X_ICON = (
 
 /* ── Row Action Dropdown Component ── */
 const ACTION_MENU_W = 180;
-const ACTION_MENU_H = 130;
+const ACTION_MENU_H = 90;
 
 function RowActionDropdown({
   row,
   onVerify,
-  onDownload,
   onPaymentDetails,
 }: {
   row: JammuSrtExpenseClaimItem;
   onVerify: () => void;
-  onDownload: () => void;
   onPaymentDetails: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -468,52 +466,7 @@ function RowActionDropdown({
               </button>
             )}
 
-            {/* 2. Download Button */}
-            <button
-              type="button"
-              className="ula-menu__item"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onDownload();
-              }}
-              style={{
-                color: '#2563eb',
-                fontWeight: 500,
-              }}
-            >
-              <span
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 5,
-                  background: 'rgba(37, 99, 235, 0.1)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="13"
-                  height="13"
-                  fill="none"
-                  stroke="#2563eb"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-              </span>
-              <span>Download</span>
-            </button>
-
-            {/* 3. Payment Details Button */}
+            {/* 2. Payment Details Button */}
             <button
               type="button"
               className="ula-menu__item"
@@ -1164,17 +1117,6 @@ export function SrtExpenseClaimRequests() {
                             setVerifyStatus('');
                             setVerifyRemarks('');
                             setVerifyError(null);
-                          }}
-                          onDownload={() => {
-                            if (row.claim_invoice) {
-                              window.open(resolveJammuMediaUrl(row.claim_invoice), '_blank', 'noopener,noreferrer');
-                            } else {
-                              setFeedbackToast({
-                                type: 'info',
-                                message: `Downloading claim invoice for #${row.id} (${row.site_name || 'N/A'})...`,
-                              });
-                              setTimeout(() => setFeedbackToast(null), 3000);
-                            }
                           }}
                           onPaymentDetails={() => handleOpenPaymentDetails(row)}
                         />

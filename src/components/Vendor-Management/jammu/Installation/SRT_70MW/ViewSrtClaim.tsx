@@ -155,7 +155,7 @@ export function ViewSrtClaim() {
         accessor: (r) =>
           Number(r.inst_claim_status) === 2 ? 'Approved' : Number(r.inst_claim_status) === 3 ? 'Rejected' : 'Pending',
       },
-      { header: 'Claim Verify Remarks', accessor: (r) => r.verify_remarks || r.inst_verify_remark || DASH },
+    
     ],
     []
   );
@@ -264,7 +264,7 @@ export function ViewSrtClaim() {
                 <th className="ax-table__th">Claim Amount</th>
                 <th className="ax-table__th">Claim Update Date</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Claim Status</th>
-                <th className="ax-table__th">Claim Verify Remarks</th>
+                
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
@@ -317,9 +317,7 @@ export function ViewSrtClaim() {
                           <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                         )}
                       </td>
-                      <td className="ax-table__td" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.verify_remarks || row.inst_verify_remark || (row as any).approved_remarks || DASH}
-                      </td>
+                   
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {st === 1 ? (
                           <button

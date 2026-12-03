@@ -730,7 +730,7 @@ export function KarnatakaInstallationSite() {
       .getUpdateInstallSite(Number(editSiteIdParam))
       .then((res) => {
         if (!mounted) return;
-        const site = res.data?.site;
+        const site = res.site || res.data?.site;
         if (!site) return;
         setSiteDetail(site);
         setSelectedSiteId(String(site.id || editSiteIdParam));
@@ -1114,7 +1114,6 @@ export function KarnatakaInstallationSite() {
                 disabled
               />
               <FloatingInput label="Farmer Name" name="farmer_name_prefill" value={siteDetail?.f_farmer_name || siteDetail?.farmer_name || ''} onChange={() => {}} disabled />
-              <FloatingInput label="Father's Name" name="father_name_prefill" value={siteDetail?.f_father_name || siteDetail?.father_name || ''} onChange={() => {}} disabled />
               <FloatingInput label="Contact Number" name="contact_no_prefill" value={siteDetail?.f_contact || siteDetail?.f_contact_no || siteDetail?.contact_no || ''} onChange={() => {}} disabled />
               <FloatingInput label="State" name="state" value={siteDetail?.state || 'Karnataka'} onChange={() => {}} disabled />
               <FloatingInput label="District" name="district" value={siteDetail?.district || siteDetail?.f_district || ''} onChange={() => {}} disabled />

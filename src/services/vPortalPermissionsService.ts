@@ -171,7 +171,7 @@ function getToken(): string | null {
 }
 
 /**
- * Get stored permissions (from memory cache -> localStorage -> DEFAULT)
+ * Get stored permissions (from memory cache -> localStorage -> empty {})
  */
 export function getStoredVPortalPermissions(): VPortalPermissionsMap {
   if (inMemoryPermissions) return inMemoryPermissions;
@@ -180,7 +180,7 @@ export function getStoredVPortalPermissions(): VPortalPermissionsMap {
     const stored = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
-      if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+      if (parsed && typeof parsed === 'object') {
         inMemoryPermissions = parsed;
         return parsed;
       }
@@ -189,7 +189,7 @@ export function getStoredVPortalPermissions(): VPortalPermissionsMap {
     console.warn('[VPortalPermissions] Failed to parse stored permissions:', err);
   }
 
-  inMemoryPermissions = { ...DEFAULT_VPORTAL_PERMISSIONS };
+  inMemoryPermissions = {};
   return inMemoryPermissions;
 }
 
@@ -249,7 +249,8 @@ async function fetchFromApi(): Promise<VPortalPermissionsMap> {
 
     if (!res.ok) {
       console.warn(`[VPortalPermissions] API request returned status ${res.status}`);
-      return getStoredVPortalPermissions();
+      saveVPortalPermissions({});
+      return {};
     }
 
     const data: PermissionsApiResponse = await res.json();
@@ -259,15 +260,17 @@ async function fetchFromApi(): Promise<VPortalPermissionsMap> {
       return data.permissions;
     }
 
-    if (data?.data?.permissions && typeof data.data.permissions === 'object') {
+    if (data?.success !== false && data?.data?.permissions && typeof data.data.permissions === 'object') {
       saveVPortalPermissions(data.data.permissions);
       return data.data.permissions;
     }
 
-    return getStoredVPortalPermissions();
+    saveVPortalPermissions({});
+    return {};
   } catch (err) {
     console.warn('[VPortalPermissions] Error fetching permissions from API:', err);
-    return getStoredVPortalPermissions();
+    saveVPortalPermissions({});
+    return {};
   }
 }
 
@@ -369,9 +372,7 @@ export function isSubgroupPermitted(subgroupId: string, perms?: VPortalPermissio
   return true;
 }
 
-/**
- * Get list of all currently permitted state names (normalized)
- */
+
 export function getPermittedStates(perms?: VPortalPermissionsMap): string[] {
   const p = perms || getStoredVPortalPermissions();
   const result: string[] = [];

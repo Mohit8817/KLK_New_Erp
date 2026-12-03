@@ -171,7 +171,7 @@ export function BiharSSLInstallationSupplyInspection() {
   );
 
   return (
-    <div className="solar-erp-page" style={{ maxWidth: '100%', margin: '0 auto', paddingBottom: 40 }}>
+    <div className="solar-erp-page" style={{ width: '100%', maxWidth: '100%', paddingBottom: 40 }}>
       {/* Page Head */}
       <PageHead
         title="View Bihar SSL Supply Inspection"
@@ -200,7 +200,7 @@ export function BiharSSLInstallationSupplyInspection() {
       )}
 
       {/* ── Top 3 KPI Metric Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, marginBottom: 20 }}>
+      <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, marginBottom: 20 }}>
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Supply Inspection Request</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
@@ -227,7 +227,7 @@ export function BiharSSLInstallationSupplyInspection() {
       </div>
 
       {/* ── Table Card ── */}
-      <section className="ax-card ax-col--12">
+      <section className="ax-card" style={{ width: '100%', minWidth: 0 }}>
         <div className="ax-card__header" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <h2 className="ax-card__title" style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0 }}>
