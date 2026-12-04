@@ -10,9 +10,12 @@ import {
   opts,
   getTodayFormatted,
   formatDateForInput,
+<<<<<<< HEAD
   extractBackendError,
   formatMissingRequiredMsg,
   scrollToFirstError,
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   type SectionItem,
 } from '../CommonSharedComplaints';
 import { getMediaUrl, upComplaintService, type UpOffgridDetails } from '../../up-services';
@@ -331,10 +334,38 @@ export function UPComplaintOffgridAdd() {
           navigate('/v/complaint/up/offgrid-view-complaint');
         }, 1200);
       } else {
+<<<<<<< HEAD
         const extracted = extractBackendError(res, isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.');
         const mapped = { ...extracted.fieldErrors };
         if ((mapped.ogid || mapped.offgrid_id || mapped.beneficiary_id) && !mapped.beneficiary_name) {
           mapped.beneficiary_name = mapped.ogid || mapped.offgrid_id || mapped.beneficiary_id;
+=======
+        if (res.errors) {
+          const mapped: Record<string, string> = {};
+          Object.entries(res.errors).forEach(([k, v]) => {
+            mapped[k] = Array.isArray(v) ? v[0] : String(v);
+          });
+          if ((mapped.ogid || mapped.offgrid_id || mapped.beneficiary_id) && !mapped.beneficiary_name) {
+            mapped.beneficiary_name = mapped.ogid || mapped.offgrid_id || mapped.beneficiary_id;
+          }
+          if ((mapped.contact_no || mapped.contact_number) && !mapped.mobile_no) {
+            mapped.mobile_no = mapped.contact_no || mapped.contact_number;
+          }
+          if (mapped.wo_no && !mapped.work_order_no) {
+            mapped.work_order_no = mapped.wo_no;
+          }
+          if (mapped.wo_date && !mapped.work_order_date) {
+            mapped.work_order_date = mapped.wo_date;
+          }
+          if (mapped.file && !mapped.document) {
+            mapped.document = mapped.file;
+          }
+          setErrors(mapped);
+          const firstErr = Object.values(mapped)[0];
+          setToast({ type: 'error', message: firstErr || res.message || 'Validation failed.' });
+        } else {
+          setToast({ type: 'error', message: res.message || (isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.') });
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         }
         if ((mapped.contact_no || mapped.contact_number) && !mapped.mobile_no) {
           mapped.mobile_no = mapped.contact_no || mapped.contact_number;

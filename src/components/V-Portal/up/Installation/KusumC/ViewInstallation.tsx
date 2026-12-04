@@ -58,7 +58,11 @@ const DocBadge = ({ status }: { status?: number; docUrl?: string | null }) => {
 /* ── Comprehensive Claim Status Resolution (0: Not Applicable, 1: Claim Applicable, 2: Approved, 3: Reject) ── */
 type ClaimStatusKey =
   | 'not_applicable'
+<<<<<<< HEAD
   | 'Raised'
+=======
+  | 'claim_applicable'
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   | 'approved'
   | 'rejected'
   | 'paid'
@@ -135,10 +139,17 @@ function resolveSiteClaimInfo(
 
   // 1. Payment settlement states (highest priority)
   if (payStatus === 1) {
+<<<<<<< HEAD
     return { key: 'paid', label: 'Paid', tone: 'success',  claimId, remarks };
   }
   if (payStatus === 2) {
     return { key: 'partially_paid', label: 'Partially Paid', tone: 'warning',  remarks };
+=======
+    return { key: 'paid', label: 'Paid', tone: 'success', amount, claimId, remarks };
+  }
+  if (payStatus === 2) {
+    return { key: 'partially_paid', label: 'Partially Paid', tone: 'warning', amount, claimId, remarks };
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   }
 
   // 2. Claim verification states (from linked claim record)
@@ -151,12 +162,26 @@ function resolveSiteClaimInfo(
       return { key: 'rejected', label: 'Reject', tone: 'danger', amount, claimId, remarks };
     }
     if (cs === 1) {
+<<<<<<< HEAD
       return { key: 'Raised', label: 'Raised', tone: 'info', amount, claimId, remarks };
     }
   }
 
   if (rawClaimStatus === 1) {
     return { key: 'Raised', label: 'Raised', tone: 'info', amount };
+=======
+      return { key: 'claim_applicable', label: 'Claim Applicable', tone: 'info', amount, claimId, remarks };
+    }
+  }
+
+  // 3. User mapping for inst_claim_status:
+  // 0 -> Not Applicable
+  // 1 -> Claim Applicable
+  // 2 -> Approved
+  // 3 -> Reject
+  if (rawClaimStatus === 1) {
+    return { key: 'claim_applicable', label: 'Claim Applicable', tone: 'info', amount };
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   }
   if (rawClaimStatus === 2) {
     return { key: 'approved', label: 'Approved', tone: 'success', amount };
@@ -2237,7 +2262,11 @@ export function UP_Installation_KusumC_ViewInstallation() {
               >
                 <option value="all">All Claim Status</option>
                 <option value="not_applicable">Not Applicable</option>
+<<<<<<< HEAD
                 <option value="Raised">Claim Applicable</option>
+=======
+                <option value="claim_applicable">Claim Applicable</option>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 <option value="approved">Approved</option>
                 <option value="rejected">Reject</option>
                 <option value="paid">Paid</option>

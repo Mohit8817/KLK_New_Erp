@@ -908,7 +908,12 @@ function RowActionDropdown({
   const menuRef = useRef<HTMLDivElement>(null);
 
   const MENU_W = 195;
+<<<<<<< HEAD
   const totalItems = (canEdit ? 1 : 0) + (canSubmitDoc ? 1 : 0) + 2;
+=======
+  const isLocked = !canEdit && !canSubmitDoc;
+  const totalItems = (canEdit ? 1 : 0) + (canSubmitDoc ? 1 : 0) + 2 + (!canEdit || !canSubmitDoc ? 1 : 0);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   const MENU_H = totalItems * 36 + 12;
 
   const toggle = () => {
@@ -958,6 +963,10 @@ function RowActionDropdown({
         onClick={toggle}
         aria-haspopup="menu"
         aria-expanded={open}
+<<<<<<< HEAD
+=======
+        title={isLocked ? 'Approved — Editing is locked' : undefined}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       >
         <span>Action</span>
         <svg
@@ -1034,6 +1043,45 @@ function RowActionDropdown({
             >
               <span>View Panel</span>
             </button>
+
+            {(!canEdit || !canSubmitDoc) && (
+              <div
+                style={{
+                  padding: '6px 12px',
+                  fontSize: '11px',
+                  fontWeight: 500,
+                  color: 'var(--ax-text-muted, #64748b)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)',
+                  background: 'var(--ax-surface-subtle, #f8fafc)',
+                  marginTop: 2,
+                }}
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span>
+                  {isLocked
+                    ? 'Editing Locked (Approved)'
+                    : !canEdit
+                    ? 'Edit Locked (Approved)'
+                    : 'Doc Submit Locked (Approved)'}
+                </span>
+              </div>
+            )}
           </div>,
           document.body
         )}
