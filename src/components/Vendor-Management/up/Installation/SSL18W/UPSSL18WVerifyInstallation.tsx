@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -45,7 +45,7 @@ function getRowLightFile(row: UpSsl18wSiteRow): string | null {
     (row as any).installation_image;
   if (!val || typeof val !== 'string') return null;
   const s = val.trim();
-  if (!s || s === 'â€”' || s.toUpperCase() === 'NULL' || s.toLowerCase() === 'null') return null;
+  if (!s || s === '-' || s.toUpperCase() === 'NULL' || s.toLowerCase() === 'null') return null;
   return s;
 }
 
@@ -438,7 +438,7 @@ export function UPSSL18WVerifyInstallation() {
         open={Boolean(actionSite)}
         onClose={() => setActionSite(null)}
         title="Verify UP SSL-18W Light Installation"
-        subtitle={actionSite ? `UID: ${actionSite.uid || actionSite.id} â€¢ Beneficiary: ${actionSite.beneficiary_name || DASH}` : ''}
+        subtitle={actionSite ? `UID: ${actionSite.uid || actionSite.id} • Beneficiary: ${actionSite.beneficiary_name || DASH}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifySubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

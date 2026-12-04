@@ -17,7 +17,7 @@ import {
   getJammuSwpMediaCandidates,
 } from './jammuSwpAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2559bf;
@@ -216,7 +216,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -277,7 +277,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -334,7 +334,7 @@ function KpiCard({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -387,7 +387,7 @@ function Modal({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Image & Document Lightbox Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Image & Document Lightbox Modal ───────── */
 const PREVIEW_ZOOM_STEPS = [1, 1.5, 2];
 
 function LightboxModal({
@@ -452,7 +452,7 @@ function LightboxModal({
               className="ax-btn ax-btn--secondary ax-btn--sm"
               style={{ fontSize: 12 }}
             >
-              Open Original â†—
+              Open Original ↗
             </a>
             <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
               {X_ICON}
@@ -483,7 +483,7 @@ function LightboxModal({
   );
 }
 
-/* â”€â”€ Interactive Image Thumbnail with Fallback Candidates â”€â”€ */
+/* ── Interactive Image Thumbnail with Fallback Candidates ── */
 function SwpMediaThumbnail({
   src,
   alt,
@@ -505,7 +505,7 @@ function SwpMediaThumbnail({
   }, [src]);
 
   if (!src || failed || candidateIdx >= candidates.length) {
-    return <span style={{ color: '#94a3b8' }}>â€”</span>;
+    return <span style={{ color: '#94a3b8' }}>—</span>;
   }
 
   const currentUrl = candidates[candidateIdx];
@@ -650,7 +650,7 @@ export function VerifySwpInstallation() {
           item.document ||
           item.hoc_photo;
 
-        let moduleSerials = 'â€”';
+        let moduleSerials = '—';
         const modArr = item.jammu_modulee || item.jammuModulee || item.jammu_modules || item.modules;
         if (Array.isArray(modArr) && modArr.length > 0) {
           moduleSerials = modArr.map((m: any) => m.sr_no || m.module_no || m.serial_no).filter(Boolean).join(', ');
@@ -673,28 +673,28 @@ export function VerifySwpInstallation() {
             ? (item.c_firm ? `${item.c_firm} (#${item.inst_vendor})` : `Vendor #${item.inst_vendor}`)
             : (item.c_contractor_name
                 ? `Vendor #${item.c_contractor_name}`
-                : (item.vendor ? `Vendor #${item.vendor}` : 'â€”')));
+                : (item.vendor ? `Vendor #${item.vendor}` : '—')));
 
         // Block resolution (user specified: "post hee block hai reponse mai post hai but fileds ka name maine block dia h wahi fetch krna ia")
-        const blockVal = item.post || item.block || item.f_block || item.tehsil || item.f_tehsil || 'â€”';
+        const blockVal = item.post || item.block || item.f_block || item.tehsil || item.f_tehsil || '—';
 
         // Motor No. resolution (user specified: "mt_motor_no")
-        const motorNoVal = item.mt_motor_no || item.motor_sr_no || item.motor_no || item.m_motor_no || 'â€”';
+        const motorNoVal = item.mt_motor_no || item.motor_sr_no || item.motor_no || item.m_motor_no || '—';
 
         // Pump No. resolution (user specified: "mt_pump_no")
-        const pumpNoVal = item.mt_pump_no || item.pump_sr_no || item.pump_no || item.p_pump_no || 'â€”';
+        const pumpNoVal = item.mt_pump_no || item.pump_sr_no || item.pump_no || item.p_pump_no || '—';
 
         // VFD / Controller No. resolution
-        const vfdNoVal = item.vfd_no || item.controller_sr_no || item.mt_controller_no || item.vfd_sr_no || item.controller_no || 'â€”';
+        const vfdNoVal = item.vfd_no || item.controller_sr_no || item.mt_controller_no || item.vfd_sr_no || item.controller_no || '—';
 
         return {
           id: item.id,
           state: item.state ? (String(item.state).charAt(0).toUpperCase() + String(item.state).slice(1)) : 'Jammu',
           vendorName: vendorVal,
-          district: item.district || item.f_district || 'â€”',
-          tehsil: item.tehsil || item.f_tehsil || item.sub_district || 'â€”',
+          district: item.district || item.f_district || '—',
+          tehsil: item.tehsil || item.f_tehsil || item.sub_district || '—',
           block: blockVal,
-          village: item.village || item.f_village || 'â€”',
+          village: item.village || item.f_village || '—',
           applicantName: item.f_farmer_name || item.farmer_name || item.applicant_name || `Farmer #${item.id}`,
           fatherName: item.f_father_name || item.father_name || undefined,
           applicationNo: item.f_app_no || item.application_no || undefined,
@@ -706,11 +706,11 @@ export function VerifySwpInstallation() {
           inverterVfdFarmerImage: rawVfdImg ? resolveJammuSwpMediaUrl(rawVfdImg) : undefined,
           runningWaterFarmerImage: rawWaterImg ? resolveJammuSwpMediaUrl(rawWaterImg) : undefined,
           poleFarmerImage: rawPoleImg ? resolveJammuSwpMediaUrl(rawPoleImg) : undefined,
-          instRemarks: item.inst_remarks || item.remarks || item.remark || 'â€”',
+          instRemarks: item.inst_remarks || item.remarks || item.remark || '—',
           verifyStatus,
           rawStatus,
           verifyFile: rawVerifyFile ? resolveJammuSwpMediaUrl(rawVerifyFile) : undefined,
-          verifyRemarks: item.inst_verify_remarks || item.verify_remarks || 'â€”',
+          verifyRemarks: item.inst_verify_remarks || item.verify_remarks || '—',
         };
       };
 
@@ -748,7 +748,7 @@ export function VerifySwpInstallation() {
     const set = new Set<string>();
     items.forEach((r) => {
       const d = String(r.district || '').trim();
-      if (d && d !== 'â€”') set.add(d);
+      if (d && d !== '—') set.add(d);
     });
     return Array.from(set).sort();
   }, [items]);
@@ -959,7 +959,7 @@ export function VerifySwpInstallation() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* â”€â”€ Page Header â”€â”€ */}
+      {/* ── Page Header ── */}
       <PageHead
         title="Jammu SWP Installation - Verify Sites"
         subtitle="Technical audit desk for solar water pumping installations, VFD controller serials, pump motors, and field verification across Jammu"
@@ -988,7 +988,7 @@ export function VerifySwpInstallation() {
         }
       />
 
-      {/* â”€â”€ Top 5 KPI Metric Cards â”€â”€ */}
+      {/* ── Top 5 KPI Metric Cards ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -1001,7 +1001,7 @@ export function VerifySwpInstallation() {
           tone="accent"
           label="Total Sites"
           value={stats.total || items.length}
-          sub={`${stats.assigned} Assigned Â· ${stats.not_assigned} Unassigned`}
+          sub={`${stats.assigned} Assigned · ${stats.not_assigned} Unassigned`}
         />
         <KpiCard
           icon={
@@ -1053,7 +1053,7 @@ export function VerifySwpInstallation() {
         />
       </div>
 
-      {/* â”€â”€ Report Wise Bifurcation Pills â”€â”€ */}
+      {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
         <button
@@ -1090,7 +1090,7 @@ export function VerifySwpInstallation() {
         </button>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -1148,7 +1148,7 @@ export function VerifySwpInstallation() {
           </div>
         </div>
 
-        {/* â”€â”€ Horizontally Scrollable Table â”€â”€ */}
+        {/* ── Horizontally Scrollable Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: activeTab === 'pending' ? 2550 : 2400 }}>
             <thead className="ax-table__head">
@@ -1390,14 +1390,14 @@ export function VerifySwpInstallation() {
                             )}
                           </div>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>â€”</span>
+                          <span style={{ color: '#94a3b8' }}>—</span>
                         )}
                       </td>
 
                       {/* 20. Verify Remarks */}
                       <td className="ax-table__td" style={{ maxWidth: 160 }}>
                         <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#64748b' }} title={row.verifyRemarks}>
-                          {row.verifyRemarks || 'â€”'}
+                          {row.verifyRemarks || '—'}
                         </div>
                       </td>
 
@@ -1409,7 +1409,7 @@ export function VerifySwpInstallation() {
                             onClick={() => {
                               setSelectedSiteForAction(row);
                               setActionStatus('');
-                              setActionRemarks(row.verifyRemarks !== 'â€”' ? row.verifyRemarks : '');
+                              setActionRemarks(row.verifyRemarks !== '—' ? row.verifyRemarks : '');
                               setActionFile(null);
                             }}
                             style={{
@@ -1438,7 +1438,7 @@ export function VerifySwpInstallation() {
           </table>
         </div>
 
-        {/* â”€â”€ Table Footer with Pagination â”€â”€ */}
+        {/* ── Table Footer with Pagination ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1453,7 +1453,7 @@ export function VerifySwpInstallation() {
         </div>
       </section>
 
-      {/* â”€â”€ Verify Status Modal (Only triggered from Pending tab) â”€â”€ */}
+      {/* ── Verify Status Modal (Only triggered from Pending tab) ── */}
       <Modal
         open={Boolean(selectedSiteForAction)}
         onClose={() => {
@@ -1574,7 +1574,7 @@ export function VerifySwpInstallation() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Media Lightbox Modal â”€â”€ */}
+      {/* ── Media Lightbox Modal ── */}
       {lightboxUrl && (
         <LightboxModal
           open={Boolean(lightboxUrl)}

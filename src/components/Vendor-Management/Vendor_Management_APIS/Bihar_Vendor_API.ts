@@ -5,9 +5,9 @@ export const API_ROOT = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`
 export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 
 /**
- * Sirf ek hi URL banata hai: {API_ROOT}/admin/...  ->  https://klkerp.com/api/admin/...
- * Koi /bihar direct, /admin (bina /api) ya /api/bihar wala fallback URL nahi banta.
- * Return type array hi rakha hai taaki baaki code (fetchWithCandidateUrls) na toote.
+ * Builds a single canonical URL: {API_ROOT}/admin/...  ->  https://klkerp.com/api/admin/...
+ * Does not generate direct /bihar or non-/api fallback URLs.
+ * Returns a single-element array for compatibility with fetchWithCandidateUrls.
  */
 export function buildCandidateUrls(path: string): string[] {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;

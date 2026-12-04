@@ -235,7 +235,7 @@ export function StatusView() {
   const exportCols = useMemo<ExportColumn<JammuSrtSiteRow>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: JammuSrtSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
       { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Department Name', accessor: (r) => r.department_name || r.dept_name || DASH },
@@ -305,8 +305,8 @@ export function StatusView() {
         title="View Jammu SRT 70MW Installation"
         subtitle={
           mode && value
-            ? `${titleLabel} Â· Filtered by ${mode}: ${value}`
-            : `Jammu SRT 70MW Installation Status Register Â· ${titleLabel}`
+            ? `${titleLabel} · Filtered by ${mode}: ${value}`
+            : `Jammu SRT 70MW Installation Status Register · ${titleLabel}`
         }
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -326,7 +326,7 @@ export function StatusView() {
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/jammu/installation/srt-70mw/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              â† Back to Dashboard
+              ← Back to Dashboard
             </Link>
           </div>
         }
@@ -394,7 +394,7 @@ export function StatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} Ã—
+            Clear {mode}: {value} ×
           </button>
         )}
       </div>
@@ -405,7 +405,7 @@ export function StatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Jammu SRT 70MW Installation</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) Â· {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) · {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -453,7 +453,7 @@ export function StatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_Jammu_SRT70MW_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_Jammu_SRT70MW_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu SRT 70MW Installation â€” ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu SRT 70MW Installation — ${titleLabel}`)}
               />
             </div>
           </div>
@@ -527,7 +527,7 @@ export function StatusView() {
                   return (
                     <tr key={row.id || idx}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
                         {row.vendor_name || row.vendors?.name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH)}
                       </td>
@@ -736,7 +736,7 @@ export function StatusView() {
         title="Panel Serial Numbers"
         subtitle={
           panelModalSite
-            ? `Site #${panelModalSite.id} â€¢ ${panelModalSite.site_name || ''} â€¢ Code: ${panelModalSite.site_code || ''}`
+            ? `Site #${panelModalSite.id} • ${panelModalSite.site_name || ''} • Code: ${panelModalSite.site_code || ''}`
             : ''
         }
         maxWidth={640}

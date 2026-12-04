@@ -664,7 +664,7 @@ export function VerifySslLights() {
   const exportCols: ExportColumn<LightVerificationItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: LightVerificationItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r: LightVerificationItem) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'District', accessor: (r: LightVerificationItem) => r.district || '—' },
       { header: 'Block', accessor: (r: LightVerificationItem) => r.block || '—' },
       { header: 'Panchayat', accessor: (r: LightVerificationItem) => r.panchayat || '—' },
@@ -1067,9 +1067,9 @@ export function VerifySslLights() {
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
                       <td className="ax-table__td">
-                        <span style={{ fontWeight: 600, color: '#334155' }}>{row.phase || row.volume || 'Phase I'}</span>
+                        <span style={{ fontWeight: 600, color: '#334155' }}>{row.phase || row.volume || '—'}</span>
                       </td>
                       <td className="ax-table__td">{row.district || '—'}</td>
                       <td className="ax-table__td">
@@ -1445,7 +1445,7 @@ export function VerifySslLights() {
                   <span style={{ fontWeight: 600 }}>{getVendorName(selectedSiteForDetails)}</span>
 
                   <span style={{ color: '#64748b' }}>Scheme Phase:</span>
-                  <span>{selectedSiteForDetails.phase || 'Phase I'}</span>
+                  <span>{selectedSiteForDetails.phase || '—'}</span>
                 </div>
               </div>
 
@@ -1456,7 +1456,7 @@ export function VerifySslLights() {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 6, fontSize: 12 }}>
                   <span style={{ color: '#64748b' }}>State:</span>
-                  <span style={{ fontWeight: 600 }}>JAMMU</span>
+                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.state ? String(selectedSiteForDetails.state).toUpperCase() : '—'}</span>
 
                   <span style={{ color: '#64748b' }}>District:</span>
                   <span>{selectedSiteForDetails.district || '—'}</span>

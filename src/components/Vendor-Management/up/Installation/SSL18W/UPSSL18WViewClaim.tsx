@@ -354,7 +354,7 @@ export function UPSSL18WViewClaim() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify UP SSL-18W Claim Request"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} â€¢ Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
+        subtitle={actionClaim ? `Claim #${actionClaim.id} • Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

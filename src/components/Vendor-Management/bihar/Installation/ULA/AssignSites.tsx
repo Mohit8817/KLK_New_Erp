@@ -377,7 +377,7 @@ function UploadDropzone({
               Click to upload or drag & drop
             </div>
             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
-              PDF, JPG, JPEG or PNG (Max 5 MB) — single file
+              PDF, JPG, JPEG or PNG (Max 5 MB) - single file
             </div>
           </>
         )}
@@ -708,7 +708,7 @@ const handleSubmit = async (e: FormEvent) => {
     formData.append('block', block);
     formData.append('village', village);
 
-    // IMPORTANT: backend ko beneficiary ki ID chahiye (Postman: 11), naam nahi
+    // IMPORTANT: backend expects beneficiary ID (e.g. 11), not name
     selectedBeneficiaryIds.forEach((id) => {
       formData.append('beneficiary_name[]', String(id));
     });
@@ -717,7 +717,7 @@ const handleSubmit = async (e: FormEvent) => {
     if (file) formData.append('file', file);
     if (remarks.trim()) formData.append('remarks', remarks.trim());
 
-    // Debug: Postman se compare karne ke liye
+    // Debug: payload comparison
     for (const [k, v] of formData.entries()) console.log(k, v);
 
     await biharAdminService.storeUlaAssign(formData);
@@ -1070,7 +1070,7 @@ const handleSubmit = async (e: FormEvent) => {
                 </option>
                 {filteredBeneficiaries.map((b) => (
                   <option key={b.id} value={b.id}>
-                    #{b.id} — {b.beneficiary_name} {b.father_name ? `(S/o ${b.father_name})` : ''} {b.village ? `— ${b.village}` : ''}
+                    #{b.id} - {b.beneficiary_name} {b.father_name ? `(S/o ${b.father_name})` : ''} {b.village ? `- ${b.village}` : ''}
                   </option>
                 ))}
               </select>
@@ -1162,7 +1162,7 @@ const handleSubmit = async (e: FormEvent) => {
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontWeight: 700, color: 'var(--ax-text-strong, #1e293b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              #{b.id} — {b.beneficiary_name}
+                              #{b.id} - {b.beneficiary_name}
                             </div>
                             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)' }}>
                               {b.father_name ? `S/o ${b.father_name} • ` : ''}

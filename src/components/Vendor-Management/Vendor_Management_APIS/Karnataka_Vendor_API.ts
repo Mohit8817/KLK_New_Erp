@@ -7,7 +7,7 @@ export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 
 
 export const KARNATAKA_ADMIN_SWP_API = {
-  // â”€â”€ A. Assignment APIs â”€â”€
+  // ── A. Assignment APIs ──
   // 1. GET karnataka/swp/installation/assign
   ASSIGN_FORM_DATA: `${BASE_URL}/karnataka/swp/installation/assign`,
   ASSIGN_FORM_DATA_ALT: `${BASE_URL}/karnataka/swp/installation/assign`,
@@ -62,7 +62,7 @@ export const KARNATAKA_ADMIN_SWP_API = {
   APPROVE_ASSIGN_DIRECT_ADMIN: (id: string | number) =>
     `${ROOT_URL}/admin/karnataka/swp/installation/approvel-assign/${encodeURIComponent(id)}`,
 
-  // â”€â”€ B. Installation and Document Verification â”€â”€
+  // ── B. Installation and Document Verification ──
   // 9. ANY /karnataka/swp/installation/view-installation
   VIEW_INSTALLATION: `${BASE_URL}/karnataka/swp/installation/view-installation`,
   VIEW_INSTALLATION_ALT: `${BASE_URL}/karnataka/swp/installation/view-installation`,
@@ -79,7 +79,7 @@ export const KARNATAKA_ADMIN_SWP_API = {
   VERIFY_INSTALLATION_DOC_STATUS: `${BASE_URL}/karnataka/swp/installation/verify-installation-doc-status`,
   VERIFY_INSTALLATION_DOC_STATUS_ALT: `${BASE_URL}/karnataka/swp/installation/verify-installation-doc-status`,
 
-  // â”€â”€ C. Claims and Payments â”€â”€
+  // ── C. Claims and Payments ──
   // 13. GET /karnataka/swp/installation/view-claim
   VIEW_CLAIM: `${BASE_URL}/karnataka/swp/installation/view-claim`,
   VIEW_CLAIM_ALT: `${BASE_URL}/karnataka/swp/installation/view-claim`,
@@ -112,7 +112,7 @@ export const KARNATAKA_ADMIN_SWP_API = {
   PAYMENT_UPDATE: `${BASE_URL}/karnataka/swp/installation/payment-update`,
   PAYMENT_UPDATE_ALT: `${BASE_URL}/karnataka/swp/installation/payment-update`,
 
-  // â”€â”€ D. Dashboard & Drilldowns â”€â”€
+  // ── D. Dashboard & Drilldowns ──
   // 17. GET /karnataka/swp/installation/dashboard
   DASHBOARD: `${BASE_URL}/karnataka/swp/installation/dashboard`,
   DASHBOARD_ALT: `${BASE_URL}/karnataka/swp/installation/dashboard`,
@@ -141,7 +141,7 @@ export const KARNATAKA_ADMIN_SWP_API = {
   DISTRICT_WISE_DATA_ALT: (status: string, district: string) =>
     `${BASE_URL}/karnataka/swp/installation/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
 
-  // â”€â”€ E. Material Dispatch APIs â”€â”€
+  // ── E. Material Dispatch APIs ──
   // 21. GET /karnataka/swp/installation/view-material-dispatch
   VIEW_MATERIAL_DISPATCH: `${BASE_URL}/karnataka/swp/installation/view-material-dispatch`,
   VIEW_MATERIAL_DISPATCH_ALT: `${BASE_URL}/karnataka/swp/installation/view-material-dispatch`,

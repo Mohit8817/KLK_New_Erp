@@ -709,7 +709,7 @@ export function SslPaymentRequest() {
     () => [
       { header: 'Sr. No.', accessor: (_r: SslPaymentRegisterItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
       { header: 'Vendor', accessor: (r) => r.vendor_name || `Vendor #${r.vendor_id ?? r.id}` },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'Site Count', accessor: (r) => r.site_count ?? r.claim_site_count ?? 1 },
       { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || '—' },
       { header: 'Claim Amount', accessor: (r) => `₹ ${num(r.claim_amount)}` },
@@ -1146,7 +1146,7 @@ export function SslPaymentRequest() {
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.vendor_name || `Vendor #${row.vendor_id ?? row.id}`}
                       </td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
                         {row.site_count ?? row.claim_site_count ?? 1}
                       </td>

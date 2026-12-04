@@ -369,7 +369,7 @@ function KpiCard({
 const escapeHtml = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val || val === '—') return '—';
+  if (!val || val === '-') return '-';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -396,15 +396,15 @@ const statusLabelOf = (code: number): string =>
 const parseNameList = (val: unknown): string[] => {
   if (!val) return [];
   if (Array.isArray(val)) {
-    return val.map((v) => (typeof v === 'string' ? v.trim() : String(v ?? '').trim())).filter((s) => s && s !== '—');
+    return val.map((v) => (typeof v === 'string' ? v.trim() : String(v ?? '').trim())).filter((s) => s && s !== '-');
   }
   const str = String(val).trim();
-  if (!str || str === '—') return [];
+  if (!str || str === '-') return [];
   if (str.startsWith('[')) {
     try {
       const parsed = JSON.parse(str);
       if (Array.isArray(parsed)) {
-        return parsed.map((v) => String(v ?? '').trim()).filter((s) => s && s !== '—');
+        return parsed.map((v) => String(v ?? '').trim()).filter((s) => s && s !== '-');
       }
     } catch {}
   }
@@ -412,13 +412,13 @@ const parseNameList = (val: unknown): string[] => {
     .replace(/[\[\]"]/g, '')
     .split(',')
     .map((s) => s.trim())
-    .filter((s) => s && s !== '—');
+    .filter((s) => s && s !== '-');
 };
 
 /* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
-  if (!file || file === '—') {
-    return <span style={{ color: 'var(--ax-text-muted, #64748b)', fontSize: 12 }}>—</span>;
+  if (!file || file === '-') {
+    return <span style={{ color: 'var(--ax-text-muted, #64748b)', fontSize: 12 }}>-</span>;
   }
 
   const url = resolveBiharMediaUrl(file);
@@ -548,7 +548,7 @@ export function BiharULAInstallationViewAssignSites() {
               ? r.vendor?.name || r.vendor?.firm || r.vendor?.company || `Vendor #${r.vendor?.id ?? ''}`
               : r.vendor
               ? String(r.vendor)
-              : '—');
+              : '-');
 
           const siteList: any[] = Array.isArray(r.sites) ? r.sites : [];
           const namesFromSites = siteList
@@ -556,7 +556,7 @@ export function BiharULAInstallationViewAssignSites() {
             .filter(Boolean);
           const namesFromField = parseNameList(r.beneficiary_name || r.site_name);
           const allNames = namesFromSites.length > 0 ? namesFromSites : namesFromField;
-          const siteNamesStr = allNames.join(', ') || '—';
+          const siteNamesStr = allNames.join(', ') || '-';
 
           const firstDeadline =
             siteList.find((s: any) => s.inst_deadline || s.deadline_date)?.inst_deadline ||
@@ -575,13 +575,13 @@ export function BiharULAInstallationViewAssignSites() {
             site_name: siteNamesStr,
             site_names_arr: allNames,
             sites: siteList,
-            district: r.district || '—',
-            block: r.block || '—',
-            village: r.village || '—',
+            district: r.district || '-',
+            block: r.block || '-',
+            village: r.village || '-',
             deadline_date: firstDeadline,
             site_count: count,
-            file: r.file || r.document || '—',
-            remarks: r.remarks || '—',
+            file: r.file || r.document || '-',
+            remarks: r.remarks || '-',
             status: normalizeStatusCode(r.status),
           };
         });
@@ -623,7 +623,7 @@ export function BiharULAInstallationViewAssignSites() {
   const districtOptions = useMemo(() => {
     const set = new Set<string>();
     assigns.forEach((r) => {
-      if (r.district && r.district !== '—') set.add(r.district);
+      if (r.district && r.district !== '-') set.add(r.district);
     });
     return Array.from(set).sort();
   }, [assigns]);
@@ -675,14 +675,14 @@ export function BiharULAInstallationViewAssignSites() {
       { header: 'Vendor', accessor: (r: any) => r.vendor },
       { header: 'Assign Date', accessor: (r: any) => fmtDate(r.created_at || r.assign_date) },
       { header: 'State', accessor: (r: any) => r.state?.toUpperCase() || 'BIHAR' },
-      { header: 'District', accessor: (r: any) => r.district || '—' },
-      { header: 'Block', accessor: (r: any) => r.block || '—' },
-      { header: 'Village', accessor: (r: any) => r.village || '—' },
-      { header: 'Beneficiary / Site Name', accessor: (r: any) => r.site_name || '—' },
+      { header: 'District', accessor: (r: any) => r.district || '-' },
+      { header: 'Block', accessor: (r: any) => r.block || '-' },
+      { header: 'Village', accessor: (r: any) => r.village || '-' },
+      { header: 'Beneficiary / Site Name', accessor: (r: any) => r.site_name || '-' },
       { header: 'Count', accessor: (r: any) => r.site_count || (r.sites ? r.sites.length : 0) },
       { header: 'Deadline Date', accessor: (r: any) => fmtDate(r.deadline_date) },
-      { header: 'File', accessor: (r: any) => r.file || '—' },
-      { header: 'Remarks', accessor: (r: any) => r.remarks || '—' },
+      { header: 'File', accessor: (r: any) => r.file || '-' },
+      { header: 'Remarks', accessor: (r: any) => r.remarks || '-' },
       {
         header: 'Status',
         accessor: (r: any) => statusLabelOf(Number(r.status)),
@@ -1042,7 +1042,7 @@ export function BiharULAInstallationViewAssignSites() {
               ) : (
                 pagination.paged.map((row: any, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendors?.name || row.vendor || '—';
+                  const vendorName = row.vendors?.name || row.vendor || '-';
                   const siteList: any[] = Array.isArray(row.sites) ? row.sites : [];
                   const siteNamesArr: string[] =
                     Array.isArray(row.site_names_arr) && row.site_names_arr.length > 0
@@ -1063,9 +1063,9 @@ export function BiharULAInstallationViewAssignSites() {
                       </td>
                       <td className="ax-table__td">{fmtDate(row.created_at || row.assign_date)}</td>
                       <td className="ax-table__td">{row.state?.toUpperCase() || 'BIHAR'}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.district || '—'}</td>
-                      <td className="ax-table__td">{row.block || '—'}</td>
-                      <td className="ax-table__td">{row.village || '—'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.district || '-'}</td>
+                      <td className="ax-table__td">{row.block || '-'}</td>
+                      <td className="ax-table__td">{row.village || '-'}</td>
                       <td className="ax-table__td" style={{ maxWidth: 260 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <span
@@ -1079,7 +1079,7 @@ export function BiharULAInstallationViewAssignSites() {
                             }}
                             title={siteNamesArr.join(', ') || row.site_name}
                           >
-                            {displaySiteNames || row.site_name || '—'}
+                            {displaySiteNames || row.site_name || '-'}
                           </span>
                           {(siteNamesArr.length > 1 || siteList.length > 1 || extraSites > 0) && (
                             <button
@@ -1130,7 +1130,7 @@ export function BiharULAInstallationViewAssignSites() {
                         <MediaFileThumbnail file={row.file} onClick={setLightboxUrl} />
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.remarks || '—'}
+                        {row.remarks || '-'}
                       </td>
                       <td className="ax-table__td">
                         {Number(row.status) === 2 ? (
@@ -1434,13 +1434,13 @@ export function BiharULAInstallationViewAssignSites() {
                           #{site.id || sIdx + 1}
                         </td>
                         <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                          {site.beneficiary_name || site.f_farmer_name || site.farmer_name || site.site_name || '—'}
+                          {site.beneficiary_name || site.f_farmer_name || site.farmer_name || site.site_name || '-'}
                         </td>
-                        <td className="ax-table__td">{site.capacity || site.pump_capacity || '—'}</td>
+                        <td className="ax-table__td">{site.capacity || site.pump_capacity || '-'}</td>
                         <td className="ax-table__td">
                           {[site.district || selectedAssignForSites.district, site.block || selectedAssignForSites.block, site.village || selectedAssignForSites.village]
-                            .filter((v) => v && v !== '—')
-                            .join(', ') || '—'}
+                            .filter((v) => v && v !== '-')
+                            .join(', ') || '-'}
                         </td>
                         <td className="ax-table__td">{fmtDate(site.inst_deadline || site.deadline_date) || fmtDate(selectedAssignForSites.deadline_date)}</td>
                         <td className="ax-table__td">
@@ -1458,7 +1458,7 @@ export function BiharULAInstallationViewAssignSites() {
                   ) : (
                     <tr>
                       <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>
-                        {selectedAssignForSites.site_name && selectedAssignForSites.site_name !== '—' ? (
+                        {selectedAssignForSites.site_name && selectedAssignForSites.site_name !== '-' ? (
                           <div style={{ textAlign: 'left', background: '#f8fafc', padding: 16, borderRadius: 8 }}>
                             <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
                               Assigned Site(s):

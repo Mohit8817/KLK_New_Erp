@@ -511,14 +511,14 @@ export function BiharULAInstallationStructureApproval() {
               vendor: typeof item.vendor_name === 'string' && item.vendor_name
                 ? item.vendor_name
                 : typeof item.vendor === 'object' && item.vendor !== null
-                ? (item.vendor.name || item.vendor.firm || item.vendor.company || '—')
-                : (item.vendor || '—'),
+                ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
+                : (item.vendor || '-'),
               state: item.state || 'Bihar',
-              district: item.district || '—',
-              block: item.block || '—',
-              village: item.village || '—',
-              beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
-              contact_number: item.contact_number || item.phone || item.contact || '—',
+              district: item.district || '-',
+              block: item.block || '-',
+              village: item.village || '-',
+              beneficiary_name: item.beneficiary_name || item.farmer_name || '-',
+              contact_number: item.contact_number || item.phone || item.contact || '-',
               ca_no: item.ca_no || `CA-2024-${item.id || idx + 1}`,
               module_serial_no: item.module_serial_no || item.serial_no || '',
               module_serial_image: item.module_serial_image,
@@ -662,20 +662,20 @@ export function BiharULAInstallationStructureApproval() {
   const exportCols: ExportColumn<StructureItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: StructureItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Unique Id', accessor: (r: StructureItem) => r.unique_id || '—' },
-      { header: 'Vendor', accessor: (r: StructureItem) => r.vendor || '—' },
+      { header: 'Unique Id', accessor: (r: StructureItem) => r.unique_id || '-' },
+      { header: 'Vendor', accessor: (r: StructureItem) => r.vendor || '-' },
       { header: 'State', accessor: (r: StructureItem) => r.state || 'Bihar' },
-      { header: 'District', accessor: (r: StructureItem) => r.district || '—' },
-      { header: 'Block', accessor: (r: StructureItem) => r.block || '—' },
-      { header: 'Village', accessor: (r: StructureItem) => r.village || '—' },
-      { header: 'Beneficiary Name', accessor: (r: StructureItem) => r.beneficiary_name || '—' },
-      { header: 'Contact Number', accessor: (r: StructureItem) => r.contact_number || '—' },
-      { header: 'CA No.', accessor: (r: StructureItem) => r.ca_no || '—' },
-      { header: 'Module Serial No.', accessor: (r: StructureItem) => r.module_serial_no || '—' },
-      { header: 'Latitude', accessor: (r: StructureItem) => r.latitude || '—' },
-      { header: 'Longitude', accessor: (r: StructureItem) => r.longitude || '—' },
-      { header: 'Status', accessor: (r: StructureItem) => r.status || '—' },
-      { header: 'Remarks', accessor: (r: StructureItem) => r.remarks || '—' },
+      { header: 'District', accessor: (r: StructureItem) => r.district || '-' },
+      { header: 'Block', accessor: (r: StructureItem) => r.block || '-' },
+      { header: 'Village', accessor: (r: StructureItem) => r.village || '-' },
+      { header: 'Beneficiary Name', accessor: (r: StructureItem) => r.beneficiary_name || '-' },
+      { header: 'Contact Number', accessor: (r: StructureItem) => r.contact_number || '-' },
+      { header: 'CA No.', accessor: (r: StructureItem) => r.ca_no || '-' },
+      { header: 'Module Serial No.', accessor: (r: StructureItem) => r.module_serial_no || '-' },
+      { header: 'Latitude', accessor: (r: StructureItem) => r.latitude || '-' },
+      { header: 'Longitude', accessor: (r: StructureItem) => r.longitude || '-' },
+      { header: 'Status', accessor: (r: StructureItem) => r.status || '-' },
+      { header: 'Remarks', accessor: (r: StructureItem) => r.remarks || '-' },
     ],
     []
   );
@@ -757,7 +757,7 @@ export function BiharULAInstallationStructureApproval() {
   };
 
   const renderPhotoThumbnail = (url: string | undefined, title: string) => {
-    if (!url) return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
+    if (!url) return <span style={{ color: 'var(--ax-text-muted)' }}>-</span>;
     const resolved = resolveBiharMediaUrl(url);
     return (
       <button
@@ -1046,10 +1046,10 @@ export function BiharULAInstallationStructureApproval() {
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor}</td>
                       <td className="ax-table__td">{row.state || 'Bihar'}</td>
-                      <td className="ax-table__td">{row.district || '—'}</td>
-                      <td className="ax-table__td">{row.block || '—'}</td>
+                      <td className="ax-table__td">{row.district || '-'}</td>
+                      <td className="ax-table__td">{row.block || '-'}</td>
                       <td className="ax-table__td">
-                        <div>{row.village || '—'}</div>
+                        <div>{row.village || '-'}</div>
                         {row.latitude && row.longitude && row.latitude !== '0.0' && (
                           <a
                             href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}
@@ -1101,7 +1101,7 @@ export function BiharULAInstallationStructureApproval() {
                       </td>
 
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 11 }}>
-                        {row.remarks || '—'}
+                        {row.remarks || '-'}
                       </td>
 
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -1361,7 +1361,7 @@ export function BiharULAInstallationStructureApproval() {
 
                   <span style={{ color: '#64748b' }}>Contact No:</span>
                   <span style={{ fontFamily: 'monospace', color: '#0284c7' }}>
-                    {selectedSiteForDetails.contact_number || '—'}
+                    {selectedSiteForDetails.contact_number || '-'}
                   </span>
 
                   <span style={{ color: '#64748b' }}>Vendor:</span>
@@ -1382,13 +1382,13 @@ export function BiharULAInstallationStructureApproval() {
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.state || 'Bihar'}</span>
 
                   <span style={{ color: '#64748b' }}>District:</span>
-                  <span>{selectedSiteForDetails.district || '—'}</span>
+                  <span>{selectedSiteForDetails.district || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Block:</span>
-                  <span>{selectedSiteForDetails.block || '—'}</span>
+                  <span>{selectedSiteForDetails.block || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Village:</span>
-                  <span>{selectedSiteForDetails.village || '—'}</span>
+                  <span>{selectedSiteForDetails.village || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>GPS Coords:</span>
                   <div>
@@ -1422,7 +1422,7 @@ export function BiharULAInstallationStructureApproval() {
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Module Serial Number(s)</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 600, color: '#1e293b' }}>
-                    {selectedSiteForDetails.module_serial_no || '—'}
+                    {selectedSiteForDetails.module_serial_no || '-'}
                   </div>
                 </div>
                 <div>
@@ -1528,10 +1528,10 @@ export function BiharULAInstallationStructureApproval() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
                 <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
-                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.remarks || '—'}</span>
+                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.remarks || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Verified Date:</span>
-                <span>{selectedSiteForDetails.verified_date || '—'}</span>
+                <span>{selectedSiteForDetails.verified_date || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Review Status:</span>
                 <span style={{ fontWeight: 600, color: selectedSiteForDetails.status_code === 1 ? '#16a34a' : selectedSiteForDetails.status_code === 2 ? '#dc2626' : '#d97706' }}>

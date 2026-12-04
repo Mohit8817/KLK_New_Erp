@@ -233,6 +233,25 @@ const VENDOR_SECTIONS: NavSection[] = [
     state: 'up',
     items: [
       {
+        id: 'grp.vm.up.survey',
+        title: 'Survey',
+        icon: 'survey',
+        children: [
+          {
+            id: 'grp.vm.up.survey.resco',
+            title: 'Resco Survey',
+            tag: 'RESCO',
+            children: [
+              { id: 'vm.up.survey.resco.dashboard', title: 'Resco Dashboard', to: '/vendor-management/up/resco/survey/dashboard', iconType: 'analytics' },
+              { id: 'vm.up.survey.resco.assign', title: 'Assign Survey', to: '/vendor-management/up/resco/survey/assign', iconType: 'assign' },
+              { id: 'vm.up.survey.resco.assign-view', title: 'Assign View Survey', to: '/vendor-management/up/resco/survey/assign-view', iconType: 'view-assign' },
+              { id: 'vm.up.survey.resco.verify', title: 'Verify Survey', to: '/vendor-management/up/resco/survey/verify', iconType: 'view-survey' },
+              { id: 'vm.up.survey.resco.assign-vendor', title: 'Assigned Sites Update', to: '/vendor-management/up/resco/survey/assign-vendor', iconType: 'view-data' },
+            ],
+          },
+        ],
+      },
+      {
         id: 'grp.vm.up.inst',
         title: 'Installation',
         icon: 'installation',
@@ -371,25 +390,6 @@ const VENDOR_SECTIONS: NavSection[] = [
               { id: 'vm.up.amc.offgrid.assign-site', title: 'Assign AMC', to: '/vendor-management/up/offgrid/amc/assign-site', iconType: 'assign' },
               { id: 'vm.up.amc.offgrid.view-assigne-site', title: 'View Assign AMC', to: '/vendor-management/up/offgrid/amc/view-assign-site', iconType: 'view-assign' },
               { id: 'vm.up.amc.offgrid.verify-site', title: 'Verify Site', to: '/vendor-management/up/offgrid/amc/verify-site', iconType: 'view-survey' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'grp.vm.up.survey',
-        title: 'Survey',
-        icon: 'survey',
-        children: [
-          {
-            id: 'grp.vm.up.survey.resco',
-            title: 'Resco Survey',
-            tag: 'RESCO',
-            children: [
-              { id: 'vm.up.survey.resco.dashboard', title: 'Resco Dashboard', to: '/vendor-management/up/resco/survey/dashboard', iconType: 'analytics' },
-              { id: 'vm.up.survey.resco.assign', title: 'Assign Survey', to: '/vendor-management/up/resco/survey/assign', iconType: 'assign' },
-              { id: 'vm.up.survey.resco.assign-view', title: 'Assign View Survey', to: '/vendor-management/up/resco/survey/assign-view', iconType: 'view-assign' },
-              { id: 'vm.up.survey.resco.verify', title: 'Verify Survey', to: '/vendor-management/up/resco/survey/verify', iconType: 'view-survey' },
-              { id: 'vm.up.survey.resco.assign-vendor', title: 'Assigned Sites Update', to: '/vendor-management/up/resco/survey/assign-vendor', iconType: 'view-data' },
             ],
           },
         ],
@@ -1585,22 +1585,37 @@ const ROUTE_ALIASES: Record<string, string[]> = {
 const compareAlpha = (a: string, b: string) =>
   a.localeCompare(b, undefined, { sensitivity: 'base' });
 
+/**
+ * Portal workflow sequence for items inside each state:
+ * Overview/Dashboard -> Survey -> Installation -> Expenses -> Material -> AMC -> Management/Operations
+ */
+const getWorkflowOrder = (item: NavLeaf | NavGroup): number => {
+  if ('to' in item) return 0;
+  const title = item.title.toLowerCase();
+  if (item.icon === 'dashboard') return 0;
+  if (item.icon === 'survey' || title.includes('survey')) return 1;
+  if (item.icon === 'expense' || title.includes('expense')) return 3;
+  if (item.icon === 'installation' || title.includes('installation')) return 2;
+  if (item.icon === 'material' || title.includes('material')) return 4;
+  if (item.icon === 'amc' || title.includes('amc')) return 5;
+  if (item.icon === 'management' || title.includes('operation')) return 6;
+  return 7;
+};
+
 const SORTED_VENDOR_SECTIONS: NavSection[] = [...VENDOR_SECTIONS]
-  .sort((a, b) => compareAlpha(a.section, b.section))
+  .sort((a, b) => {
+    // Keep state sections sorted alphabetically, followed by non-state sections (e.g. Vendor Management)
+    if (Boolean(a.state) !== Boolean(b.state)) {
+      return a.state ? -1 : 1;
+    }
+    return compareAlpha(a.section, b.section);
+  })
   .map((sec) => ({
     ...sec,
-    items: [...sec.items]
-      .sort((a, b) => compareAlpha(a.title, b.title))
-      .map((item) =>
-        'to' in item
-          ? item
-          : {
-              ...item,
-              children: [...item.children].sort((a, b) =>
-                compareAlpha(a.title, b.title)
-              ),
-            }
-      ),
+    items: [...sec.items].sort((a, b) => {
+      const orderDiff = getWorkflowOrder(a) - getWorkflowOrder(b);
+      return orderDiff !== 0 ? orderDiff : compareAlpha(a.title, b.title);
+    }),
   }));
 
 const checkLeafActive = (to: string, currentPath: string): boolean => {

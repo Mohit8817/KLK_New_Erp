@@ -512,7 +512,7 @@ export function ViewAssignSwpInstallation() {
       { header: 'Sr. No.', accessor: (_r: JammuSwpAssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '') },
       { header: 'Vendor', accessor: (r) => r.vendors?.name || (typeof r.vendor === 'string' ? r.vendor : `Vendor #${r.vendor}`) },
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date || r.created_at) },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
       { header: 'District', accessor: (r) => r.district || DASH },
       {
         header: 'Applicant Name - Deadline',
@@ -858,7 +858,7 @@ export function ViewAssignSwpInstallation() {
                       <td className="ax-table__td">{fmtDate(row.assign_date || row.created_at)}</td>
 
                       {/* 4. State */}
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : DASH}</td>
 
                       {/* 5. District */}
                       <td className="ax-table__td">{row.district || '—'}</td>

@@ -256,7 +256,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return '—';
+  if (!val) return '-';
   const d = new Date(String(val).replace(' ', 'T'));
   if (!isNaN(d.getTime())) {
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -264,7 +264,7 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-const show = (v: any): string => (v === null || v === undefined || String(v).trim() === '' ? '—' : String(v));
+const show = (v: any): string => (v === null || v === undefined || String(v).trim() === '' ? '-' : String(v));
 
 /* ───────── Row shape (flattened from AMC assign record + nested srtdata) ───────── */
 export interface SrtAmcAssignRow {
@@ -361,7 +361,7 @@ export function BiharSRTAMCAssignViewSite() {
         const vendorId = item.amc_assigned_to !== null && item.amc_assigned_to !== undefined ? String(item.amc_assigned_to) : '';
         return {
           id: item.id ?? idx + 1,
-          amc_type: item.amc ? `AMC ${item.amc}` : '—',
+          amc_type: item.amc ? `AMC ${item.amc}` : '-',
           state: show(item.state || s.state),
           district: show(s.district || item.district),
           dept_name: show(s.dept_name),
@@ -375,7 +375,7 @@ export function BiharSRTAMCAssignViewSite() {
           phase: show(s.phase),
           assigned_date: item.amc_assigned_time || item.created_at || '',
           vendor_id: vendorId,
-          vendor_name: vendorId ? vendorMap[vendorId] || `Vendor #${vendorId}` : '—',
+          vendor_name: vendorId ? vendorMap[vendorId] || `Vendor #${vendorId}` : '-',
         };
       });
       setRows(mapped);
@@ -408,13 +408,13 @@ export function BiharSRTAMCAssignViewSite() {
 
   const amcOptions = useMemo(() => {
     const set = new Set<string>();
-    rows.forEach((r) => r.amc_type !== '—' && set.add(r.amc_type));
+    rows.forEach((r) => r.amc_type !== '-' && set.add(r.amc_type));
     return Array.from(set).sort();
   }, [rows]);
 
   const districtOptions = useMemo(() => {
     const set = new Set<string>();
-    rows.forEach((r) => r.district !== '—' && set.add(r.district));
+    rows.forEach((r) => r.district !== '-' && set.add(r.district));
     return Array.from(set).sort();
   }, [rows]);
 

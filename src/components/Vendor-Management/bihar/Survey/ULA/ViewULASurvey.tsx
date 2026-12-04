@@ -19,7 +19,7 @@ import type { BiharULASurveyItem } from '../../bihar-types';
 type Row = BiharULASurveyItem;
 type TabType = 'pending' | 'verified';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact reference matching Karnataka SWP VerifyDocument) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact reference matching Karnataka SWP VerifyDocument) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -229,7 +229,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -290,7 +290,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -349,7 +349,7 @@ function Modal({
   );
 }
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -406,7 +406,7 @@ function KpiCard({
   );
 }
 
-/* â”€â”€ Media File Thumbnail Component â”€â”€ */
+/* ── Media File Thumbnail Component ── */
 function MediaFileThumbnail({
   file,
   alt = 'Document Preview',
@@ -417,7 +417,7 @@ function MediaFileThumbnail({
   onClick: (url: string, title?: string) => void;
 }) {
   const [imgError, setImgError] = useState(false);
-  if (!file) return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>â€”</span>;
+  if (!file) return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   const fullUrl = resolveBiharMediaUrl(file);
   const ext = file.split('.').pop()?.toLowerCase() || '';
   const isDirectImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext);
@@ -547,30 +547,30 @@ export function BiharULASurveyViewData() {
 
           return {
             id: item.id || idx + 1,
-            survey_date: typeof item.survey_date === 'string' ? item.survey_date : (typeof item.created_at === 'string' ? item.created_at : 'â€”'),
+            survey_date: typeof item.survey_date === 'string' ? item.survey_date : (typeof item.created_at === 'string' ? item.created_at : '-'),
             vendor_name: vendorName,
-            district: typeof item.district === 'object' && item.district !== null ? (item.district.name || 'â€”') : (item.district || 'â€”'),
-            block: typeof item.block === 'object' && item.block !== null ? (item.block.name || 'â€”') : (item.block || 'â€”'),
-            panchayat: typeof item.panchayat === 'object' && item.panchayat !== null ? (item.panchayat.name || 'â€”') : (item.panchayat || item.panchyat || 'â€”'),
-            village: typeof item.village === 'object' && item.village !== null ? (item.village.name || 'â€”') : (item.village || 'â€”'),
-            address: typeof item.address === 'object' && item.address !== null ? (item.address.address || 'â€”') : (item.address || 'â€”'),
+            district: typeof item.district === 'object' && item.district !== null ? (item.district.name || '-') : (item.district || '-'),
+            block: typeof item.block === 'object' && item.block !== null ? (item.block.name || '-') : (item.block || '-'),
+            panchayat: typeof item.panchayat === 'object' && item.panchayat !== null ? (item.panchayat.name || '-') : (item.panchayat || item.panchyat || '-'),
+            village: typeof item.village === 'object' && item.village !== null ? (item.village.name || '-') : (item.village || '-'),
+            address: typeof item.address === 'object' && item.address !== null ? (item.address.address || '-') : (item.address || '-'),
             consumer_name: typeof item.consumer_name === 'object' && item.consumer_name !== null
               ? (item.consumer_name.name || `Consumer #${item.id || idx + 1}`)
               : (item.consumer_name || item.name || item.beneficiary_name || `Consumer #${item.id || idx + 1}`),
-            gender: typeof item.gender === 'string' ? item.gender : 'â€”',
-            contact_no: typeof item.contact_no === 'object' && item.contact_no !== null ? (item.contact_no.contact || item.contact_no.phone || 'â€”') : (item.contact_no || item.phone || item.mobile || 'â€”'),
-            aadhar_no: typeof item.aadhar_no === 'object' && item.aadhar_no !== null ? (item.aadhar_no.aadhar || 'â€”') : (item.aadhar_no || item.aadhaar_no || 'â€”'),
-            ca_number: typeof item.ca_number === 'object' && item.ca_number !== null ? (item.ca_number.ca_number || 'â€”') : (item.ca_number || item.ca_no || 'â€”'),
+            gender: typeof item.gender === 'string' ? item.gender : '-',
+            contact_no: typeof item.contact_no === 'object' && item.contact_no !== null ? (item.contact_no.contact || item.contact_no.phone || '-') : (item.contact_no || item.phone || item.mobile || '-'),
+            aadhar_no: typeof item.aadhar_no === 'object' && item.aadhar_no !== null ? (item.aadhar_no.aadhar || '-') : (item.aadhar_no || item.aadhaar_no || '-'),
+            ca_number: typeof item.ca_number === 'object' && item.ca_number !== null ? (item.ca_number.ca_number || '-') : (item.ca_number || item.ca_no || '-'),
             smart_meter: item.smart_meter || 'Yes',
-            smart_meter_no: typeof item.smart_meter_no === 'object' && item.smart_meter_no !== null ? (item.smart_meter_no.no || 'â€”') : (item.smart_meter_no || 'â€”'),
+            smart_meter_no: typeof item.smart_meter_no === 'object' && item.smart_meter_no !== null ? (item.smart_meter_no.no || '-') : (item.smart_meter_no || '-'),
             meter_functional: item.meter_functional || 'Yes',
             feasible: item.feasible === 'No' || item.feasible === 0 || item.feasible === '0' ? 'No' : 'Yes',
-            latitude: item.latitude || 'â€”',
-            longitude: item.longitude || 'â€”',
+            latitude: item.latitude || '-',
+            longitude: item.longitude || '-',
             electricity_bill_photo: resolveBiharMediaUrl(item.electricity_bill_photo || item.bill_photo),
             consent_form_photo: resolveBiharMediaUrl(item.consent_form_photo || item.consent_photo),
             aadhar_card_photo: resolveBiharMediaUrl(item.aadhar_card_photo || item.aadhar_photo),
-            remarks: typeof item.remarks === 'object' && item.remarks !== null ? (item.remarks.remarks || 'â€”') : (item.remarks || 'â€”'),
+            remarks: typeof item.remarks === 'object' && item.remarks !== null ? (item.remarks.remarks || '-') : (item.remarks || '-'),
             status: item.status === 'Pending' || item.status === 0 || String(item.status) === '0' ? 'Pending' : 'Complete',
             verify_status: item.verify_status === 1 || item.verify_status === 'Approved' ? 'Approved' : item.verify_status === 2 || item.verify_status === 'Rejected' ? 'Rejected' : 'Pending',
             verify_remarks: typeof item.verify_remarks === 'object' && item.verify_remarks !== null ? (item.verify_remarks.remarks || '') : (item.verify_remarks || ''),
@@ -737,8 +737,8 @@ export function BiharULASurveyViewData() {
       { header: 'Verify Status', accessor: (r) => r.verify_status },
       ...(activeTab === 'verified'
         ? [
-            { header: 'Verify Remarks', accessor: (r: Row) => r.verify_remarks || 'â€”' },
-            { header: 'Verify By', accessor: (r: Row) => r.verify_by || 'â€”' },
+            { header: 'Verify Remarks', accessor: (r: Row) => r.verify_remarks || '-' },
+            { header: 'Verify By', accessor: (r: Row) => r.verify_by || '-' },
           ]
         : []),
     ],
@@ -755,7 +755,7 @@ export function BiharULASurveyViewData() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* â”€â”€ Page Header â”€â”€ */}
+      {/* ── Page Header ── */}
       <PageHead
         title="Bihar ULA Survey"
         subtitle="Validate handover documents, JCR certificates, warranty papers, and signed farmer vouchers"
@@ -767,7 +767,7 @@ export function BiharULASurveyViewData() {
         ]}
       />
 
-      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && (
         <div
           style={{
@@ -783,13 +783,13 @@ export function BiharULASurveyViewData() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ• {errorMsg}</span>
+          <span>✕ {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
@@ -809,18 +809,18 @@ export function BiharULASurveyViewData() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ“ {successMsg}</span>
+          <span>✓ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Top 5 KPI Metric Cards in .asw-cards-row â”€â”€ */}
+      {/* ── Top 5 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -887,7 +887,7 @@ export function BiharULASurveyViewData() {
         />
       </div>
 
-      {/* â”€â”€ Report Wise Bifurcation Pills â”€â”€ */}
+      {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
         <button
@@ -918,7 +918,7 @@ export function BiharULASurveyViewData() {
         </button>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -964,7 +964,7 @@ export function BiharULASurveyViewData() {
           </div>
         </div>
 
-        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
+        {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1600 }}>
             <thead className="ax-table__head">
@@ -1100,7 +1100,7 @@ export function BiharULASurveyViewData() {
                       </td>
 
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.remarks}>
-                        {r.remarks || 'â€”'}
+                        {r.remarks || '-'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '2px 8px', fontSize: 11, fontWeight: 700 }}>
@@ -1125,10 +1125,10 @@ export function BiharULASurveyViewData() {
                       {activeTab === 'verified' && (
                         <>
                           <td className="ax-table__td" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {r.verify_remarks || 'â€”'}
+                            {r.verify_remarks || '-'}
                           </td>
                           <td className="ax-table__td" style={{ fontWeight: 600, color: '#475569' }}>
-                            {r.verify_by || 'â€”'}
+                            {r.verify_by || '-'}
                           </td>
                         </>
                       )}
@@ -1216,7 +1216,7 @@ export function BiharULASurveyViewData() {
           </table>
         </div>
 
-        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
+        {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1235,7 +1235,7 @@ export function BiharULASurveyViewData() {
         </div>
       </section>
 
-      {/* â”€â”€ Scrutiny Action Modal â”€â”€ */}
+      {/* ── Scrutiny Action Modal ── */}
       <Modal
         open={Boolean(actionItem)}
         onClose={() => {
@@ -1244,7 +1244,7 @@ export function BiharULASurveyViewData() {
         title="Verify Consumer Survey Dossier"
         subtitle={
           actionItem
-            ? `${actionItem.consumer_name} â€¢ CA: ${actionItem.ca_number} â€¢ ${actionItem.village}, ${actionItem.district}`
+            ? `${actionItem.consumer_name} • CA: ${actionItem.ca_number} • ${actionItem.village}, ${actionItem.district}`
             : ''
         }
         maxWidth={520}
@@ -1329,14 +1329,14 @@ export function BiharULASurveyViewData() {
         )}
       </Modal>
 
-      {/* â”€â”€ Consumer Full Profile Detail Modal â”€â”€ */}
+      {/* ── Consumer Full Profile Detail Modal ── */}
       <Modal
         open={Boolean(selectedConsumer)}
         onClose={() => setSelectedConsumer(null)}
         title={selectedConsumer ? `Consumer Survey Profile: ${selectedConsumer.consumer_name}` : ''}
         subtitle={
           selectedConsumer
-            ? `CA No: ${selectedConsumer.ca_number} â€¢ Village: ${selectedConsumer.village}, ${selectedConsumer.block}, ${selectedConsumer.district}`
+            ? `CA No: ${selectedConsumer.ca_number} • Village: ${selectedConsumer.village}, ${selectedConsumer.block}, ${selectedConsumer.district}`
             : ''
         }
         maxWidth={780}
@@ -1538,7 +1538,7 @@ export function BiharULASurveyViewData() {
                   <span style={{ fontWeight: 600 }}>{selectedConsumer.smart_meter}</span>
 
                   <span style={{ color: '#64748b' }}>Smart Meter No:</span>
-                  <span style={{ fontFamily: 'monospace' }}>{selectedConsumer.smart_meter_no || 'â€”'}</span>
+                  <span style={{ fontFamily: 'monospace' }}>{selectedConsumer.smart_meter_no || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Meter Functional:</span>
                   <span style={{ fontWeight: 600, color: selectedConsumer.meter_functional === 'Yes' ? '#16a34a' : '#dc2626' }}>
@@ -1572,17 +1572,17 @@ export function BiharULASurveyViewData() {
                 </div>
                 <div>
                   <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>GPS Coordinates</span>
-                  {selectedConsumer.latitude && selectedConsumer.longitude && selectedConsumer.latitude !== 'â€”' ? (
+                  {selectedConsumer.latitude && selectedConsumer.longitude && selectedConsumer.latitude !== '-' ? (
                     <a
                       href={`https://www.google.com/maps?q=${selectedConsumer.latitude},${selectedConsumer.longitude}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                     >
-                      {selectedConsumer.latitude}, {selectedConsumer.longitude} â†—
+                      {selectedConsumer.latitude}, {selectedConsumer.longitude} ↗
                     </a>
                   ) : (
-                    <span>â€”</span>
+                    <span>-</span>
                   )}
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
@@ -1608,7 +1608,7 @@ export function BiharULASurveyViewData() {
                     Admin Scrutiny Remarks
                   </span>
                   <div style={{ background: '#ecfdf5', padding: '10px 14px', borderRadius: 6, fontSize: 12, border: '1px solid #a7f3d0', color: '#065f46' }}>
-                    {selectedConsumer.verify_remarks} â€” {selectedConsumer.verify_by || 'Admin'}
+                    {selectedConsumer.verify_remarks} - {selectedConsumer.verify_by || 'Admin'}
                   </div>
                 </div>
               )}
@@ -1617,7 +1617,7 @@ export function BiharULASurveyViewData() {
         )}
       </Modal>
 
-      {/* â”€â”€ Document / Image Lightbox Preview Modal â”€â”€ */}
+      {/* ── Document / Image Lightbox Preview Modal ── */}
       {lightbox && (
         <div
           onClick={() => setLightbox(null)}
@@ -1675,7 +1675,7 @@ export function BiharULASurveyViewData() {
                     background: '#eff6ff',
                   }}
                 >
-                  Open Original â†—
+                  Open Original ↗
                 </a>
                 <button
                   type="button"
@@ -1689,7 +1689,7 @@ export function BiharULASurveyViewData() {
                     lineHeight: 1,
                   }}
                 >
-                  âœ•
+                  ✕
                 </button>
               </div>
             </div>

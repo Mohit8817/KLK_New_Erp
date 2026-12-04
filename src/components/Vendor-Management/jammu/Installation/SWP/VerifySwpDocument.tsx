@@ -15,7 +15,7 @@ import {
   resolveJammuSwpMediaUrl,
 } from './jammuSwpAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2559bf;
@@ -213,7 +213,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -274,7 +274,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -331,7 +331,7 @@ function KpiCard({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -384,7 +384,7 @@ function Modal({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Lightbox Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Lightbox Modal ───────── */
 function LightboxModal({
   open,
   onClose,
@@ -425,7 +425,7 @@ function LightboxModal({
               className="ax-btn ax-btn--ghost ax-btn--sm"
               style={{ fontSize: 12 }}
             >
-              Open Original â†—
+              Open Original ↗
             </a>
             <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close">
               {X_ICON}
@@ -523,14 +523,14 @@ export function VerifySwpDocument() {
         return {
           id: item.id,
           state: 'Jammu',
-          vendorName: item.vendor_name || item.vendor || (item.inst_vendor ? `Vendor #${item.inst_vendor}` : 'â€”'),
-          district: item.district || item.f_district || 'â€”',
-          block: item.post || item.block || item.f_block || item.tehsil || item.f_tehsil || item.sub_district || item.taluka || 'â€”',
-          village: item.village || item.f_village || 'â€”',
+          vendorName: item.vendor_name || item.vendor || (item.inst_vendor ? `Vendor #${item.inst_vendor}` : '—'),
+          district: item.district || item.f_district || '—',
+          block: item.post || item.block || item.f_block || item.tehsil || item.f_tehsil || item.sub_district || item.taluka || '—',
+          village: item.village || item.f_village || '—',
           applicantName: item.f_farmer_name || item.farmer_name || item.applicant_name || `Farmer #${item.id}`,
           documentFile: rawFile ? resolveJammuSwpMediaUrl(rawFile) : undefined,
-          submitDate: item.inst_doc_date || item.submit_date || item.doc_date || item.inst_date || item.created_at || 'â€”',
-          remarks: item.inst_doc_remarks || item.remarks || item.inst_remarks || 'â€”',
+          submitDate: item.inst_doc_date || item.submit_date || item.doc_date || item.inst_date || item.created_at || '—',
+          remarks: item.inst_doc_remarks || item.remarks || item.inst_remarks || '—',
           verifyStatus,
           rawStatus,
           verifyRemarks:
@@ -540,7 +540,7 @@ export function VerifySwpDocument() {
             item.doc_verify_remarks ||
             item.verify_remarks ||
             item.doc_remarks ||
-            'â€”',
+            '—',
         };
       };
 
@@ -566,7 +566,7 @@ export function VerifySwpDocument() {
     const set = new Set<string>();
     items.forEach((r) => {
       const d = String(r.district || '').trim();
-      if (d && d !== 'â€”') set.add(d);
+      if (d && d !== '—') set.add(d);
     });
     return Array.from(set).sort();
   }, [items]);
@@ -753,7 +753,7 @@ export function VerifySwpDocument() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* â”€â”€ Page Header â”€â”€ */}
+      {/* ── Page Header ── */}
       <PageHead
         title="Jammu SWP Installation - Verify Documents"
         subtitle="Verification and audit desk for farmer handover certificates (HOC), Joint Commissioning Reports (JCR), and installation documents in Jammu"
@@ -766,7 +766,7 @@ export function VerifySwpDocument() {
         ]}
       />
 
-      {/* â”€â”€ Top 5 KPI Metric Cards â”€â”€ */}
+      {/* ── Top 5 KPI Metric Cards ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -777,7 +777,7 @@ export function VerifySwpDocument() {
           tone="accent"
           label="Total Sites"
           value={stats.total || items.length}
-          sub={`${stats.assigned} Assigned Â· ${stats.not_assigned} Unassigned`}
+          sub={`${stats.assigned} Assigned · ${stats.not_assigned} Unassigned`}
         />
         <KpiCard
           icon={
@@ -829,7 +829,7 @@ export function VerifySwpDocument() {
         />
       </div>
 
-      {/* â”€â”€ Report Wise Bifurcation Pills â”€â”€ */}
+      {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
         <button
@@ -866,7 +866,7 @@ export function VerifySwpDocument() {
         </button>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -924,7 +924,7 @@ export function VerifySwpDocument() {
           </div>
         </div>
 
-        {/* â”€â”€ Horizontally Scrollable Table â”€â”€ */}
+        {/* ── Horizontally Scrollable Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1600 }}>
             <thead className="ax-table__head">
@@ -1054,7 +1054,7 @@ export function VerifySwpDocument() {
                             )}
                           </div>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>â€”</span>
+                          <span style={{ color: '#94a3b8' }}>—</span>
                         )}
                       </td>
 
@@ -1110,8 +1110,8 @@ export function VerifySwpDocument() {
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
-                            color: row.verifyRemarks !== 'â€”' ? '#0f172a' : '#94a3b8',
-                            fontWeight: row.verifyRemarks !== 'â€”' ? 500 : 400,
+                            color: row.verifyRemarks !== '—' ? '#0f172a' : '#94a3b8',
+                            fontWeight: row.verifyRemarks !== '—' ? 500 : 400,
                           }}
                           title={row.verifyRemarks}
                         >
@@ -1127,7 +1127,7 @@ export function VerifySwpDocument() {
                             onClick={() => {
                               setSelectedDocForAction(row);
                               setActionStatus('2');
-                              setActionRemarks(row.verifyRemarks !== 'â€”' ? row.verifyRemarks : '');
+                              setActionRemarks(row.verifyRemarks !== '—' ? row.verifyRemarks : '');
                             }}
                             style={{
                               padding: '5px 12px',
@@ -1182,7 +1182,7 @@ export function VerifySwpDocument() {
           </table>
         </div>
 
-        {/* â”€â”€ Table Footer with Pagination â”€â”€ */}
+        {/* ── Table Footer with Pagination ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1197,7 +1197,7 @@ export function VerifySwpDocument() {
         </div>
       </section>
 
-      {/* â”€â”€ Document Verification Modal (Only from Pending tab) â”€â”€ */}
+      {/* ── Document Verification Modal (Only from Pending tab) ── */}
       <Modal
         open={Boolean(selectedDocForAction)}
         onClose={() => {
@@ -1291,7 +1291,7 @@ export function VerifySwpDocument() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Media Lightbox Modal â”€â”€ */}
+      {/* ── Media Lightbox Modal ── */}
       {lightboxUrl && (
         <LightboxModal
           open={Boolean(lightboxUrl)}

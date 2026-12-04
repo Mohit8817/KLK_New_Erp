@@ -419,7 +419,7 @@ function UploadDropzone({
               Click to upload or drag & drop
             </div>
             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
-              PDF, JPG, JPEG, PNG or XLSX (Max 15 MB) — single file
+              PDF, JPG, JPEG, PNG or XLSX (Max 15 MB) - single file
             </div>
           </>
         )}
@@ -547,7 +547,7 @@ export function AssignBiharSRT200MWSurvey() {
               return {
                 id: i + 1,
                 site_name: item,
-                ca_no: '—',
+                ca_no: '-',
                 department: 'Energy / Discom',
                 address: `${item}, ${district}`,
               };
@@ -555,7 +555,7 @@ export function AssignBiharSRT200MWSurvey() {
             return {
               id: item.id ?? item.site_id ?? i + 1,
               site_name: item.site_name || item.name || item.site || `Site #${item.id || i + 1}`,
-              ca_no: item.ca_no || item.consumer_no || '—',
+              ca_no: item.ca_no || item.consumer_no || '-',
               department: item.department || item.dept_name || 'Energy / Discom',
               address: item.address || item.location || `${item.site_name || 'Site'}, ${district}`,
             };

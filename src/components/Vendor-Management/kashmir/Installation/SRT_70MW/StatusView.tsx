@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useCallback, type ReactNode, useRef } from 'react';
+import { useState, useMemo, useEffect, useCallback, type ReactNode, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -29,7 +29,7 @@ type Row = any;
 type VerifyFilter = 'all' | 'approved' | 'pending' | 'rejected';
 type InstallFilter = 'all' | 'installed' | 'pending';
 
-const DASH = 'â€”';
+const DASH = '-';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 const siteNameOf = (r: Row) => r.site_name || r.name || `Site #${r.id}`;
 const siteCodeOf = (r: Row) => r.site_code || r.uid || (r.id ? `JK-${r.id}` : DASH);
@@ -144,7 +144,7 @@ function getStatusDisplayLabel(status?: string | null): string {
   return status ? status.replace(/[-_]/g, ' ').toUpperCase() : 'TOTAL SITE';
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka / Assam SWP Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Karnataka / Assam SWP Reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -193,7 +193,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; max-width: 100%; }
   }
 
-  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Styles â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* ───────── Modal Dialog Styles ───────── */
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
     background: rgba(15, 23, 42, 0.65);
@@ -242,7 +242,7 @@ const actionsRowStyle = {
   width: '100%',
 } as const;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog ───────── */
 function Modal({
   open,
   onClose,
@@ -288,7 +288,7 @@ function Modal({
             {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted)' }}>{subtitle}</p>}
           </div>
           <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
-            âœ•
+            ✕
           </button>
         </div>
         <div className="ax-modal__body">{children}</div>
@@ -299,7 +299,7 @@ function Modal({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card (Exact Karnataka SWP Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI card (Exact Karnataka SWP Reference) ───────── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -440,7 +440,7 @@ export function StatusView() {
     loadData();
   }, [loadData]);
 
-  /* â”€â”€ KPI summary (derived from real data) â”€â”€ */
+  /* ── KPI summary (derived from real data) ── */
   const summary = useMemo(() => {
     const total = items.length;
     const installed = items.filter(isInstalled).length;
@@ -551,7 +551,7 @@ export function StatusView() {
     setCurrentPage(1);
   };
 
-  /* â”€â”€ Panel Serial Modal Filtered Items â”€â”€ */
+  /* ── Panel Serial Modal Filtered Items ── */
   const modalAllSerials = useMemo(
     () => (panelModalSite ? parseStringArray(panelModalSite.panel_no) : []),
     [panelModalSite]
@@ -636,7 +636,7 @@ export function StatusView() {
               <span className="ax-btn__label">Refresh</span>
             </button>
             <Link to="/vendor-management/kashmir/srt70mw/installation/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">â† Back to Dashboard</span>
+              <span className="ax-btn__label">← Back to Dashboard</span>
             </Link>
           </div>
         }
@@ -646,13 +646,13 @@ export function StatusView() {
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
           <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>
-            âœ•
+            ✕
           </button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* â”€â”€ KPI Row (Exact Karnataka SWP Layout) â”€â”€ */}
+        {/* ── KPI Row (Exact Karnataka SWP Layout) ── */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -661,7 +661,7 @@ export function StatusView() {
               tone="accent"
               label="Total Records"
               value={summary.total.toLocaleString('en-IN')}
-              sub={`${summary.installed} installed Â· ${summary.notInstalled} pending`}
+              sub={`${summary.installed} installed · ${summary.notInstalled} pending`}
               icon={svgIcon(
                 <>
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -686,7 +686,7 @@ export function StatusView() {
               tone="cyan"
               label="Verify Approved"
               value={summary.vApp.toLocaleString('en-IN')}
-              sub={`${summary.vPend} pending Â· ${summary.vRej} rejected`}
+              sub={`${summary.vPend} pending · ${summary.vRej} rejected`}
               icon={svgIcon(
                 <>
                   <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
@@ -709,14 +709,14 @@ export function StatusView() {
           </>
         )}
 
-        {/* â”€â”€ Main Table Card (Exact Karnataka SWP Layout) â”€â”€ */}
+        {/* ── Main Table Card (Exact Karnataka SWP Layout) ── */}
         <section className="ax-card ax-col--12" role="region" aria-label="Kashmir SRT 70MW status drilldown">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <h2 className="ax-card__title">Status Drilldown Records</h2>
               <p className="ax-card__subtitle">
                 <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{items.length}</span> sites
-                {' '}Â· Installed <b className="ax-num">{summary.installed}</b> Â· Verified <b className="ax-num">{summary.vApp}</b>
+                {' '}· Installed <b className="ax-num">{summary.installed}</b> · Verified <b className="ax-num">{summary.vApp}</b>
               </p>
             </div>
 
@@ -793,7 +793,7 @@ export function StatusView() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search site, code, vendor, CA No, meterâ€¦"
+                  placeholder="Search site, code, vendor, CA No, meter..."
                   size="sm"
                   ariaLabel="Search sites"
                 />
@@ -859,7 +859,7 @@ export function StatusView() {
                   <tr>
                     <td colSpan={40} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading drilldown records from serverâ€¦
+                      Loading drilldown records from server...
                     </td>
                   </tr>
                 )}
@@ -1186,13 +1186,13 @@ export function StatusView() {
         </section>
       </div>
 
-      {/* â”€â”€ Quick Detail Modal â”€â”€ */}
+      {/* ── Quick Detail Modal ── */}
       {viewDetailSite && (
         <Modal
           open={!!viewDetailSite}
           onClose={() => setViewDetailSite(null)}
           title={`Site Details: ${siteNameOf(viewDetailSite)}`}
-          subtitle={`Code: ${siteCodeOf(viewDetailSite)} Â· District: ${viewDetailSite.district || DASH}`}
+          subtitle={`Code: ${siteCodeOf(viewDetailSite)} · District: ${viewDetailSite.district || DASH}`}
           maxWidth={820}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -1358,7 +1358,7 @@ export function StatusView() {
                   GPS Coordinates
                 </div>
                 <div style={{ padding: '8px 12px', background: 'var(--ax-surface-subtle, #f8fafc)', borderRadius: 8, fontSize: 12, fontFamily: 'monospace' }}>
-                  Latitude: {txt(viewDetailSite.latitude ?? viewDetailSite.lat ?? viewDetailSite.inst_latitude)} Â· Longitude: {txt(viewDetailSite.longitude ?? viewDetailSite.long ?? viewDetailSite.inst_longitude)}
+                  Latitude: {txt(viewDetailSite.latitude ?? viewDetailSite.lat ?? viewDetailSite.inst_latitude)} · Longitude: {txt(viewDetailSite.longitude ?? viewDetailSite.long ?? viewDetailSite.inst_longitude)}
                 </div>
               </div>
             )}
@@ -1455,7 +1455,7 @@ export function StatusView() {
         </Modal>
       )}
 
-      {/* â”€â”€ Panel Serial Numbers Search Modal â”€â”€ */}
+      {/* ── Panel Serial Numbers Search Modal ── */}
       <Modal
         open={Boolean(panelModalSite)}
         onClose={() => {
@@ -1465,7 +1465,7 @@ export function StatusView() {
         title="Panel Serial Numbers"
         subtitle={
           panelModalSite
-            ? `Site #${panelModalSite.id} â€¢ ${siteNameOf(panelModalSite)} â€¢ Code: ${siteCodeOf(panelModalSite)}`
+            ? `Site #${panelModalSite.id} • ${siteNameOf(panelModalSite)} • Code: ${siteCodeOf(panelModalSite)}`
             : ''
         }
         maxWidth={640}
@@ -1545,7 +1545,7 @@ export function StatusView() {
         )}
       </Modal>
 
-      {/* â”€â”€ Media Lightbox Preview â”€â”€ */}
+      {/* ── Media Lightbox Preview ── */}
       <MediaLightbox
         url={lightbox?.url || null}
         title={lightbox?.title}

@@ -333,6 +333,8 @@ export interface ClaimRequestItem {
 
 export interface ViewClaimData {
   claimrequest: ClaimRequestItem[];
+  loginId?: number | string;
+  loginName?: string;
 }
 
 // 15. View Payment Response
@@ -967,9 +969,12 @@ export class JammuSrt70mwAdminService {
       headers: getAuthHeaders(),
     });
 
-    if (res.success && res.data) {
+    const data: any = res.data || (res.raw as any)?.data || res.raw || {};
+    if (res.success && data) {
       return {
-        claimrequest: Array.isArray(res.data.claimrequest) ? res.data.claimrequest : [],
+        claimrequest: Array.isArray(data.claimrequest) ? data.claimrequest : [],
+        loginId: data.loginId,
+        loginName: data.loginName,
       };
     }
 

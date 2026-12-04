@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -290,8 +290,8 @@ export function UPKusumCStatusView() {
         title="View Kusum C Installation"
         subtitle={
           mode && value
-            ? `${titleLabel} Â· Filtered by ${mode}: ${value}`
-            : `UP Kusum-C Installation Status Register Â· ${titleLabel}`
+            ? `${titleLabel} · Filtered by ${mode}: ${value}`
+            : `UP Kusum-C Installation Status Register · ${titleLabel}`
         }
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -311,7 +311,7 @@ export function UPKusumCStatusView() {
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/up/kusumc/installation/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              â† Back to Dashboard
+              ← Back to Dashboard
             </Link>
           </div>
         }
@@ -379,7 +379,7 @@ export function UPKusumCStatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} Ã—
+            Clear {mode}: {value} ×
           </button>
         )}
       </div>
@@ -390,7 +390,7 @@ export function UPKusumCStatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Kusum C Installation</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) Â· {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) · {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -438,7 +438,7 @@ export function UPKusumCStatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_KusumC_Installation_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_KusumC_Installation_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Kusum C Installation â€” ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Kusum C Installation - ${titleLabel}`)}
               />
             </div>
           </div>
@@ -675,7 +675,7 @@ export function UPKusumCStatusView() {
         title="Module Serial Numbers"
         subtitle={
           moduleModalSite
-            ? `Site #${moduleModalSite.id} â€¢ ${moduleModalSite.f_farmer_name || moduleModalSite.farmer_name || ''}`
+            ? `Site #${moduleModalSite.id} • ${moduleModalSite.f_farmer_name || moduleModalSite.farmer_name || ''}`
             : ''
         }
         maxWidth={640}

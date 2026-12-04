@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -22,7 +22,7 @@ import {
 
 type Row = DispatchMaterialRecord;
 
-const DASH = 'â€”';
+const DASH = '-';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 const vendorOf = (r: Row) => r.vendor_name || r.vendors?.name || `Vendor #${r.vendor_id}`;
 const materialsOf = (r?: Row | null) => (r?.material || r?.Material || []) as NonNullable<Row['material']>;
@@ -35,7 +35,7 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (same as Verify Document reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (same as Verify Document reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -108,7 +108,7 @@ const PAGE_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI card ───────── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -306,12 +306,12 @@ export function ViewDispatchMaterial() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* â”€â”€ KPI Row â”€â”€ */}
+        {/* ── KPI Row ── */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -370,7 +370,7 @@ export function ViewDispatchMaterial() {
           </>
         )}
 
-        {/* â”€â”€ Main Table Card â”€â”€ */}
+        {/* ── Main Table Card ── */}
         <section className="ax-card ax-col--12" role="region" aria-label="Material dispatch">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -393,7 +393,7 @@ export function ViewDispatchMaterial() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search vendor, truck, challan, productâ€¦"
+                  placeholder="Search vendor, truck, challan, product..."
                   size="sm"
                   ariaLabel="Search dispatches"
                 />
@@ -430,7 +430,7 @@ export function ViewDispatchMaterial() {
                   <tr>
                     <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading material dispatches from serverâ€¦
+                      Loading material dispatches from server...
                     </td>
                   </tr>
                 )}
@@ -554,13 +554,13 @@ export function ViewDispatchMaterial() {
         </section>
       </div>
 
-      {/* â”€â”€ Modal: Consignment Items â”€â”€ */}
+      {/* ── Modal: Consignment Items ── */}
       <Modal
         open={!!selected}
         onClose={() => setSelected(null)}
         labelledBy="kswp-dispatch-items-title"
         title={`Consignment Items${selected ? ` - Challan ${txt(selected.challan_no)}` : ''}`}
-        subtitle={selected ? `Truck: ${txt(selected.truck_no)} Â· Warehouse: ${txt(selected.warehouse_name)} Â· Vendor: ${vendorOf(selected)}` : undefined}
+        subtitle={selected ? `Truck: ${txt(selected.truck_no)} · Warehouse: ${txt(selected.warehouse_name)} · Vendor: ${vendorOf(selected)}` : undefined}
         dialogStyle={{ maxWidth: 700 }}
         footer={
           <button type="button" className="ax-btn ax-btn--primary ax-btn--sm" onClick={() => setSelected(null)}>Close</button>

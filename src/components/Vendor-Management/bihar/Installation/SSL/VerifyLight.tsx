@@ -20,7 +20,7 @@ import { BIHAR_DISTRICTS, type BiharSSLVerifyLightItem } from '../../bihar-types
 type Row = BiharSSLVerifyLightItem & { light_raw_path?: string };
 type TabType = 'completed' | 'verified';
 
-const DASH = 'â€”';
+const DASH = '-';
 
 const NORMALIZED_BIHAR_DISTRICTS = new Set<string>([
   ...BIHAR_DISTRICTS.map((d) => d.toLowerCase()),
@@ -47,7 +47,7 @@ const isValidBiharDistrict = (district?: string | null): boolean => {
 const statusTone = (s: string): 'success' | 'danger' | 'warning' =>
   s === 'Approved' ? 'success' : s === 'Rejected' ? 'danger' : 'warning';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS ───────── */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -150,7 +150,7 @@ const PAGE_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI card ───────── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -429,14 +429,14 @@ export function BiharSSLInstallationVerifyLight() {
             ? String(item.ward_no).toLowerCase().startsWith('ward')
               ? String(item.ward_no)
               : `Ward ${item.ward_no}`
-            : 'Ward â€”';
+            : 'Ward -';
 
           return {
             id: item.id || idx + 1,
             vendor,
             uid: item.unique_id || item.uid || (item.id ? `SSL-${item.id}` : `SSL-${idx + 1}`),
             state: item.state || 'Bihar',
-            phase: item.phase || 'â€”',
+            phase: item.phase || '-',
             district: item.district || DASH,
             district_code: item.district_code || item.district_id || '',
             block: item.block || DASH,
@@ -723,18 +723,18 @@ export function BiharSSLInstallationVerifyLight() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
         </div>
       )}
       {successMsg && (
         <div className="ax-alert ax-alert--success" role="status" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{successMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>âœ•</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>✕</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* â”€â”€ KPI Row â”€â”€ */}
+        {/* ── KPI Row ── */}
         {loading ? (
           <KpiSkeleton count={8} />
         ) : (
@@ -743,7 +743,7 @@ export function BiharSSLInstallationVerifyLight() {
           ))
         )}
 
-        {/* â”€â”€ Filter Tabs â”€â”€ */}
+        {/* ── Filter Tabs ── */}
         <div className="ax-col--12">
           <div className="ax-cluster" role="tablist" aria-label="Light verification tabs" style={{ gap: 'var(--ax-space-2)' }}>
             {TABS.map((t) => {
@@ -760,14 +760,14 @@ export function BiharSSLInstallationVerifyLight() {
                     setCurrentPage(1);
                   }}
                 >
-                  <span className="ax-btn__label">{t.label} ({loading ? 'â€¦' : tabCount(t.key)})</span>
+                  <span className="ax-btn__label">{t.label} ({loading ? '...' : tabCount(t.key)})</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* â”€â”€ Main Table Card â”€â”€ */}
+        {/* ── Main Table Card ── */}
         <section className="ax-card ax-col--12" role="region" aria-label="Light verification">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -790,7 +790,7 @@ export function BiharSSLInstallationVerifyLight() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search vendor, UID, pole, blockâ€¦"
+                  placeholder="Search vendor, UID, pole, block..."
                   size="sm"
                   ariaLabel="Search lights"
                 />
@@ -841,7 +841,7 @@ export function BiharSSLInstallationVerifyLight() {
                   <tr>
                     <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading Bihar SSL installation data from serverâ€¦
+                      Loading Bihar SSL installation data from server...
                     </td>
                   </tr>
                 )}
@@ -871,7 +871,7 @@ export function BiharSSLInstallationVerifyLight() {
                           <span>{r.district}</span>
                           {!r.district_code && !isValidBiharDistrict(r.district) && (
                             <span
-                              title="Unrecognized Bihar district â€” backend approval requires a valid Bihar district code"
+                              title="Unrecognized Bihar district - backend approval requires a valid Bihar district code"
                               style={{
                                 marginLeft: 6,
                                 fontSize: 10,
@@ -951,13 +951,13 @@ export function BiharSSLInstallationVerifyLight() {
         </section>
       </div>
 
-      {/* â”€â”€ Modal: Verify Installation Status â”€â”€ */}
+      {/* ── Modal: Verify Installation Status ── */}
       <Modal
         open={!!actionItem}
         onClose={() => { if (!submittingAction) setActionItem(null); }}
         labelledBy="bssl-verify-light-title"
         title="Verify Installation Status"
-        subtitle={actionItem ? `Site: ${actionItem.uid} â€¢ District: ${actionItem.district} â€¢ ID: #${actionItem.id}` : undefined}
+        subtitle={actionItem ? `Site: ${actionItem.uid} • District: ${actionItem.district} • ID: #${actionItem.id}` : undefined}
         dialogClassName="ax-verify-status-modal"
         dialogStyle={{ maxWidth: 520 }}
         footer={
@@ -966,7 +966,7 @@ export function BiharSSLInstallationVerifyLight() {
               Cancel
             </button>
             <button type="button" className="ax-verify-submit" onClick={handleVerifySubmit} disabled={submittingAction}>
-              {submittingAction ? 'Submittingâ€¦' : 'Submit Status'}
+              {submittingAction ? 'Submitting...' : 'Submit Status'}
             </button>
           </>
         }
@@ -996,7 +996,7 @@ export function BiharSSLInstallationVerifyLight() {
         </div>
       </Modal>
 
-      {/* â”€â”€ Modal: Image Preview â”€â”€ */}
+      {/* ── Modal: Image Preview ── */}
       <Modal
         open={!!lightbox}
         onClose={() => setLightbox(null)}
@@ -1005,7 +1005,7 @@ export function BiharSSLInstallationVerifyLight() {
         dialogStyle={{ maxWidth: 900 }}
         footer={
           <>
-            <a href={lightbox?.url || '#'} target="_blank" rel="noreferrer" className="ax-btn ax-btn--ghost ax-btn--sm">Open in new tab â†—</a>
+            <a href={lightbox?.url || '#'} target="_blank" rel="noreferrer" className="ax-btn ax-btn--ghost ax-btn--sm">Open in new tab ↗</a>
             <button type="button" className="ax-btn ax-btn--primary ax-btn--sm" onClick={() => setLightbox(null)}>Close</button>
           </>
         }

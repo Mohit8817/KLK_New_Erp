@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -25,7 +25,7 @@ type Row = ExpenseClaimItem;
 type ExpenseClaimState = 'approved' | 'rejected' | 'pending';
 type FilterKey = 'all' | ExpenseClaimState;
 
-const DASH = 'â€”';
+const DASH = '-';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 const claimState = (r: Row): ExpenseClaimState => {
@@ -58,10 +58,10 @@ const fmtMoney = (val?: string | number | null): string => {
   if (!val) return DASH;
   const n = parseFloat(String(val).replace(/[^0-9.-]/g, ''));
   if (isNaN(n)) return String(val);
-  return `â‚¹${n.toLocaleString('en-IN')}`;
+  return `₹${n.toLocaleString('en-IN')}`;
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS ───────── */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -116,7 +116,7 @@ const PAGE_CSS = `
   .solar-erp-page .kswp-thumb img { width: 100%; height: 100%; object-fit: cover; }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -160,7 +160,7 @@ const OVERLAY_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI card ───────── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -544,18 +544,18 @@ export function ClaimRequests() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
         </div>
       )}
       {successMsg && (
         <div className="ax-alert ax-alert--success" role="status" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{successMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>âœ•</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>✕</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* â”€â”€ KPI Row â”€â”€ */}
+        {/* ── KPI Row ── */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -564,7 +564,7 @@ export function ClaimRequests() {
           ))
         )}
 
-        {/* â”€â”€ Filter Tabs â”€â”€ */}
+        {/* ── Filter Tabs ── */}
         <div className="ax-col--12">
           <div className="ax-cluster" role="tablist" aria-label="Expense claim status tabs" style={{ gap: 'var(--ax-space-2)' }}>
             {TABS.map((t) => {
@@ -581,14 +581,14 @@ export function ClaimRequests() {
                     setCurrentPage(1);
                   }}
                 >
-                  <span className="ax-btn__label">{t.label} ({loading ? 'â€¦' : tabCount(t.key)})</span>
+                  <span className="ax-btn__label">{t.label} ({loading ? '...' : tabCount(t.key)})</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* â”€â”€ Main Table Card â”€â”€ */}
+        {/* ── Main Table Card ── */}
         <section className="ax-card ax-col--12" role="region" aria-label="Expense claim requests">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -611,7 +611,7 @@ export function ClaimRequests() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search vendor, site, purpose, amountâ€¦"
+                  placeholder="Search vendor, site, purpose, amount..."
                   size="sm"
                   ariaLabel="Search expense claims"
                 />
@@ -646,7 +646,7 @@ export function ClaimRequests() {
                   <tr>
                     <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading expense claims from serverâ€¦
+                      Loading expense claims from server...
                     </td>
                   </tr>
                 )}
@@ -768,13 +768,13 @@ export function ClaimRequests() {
         </section>
       </div>
 
-      {/* â”€â”€ Modal: Verify Expense Claim â”€â”€ */}
+      {/* ── Modal: Verify Expense Claim ── */}
       <Modal
         open={!!targetClaim}
         onClose={() => setTargetClaim(null)}
         labelledBy="ksrt-expense-verify-title"
         title="Verify Expense Claim"
-        subtitle={targetClaim ? `Vendor: ${txt(targetClaim.vendor_name)} Â· Claim ID: #${targetClaim.id}` : undefined}
+        subtitle={targetClaim ? `Vendor: ${txt(targetClaim.vendor_name)} · Claim ID: #${targetClaim.id}` : undefined}
         maxWidth={580}
         footer={
           <>
@@ -929,7 +929,7 @@ export function ClaimRequests() {
         </div>
       </Modal>
 
-      {/* â”€â”€ Modal: Invoice Preview â”€â”€ */}
+      {/* ── Modal: Invoice Preview ── */}
       <Modal
         open={!!previewInvoice}
         onClose={() => setPreviewInvoice(null)}
@@ -946,7 +946,7 @@ export function ClaimRequests() {
               className="ax-btn ax-btn--secondary"
               style={{ borderRadius: 8, padding: '7px 14px', textDecoration: 'none', fontWeight: 600, fontSize: 13 }}
             >
-              Open in new tab â†—
+              Open in new tab ↗
             </a>
             <button
               type="button"
@@ -996,7 +996,7 @@ export function ClaimRequests() {
                   className="ax-btn ax-btn--primary ax-btn--sm"
                   style={{ borderRadius: 8 }}
                 >
-                  Download or View in New Tab â†—
+                  Download or View in New Tab ↗
                 </a>
               </div>
             )}
@@ -1004,7 +1004,7 @@ export function ClaimRequests() {
         )}
       </Modal>
 
-      {/* â”€â”€ Modal: Payment Details â”€â”€ */}
+      {/* ── Modal: Payment Details ── */}
       <Modal
         open={!!paymentModalClaim}
         onClose={() => setPaymentModalClaim(null)}
@@ -1012,7 +1012,7 @@ export function ClaimRequests() {
         title="Payment Details"
         subtitle={
           paymentModalClaim
-            ? `Vendor: ${txt(paymentModalClaim.vendor_name)} Â· Site: ${txt(paymentModalClaim.site_name)} (Claim #${paymentModalClaim.id})`
+            ? `Vendor: ${txt(paymentModalClaim.vendor_name)} · Site: ${txt(paymentModalClaim.site_name)} (Claim #${paymentModalClaim.id})`
             : undefined
         }
         maxWidth={720}
@@ -1046,7 +1046,7 @@ export function ClaimRequests() {
                 }}
                 style={{ fontSize: 13, fontWeight: 600 }}
               >
-                Verify Claim Decision â†—
+                Verify Claim Decision ↗
               </button>
               <button
                 type="button"
@@ -1078,7 +1078,7 @@ export function ClaimRequests() {
                 </div>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>District & Site</div>
-                  <div style={{ fontWeight: 600, color: '#0f172a', marginTop: 2 }}>{txt(paymentModalClaim.district)} â€” {txt(paymentModalClaim.site_name)}</div>
+                  <div style={{ fontWeight: 600, color: '#0f172a', marginTop: 2 }}>{txt(paymentModalClaim.district)} - {txt(paymentModalClaim.site_name)}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Claim Date</div>
@@ -1104,15 +1104,15 @@ export function ClaimRequests() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
               <div style={{ padding: '12px 14px', borderRadius: 10, background: '#eff6ff', border: '1px solid #bfdbfe' }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#1d4ed8', textTransform: 'uppercase' }}>Claim Amount</div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#1e40af', marginTop: 4 }}>â‚¹ {computedPayment.total.toLocaleString('en-IN')}</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#1e40af', marginTop: 4 }}>₹ {computedPayment.total.toLocaleString('en-IN')}</div>
               </div>
               <div style={{ padding: '12px 14px', borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0' }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#047857', textTransform: 'uppercase' }}>Paid Amount</div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#065f46', marginTop: 4 }}>â‚¹ {computedPayment.paid.toLocaleString('en-IN')}</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#065f46', marginTop: 4 }}>₹ {computedPayment.paid.toLocaleString('en-IN')}</div>
               </div>
               <div style={{ padding: '12px 14px', borderRadius: 10, background: '#fffbeb', border: '1px solid #fde68a' }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#b45309', textTransform: 'uppercase' }}>Balance Pending</div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#92400e', marginTop: 4 }}>â‚¹ {computedPayment.balance.toLocaleString('en-IN')}</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#92400e', marginTop: 4 }}>₹ {computedPayment.balance.toLocaleString('en-IN')}</div>
               </div>
               <div style={{ padding: '12px 14px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Pay Status</div>
@@ -1141,7 +1141,7 @@ export function ClaimRequests() {
                 </h4>
                 {loadingPaymentDetails && (
                   <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
-                    <span className="ax-spinner" style={{ width: 12, height: 12, marginRight: 6 }} /> Updating historyâ€¦
+                    <span className="ax-spinner" style={{ width: 12, height: 12, marginRight: 6 }} /> Updating history...
                   </span>
                 )}
               </div>
@@ -1149,7 +1149,7 @@ export function ClaimRequests() {
               {loadingPaymentDetails && computedPayment.installments.length === 0 ? (
                 <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--ax-text-muted)', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
                   <span className="ax-spinner" style={{ width: 18, height: 18, marginRight: 8, verticalAlign: 'middle' }} />
-                  Loading payment history recordsâ€¦
+                  Loading payment history records...
                 </div>
               ) : computedPayment.installments.length === 0 ? (
                 <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--ax-text-muted)', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 13 }}>
@@ -1173,10 +1173,10 @@ export function ClaimRequests() {
                           <td className="ax-table__td" style={{ fontWeight: 600 }}>{idx + 1}</td>
                           <td className="ax-table__td">{fmtDate(item.date)}</td>
                           <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
-                            â‚¹ {Number(item.amount || 0).toLocaleString('en-IN')}
+                            ₹ {Number(item.amount || 0).toLocaleString('en-IN')}
                           </td>
                           <td className="ax-table__td" style={{ fontWeight: 700, color: '#d97706' }}>
-                            â‚¹ {Number(item.balance || 0).toLocaleString('en-IN')}
+                            ₹ {Number(item.balance || 0).toLocaleString('en-IN')}
                           </td>
                           <td className="ax-table__td" style={{ maxWidth: 220, whiteSpace: 'normal' }}>
                             {txt(item.pay_remarks || item.remarks)}

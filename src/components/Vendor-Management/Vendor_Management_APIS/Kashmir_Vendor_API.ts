@@ -6,7 +6,7 @@ export const BASE_URL = `${API_ROOT}/admin`;
 export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 
 export const KASHMIR_ADMIN_SRT_API = {
-  // â”€â”€ Assignment APIs â”€â”€
+  // ── Assignment APIs ──
   // 1. GET /assign
   ASSIGN_FORM_DATA: `${BASE_URL}/kashmir/srt70mw/installation/assign`,
   ASSIGN_FORM_DATA_ALT: `${BASE_URL}/kashmir/srt70mw/installation/assign`,
@@ -43,7 +43,7 @@ export const KASHMIR_ADMIN_SRT_API = {
   UPDATE_ASSIGN_ALT: `${BASE_URL}/kashmir/srt70mw/installation/update-assign`,
   UPDATE_ASSIGN_DIRECT: `${BASE_URL}/kashmir/srt70mw/installation/update-assign`,
 
-  // â”€â”€ View and approve assignment â”€â”€
+  // ── View and approve assignment ──
   // 7. GET /view-assign
   VIEW_ASSIGN: `${BASE_URL}/kashmir/srt70mw/installation/view-assign`,
   VIEW_ASSIGN_ALT: `${BASE_URL}/kashmir/srt70mw/installation/view-assign`,
@@ -71,7 +71,7 @@ export const KASHMIR_ADMIN_SRT_API = {
   APPROVE_ASSIGN_LEGACY_DIRECT: (id: string | number) =>
     `${BASE_URL}/kashmir/srt70mw/installation/approvel-assign/${encodeURIComponent(id)}`,
 
-  // â”€â”€ Installation and verification â”€â”€
+  // ── Installation and verification ──
   // 10. GET /view-installation
   VIEW_INSTALLATION: `${BASE_URL}/kashmir/srt70mw/installation/view-installation`,
   VIEW_INSTALLATION_ALT: `${BASE_URL}/kashmir/srt70mw/installation/view-installation`,
@@ -87,7 +87,7 @@ export const KASHMIR_ADMIN_SRT_API = {
   VERIFY_DOC_STATUS_ALT: `${BASE_URL}/kashmir/srt70mw/installation/verify-doc-status`,
   VERIFY_DOC_STATUS_DIRECT: `${BASE_URL}/kashmir/srt70mw/installation/verify-doc-status`,
 
-  // â”€â”€ Claims and 80/20 payments â”€â”€
+  // ── Claims and 80/20 payments ──
   // 13. GET /view-claim
   VIEW_CLAIM: `${BASE_URL}/kashmir/srt70mw/installation/view-claim`,
   VIEW_CLAIM_ALT: `${BASE_URL}/kashmir/srt70mw/installation/view-claim`,
@@ -129,7 +129,7 @@ export const KASHMIR_ADMIN_SRT_API = {
   UPDATE_PAYMENT_STATUS_ALT: `${BASE_URL}/kashmir/srt70mw/installation/update-payment-status`,
   UPDATE_PAYMENT_STATUS_DIRECT: `${BASE_URL}/kashmir/srt70mw/installation/update-payment-status`,
 
-  // â”€â”€ Dashboard APIs â”€â”€
+  // ── Dashboard APIs ──
   // 17. GET /dashboard
   DASHBOARD: `${BASE_URL}/kashmir/srt70mw/installation/dashboard`,
   DASHBOARD_ALT: `${BASE_URL}/kashmir/srt70mw/installation/dashboard`,
@@ -165,7 +165,7 @@ export const KASHMIR_ADMIN_SRT_API = {
   DISTRICT_WISE_DATA_DIRECT: (status: string, district: string) =>
     `${BASE_URL}/kashmir/srt70mw/installation/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
 
-  // â”€â”€ Expenses APIs (KashmirInstalltionExpensesController) â”€â”€
+  // ── Expenses APIs (KashmirInstalltionExpensesController) ──
   // 21. GET /view-expenses
   VIEW_EXPENSES: `${BASE_URL}/kashmir/srt70mw/installation/view-expenses`,
   VIEW_EXPENSES_ALT: `${BASE_URL}/kashmir/srt70mw/installation/view-expenses`,

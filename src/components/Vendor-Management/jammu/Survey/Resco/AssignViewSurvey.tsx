@@ -464,13 +464,10 @@ export function AssignViewSurvey() {
   const [stats, setStats] = useState<JKRescoSurveyStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
-  const [successMsg, setSuccessMsg] = useState<string>('');
-  const [approvingId, setApprovingId] = useState<number | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  // Search, Status and District filters
+  // Search and District filters
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [districtFilter, setDistrictFilter] = useState<string>('all');
 
   // Selected assign for site allocation details modal
@@ -513,27 +510,6 @@ export function AssignViewSurvey() {
     fetchAssignments();
   }, [fetchAssignments]);
 
-  // Approve assign
-  const handleApprove = async (id: number) => {
-    setApprovingId(id);
-    setErrorMsg('');
-    setSuccessMsg('');
-    try {
-      const res = await jammuSurveyAdminService.approvalAssign(id);
-      if (res.success) {
-        setSuccessMsg(res.message || `Assignment #${id} approved successfully!`);
-        setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
-      } else {
-        setErrorMsg(res.message || `Failed to approve assignment #${id}.`);
-      }
-    } catch (err: any) {
-      console.error(`Approval failed for #${id}:`, err);
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
-    } finally {
-      setApprovingId(null);
-    }
-  };
-
   // Extract distinct districts
   const availableDistricts = useMemo(() => {
     const set = new Set<string>();
@@ -548,9 +524,6 @@ export function AssignViewSurvey() {
   // Filtered assigns
   const filteredAssigns = useMemo(() => {
     let list = assigns;
-    if (statusFilter !== 'all') {
-      list = list.filter((r) => String(r.status ?? 0) === String(statusFilter));
-    }
     if (districtFilter !== 'all') {
       list = list.filter((r) => String(r.district ?? '').trim() === districtFilter);
     }
@@ -577,7 +550,7 @@ export function AssignViewSurvey() {
         idStr.includes(q)
       );
     });
-  }, [assigns, searchQuery, statusFilter, districtFilter, getVendorName]);
+  }, [assigns, searchQuery, districtFilter, getVendorName]);
 
   const pagination = usePagination(filteredAssigns, { initialPageSize: 100 });
 
@@ -632,11 +605,6 @@ export function AssignViewSurvey() {
       },
       { header: 'File', accessor: (r: JKRescoSurveyAssignRecord) => r.file || r.document || '—' },
       { header: 'Remarks', accessor: (r: JKRescoSurveyAssignRecord) => r.remarks || r.remark || '—' },
-      {
-        header: 'Status',
-        accessor: (r: JKRescoSurveyAssignRecord) =>
-          Number(r.status) === 2 ? 'Complete' : Number(r.status) === 1 ? 'Approved' : 'Pending',
-      },
     ],
     [getVendorName]
   );
@@ -787,32 +755,6 @@ export function AssignViewSurvey() {
         </div>
       )}
 
-      {successMsg && (
-        <div
-          style={{
-            padding: '12px 16px',
-            background: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            color: '#065f46',
-            borderRadius: 8,
-            marginBottom: 16,
-            fontSize: 13,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <span>✓ {successMsg}</span>
-          <button
-            type="button"
-            onClick={() => setSuccessMsg('')}
-            style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
-          >
-            ×
-          </button>
-        </div>
-      )}
-
       {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
         <KpiCard
@@ -874,7 +816,6 @@ export function AssignViewSurvey() {
             <h2 className="ax-card__title">View Assigned JK Resco Survey Data</h2>
             <p className="ax-card__subtitle">
               <span className="ax-num">{filteredAssigns.length}</span> of <span className="ax-num">{assigns.length}</span> allocations
-              {' '}· Approved <b className="ax-num">{assigns.filter((a) => Number(a.status) === 1).length}</b> · Pending <b className="ax-num">{assigns.filter((a) => !a.status || Number(a.status) === 0).length}</b>
             </p>
           </div>
           <div className="ax-card__actions">
@@ -900,29 +841,12 @@ export function AssignViewSurvey() {
                 </select>
               )}
 
-              <select
-                id="assign_status_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 130, height: 32, fontSize: 'var(--ax-text-xs)' }}
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  pagination.setPage(1);
-                }}
-                aria-label="Filter by approval status"
-              >
-                <option value="all">All Status</option>
-                <option value="0">Pending (0)</option>
-                <option value="1">Approved (1)</option>
-              </select>
-
-              {(searchQuery.trim() !== '' || statusFilter !== 'all' || districtFilter !== 'all') && (
+              {(searchQuery.trim() !== '' || districtFilter !== 'all') && (
                 <button
                   type="button"
                   className="ax-btn ax-btn--ghost ax-btn--sm"
                   onClick={() => {
                     setSearchQuery('');
-                    setStatusFilter('all');
                     setDistrictFilter('all');
                     pagination.setPage(1);
                   }}
@@ -979,14 +903,12 @@ export function AssignViewSurvey() {
                 <th className="ax-table__th">Deadline Date</th>
                 <th className="ax-table__th">File</th>
                 <th className="ax-table__th">Remarks</th>
-                <th className="ax-table__th">Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={12} style={centerCell}>
+                  <td colSpan={10} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading assigned survey records...</span>
@@ -995,7 +917,7 @@ export function AssignViewSurvey() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={12} style={centerCell}>
+                  <td colSpan={10} style={centerCell}>
                     <TableEmptyState
                       title="No assignments found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No survey batches have been assigned yet'}
@@ -1050,152 +972,6 @@ export function AssignViewSurvey() {
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {row.remarks || row.remark || '—'}
-                      </td>
-                      <td className="ax-table__td">
-                        {Number(row.status) === 2 ? (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#2563eb',
-                              background: 'rgba(37, 99, 235, 0.1)',
-                              border: '1px solid rgba(37, 99, 235, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#2563eb' }} />
-                            Accepted
-                          </span>
-                        ) : Number(row.status) === 1 ? (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#16a34a',
-                              background: 'rgba(22, 163, 74, 0.1)',
-                              border: '1px solid rgba(22, 163, 74, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16a34a' }} />
-                            Approved
-                          </span>
-                        ) : (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#d97706',
-                              background: 'rgba(217, 119, 6, 0.1)',
-                              border: '1px solid rgba(217, 119, 6, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#d97706' }} />
-                            Pending
-                          </span>
-                        )}
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          {(!row.status || Number(row.status) === 0) && (
-                            <button
-                              type="button"
-                              onClick={() => handleApprove(row.id)}
-                              disabled={approvingId === row.id}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '4px 10px',
-                                borderRadius: 6,
-                                background: '#10b981',
-                                color: '#ffffff',
-                                border: 'none',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: approvingId === row.id ? 'not-allowed' : 'pointer',
-                                opacity: approvingId === row.id ? 0.7 : 1,
-                              }}
-                            >
-                              {approvingId === row.id ? (
-                                <>
-                                  <span className="ax-spinner" style={{ width: 10, height: 10 }} />
-                                  Approving...
-                                </>
-                              ) : (
-                                'Approve'
-                              )}
-                            </button>
-                          )}
-
-                          <Link
-                            to={`/vendor-management/jammu/survey/resco/assign?edit=${row.id}`}
-                            title="Edit Assignment"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '4px 8px',
-                              borderRadius: 6,
-                              background: 'rgba(37, 99, 235, 0.08)',
-                              color: '#2563eb',
-                              border: '1px solid rgba(37, 99, 235, 0.2)',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              textDecoration: 'none',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              width="12"
-                              height="12"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
-                            >
-                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                            </svg>
-                            Edit
-                          </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedAssignForSites(row)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: 6,
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              color: 'var(--ax-text-strong)',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Details
-                          </button>
-                        </div>
                       </td>
                     </tr>
                   );

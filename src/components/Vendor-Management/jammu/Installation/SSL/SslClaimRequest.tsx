@@ -19,7 +19,7 @@ import {
 const num = (x: number | string | undefined | null) => Number(x || 0).toLocaleString('en-IN');
 const escapeHtml = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP reference, all columns scrollable) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Solar ERP reference, all columns scrollable) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2559bf;
@@ -243,7 +243,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -304,7 +304,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -363,7 +363,7 @@ function Modal({
   );
 }
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -526,19 +526,19 @@ export function SslClaimRequest() {
   const exportCols: ExportColumn<SslClaimDeskItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: SslClaimDeskItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r: SslClaimDeskItem) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'Claim ID', accessor: (r: SslClaimDeskItem) => r.claim_id || `JK-CLM-${r.id}` },
       { header: 'Vendor Name', accessor: (r: SslClaimDeskItem) => r.vendor_name },
-      { header: 'Volume / Scheme', accessor: (r: SslClaimDeskItem) => r.volume || 'â€”' },
-      { header: 'District', accessor: (r: SslClaimDeskItem) => r.district || 'â€”' },
+      { header: 'Volume / Scheme', accessor: (r: SslClaimDeskItem) => r.volume || '—' },
+      { header: 'District', accessor: (r: SslClaimDeskItem) => r.district || '—' },
       { header: 'Claimed Lights Count', accessor: (r: SslClaimDeskItem) => r.claim_site_count },
-      { header: 'Claim Amount (â‚¹)', accessor: (r: SslClaimDeskItem) => `â‚¹${num(r.claim_amount)}` },
-      { header: 'Submission Date', accessor: (r: SslClaimDeskItem) => r.claim_raised_date || 'â€”' },
+      { header: 'Claim Amount (₹)', accessor: (r: SslClaimDeskItem) => `₹${num(r.claim_amount)}` },
+      { header: 'Submission Date', accessor: (r: SslClaimDeskItem) => r.claim_raised_date || '—' },
       {
         header: 'Claim Status',
         accessor: (r: SslClaimDeskItem) => (r.claim_status === 2 ? 'Approved' : r.claim_status === 3 ? 'Rejected' : 'Pending Audit'),
       },
-      { header: 'Audit Remarks', accessor: (r: SslClaimDeskItem) => r.audit_remarks || 'â€”' },
+      { header: 'Audit Remarks', accessor: (r: SslClaimDeskItem) => r.audit_remarks || '—' },
     ],
     []
   );
@@ -635,7 +635,7 @@ export function SslClaimRequest() {
         ]}
       />
 
-      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && (
         <div
           style={{
@@ -651,13 +651,13 @@ export function SslClaimRequest() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ• {errorMsg}</span>
+          <span>✕ {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
@@ -677,18 +677,18 @@ export function SslClaimRequest() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ“ {successMsg}</span>
+          <span>✓ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Top 5 KPI Metric Cards in .asw-cards-row â”€â”€ */}
+      {/* ── Top 5 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -753,7 +753,7 @@ export function SslClaimRequest() {
         />
       </div>
 
-      {/* â”€â”€ Report Wise Bifurcation Pills â”€â”€ */}
+      {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
         <button
@@ -798,7 +798,7 @@ export function SslClaimRequest() {
         </button>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -840,7 +840,7 @@ export function SslClaimRequest() {
           </div>
         </div>
 
-        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
+        {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1250 }}>
             <thead className="ax-table__head">
@@ -851,7 +851,7 @@ export function SslClaimRequest() {
                 <th className="ax-table__th">Claim Raised Date</th>
                 <th className="ax-table__th ax-table__th--num">Site Count</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Claim Invoice</th>
-                <th className="ax-table__th ax-table__th--num">Claim Amount (â‚¹)</th>
+                <th className="ax-table__th ax-table__th--num">Claim Amount (₹)</th>
                 <th className="ax-table__th">Claim Update Date</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
@@ -883,12 +883,12 @@ export function SslClaimRequest() {
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
                         {row.vendor_name}
                       </td>
                       <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        {row.claim_raised_date || 'â€”'}
+                        {row.claim_raised_date || '—'}
                       </td>
                       <td className="ax-table__td ax-table__td--num" style={{ fontWeight: 700, color: '#0f172a' }}>
                         {num(row.site_count ?? row.claim_site_count)} Units
@@ -922,16 +922,16 @@ export function SslClaimRequest() {
                             Invoice
                           </button>
                         ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>â€”</span>
+                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
                         )}
                       </td>
 
                       <td className="ax-table__td ax-table__td--num" style={{ fontWeight: 700, color: '#16a34a' }}>
-                        â‚¹{num(row.claim_amount)}
+                        ₹{num(row.claim_amount)}
                       </td>
 
                       <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        {row.claim_update_date || row.updated_at || 'â€”'}
+                        {row.claim_update_date || row.updated_at || '—'}
                       </td>
 
                       {/* Action */}
@@ -987,7 +987,7 @@ export function SslClaimRequest() {
           </table>
         </div>
 
-        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
+        {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1002,14 +1002,14 @@ export function SslClaimRequest() {
         </div>
       </section>
 
-      {/* â”€â”€ Comprehensive Claim Details Modal â”€â”€ */}
+      {/* ── Comprehensive Claim Details Modal ── */}
       <Modal
         open={Boolean(selectedDetails)}
         onClose={() => setSelectedDetails(null)}
         title="Jammu SSL Installation Claim Details"
         subtitle={
           selectedDetails
-            ? `Claim ID: ${selectedDetails.claim_id || 'JK-CLM-' + selectedDetails.id} â€¢ Vendor: ${selectedDetails.vendor_name}`
+            ? `Claim ID: ${selectedDetails.claim_id || 'JK-CLM-' + selectedDetails.id} • Vendor: ${selectedDetails.vendor_name}`
             : ''
         }
         maxWidth={780}
@@ -1078,7 +1078,7 @@ export function SslClaimRequest() {
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Claim Amount</span>
                 <div style={{ fontSize: 15, fontWeight: 800, color: '#16a34a', marginTop: 2 }}>
-                  â‚¹{num(selectedDetails.claim_amount)}
+                  ₹{num(selectedDetails.claim_amount)}
                 </div>
               </div>
               <div>
@@ -1096,16 +1096,16 @@ export function SslClaimRequest() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', rowGap: 8, fontSize: 13 }}>
                 <span style={{ color: '#64748b' }}>State:</span>
-                <span style={{ fontWeight: 600 }}>JAMMU</span>
+                <span style={{ fontWeight: 600 }}>{selectedDetails.state ? String(selectedDetails.state).toUpperCase() : '—'}</span>
 
                 <span style={{ color: '#64748b' }}>District:</span>
-                <span>{selectedDetails.district || 'â€”'}</span>
+                <span>{selectedDetails.district || '—'}</span>
 
                 <span style={{ color: '#64748b' }}>Scheme Volume:</span>
-                <span>{selectedDetails.volume || 'Phase I'}</span>
+                <span>{selectedDetails.volume || '—'}</span>
 
                 <span style={{ color: '#64748b' }}>Submission Date:</span>
-                <span>{selectedDetails.claim_raised_date || 'â€”'}</span>
+                <span>{selectedDetails.claim_raised_date || '—'}</span>
               </div>
             </div>
 
@@ -1125,7 +1125,7 @@ export function SslClaimRequest() {
                     className="ax-btn ax-btn--primary ax-btn--xs"
                     onClick={() => setLightboxUrl(resolveJammuSslMediaUrl(selectedDetails.claim_invoice || 'invoice.pdf'))}
                   >
-                    View â†—
+                    View ↗
                   </button>
                 </div>
 
@@ -1139,7 +1139,7 @@ export function SslClaimRequest() {
                     className="ax-btn ax-btn--primary ax-btn--xs"
                     onClick={() => setLightboxUrl(resolveJammuSslMediaUrl(selectedDetails.ca_certificate || 'ca_cert.pdf'))}
                   >
-                    View â†—
+                    View ↗
                   </button>
                 </div>
               </div>
@@ -1171,7 +1171,7 @@ export function SslClaimRequest() {
         )}
       </Modal>
 
-      {/* â”€â”€ Action Popup Modal: Audit Decision â”€â”€ */}
+      {/* ── Action Popup Modal: Audit Decision ── */}
       <Modal
         open={Boolean(selectedClaimForAudit)}
         onClose={() => {
@@ -1180,7 +1180,7 @@ export function SslClaimRequest() {
         title="Audit Vendor Claim Request"
         subtitle={
           selectedClaimForAudit
-            ? `Claim: ${selectedClaimForAudit.claim_id || 'JK-CLM-' + selectedClaimForAudit.id} â€¢ Vendor: ${selectedClaimForAudit.vendor_name} â€¢ Amount: â‚¹${num(selectedClaimForAudit.claim_amount)}`
+            ? `Claim: ${selectedClaimForAudit.claim_id || 'JK-CLM-' + selectedClaimForAudit.id} • Vendor: ${selectedClaimForAudit.vendor_name} • Amount: ₹${num(selectedClaimForAudit.claim_amount)}`
             : ''
         }
         maxWidth={520}
@@ -1241,7 +1241,7 @@ export function SslClaimRequest() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Document Lightbox Modal â”€â”€ */}
+      {/* ── Document Lightbox Modal ── */}
       <Modal
         open={Boolean(lightboxUrl)}
         onClose={() => setLightboxUrl(null)}

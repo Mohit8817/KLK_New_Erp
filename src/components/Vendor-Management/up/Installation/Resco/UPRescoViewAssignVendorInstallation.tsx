@@ -539,7 +539,7 @@ export function UPRescoViewAssignVendorInstallation() {
         setVendors(vList);
         setSrtRecords(sList);
 
-        // By default no site is auto-selected; user must manually pick from dropdown ("by default koi site nahi aayegi, select karni hogi")
+        // By default no site is auto-selected; user must manually pick from dropdown (user must manually pick a site from the dropdown)
         // No automatic site selection on page load.
       } catch (err: any) {
         if (!active) return;

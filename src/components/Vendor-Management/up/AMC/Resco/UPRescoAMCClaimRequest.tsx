@@ -361,10 +361,10 @@ export function UPRescoAMCClaimRequest() {
                           <span>{siteCount} Site{siteCount === 1 ? '' : 's'}</span>
                           {firstSiteSummary && (
                             <span style={{ fontWeight: 500, color: '#475569', maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              â€¢ {firstSiteSummary}
+                              • {firstSiteSummary}
                             </span>
                           )}
-                          <span>â†—</span>
+                          <span>↗</span>
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -467,7 +467,7 @@ export function UPRescoAMCClaimRequest() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify Resco AMC Claim Request"
-        subtitle={actionClaim ? `Claim ${actionClaim.id} â€¢ Amount: ${fmtCurrency(actionClaim.amount)} â€¢ Vendor: ${actionClaim.vendor_name || actionClaim.vendors?.name || DASH}` : ''}
+        subtitle={actionClaim ? `Claim ${actionClaim.id} • Amount: ${fmtCurrency(actionClaim.amount)} • Vendor: ${actionClaim.vendor_name || actionClaim.vendors?.name || DASH}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -516,7 +516,7 @@ export function UPRescoAMCClaimRequest() {
         open={Boolean(sitesClaim)}
         onClose={() => setSitesClaim(null)}
         title={`Sites in Claim ${sitesClaim?.id}`}
-        subtitle={`Vendor: ${sitesClaim ? resolveVendorName(sitesClaim) : DASH} â€¢ Amount: ${fmtCurrency(sitesClaim?.amount)} â€¢ Date: ${fmtDate(sitesClaim?.date || sitesClaim?.created_at)}`}
+        subtitle={`Vendor: ${sitesClaim ? resolveVendorName(sitesClaim) : DASH} • Amount: ${fmtCurrency(sitesClaim?.amount)} • Date: ${fmtDate(sitesClaim?.date || sitesClaim?.created_at)}`}
         maxWidth={680}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setSitesClaim(null)}>

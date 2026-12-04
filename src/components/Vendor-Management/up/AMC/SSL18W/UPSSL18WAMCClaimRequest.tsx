@@ -189,7 +189,7 @@ export function UPSSL18WAMCClaimRequest() {
         header: 'Lights / Sites',
         accessor: (r) => {
           const list = extractAmcLinkedSites(r as Record<string, unknown>)
-            .map((s) => [s.beneficiary_name || s.pole_no || s.uid, s.district, s.month_year].filter(Boolean).join(' Â· ') || (s.id ? `${s.id}` : ''))
+            .map((s) => [s.beneficiary_name || s.pole_no || s.uid, s.district, s.month_year].filter(Boolean).join(' · ') || (s.id ? `${s.id}` : ''))
             .filter(Boolean);
           if (list.length > 0) return list.join(' | ');
           if (r.sites) return String(r.sites);
@@ -375,10 +375,10 @@ export function UPSSL18WAMCClaimRequest() {
                             textAlign: 'left',
                           }}
                         >
-                          <span>{siteCount} Light{siteCount === 1 ? '' : 's'} â†—</span>
+                          <span>{siteCount} Light{siteCount === 1 ? '' : 's'} ↗</span>
                           {firstSite && (firstSite.beneficiary_name || firstSite.district || firstSite.village) && (
                             <span style={{ display: 'block', fontSize: 11, fontWeight: 500, color: '#475569' }}>
-                              {[firstSite.beneficiary_name || firstSite.pole_no, firstSite.district, firstSite.month_year].filter(Boolean).join(' Â· ')}
+                              {[firstSite.beneficiary_name || firstSite.pole_no, firstSite.district, firstSite.month_year].filter(Boolean).join(' · ')}
                             </span>
                           )}
                         </button>
@@ -478,7 +478,7 @@ export function UPSSL18WAMCClaimRequest() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify SSL 18W AMC Claim Request"
-        subtitle={actionClaim ? `Claim ${actionClaim.id} â€¢ Amount: ${fmtCurrency(actionClaim.amount)} â€¢ Vendor: ${resolveVendorName(actionClaim)}` : ''}
+        subtitle={actionClaim ? `Claim ${actionClaim.id} • Amount: ${fmtCurrency(actionClaim.amount)} • Vendor: ${resolveVendorName(actionClaim)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -527,7 +527,7 @@ export function UPSSL18WAMCClaimRequest() {
         open={Boolean(sitesClaim)}
         onClose={() => setSitesClaim(null)}
         title={`Lights / Sites in Claim ${sitesClaim?.id}`}
-        subtitle={`Amount: ${fmtCurrency(sitesClaim?.amount)} â€¢ Date: ${fmtDate(sitesClaim?.date || sitesClaim?.created_at)} â€¢ Vendor: ${sitesClaim ? resolveVendorName(sitesClaim) : DASH}`}
+        subtitle={`Amount: ${fmtCurrency(sitesClaim?.amount)} • Date: ${fmtDate(sitesClaim?.date || sitesClaim?.created_at)} • Vendor: ${sitesClaim ? resolveVendorName(sitesClaim) : DASH}`}
         maxWidth={780}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setSitesClaim(null)}>

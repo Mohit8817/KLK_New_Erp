@@ -576,7 +576,7 @@ export function ViewAssignRescoInstallation() {
       { header: 'Sr. No.', accessor: (_r: RescoAssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'Vendor', accessor: (r: RescoAssignRecord) => r.vendors?.name || (typeof r.vendor === 'string' ? r.vendor : `Vendor #${r.vendor}`) },
       { header: 'Assign Date', accessor: (r: RescoAssignRecord) => fmtDate(r.assign_date) },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r: RescoAssignRecord) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'District', accessor: (r: RescoAssignRecord) => r.district || '—' },
       {
         header: 'Site / Building Name',
@@ -989,8 +989,8 @@ export function ViewAssignRescoInstallation() {
                         )}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.assign_date || row.created_at)}</td>
-                      <td className="ax-table__td">JAMMU</td>
-                      <td className="ax-table__td">{row.district || 'Jammu'}</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
+                      <td className="ax-table__td">{row.district || '—'}</td>
                       <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {siteDisplay || '—'}
                       </td>

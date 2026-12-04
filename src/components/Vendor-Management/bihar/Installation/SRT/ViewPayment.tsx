@@ -12,7 +12,7 @@ import {
 } from '../../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -193,7 +193,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (Payment Modal) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (Payment Modal) ───────── */
 const OVERLAY_CSS = `
   .srt-pay-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -238,7 +238,7 @@ const OVERLAY_CSS = `
   }
 `;
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -298,7 +298,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return 'â€”';
+  if (!val) return '-';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -308,10 +308,10 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* â”€â”€ In-Row Media File Thumbnail Component â”€â”€ */
+/* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
   if (!file) {
-    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>â€”</span>;
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
   const isPdf = /\.pdf($|\?)/i.test(file);
@@ -340,20 +340,20 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
       }}
       title={`Preview ${file}`}
     >
-      <span>{isPdf ? 'ðŸ“„' : isImage ? 'ðŸ–¼ï¸' : 'ðŸ“Ž'}</span>
+      <span>{isPdf ? '📄' : isImage ? '🖼' : '📎'}</span>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.split('/').pop()}</span>
     </button>
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Types & helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Types & helpers ───────── */
 type BadgeTone = 'success' | 'warning' | 'info' | 'danger';
 interface StatusMeta {
   label: string;
   tone: BadgeTone;
 }
 
-// âš ï¸ Mapping guess hai (inst_pay*_status) â€” backend ke hisaab se confirm kar lena
+// Verify inst_pay*_status mapping against backend response
 const PAY_STATUS: Record<number, StatusMeta> = {
   0: { label: 'Pending', tone: 'warning' },
   1: { label: 'Complete', tone: 'success' },
@@ -364,7 +364,7 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-const rupee = (n: number) => `â‚¹ ${n.toLocaleString('en-IN')}`;
+const rupee = (n: number) => `₹ ${n.toLocaleString('en-IN')}`;
 
 function StatusBadge({ map, value }: { map: Record<number, StatusMeta>; value: number }) {
   const m = map[value] ?? map[0];
@@ -447,7 +447,7 @@ export function BiharSRTInstallationViewPayment() {
       setLoading(true);
       setErrorMsg('');
 
-      // vendor server ko nahi bhej rahe (client-side filter by id)
+      // Vendor is filtered client-side by id rather than sent to the server
       const res = await biharAdminService.getViewSrtPayments({
         from: appliedFilters.fromDate || undefined,
         to: appliedFilters.toDate || undefined,
@@ -473,15 +473,15 @@ export function BiharSRTInstallationViewPayment() {
           return {
             id: item.id ?? idx + 1,
             vendor_id: vId,
-            vendor_name: vMap.get(vId) || vId || 'â€”',
-            state: item.state || 'â€”',
-            district: item.district || 'â€”',
-            site_name: item.site_name || 'â€”',
+            vendor_name: vMap.get(vId) || vId || '-',
+            state: item.state || '-',
+            district: item.district || '-',
+            site_name: item.site_name || '-',
             claim_raised_date: item.inst_claim_date || '',
             claim_invoice: item.inst_claim_invoice || '',
             claim_amount: num(item.inst_claim_amount),
             claim_approved_date: item.inst_claim_update_date || '',
-            // API sirf ID deti hai; login user ki ID match ho to naam dikhao
+            // API only returns ID; display logged-in user name when ID matches
             claim_approved_by: apprBy ? (apprBy === loginId ? d.loginName || apprBy : apprBy) : '',
             pay_date: item[`inst_pay${k}_date`] || '',
             pay_amount: num(item[`inst_pay${k}`]),
@@ -609,13 +609,13 @@ export function BiharSRTInstallationViewPayment() {
       { header: 'District', accessor: (r) => r.district },
       { header: 'Site Name', accessor: (r) => r.site_name },
       { header: 'Claim Raised Date', accessor: (r) => fmtDate(r.claim_raised_date) },
-      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || 'â€”' },
-      { header: 'Claim Amount (â‚¹)', accessor: (r) => r.claim_amount },
+      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || '-' },
+      { header: 'Claim Amount (₹)', accessor: (r) => r.claim_amount },
       { header: 'Claim Approved Date', accessor: (r) => fmtDate(r.claim_approved_date) },
-      { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by || 'â€”' },
+      { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by || '-' },
       { header: `${tabLabel} Date`, accessor: (r) => fmtDate(r.pay_date) },
-      { header: `${tabLabel} Amount (â‚¹)`, accessor: (r) => r.pay_amount },
-      { header: 'Remarks', accessor: (r) => r.remarks || 'â€”' },
+      { header: `${tabLabel} Amount (₹)`, accessor: (r) => r.pay_amount },
+      { header: 'Remarks', accessor: (r) => r.remarks || '-' },
       { header: `${tabLabel} Status`, accessor: (r) => (PAY_STATUS[r.pay_status] ?? PAY_STATUS[0]).label },
     ],
     [tabLabel]
@@ -811,7 +811,7 @@ export function BiharSRTInstallationViewPayment() {
         ]}
       />
 
-      {/* â”€â”€ Error Banner â”€â”€ */}
+      {/* ── Error Banner ── */}
       {errorMsg && (
         <div
           style={{
@@ -827,18 +827,18 @@ export function BiharSRTInstallationViewPayment() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ• {errorMsg}</span>
+          <span>✕ {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Success Banner â”€â”€ */}
+      {/* ── Success Banner ── */}
       {successMsg && (
         <div
           style={{
@@ -854,18 +854,18 @@ export function BiharSRTInstallationViewPayment() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ“ {successMsg}</span>
+          <span>✓ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ KPI Cards â”€â”€ */}
+      {/* ── KPI Cards ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -876,7 +876,7 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="accent"
           label="Total Requests"
-          value={loading ? 'â€”' : kpi.total}
+          value={loading ? '-' : kpi.total}
           sub={`${tabLabel} claims`}
         />
         <KpiCard
@@ -888,7 +888,7 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="emerald"
           label="Payment Complete"
-          value={loading ? 'â€”' : kpi.complete}
+          value={loading ? '-' : kpi.complete}
           sub={`${tabLabel} released`}
         />
         <KpiCard
@@ -900,7 +900,7 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="amber"
           label="Payment Pending"
-          value={loading ? 'â€”' : kpi.pending}
+          value={loading ? '-' : kpi.pending}
           sub="Awaiting release"
         />
         <KpiCard
@@ -912,12 +912,12 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="cyan"
           label="Amount Paid"
-          value={loading ? 'â€”' : rupee(kpi.paidAmount)}
+          value={loading ? '-' : rupee(kpi.paidAmount)}
           sub={`Total ${tabLabel} released`}
         />
       </div>
 
-      {/* â”€â”€ Filters â”€â”€ */}
+      {/* ── Filters ── */}
       <div className="asw-filter-card">
         <h4 style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
           Filter By Date, Vendor & Payment Status
@@ -992,7 +992,7 @@ export function BiharSRTInstallationViewPayment() {
         </form>
       </div>
 
-      {/* â”€â”€ Milestone Tabs â”€â”€ */}
+      {/* ── Milestone Tabs ── */}
       <div style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid var(--ax-border, #e2e8f0)', paddingBottom: 8 }}>
           {MILESTONES.map((tab) => {
@@ -1038,7 +1038,7 @@ export function BiharSRTInstallationViewPayment() {
         </div>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div
           className="ax-card__header"
@@ -1128,16 +1128,16 @@ export function BiharSRTInstallationViewPayment() {
                         <MediaFileThumbnail file={r.claim_invoice} onClick={openMedia} />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#047857' }}>
-                        {r.claim_amount ? rupee(r.claim_amount) : 'â€”'}
+                        {r.claim_amount ? rupee(r.claim_amount) : '-'}
                       </td>
                       <td className="ax-table__td ax-num">{fmtDate(r.claim_approved_date)}</td>
-                      <td className="ax-table__td">{r.claim_approved_by || 'â€”'}</td>
+                      <td className="ax-table__td">{r.claim_approved_by || '-'}</td>
                       <td className="ax-table__td ax-num">{fmtDate(r.pay_date)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#2563eb' }}>
-                        {r.pay_amount ? rupee(r.pay_amount) : 'â€”'}
+                        {r.pay_amount ? rupee(r.pay_amount) : '-'}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.remarks}>
-                        {r.remarks || 'â€”'}
+                        {r.remarks || '-'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {r.pay_status === 1 ? (
@@ -1182,7 +1182,7 @@ export function BiharSRTInstallationViewPayment() {
         </div>
       </section>
 
-      {/* â”€â”€ Payment Update Modal â”€â”€ */}
+      {/* ── Payment Update Modal ── */}
       {paymentTarget &&
         createPortal(
           <div className="srt-pay-modal" role="dialog" aria-modal="true" aria-labelledby="srt-pay-modal-title">
@@ -1194,8 +1194,8 @@ export function BiharSRTInstallationViewPayment() {
                     {activeModalTitle}
                   </h3>
                   <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>
-                    Site: {paymentTarget.site_name} â€¢ Vendor: {paymentTarget.vendor_name}
-                    {paymentTarget.claim_amount ? ` â€¢ Claim: ${rupee(paymentTarget.claim_amount)}` : ''}
+                    Site: {paymentTarget.site_name} • Vendor: {paymentTarget.vendor_name}
+                    {paymentTarget.claim_amount ? ` • Claim: ${rupee(paymentTarget.claim_amount)}` : ''}
                   </p>
                 </div>
                 <button
@@ -1205,7 +1205,7 @@ export function BiharSRTInstallationViewPayment() {
                   disabled={submittingPayment}
                   aria-label="Close modal"
                 >
-                  Ã—
+                  ×
                 </button>
               </div>
 
@@ -1315,7 +1315,7 @@ export function BiharSRTInstallationViewPayment() {
           document.body
         )}
 
-      {/* â”€â”€ Document / Image Lightbox Preview â”€â”€ */}
+      {/* ── Document / Image Lightbox Preview ── */}
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
@@ -1359,7 +1359,7 @@ export function BiharSRTInstallationViewPayment() {
                 onClick={() => setLightboxUrl(null)}
                 style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 20, lineHeight: 1 }}
               >
-                Ã—
+                ×
               </button>
             </div>
             <div style={{ padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 260 }}>
@@ -1367,7 +1367,7 @@ export function BiharSRTInstallationViewPayment() {
                 <img src={lightboxUrl} alt="Document Preview" style={{ maxWidth: '100%', maxHeight: 480, objectFit: 'contain' }} />
               ) : (
                 <div style={{ textAlign: 'center', padding: 20 }}>
-                  <div style={{ fontSize: 48, marginBottom: 12 }}>ðŸ“„</div>
+                  <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
                   <h5 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
                     {lightboxUrl.split('/').pop() || 'Document'}
                   </h5>
@@ -1379,7 +1379,7 @@ export function BiharSRTInstallationViewPayment() {
                     className="ax-btn ax-btn--primary"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, cursor: 'pointer', textDecoration: 'none' }}
                   >
-                    Open Document â†—
+                    Open Document ↗
                   </a>
                 </div>
               )}

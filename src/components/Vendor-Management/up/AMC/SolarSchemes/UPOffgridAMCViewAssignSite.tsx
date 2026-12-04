@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -315,7 +315,7 @@ export function UPOffgridAMCViewAssignSite() {
           tone="accent"
           label="Total Allocations"
           value={fmtNum(metrics.total)}
-          sub={`M: ${metrics.monthlyCount} Â· Q: ${metrics.quarterlyCount} Â· Y: ${metrics.yearlyCount}`}
+          sub={`M: ${metrics.monthlyCount} · Q: ${metrics.quarterlyCount} · Y: ${metrics.yearlyCount}`}
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
@@ -496,15 +496,15 @@ export function UPOffgridAMCViewAssignSite() {
                                 >
                                   <div style={{ minWidth: 0 }}>
                                     <div style={{ fontWeight: 600, color: '#0f172a' }}>
-                                      {cleanVal(s.beneficiary_name) || `Site ${s.id}`}{phone ? ` Â· ${phone}` : ''}
+                                      {cleanVal(s.beneficiary_name) || `Site ${s.id}`}{phone ? ` · ${phone}` : ''}
                                     </div>
                                     <div style={{ fontSize: 10.5, color: '#64748b' }}>
-                                      WO: <b>{cleanVal(s.work_order_no) || DASH}</b> ({fmtOffgridDate(s.work_order_date)}) Â· Inv: <b>{cleanVal(s.invoice_no) || DASH}</b> ({fmtOffgridDate(s.invoice_date)})
+                                      WO: <b>{cleanVal(s.work_order_no) || DASH}</b> ({fmtOffgridDate(s.work_order_date)}) · Inv: <b>{cleanVal(s.invoice_no) || DASH}</b> ({fmtOffgridDate(s.invoice_date)})
                                     </div>
                                     <div style={{ fontSize: 10.5, color: '#475569' }}>
                                       Cap: <b>{cleanVal(s.plant_capacity) ? `${s.plant_capacity} kW` : DASH}</b>
-                                      {cleanVal(s.phase) ? ` Â· Phase: ${s.phase}` : ''}
-                                      {` Â· Contractor: `}<b>{cleanVal(s.contractor_name) || DASH}</b>
+                                      {cleanVal(s.phase) ? ` · Phase: ${s.phase}` : ''}
+                                      {` · Contractor: `}<b>{cleanVal(s.contractor_name) || DASH}</b>
                                     </div>
                                   </div>
                                   <button
@@ -533,7 +533,7 @@ export function UPOffgridAMCViewAssignSite() {
                                   padding: 0,
                                 }}
                               >
-                                +{sites.length - 2} more site(s) â€” View all â†—
+                                +{sites.length - 2} more site(s) - View all ↗
                               </button>
                             )}
                           </div>
@@ -559,7 +559,7 @@ export function UPOffgridAMCViewAssignSite() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {count} Site{count === 1 ? '' : 's'} â†—
+                          {count} Site{count === 1 ? '' : 's'} ↗
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -637,7 +637,7 @@ export function UPOffgridAMCViewAssignSite() {
         title={`Offgrid AMC Allocation: ${selectedAssign ? getVendorLabel(selectedAssign) : ''}`}
         subtitle={
           selectedAssign
-            ? `Allocation ${selectedAssign.id} â€¢ District: ${selectedAssign.district || DASH} â€¢ Assign Date: ${fmtOffgridDate(selectedAssign.assign_date || selectedAssign.created_at)} â€¢ AMC Date: ${fmtOffgridDate(selectedAssign.amc_date)}`
+            ? `Allocation ${selectedAssign.id} • District: ${selectedAssign.district || DASH} • Assign Date: ${fmtOffgridDate(selectedAssign.assign_date || selectedAssign.created_at)} • AMC Date: ${fmtOffgridDate(selectedAssign.amc_date)}`
             : ''
         }
         maxWidth={980}

@@ -37,6 +37,7 @@ import {
 
 export function ViewSrtClaim() {
   const [claims, setClaims] = useState<ClaimRequestItem[]>([]);
+  const [loginMeta, setLoginMeta] = useState<{ loginId?: string; loginName?: string }>({});
   const [summary, setSummary] = useState<{
     total: number;
     claim_approved: number;
@@ -61,7 +62,32 @@ export function ViewSrtClaim() {
   const [claimRemarks, setClaimRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Verify Document Modal (#14: id, status: 2|3)
+  const [docTarget, setDocTarget] = useState<ClaimRequestItem | null>(null);
+  const [docStatus, setDocStatus] = useState<'2' | '3'>('2');
+  const [submittingDoc, setSubmittingDoc] = useState(false);
+
   const [lightbox, setLightbox] = useState<{ url: string; title?: string } | null>(null);
+
+  const getUpdateByLabel = useCallback(
+    (val?: number | string | null): string => {
+      if (val === null || val === undefined || String(val).trim() === '') return DASH;
+      const s = String(val).trim();
+      if (loginMeta.loginId && s === loginMeta.loginId && loginMeta.loginName) {
+        return loginMeta.loginName;
+      }
+      return s;
+    },
+    [loginMeta]
+  );
+
+  const getDocStatusLabel = (status?: number | string | null): string => {
+    const n = Number(status ?? 0);
+    if (n === 2) return 'Approved';
+    if (n === 3) return 'Rejected';
+    if (n === 1) return 'Submitted';
+    return 'Not Submitted';
+  };
 
   const fetchClaims = useCallback(async () => {
     setLoading(true);
@@ -70,6 +96,10 @@ export function ViewSrtClaim() {
       const res: ViewClaimData = await jammuSrt70mwAdminService.getViewClaim();
       const list = Array.isArray(res?.claimrequest) ? res.claimrequest : [];
       setClaims(list);
+      setLoginMeta({
+        loginId: res?.loginId !== undefined && res?.loginId !== null ? String(res.loginId) : undefined,
+        loginName: res?.loginName ? String(res.loginName) : undefined,
+      });
       setSummary({
         total: list.length,
         claim_approved: list.filter((c) => Number(c.inst_claim_status) === 2).length,
@@ -113,6 +143,24 @@ export function ViewSrtClaim() {
     }
   };
 
+  const handleVerifyDoc = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!docTarget) return;
+    setSubmittingDoc(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await jammuSrt70mwAdminService.verifyInstaDocSubmit(docTarget.id, Number(docStatus));
+      setSuccessMsg(res.message || 'Document status updated successfully.');
+      setDocTarget(null);
+      fetchClaims();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to update document status.');
+    } finally {
+      setSubmittingDoc(false);
+    }
+  };
+
   const filteredClaims = useMemo(() => {
     let list = claims;
     if (statusFilter !== 'all') {
@@ -121,13 +169,20 @@ export function ViewSrtClaim() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter((c) => {
+      const claimStatusText =
+        Number(c.inst_claim_status) === 2 ? 'approved' : Number(c.inst_claim_status) === 3 ? 'rejected' : 'pending';
+      const docStatusText = getDocStatusLabel(c.inst_doc_submit).toLowerCase();
       const hay = [
         c.id,
         c.state,
         c.district,
         c.site_name,
-        c.vendor_name || (c as any).vendor,
+        c.inst_claim_date,
         c.inst_claim_amount,
+        c.inst_claim_update_date,
+        getUpdateByLabel(c.inst_claim_update_by),
+        claimStatusText,
+        docStatusText,
         c.remarks || (c as any).contractorRemarks,
         c.verify_remarks || c.inst_verify_remark,
       ]
@@ -136,28 +191,32 @@ export function ViewSrtClaim() {
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [claims, searchQuery, statusFilter]);
+  }, [claims, searchQuery, statusFilter, getUpdateByLabel]);
 
   const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
 
   const exportCols = useMemo<ExportColumn<ClaimRequestItem>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: ClaimRequestItem, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : 'JAMMU') },
       { header: 'District', accessor: (r) => r.district || DASH },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || (r as any).vendor || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
-      { header: 'Claim Date', accessor: (r) => fmtDate(r.inst_claim_date || r.created_at) },
       { header: 'Site Name', accessor: (r) => r.site_name || `Site #${r.id}` },
+      { header: 'Claim Raised Date', accessor: (r) => fmtDate(r.inst_claim_date || r.created_at) },
+      { header: 'Claim Invoice', accessor: (r) => r.inst_claim_invoice || r.invoice || DASH },
       { header: 'Claim Amount', accessor: (r) => r.inst_claim_amount },
       { header: 'Claim Update Date', accessor: (r) => fmtDate(r.inst_claim_update_date || r.updated_at) },
+      { header: 'Claim Update by', accessor: (r) => getUpdateByLabel(r.inst_claim_update_by) },
       {
         header: 'Claim Status',
         accessor: (r) =>
           Number(r.inst_claim_status) === 2 ? 'Approved' : Number(r.inst_claim_status) === 3 ? 'Rejected' : 'Pending',
       },
-    
+      {
+        header: 'Document Status',
+        accessor: (r) => getDocStatusLabel(r.inst_doc_submit),
+      },
     ],
-    []
+    [getUpdateByLabel]
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -239,7 +298,7 @@ export function ViewSrtClaim() {
                 <option value="2">Approved (2)</option>
                 <option value="3">Rejected (3)</option>
               </select>
-              <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search vendor, amount, remarks..." size="sm" />
+              <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search site, district, updated by..." size="sm" />
               <TableExportToolbar
                 onCopy={() => copyRowsToClipboard(filteredClaims, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredClaims, exportCols, `Jammu_SRT70MW_Claims_${stamp}`)}
@@ -257,14 +316,14 @@ export function ViewSrtClaim() {
                 <th className="ax-table__th">Sr. No.</th>
                 <th className="ax-table__th">State</th>
                 <th className="ax-table__th">District</th>
-                <th className="ax-table__th">Vendor</th>
-                <th className="ax-table__th">Claim Date</th>
                 <th className="ax-table__th">Site Name</th>
+                <th className="ax-table__th">Claim Raised Date</th>
                 <th className="ax-table__th">Claim Invoice</th>
                 <th className="ax-table__th">Claim Amount</th>
                 <th className="ax-table__th">Claim Update Date</th>
+                <th className="ax-table__th">Claim Update by</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Claim Status</th>
-                
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Document Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
@@ -286,19 +345,17 @@ export function ViewSrtClaim() {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const invoicePath = row.inst_claim_invoice || row.invoice || (row as any).file;
                   const st = Number(row.inst_claim_status ?? 1);
+                  const docSt = Number(row.inst_doc_submit ?? 0);
 
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : 'JAMMU'}</td>
                       <td className="ax-table__td">{row.district || DASH}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || (row as any).vendor || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH)}
-                      </td>
-                      <td className="ax-table__td">{fmtDate(row.inst_claim_date || row.created_at)}</td>
                       <td className="ax-table__td">
                         <span className="ax-badge ax-badge--soft ax-badge--info">{row.site_name || `Site #${row.id}`}</span>
                       </td>
+                      <td className="ax-table__td">{fmtDate(row.inst_claim_date || row.created_at)}</td>
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           url={invoicePath ? resolveJammuMediaUrl(invoicePath) : null}
@@ -308,6 +365,7 @@ export function ViewSrtClaim() {
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700 }}>{fmtCurrency(row.inst_claim_amount)}</td>
                       <td className="ax-table__td">{fmtDate(row.inst_claim_update_date || row.updated_at)}</td>
+                      <td className="ax-table__td">{getUpdateByLabel(row.inst_claim_update_by)}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {st === 2 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>
@@ -317,23 +375,49 @@ export function ViewSrtClaim() {
                           <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                         )}
                       </td>
-                   
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {st === 1 ? (
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--xs"
-                            onClick={() => {
-                              setActionClaim(row);
-                              setClaimStatus('2');
-                              setClaimRemarks(row.verify_remarks || row.inst_verify_remark || '');
-                            }}
-                          >
-                            Verify Claim
-                          </button>
+                        {docSt === 2 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>
+                        ) : docSt === 3 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>
+                        ) : docSt === 1 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--info">Submitted</span>
                         ) : (
-                          <span style={{ fontSize: 12, color: '#64748b' }}>Processed</span>
+                          <span className="ax-badge ax-badge--soft" style={{ color: 'var(--ax-text-muted)' }}>Not Submitted</span>
                         )}
+                      </td>
+
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {st === 1 ? (
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--primary ax-btn--xs"
+                              onClick={() => {
+                                setActionClaim(row);
+                                setClaimStatus('2');
+                                setClaimRemarks(row.verify_remarks || row.inst_verify_remark || '');
+                              }}
+                            >
+                              Verify Claim
+                            </button>
+                          ) : (
+                            <span style={{ fontSize: 12, color: '#64748b' }}>Processed</span>
+                          )}
+
+                          {docSt === 1 && (
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--secondary ax-btn--xs"
+                              onClick={() => {
+                                setDocTarget(row);
+                                setDocStatus('2');
+                              }}
+                            >
+                              Verify Doc
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -362,7 +446,7 @@ export function ViewSrtClaim() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify Jammu SRT 70MW Claim Request"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} â€¢ ${actionClaim.site_name || 'Rooftop Site'} â€¢ Amount: ${fmtCurrency(actionClaim.inst_claim_amount)}` : ''}
+        subtitle={actionClaim ? `Claim #${actionClaim.id} • ${actionClaim.site_name || 'Rooftop Site'} • Amount: ${fmtCurrency(actionClaim.inst_claim_amount)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -398,6 +482,41 @@ export function ViewSrtClaim() {
             </button>
             <button type="submit" className="ax-btn ax-btn--primary" disabled={submitting}>
               {submitting ? 'Updating...' : 'Submit Claim Status'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Verify Document Modal (#14) */}
+      <Modal
+        open={Boolean(docTarget)}
+        onClose={() => setDocTarget(null)}
+        title="Verify Jammu SRT 70MW Documents"
+        subtitle={docTarget ? `Claim #${docTarget.id} • ${docTarget.site_name || 'Rooftop Site'} • District: ${docTarget.district || DASH}` : ''}
+        maxWidth={460}
+      >
+        <form onSubmit={handleVerifyDoc} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
+              Document Decision <span style={{ color: '#ef4444' }}>*</span>
+            </label>
+            <select
+              className="ax-input"
+              value={docStatus}
+              onChange={(e) => setDocStatus(e.target.value as '2' | '3')}
+              style={{ width: '100%' }}
+              required
+            >
+              <option value="2">Approve Documents (2)</option>
+              <option value="3">Reject Documents (3)</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <button type="button" className="ax-btn ax-btn--secondary" onClick={() => setDocTarget(null)}>
+              Cancel
+            </button>
+            <button type="submit" className="ax-btn ax-btn--primary" disabled={submittingDoc}>
+              {submittingDoc ? 'Updating...' : 'Submit Document Status'}
             </button>
           </div>
         </form>

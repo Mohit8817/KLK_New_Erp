@@ -12,7 +12,7 @@ import {
 } from '../../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Assam SWP Installation Payment Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Assam SWP Installation Payment Reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -193,7 +193,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -254,7 +254,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -313,7 +313,7 @@ function Modal({
   );
 }
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -373,7 +373,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return 'â€”';
+  if (!val) return '-';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -383,10 +383,10 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* â”€â”€ In-Row Media File Thumbnail Component â”€â”€ */
+/* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
   if (!file) {
-    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>â€”</span>;
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
   const isPdf = /\.pdf($|\?)/i.test(file);
@@ -415,13 +415,13 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
       }}
       title={`Preview ${file}`}
     >
-      <span>{isPdf ? 'ðŸ“„' : isImage ? 'ðŸ–¼ï¸' : 'ðŸ“Ž'}</span>
+      <span>{isPdf ? '📄' : isImage ? '🖼' : '📎'}</span>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.split('/').pop()}</span>
     </button>
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Payment Item Interface â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Payment Item Interface ───────── */
 export interface BiharSSLPaymentItem {
   id: number;
   created_at: string;
@@ -513,20 +513,20 @@ export function BiharSSLInstallationPaymentRequest() {
         const list: BiharSSLPaymentItem[] = Array.isArray(raw)
           ? raw.map((r: any, idx: number) => ({
               id: r.id || idx + 1,
-              created_at: r.created_at || r.claim_date || 'â€”',
+              created_at: r.created_at || r.claim_date || '-',
               vendor_id: r.vendor_id || r.vendor,
               vendor_name: r.vendor_name || r.vendor || 'Vendor',
               state: r.state || 'Bihar',
-              district: r.district || 'â€”',
-              block: r.block || 'â€”',
-              panchayat: r.panchayat || 'â€”',
+              district: r.district || '-',
+              block: r.block || '-',
+              panchayat: r.panchayat || '-',
               site_count: Number(r.site_count || r.sitecount || 1),
               claim_invoice: r.claim_invoice || r.invoice || `INV-${r.id || idx + 1}`,
               file: resolveBiharMediaUrl(r.file || r.claim_invoice),
               amount: Number(r.amount || r.claim_amount || 0),
-              claim_approved_date: r.claim_approved_date || r.approved_date || 'â€”',
-              claim_approved_by: r.claim_approved_by || r.approved_by || 'â€”',
-              remarks: r.remarks || 'â€”',
+              claim_approved_date: r.claim_approved_date || r.approved_date || '-',
+              claim_approved_by: r.claim_approved_by || r.approved_by || '-',
+              remarks: r.remarks || '-',
               pay_amount: Number(r.pay_amount || r.paid_amount || 0),
               balance_amount: Number(r.balance_amount || 0),
               pay_date: r.pay_date || r.payment_date || '',
@@ -559,7 +559,7 @@ export function BiharSSLInstallationPaymentRequest() {
       if (v.name) map.set(v.name, v.id);
     });
     payments.forEach((p) => {
-      if (p.vendor_name && p.vendor_name !== 'Vendor' && p.vendor_name !== 'â€”' && !map.has(p.vendor_name)) {
+      if (p.vendor_name && p.vendor_name !== 'Vendor' && p.vendor_name !== '-' && !map.has(p.vendor_name)) {
         map.set(p.vendor_name, p.vendor_id || p.id || p.vendor_name);
       }
     });
@@ -674,8 +674,8 @@ export function BiharSSLInstallationPaymentRequest() {
         date: disburseDate,
         payment_amount: amt,
         amount: amt,
-        payment_remarks: disburseRemarks || `Disbursed â‚¹ ${amt.toLocaleString('en-IN')}`,
-        remarks: disburseRemarks || `Disbursed â‚¹ ${amt.toLocaleString('en-IN')}`,
+        payment_remarks: disburseRemarks || `Disbursed ₹ ${amt.toLocaleString('en-IN')}`,
+        remarks: disburseRemarks || `Disbursed ₹ ${amt.toLocaleString('en-IN')}`,
       });
 
       const totalAmount = Number(disbursePayment.amount || 0);
@@ -691,15 +691,15 @@ export function BiharSSLInstallationPaymentRequest() {
                 pay_amount: newPaid,
                 pay_date: disburseDate,
                 payment_date: disburseDate,
-                pay_remarks: disburseRemarks || `Disbursed â‚¹ ${amt.toLocaleString('en-IN')}`,
-                payment_remark: disburseRemarks || `Disbursed â‚¹ ${amt.toLocaleString('en-IN')}`,
+                pay_remarks: disburseRemarks || `Disbursed ₹ ${amt.toLocaleString('en-IN')}`,
+                payment_remark: disburseRemarks || `Disbursed ₹ ${amt.toLocaleString('en-IN')}`,
                 pay_status: newStatus,
               }
             : item
         )
       );
 
-      setSuccessMsg(`Payment of â‚¹ ${amt.toLocaleString('en-IN')} recorded successfully for Claim #${disbursePayment.id}!`);
+      setSuccessMsg(`Payment of ₹ ${amt.toLocaleString('en-IN')} recorded successfully for Claim #${disbursePayment.id}!`);
       setDisbursePayment(null);
       loadPayments();
     } catch (err: any) {
@@ -720,12 +720,12 @@ export function BiharSSLInstallationPaymentRequest() {
       { header: 'Block / Panchayat', accessor: (r) => `${r.block} / ${r.panchayat}` },
       { header: 'Site Count', accessor: (r) => r.site_count },
       { header: 'Invoice', accessor: (r) => r.claim_invoice },
-      { header: 'Amount (â‚¹)', accessor: (r) => r.amount },
-      { header: 'Remarks', accessor: (r) => r.remarks || 'â€”' },
-      { header: 'Pay Amount (â‚¹)', accessor: (r) => r.pay_amount },
-      { header: 'Balance (â‚¹)', accessor: (r) => Math.max(0, Number(r.amount || 0) - Number(r.pay_amount || 0)) },
+      { header: 'Amount (₹)', accessor: (r) => r.amount },
+      { header: 'Remarks', accessor: (r) => r.remarks || '-' },
+      { header: 'Pay Amount (₹)', accessor: (r) => r.pay_amount },
+      { header: 'Balance (₹)', accessor: (r) => Math.max(0, Number(r.amount || 0) - Number(r.pay_amount || 0)) },
       { header: 'Pay Date', accessor: (r) => fmtDate(r.pay_date) },
-      { header: 'Pay Remarks', accessor: (r) => r.pay_remarks || 'â€”' },
+      { header: 'Pay Remarks', accessor: (r) => r.pay_remarks || '-' },
       { header: 'Pay Status', accessor: (r) => (r.pay_status === 2 ? 'Complete' : r.pay_status === 1 ? 'Partially' : 'Pending') },
     ],
     []
@@ -824,7 +824,7 @@ export function BiharSSLInstallationPaymentRequest() {
         ]}
       />
 
-      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && (
         <div
           style={{
@@ -840,13 +840,13 @@ export function BiharSSLInstallationPaymentRequest() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ• {errorMsg}</span>
+          <span>✕ {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
@@ -866,18 +866,18 @@ export function BiharSSLInstallationPaymentRequest() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ“ {successMsg}</span>
+          <span>✓ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Top 4 KPI Metric Cards in .asw-cards-row â”€â”€ */}
+      {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -929,7 +929,7 @@ export function BiharSSLInstallationPaymentRequest() {
         />
       </div>
 
-      {/* â”€â”€ Filter By Date & Status Card â”€â”€ */}
+      {/* ── Filter By Date & Status Card ── */}
       <div className="asw-filter-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
@@ -1019,7 +1019,7 @@ export function BiharSSLInstallationPaymentRequest() {
         </form>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -1059,7 +1059,7 @@ export function BiharSSLInstallationPaymentRequest() {
           </div>
         </div>
 
-        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
+        {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1400 }}>
             <thead className="ax-table__head">
@@ -1126,20 +1126,20 @@ export function BiharSSLInstallationPaymentRequest() {
                         <MediaFileThumbnail file={row.claim_invoice} onClick={setLightboxUrl} />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-                        â‚¹ {totalAmt.toLocaleString('en-IN')}
+                        ₹ {totalAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.remarks || 'â€”'}
+                        {row.remarks || '-'}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
-                        â‚¹ {paidAmt.toLocaleString('en-IN')}
+                        ₹ {paidAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>
-                        â‚¹ {balAmt.toLocaleString('en-IN')}
+                        ₹ {balAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.pay_remarks || 'â€”'}
+                        {row.pay_remarks || '-'}
                       </td>
                       <td className="ax-table__td">
                         {row.pay_status === 2 ? (
@@ -1186,7 +1186,7 @@ export function BiharSSLInstallationPaymentRequest() {
           </table>
         </div>
 
-        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
+        {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1201,7 +1201,7 @@ export function BiharSSLInstallationPaymentRequest() {
         </div>
       </section>
 
-      {/* â”€â”€ Action Disbursement Modal â”€â”€ */}
+      {/* ── Action Disbursement Modal ── */}
       <Modal
         open={Boolean(disbursePayment)}
         onClose={() => {
@@ -1210,7 +1210,7 @@ export function BiharSSLInstallationPaymentRequest() {
         title="Disburse Vendor Payment"
         subtitle={
           disbursePayment
-            ? `Claim ID #${disbursePayment.id} â€¢ Total Amount: â‚¹ ${Number(disbursePayment.amount || 0).toLocaleString('en-IN')}`
+            ? `Claim ID #${disbursePayment.id} • Total Amount: ₹ ${Number(disbursePayment.amount || 0).toLocaleString('en-IN')}`
             : ''
         }
         maxWidth={500}
@@ -1252,7 +1252,7 @@ export function BiharSSLInstallationPaymentRequest() {
         <form onSubmit={handleDisburseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Disbursement Amount (â‚¹) <span style={{ color: '#ef4444' }}>*</span>
+              Disbursement Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
               type="number"
@@ -1296,7 +1296,7 @@ export function BiharSSLInstallationPaymentRequest() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Document / Invoice Lightbox Preview Modal â”€â”€ */}
+      {/* ── Document / Invoice Lightbox Preview Modal ── */}
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
@@ -1349,7 +1349,7 @@ export function BiharSSLInstallationPaymentRequest() {
                   lineHeight: 1,
                 }}
               >
-                Ã—
+                ×
               </button>
             </div>
             <div style={{ padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 260 }}>
@@ -1357,7 +1357,7 @@ export function BiharSSLInstallationPaymentRequest() {
                 <img src={lightboxUrl} alt="Invoice Document Preview" style={{ maxWidth: '100%', maxHeight: 480, objectFit: 'contain' }} />
               ) : (
                 <div style={{ textAlign: 'center', padding: 20 }}>
-                  <div style={{ fontSize: 48, marginBottom: 12 }}>ðŸ“„</div>
+                  <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
                   <h5 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
                     {lightboxUrl.split('/').pop() || 'Invoice Document'}
                   </h5>
@@ -1372,7 +1372,7 @@ export function BiharSSLInstallationPaymentRequest() {
                     className="ax-button ax-button--primary"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, cursor: 'pointer' }}
                   >
-                    Download Invoice Document â†—
+                    Download Invoice Document ↗
                   </button>
                 </div>
               )}

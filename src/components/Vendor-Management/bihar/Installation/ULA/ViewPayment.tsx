@@ -12,7 +12,7 @@ import {
 } from '../../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka / Assam SWP Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Karnataka / Assam SWP Reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -193,7 +193,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -242,7 +242,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -301,7 +301,7 @@ function Modal({
   );
 }
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -360,7 +360,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return 'â€”';
+  if (!val) return '-';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -370,10 +370,10 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* â”€â”€ In-Row Media File Thumbnail Component â”€â”€ */
+/* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
   if (!file) {
-    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>â€”</span>;
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
   const isPdf = /\.pdf($|\?)/i.test(file);
@@ -402,7 +402,7 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
       }}
       title={`Preview ${file}`}
     >
-      <span>{isPdf ? 'ðŸ“„' : isImage ? 'ðŸ–¼ï¸' : 'ðŸ“Ž'}</span>
+      <span>{isPdf ? '📄' : isImage ? '🖼' : '📎'}</span>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.split('/').pop()}</span>
     </button>
   );
@@ -419,7 +419,7 @@ const footerStyle = {
 } as const;
 const centerCell = { textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' } as const;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Bihar ULA Payment Item Interface â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Bihar ULA Payment Item Interface ───────── */
 export interface BiharULAPaymentItem {
   id: number;
   date?: string;
@@ -553,8 +553,8 @@ export function BiharULAInstallationViewPayment() {
           vendor: typeof item.vendor_name === 'string' && item.vendor_name
             ? item.vendor_name
             : typeof item.vendor === 'object' && item.vendor !== null
-            ? (item.vendor.name || item.vendor.firm || item.vendor.company || 'â€”')
-            : (item.vendor || 'â€”'),
+            ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
+            : (item.vendor || '-'),
           vendor_id: typeof item.vendor === 'object' && item.vendor !== null ? item.vendor.id : (item.vendor_id || item.vendor || ''),
           vendor_name: typeof item.vendor_name === 'string' && item.vendor_name
             ? item.vendor_name
@@ -566,8 +566,8 @@ export function BiharULAInstallationViewPayment() {
           block: item.block || '',
           village: item.village || '',
           site_name: item.site_name || item.name || '',
-          sites: item.sites || item.site_count || (item.site_name ? 1 : 'â€”'),
-          farmer: item.farmer_name || item.farmer || item.beneficiary_name || item.site_name || 'â€”',
+          sites: item.sites || item.site_count || (item.site_name ? 1 : '-'),
+          farmer: item.farmer_name || item.farmer || item.beneficiary_name || item.site_name || '-',
           farmer_name: item.farmer_name || item.farmer || '',
           beneficiary_name: item.beneficiary_name || '',
           invoice: item.invoice || item.invoice_no || item.file || '',
@@ -591,7 +591,7 @@ export function BiharULAInstallationViewPayment() {
       mapped.forEach((item) => {
         const vId = String(item.vendor_id || item.vendor || '').trim();
         const vName = String(item.vendor_name || item.vendor || '').trim();
-        if (vId && vName && vName !== 'â€”') {
+        if (vId && vName && vName !== '-') {
           vMap.set(vId, vName);
         }
       });
@@ -731,15 +731,15 @@ export function BiharULAInstallationViewPayment() {
     () => [
       { header: 'S.No.', accessor: (_, idx) => String((idx ?? 0) + 1) },
       { header: 'Date', accessor: (r) => fmtDate(r.date) },
-      { header: 'Vendor', accessor: (r) => r.vendor || 'â€”' },
-      { header: 'Site / Beneficiary', accessor: (r) => r.site_name || r.farmer || 'â€”' },
-      { header: 'Invoice', accessor: (r) => r.invoice || 'â€”' },
-      { header: 'Total Amount (â‚¹)', accessor: (r) => String(r.amount || 0) },
-      { header: 'Remarks', accessor: (r) => r.remarks || 'â€”' },
-      { header: 'Pay Amount (â‚¹)', accessor: (r) => String(r.pay_amount || 0) },
-      { header: 'Balance Amount (â‚¹)', accessor: (r) => String(r.balance_amount || 0) },
+      { header: 'Vendor', accessor: (r) => r.vendor || '-' },
+      { header: 'Site / Beneficiary', accessor: (r) => r.site_name || r.farmer || '-' },
+      { header: 'Invoice', accessor: (r) => r.invoice || '-' },
+      { header: 'Total Amount (₹)', accessor: (r) => String(r.amount || 0) },
+      { header: 'Remarks', accessor: (r) => r.remarks || '-' },
+      { header: 'Pay Amount (₹)', accessor: (r) => String(r.pay_amount || 0) },
+      { header: 'Balance Amount (₹)', accessor: (r) => String(r.balance_amount || 0) },
       { header: 'Pay Date', accessor: (r) => fmtDate(r.pay_date) },
-      { header: 'Pay Remarks', accessor: (r) => r.pay_remarks || 'â€”' },
+      { header: 'Pay Remarks', accessor: (r) => r.pay_remarks || '-' },
       { header: 'Status', accessor: (r) => r.status },
     ],
     []
@@ -856,7 +856,7 @@ export function BiharULAInstallationViewPayment() {
 
       await biharAdminService.updateUlaPaymentStatus(payload);
 
-      setSuccessMsg(`Disbursement of â‚¹ ${amt.toLocaleString('en-IN')} recorded successfully for Claim #${disbursePayment.id}!`);
+      setSuccessMsg(`Disbursement of ₹ ${amt.toLocaleString('en-IN')} recorded successfully for Claim #${disbursePayment.id}!`);
       setTimeout(() => setSuccessMsg(''), 5000);
       setDisbursePayment(null);
       await loadPayments();
@@ -889,7 +889,7 @@ export function BiharULAInstallationViewPayment() {
         ]}
       />
 
-      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && (
         <div
           style={{
@@ -905,13 +905,13 @@ export function BiharULAInstallationViewPayment() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ• {errorMsg}</span>
+          <span>✕ {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
@@ -931,18 +931,18 @@ export function BiharULAInstallationViewPayment() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ“ {successMsg}</span>
+          <span>✓ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Top 4 KPI Metric Cards in .asw-cards-row (Exact Karnataka SWP Design) â”€â”€ */}
+      {/* ── Top 4 KPI Metric Cards in .asw-cards-row (Exact Karnataka SWP Design) ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -994,7 +994,7 @@ export function BiharULAInstallationViewPayment() {
         />
       </div>
 
-      {/* â”€â”€ Filter By Date & Status Card â”€â”€ */}
+      {/* ── Filter By Date & Status Card ── */}
       <div className="asw-filter-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
@@ -1084,7 +1084,7 @@ export function BiharULAInstallationViewPayment() {
         </form>
       </div>
 
-      {/* â”€â”€ Main Data Card (Exact Karnataka SWP Design) â”€â”€ */}
+      {/* ── Main Data Card (Exact Karnataka SWP Design) ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -1124,7 +1124,7 @@ export function BiharULAInstallationViewPayment() {
           </div>
         </div>
 
-        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
+        {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1400 }}>
             <thead className="ax-table__head">
@@ -1176,10 +1176,10 @@ export function BiharULAInstallationViewPayment() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.date || row.created_at)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor_name || row.vendor || 'â€”'}
+                        {row.vendor_name || row.vendor || '-'}
                       </td>
                       <td className="ax-table__td">
-                        {row.site_name || row.farmer || (row.district ? `${row.district} (${row.block || 'Site'})` : 'â€”')}
+                        {row.site_name || row.farmer || (row.district ? `${row.district} (${row.block || 'Site'})` : '-')}
                       </td>
                       <td className="ax-table__td">
                         <MediaFileThumbnail
@@ -1188,20 +1188,20 @@ export function BiharULAInstallationViewPayment() {
                         />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-                        â‚¹ {totalAmt.toLocaleString('en-IN')}
+                        ₹ {totalAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.remarks || 'â€”'}
+                        {row.remarks || '-'}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
-                        â‚¹ {paidAmt.toLocaleString('en-IN')}
+                        ₹ {paidAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>
-                        â‚¹ {balAmt.toLocaleString('en-IN')}
+                        ₹ {balAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
                       <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.pay_remarks || 'â€”'}
+                        {row.pay_remarks || '-'}
                       </td>
                       <td className="ax-table__td">
                         {pStatus === 2 ? (
@@ -1277,7 +1277,7 @@ export function BiharULAInstallationViewPayment() {
           </table>
         </div>
 
-        {/* â”€â”€ Left Aligned Pagination in Footer (Exact Karnataka SWP Pattern) â”€â”€ */}
+        {/* ── Left Aligned Pagination in Footer (Exact Karnataka SWP Pattern) ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1292,7 +1292,7 @@ export function BiharULAInstallationViewPayment() {
         </div>
       </section>
 
-      {/* â”€â”€ Action Disbursement Modal â”€â”€ */}
+      {/* ── Action Disbursement Modal ── */}
       <Modal
         open={Boolean(disbursePayment)}
         onClose={() => {
@@ -1301,7 +1301,7 @@ export function BiharULAInstallationViewPayment() {
         title="Disburse Vendor Payment"
         subtitle={
           disbursePayment
-            ? `Claim ID #${disbursePayment.id} â€¢ Total Amount: â‚¹ ${Number(disbursePayment.amount || 0).toLocaleString('en-IN')}`
+            ? `Claim ID #${disbursePayment.id} • Total Amount: ₹ ${Number(disbursePayment.amount || 0).toLocaleString('en-IN')}`
             : ''
         }
         maxWidth={500}
@@ -1348,7 +1348,7 @@ export function BiharULAInstallationViewPayment() {
             <input
               type="text"
               readOnly
-              value={`â‚¹ ${Number(disbursePayment?.amount || 0).toLocaleString('en-IN')}`}
+              value={`₹ ${Number(disbursePayment?.amount || 0).toLocaleString('en-IN')}`}
               className="ax-input"
               style={{ width: '100%', height: 36, padding: '0 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f1f5f9', fontWeight: 700 }}
             />
@@ -1361,7 +1361,7 @@ export function BiharULAInstallationViewPayment() {
             <input
               type="text"
               readOnly
-              value={`â‚¹ ${Number(disbursePayment?.balance_amount ?? disbursePayment?.amount ?? 0).toLocaleString('en-IN')}`}
+              value={`₹ ${Number(disbursePayment?.balance_amount ?? disbursePayment?.amount ?? 0).toLocaleString('en-IN')}`}
               className="ax-input"
               style={{ width: '100%', height: 36, padding: '0 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#f1f5f9', fontWeight: 700, color: '#d97706' }}
             />
@@ -1369,7 +1369,7 @@ export function BiharULAInstallationViewPayment() {
 
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Disburse Payment Amount (â‚¹) <span style={{ color: '#ef4444' }}>*</span>
+              Disburse Payment Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
               type="number"
@@ -1415,7 +1415,7 @@ export function BiharULAInstallationViewPayment() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Invoice / Media File Lightbox Modal â”€â”€ */}
+      {/* ── Invoice / Media File Lightbox Modal ── */}
       <Modal
         open={Boolean(lightboxUrl)}
         onClose={() => setLightboxUrl(null)}
@@ -1433,7 +1433,7 @@ export function BiharULAInstallationViewPayment() {
                 className="ax-btn ax-btn--secondary ax-btn--sm"
                 style={{ padding: '6px 14px', fontSize: 12, textDecoration: 'none' }}
               >
-                Open Original File â†—
+                Open Original File ↗
               </a>
             )}
             <button

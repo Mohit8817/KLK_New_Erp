@@ -62,7 +62,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Assam SWP / ULA reference, all columns scrollable) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Assam SWP / ULA reference, all columns scrollable) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -78,7 +78,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* â”€â”€â”€â”€â”€ Card header (desktop): prioritize title width, condense actions â”€â”€â”€â”€â”€ */
+  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -164,7 +164,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* â”€â”€â”€â”€â”€ Tablet (<=1100px) â”€â”€â”€â”€â”€ */
+  /* ───── Tablet (<=1100px) ───── */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -186,7 +186,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* â”€â”€â”€â”€â”€ Mobile (<=760px): Stack and full width â”€â”€â”€â”€â”€ */
+  /* ───── Mobile (<=760px): Stack and full width ───── */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -255,7 +255,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* â”€â”€â”€â”€â”€ Small phones (<=490px) â”€â”€â”€â”€â”€ */
+  /* ───── Small phones (<=490px) ───── */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -269,7 +269,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ SVG Icons â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── SVG Icons ───────── */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -290,7 +290,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card Component matching Assam SWP / DLE Dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI card Component matching Assam SWP / DLE Dashboard ───────── */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -421,7 +421,7 @@ export function KashmirSrtDashboard() {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // â”€â”€ Status Drill-down Navigation â”€â”€
+  // ── Status Drill-down Navigation ──
   const openDrillDown = (statusKey: string, _label?: string, district?: string, vendor?: string | number) => {
     const normalizedStatus = normalizeKashmirDashboardStatus(statusKey);
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
@@ -822,7 +822,7 @@ export function KashmirSrtDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT 70MW) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1242,7 +1242,7 @@ export function KashmirSrtDashboard() {
           tone="cyan"
           label="Audit Pass Rate"
           value={`${pctOf(srt.verify_approved, (srt.verify_approved + srt.verify_reject) || 1)}%`}
-          sub={`${num(srt.verify_approved)} Passed Â· ${num(srt.verify_reject)} Rejected`}
+          sub={`${num(srt.verify_approved)} Passed · ${num(srt.verify_reject)} Rejected`}
           spark={auditPassSpark}
           onClick={() => openDrillDown('verify-approved', 'Approved Audits')}
         />
@@ -1272,11 +1272,11 @@ export function KashmirSrtDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Kashmir Â· Solar Rooftop (SRT 70MW) Operations</h3>
+              <h3 className="ax-card__title">Kashmir · Solar Rooftop (SRT 70MW) Operations</h3>
               <p className="ax-card__subtitle">{num(srt.complete)} rooftop systems installed across {districtOptions.length} districts in Kashmir</p>
             </div>
             <Link to="/vendor-management/kashmir/srt70mw/installation/verify" className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register â†’
+              View Installation Register →
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1310,7 +1310,7 @@ export function KashmirSrtDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) Â· {num(srt.claim_raised)} claims raised Â· {num(srt.inst_pay80_complete)} 80% milestone settlements confirmed Â· {num(srt.inst_pay20_complete)} 20% final settlements confirmed.
+              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(srt.claim_raised)} claims raised · {num(srt.inst_pay80_complete)} 80% milestone settlements confirmed · {num(srt.inst_pay20_complete)} 20% final settlements confirmed.
             </div>
           </div>
         </section>
@@ -1543,7 +1543,7 @@ export function KashmirSrtDashboard() {
                 <SearchInput
                   value={districtQuery}
                   onChange={setDistrictQuery}
-                  placeholder="Search districtâ€¦"
+                  placeholder="Search district..."
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1752,7 +1752,7 @@ export function KashmirSrtDashboard() {
                 <SearchInput
                   value={vendorQuery}
                   onChange={setVendorQuery}
-                  placeholder="Search vendorâ€¦"
+                  placeholder="Search vendor..."
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar

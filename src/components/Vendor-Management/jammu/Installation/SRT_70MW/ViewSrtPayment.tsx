@@ -734,7 +734,7 @@ export function ViewSrtPayment() {
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
       { header: 'Vendor', accessor: (r) => r.vendor_name || '—' },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'District', accessor: (r) => r.district || '—' },
       { header: 'Site Name', accessor: (r) => r.site_name || '—' },
       { header: 'Claim Raised Date', accessor: (r) => fmtDate(r.inst_claim_date) },
@@ -1186,7 +1186,7 @@ export function ViewSrtPayment() {
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.vendor_name || (row as any).vendor || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : '—')}
                       </td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
                       <td className="ax-table__td">{row.district || '—'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.site_name || '—'}

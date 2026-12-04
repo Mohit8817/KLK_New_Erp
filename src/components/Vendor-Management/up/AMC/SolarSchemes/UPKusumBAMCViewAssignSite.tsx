@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -243,7 +243,7 @@ export function UPKusumBAMCViewAssignSite() {
                 s.pump_capacity || '',
               ]
                 .filter(Boolean)
-                .join(' Â· ')
+                .join(' · ')
             )
             .join(' | ') || r.applicant_name || DASH,
       },
@@ -313,7 +313,7 @@ export function UPKusumBAMCViewAssignSite() {
           tone="accent"
           label="Total Allocations"
           value={fmtNum(metrics.total)}
-          sub={`Monthly: ${metrics.monthlyCount} Â· Quarterly: ${metrics.quarterlyCount} Â· Yearly: ${metrics.yearlyCount}`}
+          sub={`Monthly: ${metrics.monthlyCount} · Quarterly: ${metrics.quarterlyCount} · Yearly: ${metrics.yearlyCount}`}
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
@@ -495,10 +495,10 @@ export function UPKusumBAMCViewAssignSite() {
                                     {s.beneficiary || `Site ${s.id}`} {s.father_name ? `(${s.father_name})` : ''}
                                   </div>
                                   <div style={{ fontSize: 10.5, color: '#64748b' }}>
-                                    Village: {s.installation_village || DASH} Â· Loc: {s.location || DASH} Â· Mob: <b>{s.mobile || DASH}</b>
+                                    Village: {s.installation_village || DASH} · Loc: {s.location || DASH} · Mob: <b>{s.mobile || DASH}</b>
                                   </div>
                                   <div style={{ fontSize: 10.5, color: '#475569' }}>
-                                    Cap: <b>{s.pump_capacity || DASH}</b> Â· Phase: <b>{s.phase || DASH}</b> Â· Pump: <b>{s.required_pump || DASH}</b> Â· Make: <b>{s.pump_make || DASH}</b>
+                                    Cap: <b>{s.pump_capacity || DASH}</b> · Phase: <b>{s.phase || DASH}</b> · Pump: <b>{s.required_pump || DASH}</b> · Make: <b>{s.pump_make || DASH}</b>
                                   </div>
                                 </div>
                                 <button
@@ -526,7 +526,7 @@ export function UPKusumBAMCViewAssignSite() {
                                   padding: 0,
                                 }}
                               >
-                                +{sites.length - 2} more beneficiary(ies) â€” View all â†—
+                                +{sites.length - 2} more beneficiary(ies) - View all ↗
                               </button>
                             )}
                           </div>
@@ -552,7 +552,7 @@ export function UPKusumBAMCViewAssignSite() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {count} Site{count === 1 ? '' : 's'} â†—
+                          {count} Site{count === 1 ? '' : 's'} ↗
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -630,7 +630,7 @@ export function UPKusumBAMCViewAssignSite() {
         title={`Assigned Beneficiaries: ${selectedAssign ? getVendorLabel(selectedAssign) : ''}`}
         subtitle={
           selectedAssign
-            ? `Batch ${selectedAssign.id} â€¢ District: ${selectedAssign.district || DASH} â€¢ AMC Type: ${formatUpAmcStatusLabel(selectedAssign.amc_type || selectedAssign.amc_status, 'Monthly')} â€¢ Sites: ${getSiteCount(selectedAssign)}`
+            ? `Batch ${selectedAssign.id} • District: ${selectedAssign.district || DASH} • AMC Type: ${formatUpAmcStatusLabel(selectedAssign.amc_type || selectedAssign.amc_status, 'Monthly')} • Sites: ${getSiteCount(selectedAssign)}`
             : ''
         }
         maxWidth={980}
@@ -669,7 +669,7 @@ export function UPKusumBAMCViewAssignSite() {
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>AMC Date / Cycle</span>
-                <strong>{fmtKusumDate(selectedAssign.amc_date)} Â· {formatUpAmcStatusLabel(selectedAssign.amc_type || selectedAssign.amc_status, 'Monthly')}</strong>
+                <strong>{fmtKusumDate(selectedAssign.amc_date)} · {formatUpAmcStatusLabel(selectedAssign.amc_type || selectedAssign.amc_status, 'Monthly')}</strong>
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Remarks</span>

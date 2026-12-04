@@ -16,7 +16,7 @@ import type { BiharSRTVerifySiteItem } from '../../bihar-types';
 type Row = BiharSRTVerifySiteItem;
 type TabType = 'pending' | 'verified';
 
-const DASH = '—';
+const DASH = '-';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 /* API may send 1/0 as number or string → normalise before mapping to a label */
@@ -175,7 +175,7 @@ function MediaThumbnail({
   onClick: (src: string, label: string) => void;
 }) {
   const [err, setErr] = useState(false);
-  if (!src || src === DASH) return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
+  if (!src || src === DASH) return <span style={{ color: 'var(--ax-text-muted)' }}>-</span>;
 
   return (
     <button

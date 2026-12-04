@@ -442,7 +442,7 @@ export interface SrtCompletedAmcItem {
 }
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return '—';
+  if (!val) return '-';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -473,7 +473,7 @@ function SmartImageThumbnail({
   }, [src]);
 
   if (!src || candidates.length === 0) {
-    return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
+    return <span style={{ color: 'var(--ax-text-muted)' }}>-</span>;
   }
 
   const currentUrl = candidates[candidateIdx] || candidates[0];
@@ -901,29 +901,29 @@ export function BiharSRTAMCVerifySite() {
   const exportCols: ExportColumn<SrtCompletedAmcItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: SrtCompletedAmcItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'AMC Type', accessor: (r: SrtCompletedAmcItem) => r.amc_type || '—' },
+      { header: 'AMC Type', accessor: (r: SrtCompletedAmcItem) => r.amc_type || '-' },
       { header: 'State', accessor: (r: SrtCompletedAmcItem) => r.state || 'Bihar' },
-      { header: 'District', accessor: (r: SrtCompletedAmcItem) => r.district || '—' },
-      { header: 'Dept Name', accessor: (r: SrtCompletedAmcItem) => r.dept_name || '—' },
-      { header: 'Site Name', accessor: (r: SrtCompletedAmcItem) => r.site_name || '—' },
-      { header: 'Location', accessor: (r: SrtCompletedAmcItem) => r.location || '—' },
-      { header: 'Firm Name', accessor: (r: SrtCompletedAmcItem) => r.firm_name || '—' },
-      { header: 'CA No', accessor: (r: SrtCompletedAmcItem) => r.ca_no || '—' },
-      { header: 'Sanction Load', accessor: (r: SrtCompletedAmcItem) => r.sanction_load || '—' },
-      { header: 'Plant SC', accessor: (r: SrtCompletedAmcItem) => r.plant_sc || '—' },
-      { header: 'WO No', accessor: (r: SrtCompletedAmcItem) => r.wo_no || '—' },
-      { header: 'Phase', accessor: (r: SrtCompletedAmcItem) => r.phase || '—' },
-      { header: 'Assigned Date', accessor: (r: SrtCompletedAmcItem) => r.assigned_date || '—' },
-      { header: 'Site Assigned', accessor: (r: SrtCompletedAmcItem) => r.site_assigned || '—' },
-      { header: 'AMC Date', accessor: (r: SrtCompletedAmcItem) => r.amc_date || '—' },
-      { header: 'Beneficiary Name', accessor: (r: SrtCompletedAmcItem) => r.beneficiary_name || '—' },
-      { header: 'Beneficiary Contact', accessor: (r: SrtCompletedAmcItem) => r.beneficiary_contact || '—' },
-      { header: 'AMC Longitude', accessor: (r: SrtCompletedAmcItem) => r.amc_longitude || '—' },
-      { header: 'AMC Latitude', accessor: (r: SrtCompletedAmcItem) => r.amc_latitude || '—' },
-      { header: 'AMC Remarks', accessor: (r: SrtCompletedAmcItem) => r.amc_remarks || '—' },
-      { header: 'AMC Status', accessor: (r: SrtCompletedAmcItem) => r.amc_status || '—' },
-      { header: 'Verification Status', accessor: (r: SrtCompletedAmcItem) => r.verify_status || '—' },
-      { header: 'Verification Remarks', accessor: (r: SrtCompletedAmcItem) => r.verify_remarks || '—' },
+      { header: 'District', accessor: (r: SrtCompletedAmcItem) => r.district || '-' },
+      { header: 'Dept Name', accessor: (r: SrtCompletedAmcItem) => r.dept_name || '-' },
+      { header: 'Site Name', accessor: (r: SrtCompletedAmcItem) => r.site_name || '-' },
+      { header: 'Location', accessor: (r: SrtCompletedAmcItem) => r.location || '-' },
+      { header: 'Firm Name', accessor: (r: SrtCompletedAmcItem) => r.firm_name || '-' },
+      { header: 'CA No', accessor: (r: SrtCompletedAmcItem) => r.ca_no || '-' },
+      { header: 'Sanction Load', accessor: (r: SrtCompletedAmcItem) => r.sanction_load || '-' },
+      { header: 'Plant SC', accessor: (r: SrtCompletedAmcItem) => r.plant_sc || '-' },
+      { header: 'WO No', accessor: (r: SrtCompletedAmcItem) => r.wo_no || '-' },
+      { header: 'Phase', accessor: (r: SrtCompletedAmcItem) => r.phase || '-' },
+      { header: 'Assigned Date', accessor: (r: SrtCompletedAmcItem) => r.assigned_date || '-' },
+      { header: 'Site Assigned', accessor: (r: SrtCompletedAmcItem) => r.site_assigned || '-' },
+      { header: 'AMC Date', accessor: (r: SrtCompletedAmcItem) => r.amc_date || '-' },
+      { header: 'Beneficiary Name', accessor: (r: SrtCompletedAmcItem) => r.beneficiary_name || '-' },
+      { header: 'Beneficiary Contact', accessor: (r: SrtCompletedAmcItem) => r.beneficiary_contact || '-' },
+      { header: 'AMC Longitude', accessor: (r: SrtCompletedAmcItem) => r.amc_longitude || '-' },
+      { header: 'AMC Latitude', accessor: (r: SrtCompletedAmcItem) => r.amc_latitude || '-' },
+      { header: 'AMC Remarks', accessor: (r: SrtCompletedAmcItem) => r.amc_remarks || '-' },
+      { header: 'AMC Status', accessor: (r: SrtCompletedAmcItem) => r.amc_status || '-' },
+      { header: 'Verification Status', accessor: (r: SrtCompletedAmcItem) => r.verify_status || '-' },
+      { header: 'Verification Remarks', accessor: (r: SrtCompletedAmcItem) => r.verify_remarks || '-' },
     ],
     []
   );
@@ -1299,8 +1299,8 @@ export function BiharSRTAMCVerifySite() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: '#2563eb' }}>{row.amc_type}</td>
                       <td className="ax-table__td">{row.state || 'Bihar'}</td>
-                      <td className="ax-table__td">{row.district || '—'}</td>
-                      <td className="ax-table__td">{row.dept_name || '—'}</td>
+                      <td className="ax-table__td">{row.district || '-'}</td>
+                      <td className="ax-table__td">{row.dept_name || '-'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.site_name}</td>
                       <td className="ax-table__td">
                         <div style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.location}</div>
@@ -1344,7 +1344,7 @@ export function BiharSRTAMCVerifySite() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 11 }}>
-                        {row.amc_remarks || '—'}
+                        {row.amc_remarks || '-'}
                       </td>
 
                       {/* 10 AMC Photos */}
@@ -1584,7 +1584,7 @@ export function BiharSRTAMCVerifySite() {
               <div>
                 <span style={{ fontSize: 12, color: '#64748b' }}>Work Order / CA: </span>
                 <strong style={{ fontFamily: 'monospace', fontSize: 13 }}>
-                  {selectedSiteForDetails.wo_no || selectedSiteForDetails.ca_no || '—'}
+                  {selectedSiteForDetails.wo_no || selectedSiteForDetails.ca_no || '-'}
                 </strong>
                 <span style={{ marginLeft: 12, fontSize: 12, color: '#64748b' }}>
                   Load: <strong>{selectedSiteForDetails.sanction_load}</strong>
@@ -1619,18 +1619,18 @@ export function BiharSRTAMCVerifySite() {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', rowGap: 6, fontSize: 12 }}>
                   <span style={{ color: '#64748b' }}>Department:</span>
-                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{selectedSiteForDetails.dept_name || '—'}</span>
+                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{selectedSiteForDetails.dept_name || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Beneficiary / Nodal:</span>
-                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.beneficiary_name || '—'}</span>
+                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.beneficiary_name || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Contact No:</span>
                   <span style={{ fontFamily: 'monospace', color: '#0284c7' }}>
-                    {selectedSiteForDetails.beneficiary_contact || '—'}
+                    {selectedSiteForDetails.beneficiary_contact || '-'}
                   </span>
 
                   <span style={{ color: '#64748b' }}>Vendor Firm:</span>
-                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.firm_name || '—'}</span>
+                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.firm_name || '-'}</span>
                 </div>
               </div>
 
@@ -1644,10 +1644,10 @@ export function BiharSRTAMCVerifySite() {
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.state || 'Bihar'}</span>
 
                   <span style={{ color: '#64748b' }}>District:</span>
-                  <span>{selectedSiteForDetails.district || '—'}</span>
+                  <span>{selectedSiteForDetails.district || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Location:</span>
-                  <span>{selectedSiteForDetails.location || '—'}</span>
+                  <span>{selectedSiteForDetails.location || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>GPS Coords:</span>
                   <div>
@@ -1676,27 +1676,27 @@ export function BiharSRTAMCVerifySite() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, fontSize: 12 }}>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Sanction Load</div>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: '#0f766e' }}>{selectedSiteForDetails.sanction_load || '—'}</div>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: '#0f766e' }}>{selectedSiteForDetails.sanction_load || '-'}</div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Plant SC</div>
-                  <div style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedSiteForDetails.plant_sc || '—'}</div>
+                  <div style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedSiteForDetails.plant_sc || '-'}</div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Work Order No</div>
-                  <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>{selectedSiteForDetails.wo_no || '—'}</div>
+                  <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>{selectedSiteForDetails.wo_no || '-'}</div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Phase</div>
-                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.phase || '—'}</div>
+                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.phase || '-'}</div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Assigned Date</div>
-                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.assigned_date || '—'}</div>
+                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.assigned_date || '-'}</div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>AMC Date</div>
-                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.amc_date || '—'}</div>
+                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.amc_date || '-'}</div>
                 </div>
               </div>
             </div>
@@ -1740,14 +1740,14 @@ export function BiharSRTAMCVerifySite() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
                 <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
-                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.amc_remarks || '—'}</span>
+                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.amc_remarks || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Verified Date:</span>
-                <span>{selectedSiteForDetails.verify_date || '—'}</span>
+                <span>{selectedSiteForDetails.verify_date || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Review Remarks:</span>
                 <span style={{ fontWeight: 600, color: selectedSiteForDetails.verify_remarks ? '#b45309' : '#64748b' }}>
-                  {selectedSiteForDetails.verify_remarks || '—'}
+                  {selectedSiteForDetails.verify_remarks || '-'}
                 </span>
               </div>
             </div>

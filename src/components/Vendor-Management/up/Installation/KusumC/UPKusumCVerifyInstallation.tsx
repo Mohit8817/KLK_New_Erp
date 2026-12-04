@@ -274,7 +274,7 @@ export function UPKusumCVerifyInstallation() {
           tone="accent"
           label="Total / Assigned / Not Assigned"
           value={`${fmtNum(detail?.total)} / ${fmtNum(detail?.assigned)} / ${fmtNum(detail?.not_assigned)}`}
-          sub="Total Â· Assigned Â· Not Assigned"
+          sub="Total · Assigned · Not Assigned"
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
@@ -607,7 +607,7 @@ export function UPKusumCVerifyInstallation() {
         open={Boolean(detailSite)}
         onClose={closeDetailsModal}
         title="Kusum-C Site Installation Details"
-        subtitle={detailSite ? `Site #${detailSite.id} â€¢ ${detailSite.f_farmer_name || detailSite.farmer_name || ''}` : ''}
+        subtitle={detailSite ? `Site #${detailSite.id} • ${detailSite.f_farmer_name || detailSite.farmer_name || ''}` : ''}
         maxWidth={920}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={closeDetailsModal}>
@@ -718,7 +718,7 @@ export function UPKusumCVerifyInstallation() {
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>PIN / Aadhar</span><b>{[detailSite.f_pin || DASH, detailSite.f_aadhar || DASH].join(' / ')}</b></div>
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Pump Capacity</span><b>{detailSite.pump_capacity ? `${detailSite.pump_capacity} HP` : DASH}</b></div>
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Invoice No. / Date</span><b>{detailSite.f_invoice_no || DASH} {detailSite.f_invoice_date ? `(${fmtDate(detailSite.f_invoice_date)})` : ''}</b></div>
-                <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Contractor / Firm</span><b>{[detailSite.c_contractor_name, detailSite.KLK_Firm].filter(Boolean).join(' Â· ') || DASH}</b></div>
+                <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Contractor / Firm</span><b>{[detailSite.c_contractor_name, detailSite.KLK_Firm].filter(Boolean).join(' · ') || DASH}</b></div>
               </div>
             </div>
 
@@ -773,7 +773,7 @@ export function UPKusumCVerifyInstallation() {
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Doc Verify Remarks</span><b>{detailSite.inst_doc_verify_remarks || detailSite.inst_doc_remarks || DASH}</b></div>
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>HOC / Net Metering</span><b>{formatYesNoFlag(detailSite.doc_hoc)} / {formatYesNoFlag(detailSite.net_metering)}</b></div>
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Claim / Pay Status</span><b>{detailSite.inst_claim_status ?? 0} / {detailSite.inst_pay_status ?? 0}</b></div>
-                <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>AMC Status / Type / Date</span><b>{formatYesNoFlag(detailSite.amc_status)} Â· {detailSite.amc_type || DASH} Â· {fmtDate(detailSite.amc_date)}</b></div>
+                <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>AMC Status / Type / Date</span><b>{formatYesNoFlag(detailSite.amc_status)} · {detailSite.amc_type || DASH} · {fmtDate(detailSite.amc_date)}</b></div>
               </div>
             </div>
 

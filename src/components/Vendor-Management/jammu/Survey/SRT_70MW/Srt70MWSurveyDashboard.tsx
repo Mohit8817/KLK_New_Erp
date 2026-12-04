@@ -46,7 +46,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Solar ERP reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -534,7 +534,7 @@ export function Srt70MWSurveyDashboard() {
               disabled={loading}
               style={{ background: 'rgba(255,255,255,0.15)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.3)' }}
             >
-              {loading ? 'Syncing...' : 'â†» Refresh Data'}
+              {loading ? 'Syncing...' : '↻ Refresh Data'}
             </button>
             <Link
               to="/vendor-management/jammu/survey/srt-70mw/verify"

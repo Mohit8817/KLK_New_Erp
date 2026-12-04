@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -352,7 +352,7 @@ export function UPOngridAMCViewAssignSite() {
           tone="accent"
           label="Total Allocations"
           value={fmtNum(metrics.total)}
-          sub={`M: ${metrics.monthlyCount} Â· Q: ${metrics.quarterlyCount} Â· Y: ${metrics.yearlyCount}`}
+          sub={`M: ${metrics.monthlyCount} · Q: ${metrics.quarterlyCount} · Y: ${metrics.yearlyCount}`}
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
@@ -373,7 +373,7 @@ export function UPOngridAMCViewAssignSite() {
           tone="violet"
           label="Districts & Status"
           value={fmtNum(metrics.districts)}
-          sub={`Pending: ${metrics.pendingCount} Â· Approved: ${metrics.approvedCount} Â· Accepted: ${metrics.acceptedCount}`}
+          sub={`Pending: ${metrics.pendingCount} · Approved: ${metrics.approvedCount} · Accepted: ${metrics.acceptedCount}`}
         />
       </div>
 
@@ -554,14 +554,14 @@ export function UPOngridAMCViewAssignSite() {
                                 >
                                   <div style={{ minWidth: 0 }}>
                                     <div style={{ fontWeight: 600, color: '#0f172a' }}>
-                                      {bName}{bPhone ? ` Â· ${bPhone}` : ''}
+                                      {bName}{bPhone ? ` · ${bPhone}` : ''}
                                     </div>
                                     <div style={{ fontSize: 10.5, color: '#64748b' }}>
-                                      WO: <b>{cleanVal(s.work_order_no) || DASH}</b> Â· Cap: <b>{cleanVal(s.plant_capacity) ? `${s.plant_capacity} kW` : DASH}</b> Â· Meter: <b>{meter}</b>
+                                      WO: <b>{cleanVal(s.work_order_no) || DASH}</b> · Cap: <b>{cleanVal(s.plant_capacity) ? `${s.plant_capacity} kW` : DASH}</b> · Meter: <b>{meter}</b>
                                     </div>
                                     <div style={{ fontSize: 10.5, color: '#475569' }}>
                                       Firm / Contractor: <b>{firmName}</b>
-                                      {cleanVal(s.beneficiary_address) ? ` Â· Addr: ${s.beneficiary_address}` : ''}
+                                      {cleanVal(s.beneficiary_address) ? ` · Addr: ${s.beneficiary_address}` : ''}
                                     </div>
                                   </div>
                                   <button
@@ -590,7 +590,7 @@ export function UPOngridAMCViewAssignSite() {
                                   padding: 0,
                                 }}
                               >
-                                +{sites.length - 2} more site(s) â€” View all â†—
+                                +{sites.length - 2} more site(s) - View all ↗
                               </button>
                             )}
                           </div>
@@ -616,7 +616,7 @@ export function UPOngridAMCViewAssignSite() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {count} Site{count === 1 ? '' : 's'} â†—
+                          {count} Site{count === 1 ? '' : 's'} ↗
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -705,7 +705,7 @@ export function UPOngridAMCViewAssignSite() {
         title={`Ongrid AMC Allocation: ${selectedAssign ? getVendorLabel(selectedAssign) : ''}`}
         subtitle={
           selectedAssign
-            ? `Allocation ${selectedAssign.id} â€¢ District: ${selectedAssign.district || DASH} â€¢ Volume: ${selectedAssign.volume ?? DASH} â€¢ Assign Date: ${fmtOngridDate(selectedAssign.assign_date || selectedAssign.created_at)} â€¢ AMC Date: ${fmtOngridDate(selectedAssign.amc_date)}`
+            ? `Allocation ${selectedAssign.id} • District: ${selectedAssign.district || DASH} • Volume: ${selectedAssign.volume ?? DASH} • Assign Date: ${fmtOngridDate(selectedAssign.assign_date || selectedAssign.created_at)} • AMC Date: ${fmtOngridDate(selectedAssign.amc_date)}`
             : ''
         }
         maxWidth={960}
@@ -749,7 +749,7 @@ export function UPOngridAMCViewAssignSite() {
               <div>
                 <div style={{ color: '#64748b', fontSize: 11 }}>Volume / District</div>
                 <div style={{ fontWeight: 600 }}>
-                  Vol {selectedAssign.volume ?? DASH} Â· {selectedAssign.district || DASH}
+                  Vol {selectedAssign.volume ?? DASH} · {selectedAssign.district || DASH}
                 </div>
               </div>
               <div>

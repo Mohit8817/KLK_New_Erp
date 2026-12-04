@@ -16,7 +16,7 @@ import {
   resolveBiharVendorName,
 } from '../../bihar-services/biharAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP / Assam SWP reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Karnataka SWP / Assam SWP reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -226,7 +226,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -334,7 +334,7 @@ interface ExportColumn<T> {
   accessor?: keyof T | ((row: T, index?: number) => unknown);
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -393,7 +393,7 @@ function Modal({
   );
 }
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -536,7 +536,7 @@ export function BiharULAInstallationViewSite() {
                 : Number(item.smart_meter) === 0
                 ? 'No'
                 : String(item.smart_meter)
-              : 'â€”');
+              : '-');
 
           return {
             id: item.id || idx + 1,
@@ -544,15 +544,15 @@ export function BiharULAInstallationViewSite() {
             volume: item.volume || 'Phase-1',
             vendor: resolveBiharVendorName(item, vendorMap),
             state: item.state || 'Bihar',
-            district: item.district || 'â€”',
-            block: item.block || 'â€”',
-            village: item.village || 'â€”',
-            beneficiary_name: item.beneficiary_name || item.farmer_name || 'â€”',
-            contact_number: item.contact_number || item.contact_no || item.phone || 'â€”',
-            solar_meter_no: item.solarmeter_no || item.solar_meter_no || item.meter_no || 'â€”',
-            inverter_no: item.inverter_no || 'â€”',
+            district: item.district || '-',
+            block: item.block || '-',
+            village: item.village || '-',
+            beneficiary_name: item.beneficiary_name || item.farmer_name || '-',
+            contact_number: item.contact_number || item.contact_no || item.phone || '-',
+            solar_meter_no: item.solarmeter_no || item.solar_meter_no || item.meter_no || '-',
+            inverter_no: item.inverter_no || '-',
             net_smart_meter_no: smartMeterNo,
-            logger_no: item.loger_no || item.logger_no || 'â€”',
+            logger_no: item.loger_no || item.logger_no || '-',
             complete_photo: parseBiharArrayField(item.complete_photo || item.system_image)[0],
             foundation_fastener_image: parseBiharArrayField(item.foundation_fastener_images ?? item.foundation_fastener_image)[0],
             structure_image: parseBiharArrayField(item.structure_image || item.panel_image)[0],
@@ -562,8 +562,8 @@ export function BiharULAInstallationViewSite() {
             acdb_image: parseBiharArrayField(item.acdb_image)[0],
             solar_meter_image: parseBiharArrayField(item.solar_meter_image || item.nm_sm_image)[0],
             la_image: parseBiharArrayField(item.la_image)[0],
-            latitude: item.inst_latitude || item.latitude || 'â€”',
-            longitude: item.inst_longitude || item.longitude || 'â€”',
+            latitude: item.inst_latitude || item.latitude || '-',
+            longitude: item.inst_longitude || item.longitude || '-',
             remark: item.inst_remarks || item.remarks || item.remark || '',
             verify_status: stCode === 1 ? 'Approved' : stCode === 2 ? 'Rejected' : 'Pending',
             verify_status_code: stCode,
@@ -762,10 +762,10 @@ export function BiharULAInstallationViewSite() {
       { header: 'Inverter No.', accessor: (r: UlaInstallSiteItem) => r.inverter_no },
       { header: 'Net Smart Meter No.', accessor: (r: UlaInstallSiteItem) => r.net_smart_meter_no },
       { header: 'Logger No.', accessor: (r: UlaInstallSiteItem) => r.logger_no },
-      { header: 'Vendor Remarks', accessor: (r: UlaInstallSiteItem) => r.remark || 'â€”' },
+      { header: 'Vendor Remarks', accessor: (r: UlaInstallSiteItem) => r.remark || '-' },
       { header: 'Verification Status', accessor: (r: UlaInstallSiteItem) => r.verify_status },
-      { header: 'QA Remarks', accessor: (r: UlaInstallSiteItem) => r.verify_remarks || 'â€”' },
-      { header: 'Verified Date', accessor: (r: UlaInstallSiteItem) => r.verify_date || 'â€”' },
+      { header: 'QA Remarks', accessor: (r: UlaInstallSiteItem) => r.verify_remarks || '-' },
+      { header: 'Verified Date', accessor: (r: UlaInstallSiteItem) => r.verify_date || '-' },
     ],
     []
   );
@@ -870,7 +870,7 @@ export function BiharULAInstallationViewSite() {
         ]}
       />
 
-      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && (
         <div
           style={{
@@ -886,13 +886,13 @@ export function BiharULAInstallationViewSite() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ• {errorMsg}</span>
+          <span>✕ {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
@@ -912,18 +912,18 @@ export function BiharULAInstallationViewSite() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ“ {successMsg}</span>
+          <span>✓ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Top 5 KPI Metric Cards in .asw-cards-row â”€â”€ */}
+      {/* ── Top 5 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -988,7 +988,7 @@ export function BiharULAInstallationViewSite() {
         />
       </div>
 
-      {/* â”€â”€ Report Wise Bifurcation Pills â”€â”€ */}
+      {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
         <button
@@ -1019,7 +1019,7 @@ export function BiharULAInstallationViewSite() {
         </button>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -1061,7 +1061,7 @@ export function BiharULAInstallationViewSite() {
           </div>
         </div>
 
-        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
+        {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1700 }}>
             <thead className="ax-table__head">
@@ -1128,12 +1128,12 @@ export function BiharULAInstallationViewSite() {
                         {row.vendor}
                       </td>
                       <td className="ax-table__td">{row.state || 'Bihar'}</td>
-                      <td className="ax-table__td">{row.district || 'â€”'}</td>
+                      <td className="ax-table__td">{row.district || '-'}</td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.block || 'â€”'}</div>
+                        <div style={{ fontWeight: 600 }}>{row.block || '-'}</div>
                       </td>
                       <td className="ax-table__td">
-                        <div>{row.village || 'â€”'}</div>
+                        <div>{row.village || '-'}</div>
                         {row.latitude && row.longitude && row.latitude !== '0.0' && row.longitude !== '0.0' && (
                           <a
                             href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}
@@ -1161,7 +1161,7 @@ export function BiharULAInstallationViewSite() {
                       <td className="ax-table__td">
                         <div style={{ minWidth: 140 }}>
                           <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                            {row.beneficiary_name || 'â€”'}
+                            {row.beneficiary_name || '-'}
                           </div>
                           {row.contact_number && (
                             <div style={{ fontSize: 10, color: '#0284c7', fontFamily: 'monospace' }}>
@@ -1171,16 +1171,16 @@ export function BiharULAInstallationViewSite() {
                         </div>
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                        {row.solar_meter_no || 'â€”'}
+                        {row.solar_meter_no || '-'}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                        {row.inverter_no || 'â€”'}
+                        {row.inverter_no || '-'}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                        {row.net_smart_meter_no || 'â€”'}
+                        {row.net_smart_meter_no || '-'}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                        {row.logger_no || 'â€”'}
+                        {row.logger_no || '-'}
                       </td>
 
                       {/* Image 1: Complete Photo */}
@@ -1209,7 +1209,7 @@ export function BiharULAInstallationViewSite() {
                             />
                           </button>
                         ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>â€”</span>
+                          <span style={{ color: 'var(--ax-text-muted)' }}>-</span>
                         )}
                       </td>
 
@@ -1239,7 +1239,7 @@ export function BiharULAInstallationViewSite() {
                             />
                           </button>
                         ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>â€”</span>
+                          <span style={{ color: 'var(--ax-text-muted)' }}>-</span>
                         )}
                       </td>
 
@@ -1269,7 +1269,7 @@ export function BiharULAInstallationViewSite() {
                             />
                           </button>
                         ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>â€”</span>
+                          <span style={{ color: 'var(--ax-text-muted)' }}>-</span>
                         )}
                       </td>
 
@@ -1287,7 +1287,7 @@ export function BiharULAInstallationViewSite() {
                           </div>
                         )}
                         {!row.remark && !row.verify_remarks && (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>â€”</span>
+                          <span style={{ color: 'var(--ax-text-muted)' }}>-</span>
                         )}
                       </td>
 
@@ -1391,7 +1391,7 @@ export function BiharULAInstallationViewSite() {
           </table>
         </div>
 
-        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
+        {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1406,14 +1406,14 @@ export function BiharULAInstallationViewSite() {
         </div>
       </section>
 
-      {/* â”€â”€ Comprehensive Site Details Modal â”€â”€ */}
+      {/* ── Comprehensive Site Details Modal ── */}
       <Modal
         open={Boolean(selectedSiteForDetails)}
         onClose={() => setSelectedSiteForDetails(null)}
         title="Bihar ULA Installation Site Details"
         subtitle={
           selectedSiteForDetails
-            ? `Site ID: #${selectedSiteForDetails.unique_id} â€¢ Beneficiary: ${selectedSiteForDetails.beneficiary_name} â€¢ District: ${selectedSiteForDetails.district}`
+            ? `Site ID: #${selectedSiteForDetails.unique_id} • Beneficiary: ${selectedSiteForDetails.beneficiary_name} • District: ${selectedSiteForDetails.district}`
             : ''
         }
         maxWidth={860}
@@ -1554,7 +1554,7 @@ export function BiharULAInstallationViewSite() {
 
                   <span style={{ color: '#64748b' }}>Contact Number:</span>
                   <span style={{ fontFamily: 'monospace', color: '#0284c7' }}>
-                    {selectedSiteForDetails.contact_number || 'â€”'}
+                    {selectedSiteForDetails.contact_number || '-'}
                   </span>
 
                   <span style={{ color: '#64748b' }}>Assigned Vendor:</span>
@@ -1575,13 +1575,13 @@ export function BiharULAInstallationViewSite() {
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.state || 'Bihar'}</span>
 
                   <span style={{ color: '#64748b' }}>District:</span>
-                  <span>{selectedSiteForDetails.district || 'â€”'}</span>
+                  <span>{selectedSiteForDetails.district || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Block:</span>
-                  <span>{selectedSiteForDetails.block || 'â€”'}</span>
+                  <span>{selectedSiteForDetails.block || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Village:</span>
-                  <span>{selectedSiteForDetails.village || 'â€”'}</span>
+                  <span>{selectedSiteForDetails.village || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>GPS Coords:</span>
                   <div>
@@ -1592,7 +1592,7 @@ export function BiharULAInstallationViewSite() {
                         rel="noopener noreferrer"
                         style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                       >
-                        {selectedSiteForDetails.latitude}, {selectedSiteForDetails.longitude} â†—
+                        {selectedSiteForDetails.latitude}, {selectedSiteForDetails.longitude} ↗
                       </a>
                     ) : (
                       <span style={{ color: '#94a3b8' }}>Not Recorded</span>
@@ -1611,25 +1611,25 @@ export function BiharULAInstallationViewSite() {
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Solar Meter No.</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
-                    {selectedSiteForDetails.solar_meter_no || 'â€”'}
+                    {selectedSiteForDetails.solar_meter_no || '-'}
                   </div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Inverter No.</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
-                    {selectedSiteForDetails.inverter_no || 'â€”'}
+                    {selectedSiteForDetails.inverter_no || '-'}
                   </div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Net Smart Meter No.</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
-                    {selectedSiteForDetails.net_smart_meter_no || 'â€”'}
+                    {selectedSiteForDetails.net_smart_meter_no || '-'}
                   </div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Logger No.</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
-                    {selectedSiteForDetails.logger_no || 'â€”'}
+                    {selectedSiteForDetails.logger_no || '-'}
                   </div>
                 </div>
               </div>
@@ -1683,14 +1683,14 @@ export function BiharULAInstallationViewSite() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
                 <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
-                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.remark || 'â€”'}</span>
+                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.remark || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Verified Date:</span>
-                <span>{selectedSiteForDetails.verify_date || 'â€”'}</span>
+                <span>{selectedSiteForDetails.verify_date || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Review Remarks:</span>
                 <span style={{ fontWeight: 600, color: selectedSiteForDetails.verify_remarks ? '#b45309' : '#64748b' }}>
-                  {selectedSiteForDetails.verify_remarks || 'â€”'}
+                  {selectedSiteForDetails.verify_remarks || '-'}
                 </span>
               </div>
             </div>
@@ -1698,7 +1698,7 @@ export function BiharULAInstallationViewSite() {
         )}
       </Modal>
 
-      {/* â”€â”€ Action Popup Modal: Verify Status â”€â”€ */}
+      {/* ── Action Popup Modal: Verify Status ── */}
       <Modal
         open={Boolean(selectedSiteForAction)}
         onClose={() => {
@@ -1707,7 +1707,7 @@ export function BiharULAInstallationViewSite() {
         title="Verify Installation Status"
         subtitle={
           selectedSiteForAction
-            ? `Beneficiary: ${selectedSiteForAction.beneficiary_name} â€¢ District: ${selectedSiteForAction.district} â€¢ Site ID: #${selectedSiteForAction.unique_id}`
+            ? `Beneficiary: ${selectedSiteForAction.beneficiary_name} • District: ${selectedSiteForAction.district} • Site ID: #${selectedSiteForAction.unique_id}`
             : ''
         }
         maxWidth={520}
@@ -1789,7 +1789,7 @@ export function BiharULAInstallationViewSite() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Image Lightbox Modal â”€â”€ */}
+      {/* ── Image Lightbox Modal ── */}
       <Modal
         open={Boolean(lightboxUrl)}
         onClose={() => setLightboxUrl(null)}

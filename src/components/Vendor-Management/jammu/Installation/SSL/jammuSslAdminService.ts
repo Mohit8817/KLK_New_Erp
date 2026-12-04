@@ -814,6 +814,10 @@ export const jammuAdminSslService = {
       headers: getAuthHeaders(),
     });
 
+    if (!res.success) {
+      throw new Error(res.message || 'Failed to fetch assigned lights.');
+    }
+
     const payload = res.data || res.raw?.data || {};
     const summary: AssignSummaryCounts = {
       totalsite: Number(payload.totalsite ?? payload.summary?.totalsite ?? 0),
@@ -852,9 +856,14 @@ export const jammuAdminSslService = {
       if (!Array.isArray(parsedPanchayat)) {
         parsedPanchayat = parsedPanchayat ? [String(parsedPanchayat)] : [];
       }
-      // Filter out literal "null" strings
+      // Filter out literal "null" / "undefined" strings
       parsedPanchayat = parsedPanchayat.filter(
-        (p: any) => p && String(p).trim() !== '' && String(p).trim().toLowerCase() !== 'null' && String(p).trim().toLowerCase() !== 'undefined'
+        (p: any) =>
+          p !== null &&
+          p !== undefined &&
+          String(p).trim() !== '' &&
+          String(p).trim().toLowerCase() !== 'null' &&
+          String(p).trim().toLowerCase() !== 'undefined'
       );
 
       const lightCount = Number(item.sitecount ?? item.total_light ?? item.count ?? item.lights_count ?? 0);
@@ -862,28 +871,36 @@ export const jammuAdminSslService = {
       return {
         id: item.id,
         vendor: item.vendor,
-        vendor_name: item.vendors?.name || item.vendor_name || `Vendor ${item.vendor}`,
-        state: 'jammu',
-        district: item.district,
-        block: item.block,
+        vendor_name:
+          item.vendors?.name ||
+          item.vendor_name ||
+          (item.vendor !== undefined && item.vendor !== null ? `Vendor #${item.vendor}` : ''),
+        state: item.state || '',
+        district: item.district || '',
+        block: item.block || '',
         panchayat: parsedPanchayat,
-        village: parsedPanchayat.length > 0 ? parsedPanchayat.join(', ') : (item.village || '—'),
-        volume: item.volume || 'Solar Street Light',
+        village: parsedPanchayat.length > 0 ? parsedPanchayat.join(', ') : (item.village || ''),
+        volume: item.volume ?? undefined,
         count: lightCount,
         sitecount: lightCount,
         lights_count: lightCount,
-        ldate: item.ldate || item.assign_date,
-        assign_date: item.assign_date || item.sdate || item.created_at || item.ldate,
+        sdate: item.sdate,
+        ldate: item.ldate,
+        assign_date: item.sdate || item.assign_date || item.created_at || '',
         status: Number(item.status ?? 0),
-        uid_file: item.uid_file || item.file,
-        file: item.uid_file || item.file,
-        battery_file: item.battery_no_file || item.battery_file || item.state_battery_no,
-        sim_file: item.sim_no_file || item.sim_file || item.state_sim_no,
-        panel_file: item.panel_no_file || item.panel_file || item.state_panel_no,
-        imei_file: item.imei_no_file || item.imei_file || item.state_imei_no,
+        uid_file: item.uid_file || item.file || undefined,
+        file: item.uid_file || item.file || undefined,
+        battery_file: item.battery_no_file || item.battery_file || item.state_battery_no || undefined,
+        sim_file: item.sim_no_file || item.sim_file || item.state_sim_no || undefined,
+        panel_file: item.panel_no_file || item.panel_file || item.state_panel_no || undefined,
+        imei_file: item.imei_no_file || item.imei_file || item.state_imei_no || undefined,
         company_id: item.company_id,
-        remark: item.remark || item.remarks,
-        remarks: item.remarks || item.remark,
+        remark: item.remark ?? item.remarks ?? '',
+        remarks: item.remarks ?? item.remark ?? '',
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        match_material: item.match_material,
+        insp_code: item.insp_code,
         created_at: item.created_at,
         updated_at: item.updated_at,
       };
@@ -1317,11 +1334,11 @@ export const jammuAdminSslService = {
 
     return rawClaims.map((c: any) => ({
       id: c.id,
-      state: c.state || 'jammu',
+      state: c.state || '',
       claim_id: c.claim_id || `JK-CLM-${c.id}`,
       vendor_id: c.vendor_id ?? c.vendor,
-      vendor_name: c.vendor_name || (typeof c.vendor === 'object' ? c.vendor?.name : `Vendor ${c.vendor_id ?? c.vendor ?? c.id}`),
-      volume: c.volume || 'Solar Street Light',
+      vendor_name: c.vendor_name || (typeof c.vendor === 'object' ? c.vendor?.name : (c.vendor_id ?? c.vendor ? `Vendor ${c.vendor_id ?? c.vendor}` : '')),
+      volume: c.volume ?? undefined,
       phase: c.phase,
       district: c.district,
       claim_site_count: Number(c.site_count ?? c.claim_site_count ?? c.total_sites ?? 1),
@@ -1408,19 +1425,19 @@ export const jammuAdminSslService = {
 
     const payments: SslPaymentRegisterItem[] = rawPayments.map((p: any) => ({
       id: p.id,
-      state: p.state || 'jammu',
+      state: p.state || '',
       voucher_no: p.voucher_no || `JK-VCH-${p.id}`,
       claim_id: p.claim_id ?? p.id,
       vendor_id: p.vendor_id ?? p.vendor ?? p.inst_vendor,
-      vendor_name: p.vendor_name || (typeof p.vendor === 'object' ? p.vendor?.name : `Vendor ${p.vendor_id ?? p.vendor ?? p.id}`),
+      vendor_name: p.vendor_name || (typeof p.vendor === 'object' ? p.vendor?.name : (p.vendor_id ?? p.vendor ? `Vendor ${p.vendor_id ?? p.vendor}` : '')),
       site_count: Number(p.site_count ?? p.claim_site_count ?? p.total_sites ?? 1),
       claim_site_count: Number(p.claim_site_count ?? p.site_count ?? p.total_sites ?? 1),
       claim_invoice: p.claim_invoice || p.invoice_file || p.invoice,
       claim_amount: p.claim_amount ?? p.amount ?? 0,
       claim_approved_date: p.claim_approved_date || p.approved_date || p.claim_update_date || '',
-      claim_approved_by: p.claim_approved_by || p.approved_by || 'Admin',
+      claim_approved_by: p.claim_approved_by || p.approved_by || '',
       payment_date: p.payment_date || p.disbursed_date || '',
-      payment_by: p.payment_by || p.disbursed_by || 'Finance',
+      payment_by: p.payment_by || p.disbursed_by || '',
       pay_amount: p.pay_amount ?? p.payment_amount ?? p.disbursed_amount ?? 0,
       payment_amount: p.payment_amount ?? p.pay_amount ?? p.disbursed_amount ?? 0,
       payment_remark: p.payment_remark || p.payment_remarks || p.remarks,
@@ -1435,7 +1452,7 @@ export const jammuAdminSslService = {
       date: p.date || p.payment_date || p.disbursed_date,
       payment_status: Number(p.status ?? p.payment_status ?? (p.pay_amount || p.payment_date ? 1 : 0)),
       status: Number(p.status ?? p.payment_status ?? (p.pay_amount || p.payment_date ? 1 : 0)),
-      payment_mode: p.payment_mode || 'RTGS',
+      payment_mode: p.payment_mode || '',
       remarks: p.remarks || p.payment_remark || p.payment_remarks,
       created_at: p.created_at,
       updated_at: p.updated_at,

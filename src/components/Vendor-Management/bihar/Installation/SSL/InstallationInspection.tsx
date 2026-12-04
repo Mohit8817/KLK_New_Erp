@@ -65,15 +65,15 @@ export function BiharSSLInstallationInspectionRequest() {
 
       const mapped: BiharSSLInstInspectionItem[] = rawList.map((item: any, idx: number) => ({
         id: item.id ?? idx + 1,
-        vendor_name: item.vendor_name || item.vendor || item.agency_name || 'â€”',
+        vendor_name: item.vendor_name || item.vendor || item.agency_name || '-',
         state: item.state || 'Bihar',
-        district: item.district || 'â€”',
-        block: item.block || 'â€”',
-        panchayat: item.panchayat || 'â€”',
-        date: item.date || item.created_at || item.inspection_date || 'â€”',
+        district: item.district || '-',
+        block: item.block || '-',
+        panchayat: item.panchayat || '-',
+        date: item.date || item.created_at || item.inspection_date || '-',
         no_of_lights: Number(item.no_of_lights || item.lights_count || item.site_count || 0),
-        amount: item.amount || item.claim_amount || 'â€”',
-        inspection_remark: item.inspection_remark || item.remarks || item.remark || 'â€”',
+        amount: item.amount || item.claim_amount || '-',
+        inspection_remark: item.inspection_remark || item.remarks || item.remark || '-',
         file: item.file || item.invoice || '',
         inspection_status:
           item.inspection_status ||
@@ -81,10 +81,10 @@ export function BiharSSLInstallationInspectionRequest() {
         verify_status:
           item.verify_status ||
           (item.status === 1 ? 'Complete' : 'Pending'),
-        verify_remarks: item.verify_remarks || item.verify_remark || 'â€”',
-        payment_date: item.payment_date || item.pay_date || 'â€”',
-        payment_by: item.payment_by || 'â€”',
-        payment_remark: item.payment_remark || item.pay_remarks || 'â€”',
+        verify_remarks: item.verify_remarks || item.verify_remark || '-',
+        payment_date: item.payment_date || item.pay_date || '-',
+        payment_by: item.payment_by || '-',
+        payment_remark: item.payment_remark || item.pay_remarks || '-',
         payment_status: item.payment_status || (item.pay_status === 2 ? 'Complete' : item.pay_status === 1 ? 'Partially' : 'Pending'),
       }));
 
@@ -203,7 +203,7 @@ export function BiharSSLInstallationInspectionRequest() {
       {/* Success Banner */}
       {actionSuccessMsg && (
         <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#047857', borderRadius: 8, marginBottom: 16, fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>âœ“</span>
+          <span>✓</span>
           <span>{actionSuccessMsg}</span>
         </div>
       )}
@@ -211,16 +211,16 @@ export function BiharSSLInstallationInspectionRequest() {
       {/* Error Banner */}
       {error && (
         <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13.5 }}>
-          âœ• {error}
+          ✕ {error}
         </div>
       )}
 
-      {/* â”€â”€ Top 3 KPI Metric Cards â”€â”€ */}
+      {/* ── Top 3 KPI Metric Cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, marginBottom: 20 }}>
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Installation Inspection Request</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
-            {loading ? 'â€”' : totalRequests}
+            {loading ? '-' : totalRequests}
           </div>
           <div style={{ fontSize: 11.5, color: '#64748b' }}>Inspection requests</div>
         </div>
@@ -228,7 +228,7 @@ export function BiharSSLInstallationInspectionRequest() {
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#047857', textTransform: 'uppercase' }}>Verify Status</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#16a34a', margin: '4px 0' }}>
-            {loading ? 'â€”' : completeCount}
+            {loading ? '-' : completeCount}
           </div>
           <div style={{ fontSize: 11.5, color: '#047857', fontWeight: 600 }}>Complete</div>
         </div>
@@ -236,13 +236,13 @@ export function BiharSSLInstallationInspectionRequest() {
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#b45309', textTransform: 'uppercase' }}>Verify Status</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#d97706', margin: '4px 0' }}>
-            {loading ? 'â€”' : pendingCount}
+            {loading ? '-' : pendingCount}
           </div>
           <div style={{ fontSize: 11.5, color: '#b45309', fontWeight: 600 }}>Pending</div>
         </div>
       </div>
 
-      {/* â”€â”€ Table Card â”€â”€ */}
+      {/* ── Table Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
@@ -344,11 +344,11 @@ export function BiharSSLInstallationInspectionRequest() {
                             rel="noopener noreferrer"
                             style={{ color: '#2563eb', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                           >
-                            <span>ðŸ“Ž</span>
+                            <span>📎</span>
                             <span>{r.file.split('/').pop()}</span>
                           </a>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>â€”</span>
+                          <span style={{ color: '#94a3b8' }}>-</span>
                         )}
                       </td>
                       <td className="ax-table__td">
@@ -420,7 +420,7 @@ export function BiharSSLInstallationInspectionRequest() {
                   Verify Installation Inspection
                 </h3>
                 <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
-                  Vendor: {actionItem.vendor_name} Â· {actionItem.district} ({actionItem.no_of_lights} Lights)
+                  Vendor: {actionItem.vendor_name} · {actionItem.district} ({actionItem.no_of_lights} Lights)
                 </p>
               </div>
               <button
@@ -430,7 +430,7 @@ export function BiharSSLInstallationInspectionRequest() {
                 disabled={submitting}
                 aria-label="Close dialog"
               >
-                âœ•
+                ✕
               </button>
             </div>
 

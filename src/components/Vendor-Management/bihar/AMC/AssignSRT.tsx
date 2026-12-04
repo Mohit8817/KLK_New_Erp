@@ -377,7 +377,7 @@ function UploadDropzone({
               Click to upload or drag & drop
             </div>
             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
-              PDF, JPG, JPEG or PNG (Max 5 MB) — single file
+              PDF, JPG, JPEG or PNG (Max 5 MB) - single file
             </div>
           </>
         )}
@@ -541,10 +541,10 @@ export function BiharSRTAMCAssignSRT() {
         .map((s: any) => ({
           id: s.id,
           name: s.site_name || s.name || `Site #${s.id}`,
-          dept: s.dept_name || s.department || '—',
-          caNo: s.ca_no || '—',
-          capacity: s.sanction_load ? `${s.sanction_load} kW` : '—',
-          location: s.location || '—',
+          dept: s.dept_name || s.department || '-',
+          caNo: s.ca_no || '-',
+          capacity: s.sanction_load ? `${s.sanction_load} kW` : '-',
+          location: s.location || '-',
         }));
       setSiteList(items);
     } catch (err) {
@@ -1018,7 +1018,7 @@ export function BiharSRTAMCAssignSRT() {
                 </option>
                 {siteList.map((s) => (
                   <option key={s.id} value={String(s.id)}>
-                    #{s.id} — {s.name} ({s.capacity}) — {s.dept}
+                    #{s.id} - {s.name} ({s.capacity}) - {s.dept}
                   </option>
                 ))}
               </select>
@@ -1135,7 +1135,7 @@ export function BiharSRTAMCAssignSRT() {
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontWeight: 700, color: 'var(--ax-text-strong, #1e293b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              #{s.id} — {s.name}
+                              #{s.id} - {s.name}
                             </div>
                             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)' }}>
                               CA: {s.caNo} • {s.capacity} • {s.dept}

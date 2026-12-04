@@ -16,7 +16,7 @@ import {
 } from '../../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (same as ULA Installation Claim) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (same as ULA Installation Claim) ───────── */
 const PAGE_CSS = `
   .solar-erp-page { --asw-primary: #2563eb; --asw-primary-rgb: 37, 99, 235; }
   .solar-erp-page .ax-card { min-width: 0; }
@@ -80,7 +80,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65);
@@ -155,7 +155,7 @@ export interface BiharSRTClaimItem {
 }
 
 const fmtDate = (v: any) => {
-  if (!v) return 'â€”';
+  if (!v) return '-';
   const d = new Date(String(v).replace(' ', 'T'));
   if (isNaN(d.getTime())) return String(v);
   return d.toLocaleString('en-GB', {
@@ -167,7 +167,7 @@ const fmtDate = (v: any) => {
   });
 };
 
-/* API may send null / "" / "null" for missing files â€” normalise to '' */
+/* API may send null / "" / "null" for missing files - normalise to '' */
 const cleanFile = (v: unknown): string => {
   if (v === null || v === undefined) return '';
   const s = String(v).trim();
@@ -175,7 +175,7 @@ const cleanFile = (v: unknown): string => {
   return s;
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ In-row media thumbnail (same look as ULA) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── In-row media thumbnail (same look as ULA) ───────── */
 function MediaFileThumbnail({
   file,
   alt,
@@ -189,7 +189,7 @@ function MediaFileThumbnail({
   const clean = cleanFile(file);
 
   if (!clean) {
-    return <span style={{ color: 'var(--ax-text-muted, #94a3b8)', fontSize: 12 }}>â€”</span>;
+    return <span style={{ color: 'var(--ax-text-muted, #94a3b8)', fontSize: 12 }}>-</span>;
   }
 
   const resolved = resolveBiharMediaUrl(clean);
@@ -251,7 +251,7 @@ function MediaFileThumbnail({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component (same as ULA) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component (same as ULA) ───────── */
 function Modal({
   open,
   onClose,
@@ -308,7 +308,7 @@ function Modal({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI Card (same as ULA) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI Card (same as ULA) ───────── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -393,19 +393,19 @@ export function BiharSRTInstallationViewClaim() {
           ? String(item.inst_claim_update_by) === loginId && loginName
             ? loginName
             : `User #${item.inst_claim_update_by}`
-          : 'â€”';
+          : '-';
 
         return {
           id: item.id ?? idx + 1,
-          state: item.state || 'â€”',
-          district: item.district || 'â€”',
-          site_name: item.site_name || 'â€”',
+          state: item.state || '-',
+          district: item.district || '-',
+          site_name: item.site_name || '-',
           claim_raised_date: fmtDate(item.inst_claim_date),
           claim_invoice: cleanFile(item.inst_claim_invoice),
           claim_amount:
             item.inst_claim_amount !== null && item.inst_claim_amount !== undefined && item.inst_claim_amount !== ''
-              ? `â‚¹ ${item.inst_claim_amount}`
-              : 'â€”',
+              ? `₹ ${item.inst_claim_amount}`
+              : '-',
           claim_update_date: fmtDate(item.inst_claim_update_date),
           claim_update_by: updateBy,
           claim_status: statusVal,
@@ -478,15 +478,15 @@ export function BiharSRTInstallationViewClaim() {
       { header: 'District', accessor: (r) => r.district },
       { header: 'Site Name', accessor: (r) => r.site_name },
       { header: 'Claim Raised Date', accessor: (r) => r.claim_raised_date },
-      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || 'â€”' },
+      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || '-' },
       { header: 'Claim Amount', accessor: (r) => r.claim_amount },
       { header: 'Claim Update Date', accessor: (r) => r.claim_update_date },
       { header: 'Claim Update by', accessor: (r) => r.claim_update_by },
       { header: 'Claim Status', accessor: (r) => r.claim_status },
       { header: 'Installation Inspection', accessor: (r) => r.installation_inspection },
       { header: 'Document Status', accessor: (r) => r.document_status },
-      { header: 'Generation Image', accessor: (r) => r.generation_image || 'â€”' },
-      { header: 'Loger Image', accessor: (r) => r.loger_image || 'â€”' },
+      { header: 'Generation Image', accessor: (r) => r.generation_image || '-' },
+      { header: 'Loger Image', accessor: (r) => r.loger_image || '-' },
       { header: 'Payment 3 verification Status', accessor: (r) => r.payment3_verification_status },
     ],
     []
@@ -519,21 +519,21 @@ export function BiharSRTInstallationViewClaim() {
         ]}
       />
 
-      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && (
         <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>âœ• {errorMsg}</span>
-          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>Ã—</button>
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
         </div>
       )}
       {successMsg && (
         <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>âœ“ {successMsg}</span>
-          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>Ã—</button>
+          <span>✓ {successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>×</button>
         </div>
       )}
 
-      {/* â”€â”€ KPI Cards â”€â”€ */}
+      {/* ── KPI Cards ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>}
@@ -553,7 +553,7 @@ export function BiharSRTInstallationViewClaim() {
         />
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -648,7 +648,7 @@ export function BiharSRTInstallationViewClaim() {
                         <MediaFileThumbnail
                           file={r.claim_invoice}
                           alt="Claim Invoice"
-                          onClick={(url) => setLightbox({ title: `Claim Invoice â€” ${r.site_name}`, url })}
+                          onClick={(url) => setLightbox({ title: `Claim Invoice - ${r.site_name}`, url })}
                         />
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e' }}>{r.claim_amount}</td>
@@ -675,14 +675,14 @@ export function BiharSRTInstallationViewClaim() {
                         <MediaFileThumbnail
                           file={r.generation_image}
                           alt="Generation Image"
-                          onClick={(url) => setLightbox({ title: `Generation Image â€” ${r.site_name}`, url })}
+                          onClick={(url) => setLightbox({ title: `Generation Image - ${r.site_name}`, url })}
                         />
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaFileThumbnail
                           file={r.loger_image}
                           alt="Loger Image"
-                          onClick={(url) => setLightbox({ title: `Loger Image â€” ${r.site_name}`, url })}
+                          onClick={(url) => setLightbox({ title: `Loger Image - ${r.site_name}`, url })}
                         />
                       </td>
                       <td className="ax-table__td">{r.payment3_verification_status}</td>
@@ -730,7 +730,7 @@ export function BiharSRTInstallationViewClaim() {
           </table>
         </div>
 
-        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
+        {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -745,14 +745,14 @@ export function BiharSRTInstallationViewClaim() {
         </div>
       </section>
 
-      {/* â”€â”€ Verify Claim Modal (same design as ULA) â”€â”€ */}
+      {/* ── Verify Claim Modal (same design as ULA) ── */}
       <Modal
         open={Boolean(actionItem)}
         onClose={() => {
           if (!submitting) setActionItem(null);
         }}
         title="Verify SRT Claim"
-        subtitle={actionItem ? `Claim ID: #${actionItem.id} â€¢ Site: ${actionItem.site_name} â€¢ District: ${actionItem.district}` : ''}
+        subtitle={actionItem ? `Claim ID: #${actionItem.id} • Site: ${actionItem.site_name} • District: ${actionItem.district}` : ''}
         maxWidth={520}
         footer={
           <>
@@ -802,7 +802,7 @@ export function BiharSRTInstallationViewClaim() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Document / Image Lightbox Preview Modal (same as ULA) â”€â”€ */}
+      {/* ── Document / Image Lightbox Preview Modal (same as ULA) ── */}
       {lightbox && (
         <div
           onClick={() => setLightbox(null)}
@@ -859,7 +859,7 @@ export function BiharSRTInstallationViewClaim() {
                     background: '#eff6ff',
                   }}
                 >
-                  Open Original â†—
+                  Open Original ↗
                 </a>
                 <button
                   type="button"
@@ -867,7 +867,7 @@ export function BiharSRTInstallationViewClaim() {
                   aria-label="Close preview"
                   style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}
                 >
-                  âœ•
+                  ✕
                 </button>
               </div>
             </div>

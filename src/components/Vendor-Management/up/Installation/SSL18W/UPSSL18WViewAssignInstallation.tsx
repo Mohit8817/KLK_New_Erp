@@ -163,7 +163,7 @@ export function UPSSL18WViewAssignInstallation() {
           tone="accent"
           label="Total / Assigned / Accept / Not Assigned"
           value={`${fmtNum(detail?.total)} / ${fmtNum(detail?.assigned)} / ${fmtNum(detail?.accept)} / ${fmtNum(detail?.not_assigned)}`}
-          sub="Total Â· Assigned Â· Accept Â· Not Assigned"
+          sub="Total · Assigned · Accept · Not Assigned"
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
@@ -184,7 +184,7 @@ export function UPSSL18WViewAssignInstallation() {
           tone="violet"
           label="Assigned Batches"
           value={fmtNum(assigns.length)}
-          sub={`Pending: ${assigns.filter((a) => Number(a.status) === 0).length} Â· Approved: ${assigns.filter((a) => Number(a.status) === 1).length} Â· Accepted: ${assigns.filter((a) => Number(a.status) === 2).length}`}
+          sub={`Pending: ${assigns.filter((a) => Number(a.status) === 0).length} · Approved: ${assigns.filter((a) => Number(a.status) === 1).length} · Accepted: ${assigns.filter((a) => Number(a.status) === 2).length}`}
         />
       </div>
 
@@ -402,7 +402,7 @@ export function UPSSL18WViewAssignInstallation() {
         open={Boolean(detailRow)}
         onClose={() => setDetailRow(null)}
         title={`SSL-18W Assignment #${detailRow?.id}`}
-        subtitle={detailRow ? `${detailRow.district} Â· ${detailRow.block} Â· ${fmtNum(detailRow.site_count)} Lights` : ''}
+        subtitle={detailRow ? `${detailRow.district} · ${detailRow.block} · ${fmtNum(detailRow.site_count)} Lights` : ''}
         maxWidth={640}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setDetailRow(null)}>

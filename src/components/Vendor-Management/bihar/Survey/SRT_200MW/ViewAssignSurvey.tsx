@@ -367,7 +367,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val || val === '—') return '—';
+  if (!val || val === '-') return '-';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -380,7 +380,7 @@ const fmtDate = (val?: string | null): string => {
 /* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
   if (!file) {
-    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>—</span>;
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
   const url = resolveBiharMediaUrl(file);
@@ -465,7 +465,7 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
 
 /* Helper to safely format site_name whether it is a string, JSON string, or object */
 export function fmtSiteName(sn: any): string {
-  if (!sn) return '—';
+  if (!sn) return '-';
   if (typeof sn === 'string') {
     const trimmed = sn.trim();
     if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
@@ -492,11 +492,9 @@ export function ViewAssignBiharSRT200MWSurvey() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [approvingId, setApprovingId] = useState<number | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [districtFilter, setDistrictFilter] = useState<string>('all');
   const [selectedRecord, setSelectedRecord] = useState<BiharSRTAssignRecord | null>(null);
 
@@ -563,17 +561,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
       console.warn('[ViewAssignSurvey] View-assign fetch encountered error:', err);
     }
 
-    // Check local storage for any newly created assignments to merge
-    try {
-      const stored = localStorage.getItem('bihar_srt200mw_assigned_surveys');
-      if (stored) {
-        const localList = JSON.parse(stored);
-        if (Array.isArray(localList) && localList.length > 0) {
-          list = [...localList, ...list];
-        }
-      }
-    } catch {}
-
+    
     // 3. Fallback: If network failed completely and no local records, use fallback
     if (!apiCallSucceeded && list.length === 0) {
       list = [];
@@ -603,14 +591,14 @@ export function ViewAssignBiharSRT200MWSurvey() {
         id: item.id || idx + 1,
         vendor: vendorName,
         vendor_code: item.vendor_code || item.vendors?.vendor_id || `V-${item.vendor || item.id || idx + 1}`,
-        assign_date: item.assign_date || item.created_at || '—',
-        deadline_date: item.deadline_date || item.end_date || '—',
+        assign_date: item.assign_date || item.created_at || '-',
+        deadline_date: item.deadline_date || item.end_date || '-',
         state: item.state || 'Bihar',
         district: item.district || 'Patna',
         site_name: siteName,
         site_count: Number(item.site_count || item.sitecount || item.volume || 1),
         file: item.file || item.wo_file || null,
-        remarks: item.remarks || '—',
+        remarks: item.remarks || '-',
         status: statusNum,
         ca_no: item.ca_no || '',
         department: item.department || '',
@@ -645,43 +633,10 @@ export function ViewAssignBiharSRT200MWSurvey() {
 
   const { totalSites, totalAssignSites, pendingAssignSite, completeSurvey, pendingSurvey } = kpiCounts;
 
-  const handleApprove = async (id: number) => {
-    setApprovingId(id);
-    setErrorMsg('');
-    setSuccessMsg('');
-    try {
-      try {
-        await biharAdminService.approveSrt200mwAssign(id);
-      } catch (e) {
-        console.warn('Backend approval call error:', e);
-      }
-      setRecords((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, status: 1 } : r))
-      );
-      // Also update local storage if present
-      try {
-        const stored = localStorage.getItem('bihar_srt200mw_assigned_surveys');
-        if (stored) {
-          const locals = JSON.parse(stored);
-          const updated = locals.map((l: any) => (l.id === id ? { ...l, status: 1 } : l));
-          localStorage.setItem('bihar_srt200mw_assigned_surveys', JSON.stringify(updated));
-        }
-      } catch {}
-      setSuccessMsg(`Assignment #${id} approved successfully!`);
-    } catch (err: any) {
-      console.error(`Approval failed for #${id}:`, err);
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
-    } finally {
-      setApprovingId(null);
-    }
-  };
 
   // Filtered records
   const filtered = useMemo(() => {
     let list = records;
-    if (statusFilter !== 'all') {
-      list = list.filter((r) => String(r.status) === String(statusFilter));
-    }
     if (districtFilter !== 'all') {
       list = list.filter((r) => r.district.toLowerCase() === districtFilter.toLowerCase());
     }
@@ -692,7 +647,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
         String(val ?? '').toLowerCase().includes(q)
       )
     );
-  }, [records, search, statusFilter, districtFilter]);
+  }, [records, search, districtFilter]);
 
   const pagination = usePagination(filtered, { initialPageSize: 100 });
 
@@ -707,12 +662,8 @@ export function ViewAssignBiharSRT200MWSurvey() {
       { header: 'Site Name', accessor: (r) => r.site_name },
       { header: 'Count', accessor: (r) => r.site_count },
       { header: 'Deadline Date', accessor: (r) => fmtDate(r.deadline_date) },
-      { header: 'File', accessor: (r) => r.file || '—' },
-      { header: 'Remarks', accessor: (r) => r.remarks || '—' },
-      {
-        header: 'Status',
-        accessor: (r) => (Number(r.status) === 2 ? 'Accepted' : Number(r.status) === 1 ? 'Approved' : 'Pending'),
-      },
+      { header: 'File', accessor: (r) => r.file || '-' },
+      { header: 'Remarks', accessor: (r) => r.remarks || '-' },
     ],
     []
   );
@@ -924,8 +875,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
             <h2 className="ax-card__title">View Assign Bihar SRT200MW Survey Data</h2>
             <p className="ax-card__subtitle">
               <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{records.length}</span> allocations
-              {' '}· Approved <b className="ax-num">{records.filter((a) => Number(a.status) === 1).length}</b> · Accepted <b className="ax-num">{records.filter((a) => Number(a.status) === 2).length}</b> · Pending <b className="ax-num">{records.filter((a) => Number(a.status) === 0).length}</b>
-            </p>
+              </p>
           </div>
           <div className="ax-card__actions">
             <div className="ax-cluster" style={actionsRowStyle}>
@@ -949,31 +899,13 @@ export function ViewAssignBiharSRT200MWSurvey() {
                 ))}
               </select>
 
-              {/* Status Filter */}
-              <select
-                id="assign_status_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  pagination.setPage(1);
-                }}
-                aria-label="Filter by approval status"
-              >
-                <option value="all">All Status</option>
-                <option value="0">Pending (0)</option>
-                <option value="1">Approved (1)</option>
-                <option value="2">Accepted (2)</option>
-              </select>
 
-              {(search.trim() !== '' || statusFilter !== 'all' || districtFilter !== 'all') && (
+              {(search.trim() !== '' || districtFilter !== 'all') && (
                 <button
                   type="button"
                   className="ax-btn ax-btn--ghost ax-btn--sm"
                   onClick={() => {
                     setSearch('');
-                    setStatusFilter('all');
                     setDistrictFilter('all');
                     pagination.setPage(1);
                   }}
@@ -1035,14 +967,12 @@ export function ViewAssignBiharSRT200MWSurvey() {
                 <th className="ax-table__th">Deadline Date</th>
                 <th className="ax-table__th">File</th>
                 <th className="ax-table__th">Remarks</th>
-                <th className="ax-table__th">Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={12} style={centerCell}>
+                  <td colSpan={10} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading assigned surveys...</span>
@@ -1051,7 +981,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={12} style={centerCell}>
+                  <td colSpan={10} style={centerCell}>
                     <TableEmptyState
                       title="No assignments found"
                       message={search ? 'Try adjusting your search criteria' : 'No survey batches have been assigned yet'}
@@ -1074,7 +1004,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
                       </td>
                       <td className="ax-table__td">{fmtDate(row.assign_date)}</td>
                       <td className="ax-table__td">{(row.state || 'Bihar').toUpperCase()}</td>
-                      <td className="ax-table__td">{row.district || '—'}</td>
+                      <td className="ax-table__td">{row.district || '-'}</td>
                       <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, color: 'var(--asw-primary, #2563eb)' }}>
                         {row.site_name}
                       </td>
@@ -1102,191 +1032,9 @@ export function ViewAssignBiharSRT200MWSurvey() {
                         <MediaFileThumbnail file={row.file} onClick={setLightboxUrl} />
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.remarks}>
-                        {row.remarks || '—'}
+                        {row.remarks || '-'}
                       </td>
-                      <td className="ax-table__td">
-                        {Number(row.status) === 2 ? (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#2563eb',
-                              background: 'rgba(37, 99, 235, 0.1)',
-                              border: '1px solid rgba(37, 99, 235, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#2563eb' }} />
-                            Accepted
-                          </span>
-                        ) : Number(row.status) === 1 ? (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#16a34a',
-                              background: 'rgba(22, 163, 74, 0.1)',
-                              border: '1px solid rgba(22, 163, 74, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16a34a' }} />
-                            Approved
-                          </span>
-                        ) : (
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: '#d97706',
-                              background: 'rgba(217, 119, 6, 0.1)',
-                              border: '1px solid rgba(217, 119, 6, 0.25)',
-                              borderRadius: 6,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#d97706' }} />
-                            Pending
-                          </span>
-                        )}
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          {Number(row.status) === 0 && (
-                            <button
-                              type="button"
-                              onClick={() => handleApprove(row.id)}
-                              disabled={approvingId === row.id}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '4px 10px',
-                                borderRadius: 6,
-                                background: '#10b981',
-                                color: '#ffffff',
-                                border: 'none',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: approvingId === row.id ? 'not-allowed' : 'pointer',
-                                opacity: approvingId === row.id ? 0.7 : 1,
-                              }}
-                            >
-                              {approvingId === row.id ? (
-                                <>
-                                  <span className="ax-spinner" style={{ width: 10, height: 10 }} />
-                                  Approving...
-                                </>
-                              ) : (
-                                'Approve'
-                              )}
-                            </button>
-                          )}
 
-                          {Number(row.status) === 2 ? (
-                            <button
-                              type="button"
-                              disabled
-                              title="Accepted by Vendor (Locked for editing)"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '4px 8px',
-                                borderRadius: 6,
-                                background: '#f1f5f9',
-                                color: '#94a3b8',
-                                border: '1px solid #cbd5e1',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                cursor: 'not-allowed',
-                              }}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                width="12"
-                                height="12"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth={2}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                              </svg>
-                              Locked
-                            </button>
-                          ) : (
-                            <Link
-                              to={`/vendor-management/bihar/srt200mw/survey/assign?edit=${row.id}`}
-                              title="Edit Assignment"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '4px 8px',
-                                borderRadius: 6,
-                                background: 'rgba(37, 99, 235, 0.08)',
-                                color: '#2563eb',
-                                border: '1px solid rgba(37, 99, 235, 0.2)',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                textDecoration: 'none',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                width="12"
-                                height="12"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth={2}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                              </svg>
-                              Edit
-                            </Link>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedRecord(row)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: 6,
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              color: 'var(--ax-text-strong)',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Details
-                          </button>
-                        </div>
-                      </td>
                     </tr>
                   );
                 })
@@ -1315,7 +1063,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
         open={Boolean(selectedRecord)}
         onClose={() => setSelectedRecord(null)}
         title={`Assignment Details #${selectedRecord?.id} • ${selectedRecord?.vendor}`}
-        subtitle={`State: ${selectedRecord?.state || 'Bihar'} • District: ${selectedRecord?.district || '—'} • Assigned on ${selectedRecord?.assign_date || '—'}`}
+        subtitle={`State: ${selectedRecord?.state || 'Bihar'} • District: ${selectedRecord?.district || '-'} • Assigned on ${selectedRecord?.assign_date || '-'}`}
         maxWidth={780}
         footer={
           <button
@@ -1376,7 +1124,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Vendor Code</span>
-                <strong>{selectedRecord.vendor_code || '—'}</strong>
+                <strong>{selectedRecord.vendor_code || '-'}</strong>
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>State & District</span>
@@ -1384,7 +1132,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>CA Number</span>
-                <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4 }}>{selectedRecord.ca_no || '—'}</code>
+                <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4 }}>{selectedRecord.ca_no || '-'}</code>
               </div>
               <div style={{ gridColumn: 'span 2' }}>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Site Name</span>
@@ -1392,11 +1140,11 @@ export function ViewAssignBiharSRT200MWSurvey() {
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Department</span>
-                <strong>{selectedRecord.department || '—'}</strong>
+                <strong>{selectedRecord.department || '-'}</strong>
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Sanction Load</span>
-                <strong>{selectedRecord.sanction_load || '—'}</strong>
+                <strong>{selectedRecord.sanction_load || '-'}</strong>
               </div>
               <div>
                 <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Allotment Order File</span>

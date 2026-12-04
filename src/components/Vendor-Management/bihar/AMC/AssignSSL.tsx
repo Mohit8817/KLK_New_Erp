@@ -377,7 +377,7 @@ function UploadDropzone({
               Click to upload or drag & drop
             </div>
             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
-              PDF, JPG, JPEG or PNG (Max 5 MB) — single file
+              PDF, JPG, JPEG or PNG (Max 5 MB) - single file
             </div>
           </>
         )}
@@ -979,7 +979,7 @@ export function BiharSSLAMCAssignSSL() {
               </div>
               {ward && (
                 <span style={{ fontSize: 12, fontWeight: 600, color: '#2563eb' }}>
-                  Coverage: {panchayat ? `${panchayat} — ` : ''}{ward}
+                  Coverage: {panchayat ? `${panchayat} - ` : ''}{ward}
                 </span>
               )}
             </div>

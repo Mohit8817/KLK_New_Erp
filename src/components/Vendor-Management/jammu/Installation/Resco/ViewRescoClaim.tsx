@@ -192,7 +192,7 @@ export function ViewRescoClaim() {
   const exportCols = useMemo<ExportColumn<RescoClaimRecord>[]>(
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
       {
         header: 'District',
         accessor: (r) => (Array.isArray(r.sites) && r.sites.length > 0 ? r.sites[0].district : (r as any).district || DASH),
@@ -365,7 +365,7 @@ export function ViewRescoClaim() {
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{(row as any).state ? String((row as any).state).toUpperCase() : DASH}</td>
                       <td className="ax-table__td">{districtName}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
                         {row.vendors?.name || (row as any).vendor_name || (row.vendor_id ? `Vendor #${row.vendor_id}` : DASH)}

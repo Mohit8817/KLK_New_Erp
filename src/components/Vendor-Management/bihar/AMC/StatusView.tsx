@@ -17,9 +17,9 @@ import {
 } from '../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../bihar-services/biharAdminService';
 
-const DASH = 'â€”';
+const DASH = '-';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP / Assam SWP Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Karnataka SWP / Assam SWP Reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -210,7 +210,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals & lightbox) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals & lightbox) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -259,7 +259,7 @@ const OVERLAY_CSS = `
   .ula-m-zoom__val { min-width: 44px; text-align: center; font-size: 12px; color: var(--ax-text-muted, #64748b); }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Types ───────── */
 export type SslAmcStatusKey = 'total' | 'assigned' | 'not-assigned' | 'complete' | 'pending' | 'today';
 
 export interface BiharSslAmcSite {
@@ -323,7 +323,7 @@ export function normalizeSslAmcStatus(raw?: string | null): SslAmcStatusKey {
   return 'total';
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Icons â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Icons ───────── */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -343,7 +343,7 @@ const TONE_STYLES: Record<string, { bg: string; fg: string }> = {
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red, #ef4444) 14%, transparent)', fg: '#dc2626' },
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Photo Thumbnail & Lightbox â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Photo Thumbnail & Lightbox ───────── */
 const ZOOM_STEPS = [1, 1.5, 2, 3];
 
 function ImagePreviewModal({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
@@ -376,7 +376,7 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
             </h4>
           </div>
           <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
-            âœ•
+            ✕
           </button>
         </div>
 
@@ -407,7 +407,7 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
               onClick={() => setZoomIdx((i) => Math.max(0, i - 1))}
               disabled={zoomIdx === 0}
             >
-              âˆ’
+              -
             </button>
             <span className="ula-m-zoom__val">{Math.round(zoom * 100)}%</span>
             <button
@@ -421,7 +421,7 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <a href={url} target="_blank" rel="noreferrer" className="ax-btn ax-btn--secondary ax-btn--sm">
-              Open in new tab â†—
+              Open in new tab ↗
             </a>
             <button
               type="button"
@@ -488,7 +488,7 @@ function SitePhotoThumbnail({
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Site Detail Drawer / Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Site Detail Drawer / Modal ───────── */
 function SiteDetailModal({
   site,
   onClose,
@@ -530,7 +530,7 @@ function SiteDetailModal({
             </h3>
           </div>
           <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
-            âœ•
+            ✕
           </button>
         </div>
 
@@ -569,7 +569,7 @@ function SiteDetailModal({
               <span style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>AMC Status</span>
               <div>
                 <span className={`ax-badge ax-badge--soft ${site.amc_status === 'Complete' ? 'ax-badge--success' : 'ax-badge--danger'}`}>
-                  {site.amc_status} {site.is_today && 'Â· Today'}
+                  {site.amc_status} {site.is_today && '· Today'}
                 </span>
               </div>
             </div>
@@ -595,7 +595,7 @@ function SiteDetailModal({
                     rel="noreferrer"
                     style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600 }}
                   >
-                    {site.amc_latitude}, {site.amc_longitude} â†—
+                    {site.amc_latitude}, {site.amc_longitude} ↗
                   </a>
                 ) : (
                   DASH
@@ -656,9 +656,9 @@ function SiteDetailModal({
   );
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═══════════════════════════════════════════════════════════════════════════
    MAIN COMPONENT: BiharSSLAMCStatusView
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ═══════════════════════════════════════════════════════════════════════════ */
 export function BiharSSLAMCStatusView() {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -686,7 +686,7 @@ export function BiharSSLAMCStatusView() {
     }
   }, [districtParam]);
 
-  /* â”€â”€ Load Data â”€â”€ */
+  /* ── Load Data ── */
   const loadData = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
@@ -804,14 +804,14 @@ export function BiharSSLAMCStatusView() {
     loadData();
   }, [loadData]);
 
-  /* â”€â”€ Filter Handler: Changes Status in URL â”€â”€ */
+  /* ── Filter Handler: Changes Status in URL ── */
   const handleSelectStatus = (newKey: SslAmcStatusKey) => {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('status', newKey);
     setSearchParams(nextParams);
   };
 
-  /* â”€â”€ Live KPI Counts (State or District Level) â”€â”€ */
+  /* ── Live KPI Counts (State or District Level) ── */
   const districtScopeSites = useMemo(() => {
     if (selectedDistrict === 'All') return allSites;
     return allSites.filter((s) => s.district.toLowerCase() === selectedDistrict.toLowerCase());
@@ -828,7 +828,7 @@ export function BiharSSLAMCStatusView() {
     return { total, assigned, notAssigned, complete, pending, today };
   }, [districtScopeSites]);
 
-  /* â”€â”€ Unique District Options â”€â”€ */
+  /* ── Unique District Options ── */
   const districtOptions = useMemo(() => {
     const set = new Set<string>();
     allSites.forEach((s) => {
@@ -837,7 +837,7 @@ export function BiharSSLAMCStatusView() {
     return Array.from(set).sort();
   }, [allSites]);
 
-  /* â”€â”€ Filtered Sites for Table â”€â”€ */
+  /* ── Filtered Sites for Table ── */
   const filteredSites = useMemo(() => {
     let result = districtScopeSites;
 
@@ -881,7 +881,7 @@ export function BiharSSLAMCStatusView() {
     return result;
   }, [districtScopeSites, activeStatus, verifyFilter, searchQuery]);
 
-  /* â”€â”€ Pagination â”€â”€ */
+  /* ── Pagination ── */
   const {
     paginatedData: pagedSites,
     currentPage,
@@ -895,7 +895,7 @@ export function BiharSSLAMCStatusView() {
     setPage(1);
   }, [activeStatus, selectedDistrict, verifyFilter, searchQuery, setPage]);
 
-  /* â”€â”€ Export Columns â”€â”€ */
+  /* ── Export Columns ── */
   const exportCols: ExportColumn<BiharSslAmcSite>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
@@ -946,8 +946,8 @@ export function BiharSSLAMCStatusView() {
         title={`Bihar SSL AMC: ${currentStatusMeta.label.toUpperCase()}`}
         subtitle={
           <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
-            Solar Street Light (SSL) Annual Maintenance Contract Â· {currentStatusMeta.desc}
-            {selectedDistrict !== 'All' ? ` Â· Filtered by district: ${selectedDistrict}` : ''}
+            Solar Street Light (SSL) Annual Maintenance Contract · {currentStatusMeta.desc}
+            {selectedDistrict !== 'All' ? ` · Filtered by district: ${selectedDistrict}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -968,10 +968,10 @@ export function BiharSSLAMCStatusView() {
               onClick={loadData}
               disabled={loading}
             >
-              {loading ? 'Refreshingâ€¦' : 'Refresh'}
+              {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/bihar/ssl/amc/dashboard" className="ax-btn ax-btn--secondary ax-btn--sm">
-              â† AMC Dashboard
+              ← AMC Dashboard
             </Link>
             <Link to="/vendor-management/bihar/ssl/amc/verify" className="ax-btn ax-btn--secondary ax-btn--sm">
               Verify AMC
@@ -1070,7 +1070,7 @@ export function BiharSSLAMCStatusView() {
               Status Drilldown Register
             </span>
             <h2 className="ax-card__title" style={{ fontSize: 'var(--ax-text-lg)', margin: '2px 0 0 0' }}>
-              {currentStatusMeta.label} Â· {filteredSites.length} {filteredSites.length === 1 ? 'Site' : 'Sites'}
+              {currentStatusMeta.label} · {filteredSites.length} {filteredSites.length === 1 ? 'Site' : 'Sites'}
             </h2>
             <p className="ax-card__subtitle" style={{ fontSize: 12, color: 'var(--ax-text-muted)', margin: '2px 0 0 0' }}>
               {currentStatusMeta.desc}
@@ -1083,7 +1083,7 @@ export function BiharSSLAMCStatusView() {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search pole, UID, district, vendorâ€¦"
+                placeholder="Search pole, UID, district, vendor..."
                 ariaLabel="Search SSL AMC Sites"
               />
               <TableExportToolbar
@@ -1173,7 +1173,7 @@ export function BiharSSLAMCStatusView() {
                 className="ax-btn ax-btn--xs ax-btn--secondary"
                 style={{ height: 28, fontSize: 11, padding: '0 8px' }}
               >
-                Clear Filters âœ•
+                Clear Filters ✕
               </button>
             )}
           </div>
@@ -1232,7 +1232,7 @@ export function BiharSSLAMCStatusView() {
                   <td className="ax-table__td">
                     <span className={`ax-badge ax-badge--soft ${site.amc_status === 'Complete' ? 'ax-badge--success' : 'ax-badge--danger'}`}>
                       {site.amc_status}
-                      {site.is_today && <span style={{ marginLeft: 3, fontWeight: 700 }}>â€¢ Today</span>}
+                      {site.is_today && <span style={{ marginLeft: 3, fontWeight: 700 }}>• Today</span>}
                     </span>
                   </td>
                   <td className="ax-table__td">
@@ -1252,7 +1252,7 @@ export function BiharSSLAMCStatusView() {
                         title="View on Google Maps"
                         style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600 }}
                       >
-                        Map â†—
+                        Map ↗
                       </a>
                     ) : (
                       DASH

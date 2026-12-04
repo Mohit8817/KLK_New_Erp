@@ -586,8 +586,8 @@ export function ViewRescoBills() {
     () => [
       { header: 'Sr No', accessor: 'id' },
       { header: 'Months And Year', accessor: (r: RescoBillItem) => r.months_and_year || r.month_year || '—' },
-      { header: 'State', accessor: () => 'JAMMU' },
-      { header: 'District', accessor: (r: RescoBillItem) => r.district || r.resco?.district || 'Jammu' },
+      { header: 'State', accessor: (r: RescoBillItem) => (r.state || r.resco?.state ? String(r.state || r.resco?.state).toUpperCase() : '—') },
+      { header: 'District', accessor: (r: RescoBillItem) => r.district || r.resco?.district || '—' },
       { header: 'Site Name', accessor: (r: RescoBillItem) => r.site_name || r.resco?.site_name || '—' },
       { header: 'Inverter No', accessor: (r: RescoBillItem) => r.inverter_no || r.resco?.inverter_no || '—' },
       { header: 'Reading', accessor: (r: RescoBillItem) => String(r.reading || '—') },
@@ -970,7 +970,7 @@ export function ViewRescoBills() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
                         {bill.months_and_year || bill.month_year || '—'}
                       </td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{(bill.state || (bill as any).resco?.state) ? String(bill.state || (bill as any).resco?.state).toUpperCase() : '—'}</td>
                       <td className="ax-table__td">{districtName}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{siteName}</td>
                       <td className="ax-table__td">{inverterNum}</td>

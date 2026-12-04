@@ -465,7 +465,7 @@ function parseModuleSerials(raw?: any): string[] {
 }
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return '—';
+  if (!val) return '-';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -495,29 +495,29 @@ const mapDocItem = (item: any, idx: number, defaultCode = 0): UlaDocumentItem =>
       typeof item.vendor_name === 'string' && item.vendor_name
         ? item.vendor_name
         : typeof item.vendor === 'object' && item.vendor !== null
-        ? item.vendor.name || item.vendor.firm || item.vendor.company || '—'
+        ? item.vendor.name || item.vendor.firm || item.vendor.company || '-'
         : item.inst_vendor
         ? `Vendor #${item.inst_vendor}`
-        : '—',
-    district: item.district || '—',
-    block: item.block || '—',
-    tehsil: item.tehsil || item.block || '—',
-    village: item.village || '—',
+        : '-',
+    district: item.district || '-',
+    block: item.block || '-',
+    tehsil: item.tehsil || item.block || '-',
+    village: item.village || '-',
     f_post: item.f_post || item.post || '',
     f_pincode: item.f_pincode || item.pincode || '',
-    beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
-    father_name: item.father_name || item.f_father_name || '—',
-    contact_number: item.contact_no || item.contact_number || item.phone || item.contact || '—',
-    aadhar_no: item.aadhar_no || item.aadhar || '—',
-    work_order_no: item.work_order_no || item.wo_no || '—',
-    volume: item.volume || item.phase || '—',
+    beneficiary_name: item.beneficiary_name || item.farmer_name || '-',
+    father_name: item.father_name || item.f_father_name || '-',
+    contact_number: item.contact_no || item.contact_number || item.phone || item.contact || '-',
+    aadhar_no: item.aadhar_no || item.aadhar || '-',
+    work_order_no: item.work_order_no || item.wo_no || '-',
+    volume: item.volume || item.phase || '-',
     work_order_date: item.work_order_date || item.wo_date || '',
-    solar_meter_no: item.solar_meter_no || item.meter_no || '—',
-    inverter_no: item.inverter_no || '—',
-    net_smart_meter_no: item.nm_sm_no || item.net_smart_meter_no || '—',
-    logger_no: item.loger_no || item.logger_no || '—',
-    pump_capacity: item.pump_capacity || '—',
-    pump_sub_type: item.pump_sub_type || '—',
+    solar_meter_no: item.solar_meter_no || item.meter_no || '-',
+    inverter_no: item.inverter_no || '-',
+    net_smart_meter_no: item.nm_sm_no || item.net_smart_meter_no || '-',
+    logger_no: item.loger_no || item.logger_no || '-',
+    pump_capacity: item.pump_capacity || '-',
+    pump_sub_type: item.pump_sub_type || '-',
     module_serial_no: item.module_serial_no || [],
     document_file: item.inst_doc || item.document_file || item.file || '',
     complete_photo: item.complete_photo || item.photo || '',
@@ -548,7 +548,7 @@ function MediaFileThumbnail({
   onClick: (url: string) => void;
 }) {
   const [imgError, setImgError] = useState(false);
-  if (!file) return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
+  if (!file) return <span style={{ color: 'var(--ax-text-muted)' }}>-</span>;
   const fullUrl = resolveBiharMediaUrl(file);
   const ext = file.split('.').pop()?.toLowerCase() || '';
   const isDirectImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext);
@@ -827,17 +827,17 @@ export function BiharULAInstallationViewDocument() {
     () => [
       { header: 'Sr. No.', accessor: (_r: UlaDocumentItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'State', accessor: () => 'BIHAR' },
-      { header: 'Vendor Name', accessor: (r: UlaDocumentItem) => r.vendor_name || '—' },
-      { header: 'District', accessor: (r: UlaDocumentItem) => r.district || '—' },
-      { header: 'Block', accessor: (r: UlaDocumentItem) => r.block || '—' },
-      { header: 'Village', accessor: (r: UlaDocumentItem) => r.village || '—' },
-      { header: 'Beneficiary Name', accessor: (r: UlaDocumentItem) => r.beneficiary_name || '—' },
-      { header: 'Contact Number', accessor: (r: UlaDocumentItem) => r.contact_number || '—' },
-      { header: 'Document File', accessor: (r: UlaDocumentItem) => r.document_file || '—' },
+      { header: 'Vendor Name', accessor: (r: UlaDocumentItem) => r.vendor_name || '-' },
+      { header: 'District', accessor: (r: UlaDocumentItem) => r.district || '-' },
+      { header: 'Block', accessor: (r: UlaDocumentItem) => r.block || '-' },
+      { header: 'Village', accessor: (r: UlaDocumentItem) => r.village || '-' },
+      { header: 'Beneficiary Name', accessor: (r: UlaDocumentItem) => r.beneficiary_name || '-' },
+      { header: 'Contact Number', accessor: (r: UlaDocumentItem) => r.contact_number || '-' },
+      { header: 'Document File', accessor: (r: UlaDocumentItem) => r.document_file || '-' },
       { header: 'Submit Date', accessor: (r: UlaDocumentItem) => fmtDate(r.submit_date) },
-      { header: 'Remarks', accessor: (r: UlaDocumentItem) => r.remarks || '—' },
+      { header: 'Remarks', accessor: (r: UlaDocumentItem) => r.remarks || '-' },
       { header: 'Verify Status', accessor: (r: UlaDocumentItem) => r.verify_status || 'Pending' },
-      { header: 'Verify Remarks', accessor: (r: UlaDocumentItem) => r.verify_remarks || '—' },
+      { header: 'Verify Remarks', accessor: (r: UlaDocumentItem) => r.verify_remarks || '-' },
     ],
     []
   );
@@ -1186,10 +1186,10 @@ export function BiharULAInstallationViewDocument() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">BIHAR</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || '—'}</td>
-                      <td className="ax-table__td">{row.district || '—'}</td>
-                      <td className="ax-table__td">{row.block || '—'}</td>
-                      <td className="ax-table__td">{row.village || '—'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || '-'}</td>
+                      <td className="ax-table__td">{row.district || '-'}</td>
+                      <td className="ax-table__td">{row.block || '-'}</td>
+                      <td className="ax-table__td">{row.village || '-'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.beneficiary_name}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{row.contact_number}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -1201,7 +1201,7 @@ export function BiharULAInstallationViewDocument() {
                       </td>
                       <td className="ax-table__td">{fmtDate(row.submit_date)}</td>
                       <td className="ax-table__td" style={{ whiteSpace: 'normal', minWidth: 160, maxWidth: 220, fontSize: 12 }}>
-                        {row.remarks || <span style={{ color: 'var(--ax-text-muted)' }}>—</span>}
+                        {row.remarks || <span style={{ color: 'var(--ax-text-muted)' }}>-</span>}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isApproved ? (
@@ -1219,7 +1219,7 @@ export function BiharULAInstallationViewDocument() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ whiteSpace: 'normal', minWidth: 160, maxWidth: 220, fontSize: 12 }}>
-                        {row.verify_remarks || <span style={{ color: 'var(--ax-text-muted)' }}>—</span>}
+                        {row.verify_remarks || <span style={{ color: 'var(--ax-text-muted)' }}>-</span>}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1287,7 +1287,7 @@ export function BiharULAInstallationViewDocument() {
         title="Bihar ULA Installation Document Details"
         subtitle={
           selectedSiteForDetails
-            ? `Site ID: #${selectedSiteForDetails.id} • Beneficiary: ${selectedSiteForDetails.beneficiary_name} • District: ${selectedSiteForDetails.district || '—'}`
+            ? `Site ID: #${selectedSiteForDetails.id} • Beneficiary: ${selectedSiteForDetails.beneficiary_name} • District: ${selectedSiteForDetails.district || '-'}`
             : ''
         }
         maxWidth={860}
@@ -1382,8 +1382,8 @@ export function BiharULAInstallationViewDocument() {
             >
               <div>
                 <span style={{ fontSize: 12, color: '#64748b' }}>Work Order: </span>
-                <strong style={{ fontFamily: 'monospace', fontSize: 13 }}>{selectedSiteForDetails.work_order_no || '—'}</strong>
-                {selectedSiteForDetails.volume && selectedSiteForDetails.volume !== '—' && (
+                <strong style={{ fontFamily: 'monospace', fontSize: 13 }}>{selectedSiteForDetails.work_order_no || '-'}</strong>
+                {selectedSiteForDetails.volume && selectedSiteForDetails.volume !== '-' && (
                   <span style={{ marginLeft: 12, fontSize: 12, color: '#64748b' }}>
                     Volume: <strong>{selectedSiteForDetails.volume}</strong>
                   </span>
@@ -1423,7 +1423,7 @@ export function BiharULAInstallationViewDocument() {
                   <span style={{ fontWeight: 600, color: '#0f172a' }}>{selectedSiteForDetails.beneficiary_name}</span>
 
                   <span style={{ color: '#64748b' }}>Father's Name:</span>
-                  <span>{selectedSiteForDetails.father_name || '—'}</span>
+                  <span>{selectedSiteForDetails.father_name || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Contact No:</span>
                   <span style={{ fontFamily: 'monospace', color: '#0284c7' }}>
@@ -1431,7 +1431,7 @@ export function BiharULAInstallationViewDocument() {
                   </span>
 
                   <span style={{ color: '#64748b' }}>Aadhaar No:</span>
-                  <span style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.aadhar_no || '—'}</span>
+                  <span style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.aadhar_no || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Vendor:</span>
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.vendor_name}</span>
@@ -1448,13 +1448,13 @@ export function BiharULAInstallationViewDocument() {
                   <span style={{ fontWeight: 600 }}>BIHAR</span>
 
                   <span style={{ color: '#64748b' }}>District:</span>
-                  <span>{selectedSiteForDetails.district || '—'}</span>
+                  <span>{selectedSiteForDetails.district || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Block / Tehsil:</span>
-                  <span>{selectedSiteForDetails.block} / Tehsil: {selectedSiteForDetails.tehsil || '—'}</span>
+                  <span>{selectedSiteForDetails.block} / Tehsil: {selectedSiteForDetails.tehsil || '-'}</span>
 
                   <span style={{ color: '#64748b' }}>Village / Post:</span>
-                  <span>{selectedSiteForDetails.village} (Post: {selectedSiteForDetails.f_post || '—'}, PIN: {selectedSiteForDetails.f_pincode || '—'})</span>
+                  <span>{selectedSiteForDetails.village} (Post: {selectedSiteForDetails.f_post || '-'}, PIN: {selectedSiteForDetails.f_pincode || '-'})</span>
 
                   <span style={{ color: '#64748b' }}>GPS Coords:</span>
                   <div>
@@ -1468,7 +1468,7 @@ export function BiharULAInstallationViewDocument() {
                         {selectedSiteForDetails.latitude}, {selectedSiteForDetails.longitude} ↗
                       </a>
                     ) : (
-                      <span style={{ color: '#94a3b8' }}>—</span>
+                      <span style={{ color: '#94a3b8' }}>-</span>
                     )}
                   </div>
                 </div>
@@ -1484,25 +1484,25 @@ export function BiharULAInstallationViewDocument() {
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Solar Meter No.</div>
                   <div style={{ fontWeight: 600, fontFamily: 'monospace', marginTop: 2 }}>
-                    {selectedSiteForDetails.solar_meter_no || '—'}
+                    {selectedSiteForDetails.solar_meter_no || '-'}
                   </div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Inverter Serial No.</div>
                   <div style={{ fontWeight: 600, fontFamily: 'monospace', marginTop: 2 }}>
-                    {selectedSiteForDetails.inverter_no || '—'}
+                    {selectedSiteForDetails.inverter_no || '-'}
                   </div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Net Smart Meter No.</div>
                   <div style={{ fontWeight: 600, fontFamily: 'monospace', marginTop: 2 }}>
-                    {selectedSiteForDetails.net_smart_meter_no || '—'}
+                    {selectedSiteForDetails.net_smart_meter_no || '-'}
                   </div>
                 </div>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Pump Specs / Capacity</div>
                   <div style={{ fontWeight: 600, marginTop: 2 }}>
-                    {selectedSiteForDetails.pump_capacity || '—'} ({selectedSiteForDetails.pump_sub_type || '—'})
+                    {selectedSiteForDetails.pump_capacity || '-'} ({selectedSiteForDetails.pump_sub_type || '-'})
                   </div>
                 </div>
               </div>
@@ -1649,17 +1649,17 @@ export function BiharULAInstallationViewDocument() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', rowGap: 8, fontSize: 12 }}>
                 <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
-                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.remarks || '—'}</span>
+                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.remarks || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Verified By:</span>
-                <span>{selectedSiteForDetails.verify_by || '—'}</span>
+                <span>{selectedSiteForDetails.verify_by || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Verified Date:</span>
-                <span>{selectedSiteForDetails.verify_date ? fmtDate(selectedSiteForDetails.verify_date) : '—'}</span>
+                <span>{selectedSiteForDetails.verify_date ? fmtDate(selectedSiteForDetails.verify_date) : '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Review Remarks:</span>
                 <span style={{ fontWeight: 600, color: selectedSiteForDetails.verify_remarks ? '#b45309' : '#64748b' }}>
-                  {selectedSiteForDetails.verify_remarks || '—'}
+                  {selectedSiteForDetails.verify_remarks || '-'}
                 </span>
               </div>
             </div>
@@ -1676,7 +1676,7 @@ export function BiharULAInstallationViewDocument() {
         title="Verify Installation Document"
         subtitle={
           selectedSiteForAction
-            ? `Beneficiary: ${selectedSiteForAction.beneficiary_name} • District: ${selectedSiteForAction.district || '—'} • Site ID: #${selectedSiteForAction.id}`
+            ? `Beneficiary: ${selectedSiteForAction.beneficiary_name} • District: ${selectedSiteForAction.district || '-'} • Site ID: #${selectedSiteForAction.id}`
             : ''
         }
         maxWidth={500}

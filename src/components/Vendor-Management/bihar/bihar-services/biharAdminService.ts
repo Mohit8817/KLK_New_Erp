@@ -32,7 +32,7 @@ export function parseBiharArrayField(val: unknown): string[] {
 }
 
 export function resolveBiharVendorName(item: any, vendorMap?: Record<string, string>): string {
-  if (!item) return '—';
+  if (!item) return '-';
   if (typeof item.vendor_name === 'string' && item.vendor_name.trim()) return item.vendor_name.trim();
   if (typeof item.inst_vendor_name === 'string' && item.inst_vendor_name.trim()) return item.inst_vendor_name.trim();
   if (typeof item.vendor === 'object' && item.vendor !== null) {
@@ -53,7 +53,7 @@ export function resolveBiharVendorName(item: any, vendorMap?: Record<string, str
     return item.firm_name ? `${item.firm_name} (#${key})` : `Vendor #${key}`;
   }
   if (typeof item.firm_name === 'string' && item.firm_name.trim()) return item.firm_name.trim();
-  return '—';
+  return '-';
 }
 
 export function getBiharMediaCandidates(path?: string | null): string[] {

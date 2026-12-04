@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -344,7 +344,7 @@ export function UPPowerPackAMCViewAssignSite() {
           tone="accent"
           label="Total Allocations"
           value={fmtNum(metrics.total)}
-          sub={`M: ${metrics.monthlyCount} Â· Q: ${metrics.quarterlyCount} Â· Y: ${metrics.yearlyCount}`}
+          sub={`M: ${metrics.monthlyCount} · Q: ${metrics.quarterlyCount} · Y: ${metrics.yearlyCount}`}
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
@@ -365,7 +365,7 @@ export function UPPowerPackAMCViewAssignSite() {
           tone="violet"
           label="Districts & Status"
           value={fmtNum(metrics.districts)}
-          sub={`Pending: ${metrics.pendingCount} Â· Approved: ${metrics.approvedCount} Â· Accepted: ${metrics.acceptedCount}`}
+          sub={`Pending: ${metrics.pendingCount} · Approved: ${metrics.approvedCount} · Accepted: ${metrics.acceptedCount}`}
         />
       </div>
 
@@ -542,16 +542,16 @@ export function UPPowerPackAMCViewAssignSite() {
                                 <div style={{ minWidth: 0 }}>
                                   <div style={{ fontWeight: 600, color: '#0f172a' }}>
                                     {cleanVal(s.beneficiary_name) || `Site ${s.id}`}
-                                    {cleanVal(s.beneficiary_contact) ? ` Â· ${s.beneficiary_contact}` : ''}
+                                    {cleanVal(s.beneficiary_contact) ? ` · ${s.beneficiary_contact}` : ''}
                                   </div>
                                   <div style={{ fontSize: 10.5, color: '#64748b' }}>
                                     Addr: {cleanVal(s.beneficiary_address) || DASH}
-                                    {cleanVal(s.village) ? ` Â· Vill: ${s.village}` : ''}
-                                    {cleanVal(s.block) ? ` Â· Blk: ${s.block}` : ''}
-                                    {cleanVal(s.order_no) ? ` Â· Order: ${s.order_no}` : ''}
+                                    {cleanVal(s.village) ? ` · Vill: ${s.village}` : ''}
+                                    {cleanVal(s.block) ? ` · Blk: ${s.block}` : ''}
+                                    {cleanVal(s.order_no) ? ` · Order: ${s.order_no}` : ''}
                                   </div>
                                   <div style={{ fontSize: 10.5, color: '#475569' }}>
-                                    Contractor: <b>{cleanVal(s.contractor_name) || DASH}</b> Â· Agency: <b>{cleanVal(s.empanelled_agency) || DASH}</b>
+                                    Contractor: <b>{cleanVal(s.contractor_name) || DASH}</b> · Agency: <b>{cleanVal(s.empanelled_agency) || DASH}</b>
                                   </div>
                                 </div>
                                 <button
@@ -579,7 +579,7 @@ export function UPPowerPackAMCViewAssignSite() {
                                   padding: 0,
                                 }}
                               >
-                                +{sites.length - 2} more site(s) â€” View all â†—
+                                +{sites.length - 2} more site(s) - View all ↗
                               </button>
                             )}
                           </div>
@@ -605,7 +605,7 @@ export function UPPowerPackAMCViewAssignSite() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {count} Site{count === 1 ? '' : 's'} â†—
+                          {count} Site{count === 1 ? '' : 's'} ↗
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -694,7 +694,7 @@ export function UPPowerPackAMCViewAssignSite() {
         title={`Power Pack AMC Allocation: ${selectedAssign ? getVendorLabel(selectedAssign) : ''}`}
         subtitle={
           selectedAssign
-            ? `Allocation ${selectedAssign.id} â€¢ District: ${selectedAssign.district || DASH} â€¢ Volume: ${selectedAssign.volume ?? DASH} â€¢ Assign Date: ${fmtPowerPackDate(selectedAssign.assign_date || selectedAssign.created_at)} â€¢ AMC Date: ${fmtPowerPackDate(selectedAssign.amc_date)}`
+            ? `Allocation ${selectedAssign.id} • District: ${selectedAssign.district || DASH} • Volume: ${selectedAssign.volume ?? DASH} • Assign Date: ${fmtPowerPackDate(selectedAssign.assign_date || selectedAssign.created_at)} • AMC Date: ${fmtPowerPackDate(selectedAssign.amc_date)}`
             : ''
         }
         maxWidth={960}
@@ -738,7 +738,7 @@ export function UPPowerPackAMCViewAssignSite() {
               <div>
                 <div style={{ color: '#64748b', fontSize: 11 }}>Volume / District</div>
                 <div style={{ fontWeight: 600 }}>
-                  Vol {selectedAssign.volume ?? DASH} Â· {selectedAssign.district || DASH}
+                  Vol {selectedAssign.volume ?? DASH} · {selectedAssign.district || DASH}
                 </div>
               </div>
               <div>

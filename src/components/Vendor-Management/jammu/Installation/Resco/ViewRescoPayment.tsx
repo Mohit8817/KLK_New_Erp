@@ -16,7 +16,7 @@ import {
   type VendorItem,
 } from './jammuRescoAdminService';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Reference, all columns scrollable) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Reference, all columns scrollable) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -134,7 +134,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (dialogs & lightbox) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (dialogs & lightbox) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed;
@@ -222,7 +222,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -275,7 +275,7 @@ function Modal({
   );
 }
 
-/* â”€â”€ Top KPI Card Component â”€â”€ */
+/* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'red';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -335,7 +335,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return 'â€”';
+  if (!val) return '—';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -345,10 +345,10 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* â”€â”€ In-Row Media File Thumbnail Component â”€â”€ */
+/* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
   if (!file) {
-    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>â€”</span>;
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>—</span>;
   }
 
   const url = resolveJammuMediaUrl(file);
@@ -644,15 +644,15 @@ export function ViewRescoPayment() {
   const exportCols: ExportColumn<any>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || 'â€”' },
-      { header: 'State', accessor: () => 'JAMMU' },
-      { header: 'District', accessor: (r) => r.district || 'â€”' },
-      { header: 'Site Name', accessor: (r) => r.site_name || 'â€”' },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || '—' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : '—') },
+      { header: 'District', accessor: (r) => r.district || '—' },
+      { header: 'Site Name', accessor: (r) => r.site_name || '—' },
       { header: 'Claim Raised Date', accessor: (r) => fmtDate(r.inst_claim_date || r.date) },
-      { header: 'Claim Invoice', accessor: (r) => r.inst_claim_invoice || r.invoice_file || 'â€”' },
-      { header: 'Claim Amount', accessor: (r) => `â‚¹ ${Number(r.inst_claim_amount || r.amount || 0).toLocaleString('en-IN')}` },
+      { header: 'Claim Invoice', accessor: (r) => r.inst_claim_invoice || r.invoice_file || '—' },
+      { header: 'Claim Amount', accessor: (r) => `₹ ${Number(r.inst_claim_amount || r.amount || 0).toLocaleString('en-IN')}` },
       { header: 'Claim Approved Date', accessor: (r) => fmtDate(r.inst_claim_update_date || r.updated_at) },
-      { header: 'Claim Approved by', accessor: (r) => r.inst_claim_update_by || 'â€”' },
+      { header: 'Claim Approved by', accessor: (r) => r.inst_claim_update_by || '—' },
       {
         header: 'Paid Amount',
         accessor: (r) => {
@@ -661,7 +661,7 @@ export function ViewRescoPayment() {
           const totalPaid = allpayment.length > 0
             ? allpayment.reduce((acc: number, curr: any) => acc + Number(curr.amount || 0), 0)
             : Number(r.pay_amount || r.inst_pay || (Number(r.pay_status) === 1 ? claimAmt : 0));
-          return `â‚¹ ${totalPaid.toLocaleString('en-IN')}`;
+          return `₹ ${totalPaid.toLocaleString('en-IN')}`;
         },
       },
       {
@@ -673,7 +673,7 @@ export function ViewRescoPayment() {
             ? allpayment.reduce((acc: number, curr: any) => acc + Number(curr.amount || 0), 0)
             : Number(r.pay_amount || r.inst_pay || (Number(r.pay_status) === 1 ? claimAmt : 0));
           const bal = Math.max(0, claimAmt - totalPaid);
-          return `â‚¹ ${bal.toLocaleString('en-IN')}`;
+          return `₹ ${bal.toLocaleString('en-IN')}`;
         },
       },
       {
@@ -689,7 +689,7 @@ export function ViewRescoPayment() {
         accessor: (r) => {
           const allpayment = Array.isArray(r.allpayment) ? r.allpayment : [];
           const latest = allpayment.length > 0 ? allpayment[allpayment.length - 1] : null;
-          return r.pay_remarks || r.inst_pay_remark || (latest ? latest.pay_remarks : r.remarks) || 'â€”';
+          return r.pay_remarks || r.inst_pay_remark || (latest ? latest.pay_remarks : r.remarks) || '—';
         },
       },
       {
@@ -832,7 +832,7 @@ export function ViewRescoPayment() {
         ]}
       />
 
-      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && (
         <div
           style={{
@@ -848,13 +848,13 @@ export function ViewRescoPayment() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ• {errorMsg}</span>
+          <span>✕ {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
@@ -874,18 +874,18 @@ export function ViewRescoPayment() {
             justifyContent: 'space-between',
           }}
         >
-          <span>âœ“ {successMsg}</span>
+          <span>✓ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            Ã—
+            ×
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Top 4 KPI Metric Cards in .asw-cards-row â”€â”€ */}
+      {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -937,7 +937,7 @@ export function ViewRescoPayment() {
         />
       </div>
 
-      {/* â”€â”€ Filter By Date & Status Card â”€â”€ */}
+      {/* ── Filter By Date & Status Card ── */}
       <div className="asw-filter-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
@@ -1027,7 +1027,7 @@ export function ViewRescoPayment() {
         </form>
       </div>
 
-      {/* â”€â”€ Main Data Card â”€â”€ */}
+      {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -1069,7 +1069,7 @@ export function ViewRescoPayment() {
           </div>
         </div>
 
-        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
+        {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1550 }}>
             <thead className="ax-table__head">
@@ -1136,31 +1136,31 @@ export function ViewRescoPayment() {
                     <tr key={row.id ?? idx}>
                       <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor_name || (row as any).vendor || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : 'â€”')}
+                        {row.vendor_name || (row as any).vendor || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : '—')}
                       </td>
-                      <td className="ax-table__td">JAMMU</td>
-                      <td className="ax-table__td">{row.district || 'â€”'}</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
+                      <td className="ax-table__td">{row.district || '—'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.site_name || 'â€”'}
+                        {row.site_name || '—'}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.inst_claim_date || row.date)}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaFileThumbnail file={row.inst_claim_invoice || row.invoice_file} onClick={setLightboxUrl} />
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-                        â‚¹ {claimAmt.toLocaleString('en-IN')}
+                        ₹ {claimAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.inst_claim_update_date || row.updated_at)}</td>
-                      <td className="ax-table__td">{row.inst_claim_update_by || 'â€”'}</td>
+                      <td className="ax-table__td">{row.inst_claim_update_by || '—'}</td>
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: '#16a34a' }}>
-                        â‚¹ {totalPaid.toLocaleString('en-IN')}
+                        ₹ {totalPaid.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: balance > 0 ? '#d97706' : '#64748b' }}>
-                        â‚¹ {balance.toLocaleString('en-IN')}
+                        ₹ {balance.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td">{fmtDate(paymentDate)}</td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {paymentRemark || 'â€”'}
+                        {paymentRemark || '—'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isComplete ? (
@@ -1217,7 +1217,7 @@ export function ViewRescoPayment() {
           </table>
         </div>
 
-        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
+        {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1232,7 +1232,7 @@ export function ViewRescoPayment() {
         </div>
       </section>
 
-      {/* â”€â”€ Action Disbursement Modal â”€â”€ */}
+      {/* ── Action Disbursement Modal ── */}
       <Modal
         open={Boolean(disburseTarget)}
         onClose={() => {
@@ -1243,7 +1243,7 @@ export function ViewRescoPayment() {
         title="Process Payment Disbursement"
         subtitle={
           disburseTarget
-            ? `Site: ${disburseTarget.site_name || 'â€”'} â€¢ Vendor: ${disburseTarget.vendor_name || 'â€”'}`
+            ? `Site: ${disburseTarget.site_name || '—'} • Vendor: ${disburseTarget.vendor_name || '—'}`
             : ''
         }
         maxWidth={520}
@@ -1283,13 +1283,13 @@ export function ViewRescoPayment() {
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Claim Amount</span>
                 <span style={{ fontWeight: 700, color: '#0f172a' }}>
-                  â‚¹ {Number(disburseTarget.inst_claim_amount || disburseTarget.amount || 0).toLocaleString('en-IN')}
+                  ₹ {Number(disburseTarget.inst_claim_amount || disburseTarget.amount || 0).toLocaleString('en-IN')}
                 </span>
               </div>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Paid Amount</span>
                 <span style={{ fontWeight: 700, color: '#16a34a' }}>
-                  â‚¹ {Number(
+                  ₹ {Number(
                     (Array.isArray(disburseTarget.allpayment) && disburseTarget.allpayment.length > 0
                       ? disburseTarget.allpayment.reduce((acc: number, curr: any) => acc + Number(curr.amount || 0), 0)
                       : disburseTarget.pay_amount || disburseTarget.inst_pay || 0)
@@ -1299,7 +1299,7 @@ export function ViewRescoPayment() {
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Remaining Balance</span>
                 <span style={{ fontWeight: 700, color: '#dc2626' }}>
-                  â‚¹ {Math.max(
+                  ₹ {Math.max(
                     0,
                     Number(disburseTarget.inst_claim_amount || disburseTarget.amount || 0) -
                       Number(
@@ -1316,7 +1316,7 @@ export function ViewRescoPayment() {
         <form onSubmit={handleDisburseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Disbursement Amount (â‚¹) <span style={{ color: '#ef4444' }}>*</span>
+              Disbursement Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
               type="number"
@@ -1352,7 +1352,7 @@ export function ViewRescoPayment() {
               rows={3}
               value={disburseRemarks}
               onChange={(e) => setDisburseRemarks(e.target.value)}
-              placeholder="Enter bank UTR / transaction remarksâ€¦"
+              placeholder="Enter bank UTR / transaction remarks…"
               className="ax-textarea"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
             />
@@ -1360,7 +1360,7 @@ export function ViewRescoPayment() {
         </form>
       </Modal>
 
-      {/* â”€â”€ Document / Invoice Lightbox Preview Modal â”€â”€ */}
+      {/* ── Document / Invoice Lightbox Preview Modal ── */}
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
@@ -1411,7 +1411,7 @@ export function ViewRescoPayment() {
                     textDecoration: 'none',
                   }}
                 >
-                  Open in New Tab â†—
+                  Open in New Tab ↗
                 </a>
                 <button
                   type="button"
@@ -1425,7 +1425,7 @@ export function ViewRescoPayment() {
                     padding: '0 4px',
                   }}
                 >
-                  âœ•
+                  ✕
                 </button>
               </div>
             </div>

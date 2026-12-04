@@ -211,7 +211,7 @@ function UploadDropzone({
   onSelect,
   onRemove,
   error,
-  hint = 'Supports Excel (XLSX, XLS), CSV, PDF (Max 15 MB) — single file',
+  hint = 'Supports Excel (XLSX, XLS), CSV, PDF (Max 15 MB) - single file',
 }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -472,7 +472,7 @@ export function BiharSSLInstallationAssignLight() {
     };
   }, []);
 
-  // Fetch districts when volume changes (API only — no static fallback)
+  // Fetch districts when volume changes (API only - no static fallback)
   useEffect(() => {
     if (!selectedVolume) {
       setDistrictList([]);
@@ -1236,7 +1236,7 @@ export function BiharSSLInstallationAssignLight() {
                     setFilePreview(undefined);
                   }
                 }}
-                hint="Supports Excel (XLSX, XLS), CSV, PDF (Max 15 MB) — single file"
+                hint="Supports Excel (XLSX, XLS), CSV, PDF (Max 15 MB) - single file"
               />
             </div>
           </div>

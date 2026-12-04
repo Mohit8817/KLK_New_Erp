@@ -40,7 +40,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP reference, all columns scrollable) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Karnataka SWP reference, all columns scrollable) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -56,7 +56,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* â”€â”€â”€â”€â”€ Card header (desktop): prioritize title width, condense actions â”€â”€â”€â”€â”€ */
+  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -143,7 +143,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* â”€â”€â”€â”€â”€ Tablet (<=1100px) â”€â”€â”€â”€â”€ */
+  /* ───── Tablet (<=1100px) ───── */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -165,7 +165,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* â”€â”€â”€â”€â”€ Mobile (<=760px): Stack and full width â”€â”€â”€â”€â”€ */
+  /* ───── Mobile (<=760px): Stack and full width ───── */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -234,7 +234,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* â”€â”€â”€â”€â”€ Small phones (<=490px) â”€â”€â”€â”€â”€ */
+  /* ───── Small phones (<=490px) ───── */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -248,7 +248,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -290,7 +290,7 @@ const OVERLAY_CSS = `
   }
 `;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ SVG Icons matching Karnataka SWP design language â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── SVG Icons matching Karnataka SWP design language ───────── */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -312,7 +312,7 @@ const X_ICON = (
   </svg>
 );
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI Card Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI Card Component ───────── */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -400,7 +400,7 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
   );
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
   open,
   onClose,
@@ -582,9 +582,9 @@ export function BiharULAInstallationDashboard() {
   // Lightbox preview modal
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  /* ─────────────────────────────────────────────────────────────────────────
      FETCH DASHBOARD DATA FROM API
-     â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+     ───────────────────────────────────────────────────────────────────────── */
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     setApiError(null);
@@ -784,9 +784,9 @@ export function BiharULAInstallationDashboard() {
     { label: 'Vendor Payment Disbursement', v: totalPaid, of: kpiStats.installationInstalled || kpiStats.totalSites, color: LIGHT_GREEN },
   ];
 
-  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  /* ─────────────────────────────────────────────────────────────────────────
      DRILL-DOWN STATUS VIEW ACTIONS (Navigates to dedicated StatusView)
-     â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+     ───────────────────────────────────────────────────────────────────────── */
   const openDrillDown = (statusCode: string, _label?: string, district?: string, vendor?: string | number) => {
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
     const params = new URLSearchParams();
@@ -949,13 +949,13 @@ export function BiharULAInstallationDashboard() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* â”€â”€ 1. Page Header (Exact Karnataka SWP Dashboard Reference) â”€â”€ */}
+      {/* ── 1. Page Header (Exact Karnataka SWP Dashboard Reference) ── */}
       <PageHead
         title="Bihar ULA Installation Dashboard"
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Urban Local Areas (ULA) Solar Pump Installation, Structure Verification & District Execution Analysis
-            {lastRefreshed ? ` Â· Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {lastRefreshed ? ` · Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1003,7 +1003,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         )}
 
-        {/* â”€â”€ 2. Operations Filter Bar â”€â”€ */}
+        {/* ── 2. Operations Filter Bar ── */}
         <section
           className="ax-card ax-card--flat ax-col--12"
           role="region"
@@ -1106,7 +1106,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* â”€â”€ 3. Executive Welcome Banner â”€â”€ */}
+        {/* ── 3. Executive Welcome Banner ── */}
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Bihar ULA Operations Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
@@ -1156,7 +1156,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* â”€â”€ 4. Core KPI Cards (interactive with sparklines) â”€â”€ */}
+        {/* ── 4. Core KPI Cards (interactive with sparklines) ── */}
         <KpiCard
           icon={I_PIN}
           tone="accent"
@@ -1246,7 +1246,7 @@ export function BiharULAInstallationDashboard() {
           onClick={() => openDrillDown('pay-done', 'Payment Settled Sites')}
         />
 
-        {/* â”€â”€ 5. Operational Highlights & Execution Tracker â”€â”€ */}
+        {/* ── 5. Operational Highlights & Execution Tracker ── */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
           <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-2)' }}>
             <div>
@@ -1280,7 +1280,7 @@ export function BiharULAInstallationDashboard() {
           tone="cyan"
           label="Structure Pass Rate"
           value={`${pctStructurePassRate}%`}
-          sub={`${num(kpiStats.structureApproved)} Passed Â· ${num(kpiStats.structureRejected)} Rejected`}
+          sub={`${num(kpiStats.structureApproved)} Passed · ${num(kpiStats.structureRejected)} Rejected`}
           onClick={() => openDrillDown('structure-approved', 'Structure Approved Sites')}
         />
 
@@ -1289,7 +1289,7 @@ export function BiharULAInstallationDashboard() {
           tone="violet"
           label="Audit Pass Rate"
           value={`${pctAuditPassRate}%`}
-          sub={`${num(kpiStats.verificationApproved)} Passed Â· ${num(kpiStats.verificationRejected)} Rejected`}
+          sub={`${num(kpiStats.verificationApproved)} Passed · ${num(kpiStats.verificationRejected)} Rejected`}
           onClick={() => openDrillDown('verify-approved', 'Audit Approved Sites')}
         />
 
@@ -1308,11 +1308,11 @@ export function BiharULAInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar Â· Urban Local Areas (ULA) Solar Pump Operations</h3>
+              <h3 className="ax-card__title">Bihar · Urban Local Areas (ULA) Solar Pump Operations</h3>
               <p className="ax-card__subtitle">{num(kpiStats.installationInstalled)} pumps installed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to="/vendor-management/bihar/ula/installation/view-installation" className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register â†’
+              View Installation Register →
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1346,12 +1346,12 @@ export function BiharULAInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved Â· {num(kpiStats.verificationApproved)} installations approved by auditor Â· {num(totalClaimsApproved)} claims approved Â· {num(totalPaid)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved · {num(kpiStats.verificationApproved)} installations approved by auditor · {num(totalClaimsApproved)} claims approved · {num(totalPaid)} payment settlements confirmed.
             </div>
           </div>
         </section>
 
-        {/* â”€â”€ 6. Charts: District Wise Installations + Status Donut â”€â”€ */}
+        {/* ── 6. Charts: District Wise Installations + Status Donut ── */}
         <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="District wise installations">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -1481,7 +1481,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* â”€â”€ 7. Monthly Installation Throughput + Milestones â”€â”€ */}
+        {/* ── 7. Monthly Installation Throughput + Milestones ── */}
         <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Monthly installation throughput">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -1566,7 +1566,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* â”€â”€ 8. District Wise Detailed Table â”€â”€ */}
+        {/* ── 8. District Wise Detailed Table ── */}
         <section className="ax-card ax-col--8" role="region" aria-label="District wise summary table">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -1579,7 +1579,7 @@ export function BiharULAInstallationDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search districtâ€¦"
+                  placeholder="Search district..."
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1705,7 +1705,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* â”€â”€ 9. District Quick-Access & Quick Actions â”€â”€ */}
+        {/* ── 9. District Quick-Access & Quick Actions ── */}
         <section className="ax-card ax-col--4" role="region" aria-label="District Status & Quick Navigation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -1737,7 +1737,7 @@ export function BiharULAInstallationDashboard() {
                     </b>
                   </button>
                 ))}
-                {districtList.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districtsâ€¦' : 'No district data.'}</span>}
+                {districtList.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districts...' : 'No district data.'}</span>}
               </div>
             </div>
 
@@ -1750,7 +1750,7 @@ export function BiharULAInstallationDashboard() {
               </span>
               <Link to="/vendor-management/bihar/ula/installation/view-assign-site" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Accept Assigned Requests</span>
-                <span>â†’</span>
+                <span>→</span>
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/create-assign-site" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Assign New ULA Site</span>
@@ -1758,21 +1758,21 @@ export function BiharULAInstallationDashboard() {
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/structure-approval" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Review Structure Approvals</span>
-                <span>âš™</span>
+                <span>⚙</span>
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/view-document" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Verify Installation Documents</span>
-                <span>ðŸ“„</span>
+                <span>📄</span>
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/view-payment" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Review Payment Settlements</span>
-                <span>â‚¹</span>
+                <span>₹</span>
               </Link>
             </div>
           </div>
         </section>
 
-        {/* â”€â”€ 10. Vendor-Wise Detailed Analytics Table â”€â”€ */}
+        {/* ── 10. Vendor-Wise Detailed Analytics Table ── */}
         <section className="ax-card ax-col--12" role="region" aria-label="Vendor wise performance table">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -1785,7 +1785,7 @@ export function BiharULAInstallationDashboard() {
                 <SearchInput
                   value={vendorTableQuery}
                   onChange={setVendorTableQuery}
-                  placeholder="Search vendor nameâ€¦"
+                  placeholder="Search vendor name..."
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -1922,7 +1922,7 @@ export function BiharULAInstallationDashboard() {
         </section>
       </div>
 
-      {/* â”€â”€ 11. Interactive Drilldown Modal â”€â”€ */}
+      {/* ── 11. Interactive Drilldown Modal ── */}
       <Modal
         open={drillModalOpen}
         onClose={() => setDrillModalOpen(false)}
@@ -1984,7 +1984,7 @@ export function BiharULAInstallationDashboard() {
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>#{r.id}</td>
                       <td className="ax-table__td">
                         <div style={{ fontWeight: 600 }}>{r.beneficiary_name}</div>
-                        {r.contact_no && r.contact_no !== 'â€”' && <div style={{ fontSize: 11, color: '#0284c7' }}>{r.contact_no}</div>}
+                        {r.contact_no && r.contact_no !== '-' && <div style={{ fontSize: 11, color: '#0284c7' }}>{r.contact_no}</div>}
                       </td>
                       <td className="ax-table__td">{r.district}</td>
                       <td className="ax-table__td">{r.block} / {r.village}</td>
@@ -1999,7 +1999,7 @@ export function BiharULAInstallationDashboard() {
                             View
                           </button>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>â€”</span>
+                          <span style={{ color: '#94a3b8' }}>-</span>
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -2008,7 +2008,7 @@ export function BiharULAInstallationDashboard() {
                           className="ax-btn ax-btn--ghost ax-btn--xs"
                           style={{ padding: '2px 8px', fontSize: 11 }}
                         >
-                          Details â†’
+                          Details →
                         </Link>
                       </td>
                     </tr>
@@ -2031,7 +2031,7 @@ export function BiharULAInstallationDashboard() {
         </div>
       </Modal>
 
-      {/* â”€â”€ 12. Lightbox Preview Modal â”€â”€ */}
+      {/* ── 12. Lightbox Preview Modal ── */}
       <Modal
         open={Boolean(lightboxUrl)}
         onClose={() => setLightboxUrl(null)}
@@ -2046,7 +2046,7 @@ export function BiharULAInstallationDashboard() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
               >
-                Open Original in New Tab â†—
+                Open Original in New Tab ↗
               </a>
             )}
             <button

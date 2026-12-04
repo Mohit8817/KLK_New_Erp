@@ -33,7 +33,7 @@ import {
   exportRowsPDF,
 } from '../upInstallationShared';
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS matching Payment table design â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS matching Payment table design ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -319,7 +319,7 @@ export function UPRescoViewCreatedBills() {
           </div>
         </div>
 
-        {/* â”€â”€ Responsive Horizontal Scroll Table matching Payment Table Design â”€â”€ */}
+        {/* ── Responsive Horizontal Scroll Table matching Payment Table Design ── */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1200 }}>
             <thead className="ax-table__head">

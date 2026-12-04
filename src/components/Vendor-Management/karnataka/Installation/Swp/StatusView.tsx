@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -29,9 +29,9 @@ type Row = SiteInstallationItem & {
 };
 type VerifyFilter = 'all' | 'approved' | 'pending' | 'rejected';
 
-const DASH = 'â€”';
+const DASH = '-';
 
-/* Backend sends "NA" / null / "" for missing values â†’ show as dash */
+/* Backend sends "NA" / null / "" for missing values → show as dash */
 const clean = (v: unknown): string => {
   if (v === null || v === undefined) return '';
   const s = String(v).trim();
@@ -50,7 +50,7 @@ const verifyState = (r: Row): 'approved' | 'rejected' | 'pending' => {
 const verifyLabel = (s: 'approved' | 'rejected' | 'pending') => (s === 'approved' ? 'Approved' : s === 'rejected' ? 'Rejected' : 'Pending');
 const verifyTone = (s: 'approved' | 'rejected' | 'pending') => (s === 'approved' ? 'success' : s === 'rejected' ? 'danger' : 'warning');
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (same as Arunachal SHL reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (same as Arunachal SHL reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -97,7 +97,7 @@ const PAGE_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── KPI card ───────── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -177,7 +177,7 @@ export function StatusView() {
     loadData();
   }, [loadData]);
 
-  /* â”€â”€ KPI summary (derived from real data) â”€â”€ */
+  /* ── KPI summary (derived from real data) ── */
   const summary = useMemo(() => {
     const total = items.length;
     const installed = items.filter(isInstalled).length;
@@ -264,7 +264,7 @@ export function StatusView() {
               <span className="ax-btn__label">Refresh</span>
             </button>
             <Link to="/vendor-management/karnataka/swp/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">â† Back to Dashboard</span>
+              <span className="ax-btn__label">← Back to Dashboard</span>
             </Link>
           </div>
         }
@@ -273,12 +273,12 @@ export function StatusView() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* â”€â”€ KPI Row â”€â”€ */}
+        {/* ── KPI Row ── */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -287,7 +287,7 @@ export function StatusView() {
               tone="accent"
               label="Total Records"
               value={summary.total.toLocaleString('en-IN')}
-              sub={`${summary.installed} installed Â· ${summary.notInstalled} pending`}
+              sub={`${summary.installed} installed · ${summary.notInstalled} pending`}
               icon={svgIcon(
                 <>
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -312,7 +312,7 @@ export function StatusView() {
               tone="cyan"
               label="Verify Approved"
               value={summary.vApp.toLocaleString('en-IN')}
-              sub={`${summary.vPend} pending Â· ${summary.vRej} rejected`}
+              sub={`${summary.vPend} pending · ${summary.vRej} rejected`}
               icon={svgIcon(
                 <>
                   <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
@@ -335,14 +335,14 @@ export function StatusView() {
           </>
         )}
 
-        {/* â”€â”€ Main Table Card â”€â”€ */}
+        {/* ── Main Table Card ── */}
         <section className="ax-card ax-col--12" role="region" aria-label="Karnataka SWP status drilldown">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <h2 className="ax-card__title">Status Drilldown Records</h2>
               <p className="ax-card__subtitle">
                 <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{items.length}</span> sites
-                {' '}Â· Installed <b className="ax-num">{summary.installed}</b> Â· Verified <b className="ax-num">{summary.vApp}</b>
+                {' '}· Installed <b className="ax-num">{summary.installed}</b> · Verified <b className="ax-num">{summary.vApp}</b>
               </p>
             </div>
 
@@ -392,7 +392,7 @@ export function StatusView() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search applicant, app no, vendorâ€¦"
+                  placeholder="Search applicant, app no, vendor..."
                   size="sm"
                   ariaLabel="Search sites"
                 />
@@ -426,7 +426,7 @@ export function StatusView() {
                   <tr>
                     <td colSpan={12} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading drilldown records from serverâ€¦
+                      Loading drilldown records from server...
                     </td>
                   </tr>
                 )}

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -8,7 +8,6 @@ import {
   SearchInput,
   Pagination,
   TableEmptyState,
-  FileThumbnail,
   KpiSkeleton,
   copyTableDataToClipboard,
   exportDataToCSV,
@@ -23,7 +22,7 @@ type Row = BiharSSLAssignRecord;
 type AssignState = 'accepted' | 'approved' | 'pending';
 type FilterKey = 'all' | AssignState;
 
-const DASH = 'â€”';
+const DASH = '-';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 const parsePanchayat = (v: unknown): string => {
@@ -49,7 +48,7 @@ const assignState = (r: Row): AssignState => {
 };
 const stateLabel = (s: AssignState) => (s === 'accepted' ? 'Accepted' : s === 'approved' ? 'Approved' : 'Pending');
 
-/* Assam-style status colours: Accepted = blue, Approved = green, Pending = amber */
+/* Status colours: Accepted = blue, Approved = green, Pending = amber */
 const STATE_BADGE: Record<AssignState, { color: string; bg: string; border: string }> = {
   accepted: { color: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.25)' },
   approved: { color: '#16a34a', bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.25)' },
@@ -62,16 +61,8 @@ function StatusBadge({ state }: { state: AssignState }) {
     <span
       className="ax-badge"
       style={{
-        padding: '3px 8px',
-        fontSize: 11,
-        fontWeight: 700,
-        color: b.color,
-        background: b.bg,
-        border: `1px solid ${b.border}`,
-        borderRadius: 6,
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 4,
+        padding: '3px 8px', fontSize: 11, fontWeight: 700, color: b.color, background: b.bg,
+        border: `1px solid ${b.border}`, borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 4,
       }}
     >
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: b.color }} />
@@ -81,41 +72,67 @@ function StatusBadge({ state }: { state: AssignState }) {
 }
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return DASH;
-  const d = new Date(val);
-  if (!isNaN(d.getTime())) return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  if (!val || val === '-') return '—';
+  try {
+    const d = new Date(val);
+    if (!isNaN(d.getTime())) return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch {
+    /* ignore */
+  }
   return String(val).slice(0, 10);
 };
 
-
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Kashmir SRT 70MW Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── Responsive page CSS (Exact Assam SWP View Assign reference) ───────── */
 const PAGE_CSS = `
+  .solar-erp-page {
+    --asw-primary: var(--ax-accent, #2563eb);
+    --asw-primary-rgb: var(--ax-accent-rgb, 37, 99, 235);
+  }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
   .solar-erp-page .ula-pagination-left {
     width: 100%; display: flex; justify-content: flex-start; align-items: center; margin: 0; overflow-x: auto;
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
-  .solar-erp-page img, .solar-erp-page .ax-card img { border-radius: 0 !important; }
+
+  .solar-erp-page .asw-cards-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ax-space-4, 16px);
+    margin-bottom: var(--ax-space-5, 20px);
+  }
+  @media (max-width: 992px) {
+    .solar-erp-page .asw-cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .solar-erp-page .asw-cards-row { grid-template-columns: 1fr; }
+  }
+
   .solar-erp-page .ax-card__header {
     display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px;
   }
   .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 220px; max-width: 100%; }
   .solar-erp-page .ax-card__title,
   .solar-erp-page .ax-card__eyebrow,
-  .solar-erp-page .ax-card__subtitle { max-width: none; word-break: normal; overflow-wrap: normal; hyphens: none; }
+  .solar-erp-page .ax-card__subtitle {
+    max-width: none; word-break: normal; overflow-wrap: normal; hyphens: none;
+  }
   .solar-erp-page .ax-card__subtitle { line-height: 1.45; }
+
   .solar-erp-page .ax-card__actions {
     flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: center;
     justify-content: flex-end; flex-wrap: nowrap; gap: 8px;
   }
   .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: nowrap !important; min-width: 0; justify-content: flex-end; }
+
   .solar-erp-page .ax-card__actions .ax-search,
   .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 140px; min-width: 200px; max-width: 240px; }
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
   .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; gap: 4px; }
   .solar-erp-page .ax-export-toolbar__button { padding-inline: 8px !important; min-width: 0; }
+
+  /* All table columns fully scrollable horizontally - no sticky/fixed columns */
   .solar-erp-page .ax-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
 
   @media (max-width: 1100px) {
@@ -124,101 +141,95 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 180px; }
   }
+
   @media (max-width: 760px) {
     .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
     .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
-    .solar-erp-page .ax-card__actions { width: 100%; justify-content: stretch; margin-left: 0; }
-    .solar-erp-page .ax-card__actions .ax-cluster { width: 100%; flex-wrap: wrap !important; }
+    .solar-erp-page .ax-card__title {
+      font-family: var(--ax-font-display); font-size: var(--ax-text-md); line-height: var(--ax-leading-md);
+    }
+    .solar-erp-page .ax-card__actions { flex: 0 0 auto; width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: flex-start; }
+    .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: wrap !important; width: 100%; justify-content: flex-start; gap: 8px; }
     .solar-erp-page .ax-card__actions .ax-search,
-    .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; max-width: 100%; }
+    .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
+    .solar-erp-page .ax-card__actions .ax-export-toolbar,
+    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
   }
 
-  /* Modal Styles */
+  @media (max-width: 490px) {
+    .solar-erp-page .ax-export-toolbar__button { font-size: 11px; height: 28px; padding: 0 6px !important; }
+    .solar-erp-page .ax-export-toolbar { gap: 4px; }
+  }
+`;
+
+/* ───────── Overlay CSS (modals) ───────── */
+const OVERLAY_CSS = `
   .ax-modal {
-    position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px;
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
   }
   .ax-modal__backdrop { position: fixed; inset: 0; background: transparent; }
   .ax-modal__dialog {
-    position: relative; z-index: 1; background: #ffffff; border-radius: 16px;
-    border: 1px solid var(--ax-border, #e2e8f0); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    position: relative; z-index: 1; background: #ffffff;
+    border-radius: 16px; border: 1px solid var(--ax-border, #e2e8f0);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     overflow: hidden; width: 100%;
   }
   .ax-modal__header {
-    padding: 16px 20px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc); display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
+    background: var(--ax-surface-subtle, #f8fafc);
   }
   .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%; border: none; background: transparent; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; color: var(--ax-text-muted, #64748b);
+    width: 32px; height: 32px; padding: 0; border-radius: 50%;
+    border: none; background: transparent; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
+    transition: all 0.15s ease;
   }
-  .ax-modal__body { padding: 0; overflow-y: auto; max-height: calc(85vh - 120px); }
+  .ax-modal__close:hover { background: var(--ax-surface-hover, #e2e8f0); color: var(--ax-text-strong, #0f172a); }
+  .ax-modal__body { padding: 24px; overflow-y: auto; max-height: calc(85vh - 120px); }
   .ax-modal__footer {
-    padding: 14px 20px; border-top: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc); display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
+    background: var(--ax-surface-subtle, #f8fafc);
   }
 `;
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
-
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
-
-const TONE: Record<KpiTone, { bg: string; fg: string }> = {
-  accent: { bg: 'rgba(var(--ax-accent-rgb), 0.12)', fg: 'var(--ax-accent)' },
-  cyan: { bg: 'color-mix(in oklab, var(--ax-viz-cyan) 14%, transparent)', fg: 'var(--ax-viz-cyan)' },
-  emerald: { bg: 'color-mix(in oklab, var(--ax-viz-emerald) 14%, transparent)', fg: 'var(--ax-viz-emerald)' },
-  amber: { bg: 'color-mix(in oklab, var(--ax-viz-amber) 14%, transparent)', fg: 'var(--ax-viz-amber)' },
-};
-
-const svgIcon = (children: ReactNode) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
-);
-
-const ICONS = {
-  doc: svgIcon(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M9 15l2 2 4-4" /></>),
-  check: svgIcon(<><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><path d="M22 4L12 14.01l-3-3" /></>),
-  shield: svgIcon(<><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></>),
-  clock: svgIcon(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
-  cross: svgIcon(<><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6" /><path d="M15 9l-6 6" /></>),
-  coin: svgIcon(<><circle cx="12" cy="12" r="9" /><path d="M9 8h6" /><path d="M9 12h6" /><path d="M10 8c4 0 4 4 0 4l4 4" /></>),
-};
-type IconKey = keyof typeof ICONS;
-
-function KpiCard({ icon, tone, label, value, sub }: { icon: ReactNode; tone: KpiTone; label: string; value: ReactNode; sub?: string }) {
-  const t = TONE[tone];
-  return (
-    <div className="ax-card ax-col--3" style={{ padding: '14px 18px', borderRadius: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <span style={{ width: 28, height: 28, borderRadius: 8, background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
-        </span>
-        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>{label}</span>
-      </div>
-      <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4 }}>{value}</div>
-      {sub && <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>{sub}</div>}
-    </div>
-  );
-}
+const footerStyle = {
+  borderTop: '1px solid var(--ax-border, #e2e8f0)',
+  padding: 'var(--ax-space-3) var(--ax-space-4)',
+  display: 'flex',
+  justifyContent: 'flex-start',
+  alignItems: 'center',
+  width: '100%',
+  boxSizing: 'border-box',
+} as const;
+const centerCell = { textAlign: 'center', padding: 24 } as const;
 
 const X_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 16, height: 16 }}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 18, height: 18 }}>
     <path d="M18 6l-12 12" />
     <path d="M6 6l12 12" />
   </svg>
 );
 
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
-  open, onClose, labelledBy, title, subtitle, children, footer, dialogStyle,
+  open, onClose, title, subtitle, children, footer, maxWidth = 780,
 }: {
   open: boolean;
   onClose: () => void;
-  labelledBy: string;
   title: string;
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
-  dialogStyle?: CSSProperties;
+  maxWidth?: number;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open);
@@ -233,38 +244,150 @@ function Modal({
   }, [open, onClose]);
 
   if (!open) return null;
+
   return createPortal(
-    <div className="ax-modal" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+    <div className="ax-modal" role="dialog" aria-modal="true">
       <div className="ax-modal__backdrop" onClick={onClose} />
-      <div ref={dialogRef} className="ax-modal__dialog" style={dialogStyle}>
+      <div
+        ref={dialogRef}
+        className="ax-modal__dialog"
+        style={{ maxWidth, width: '92%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
+      >
         <div className="ax-modal__header">
           <div>
-            <h2 className="ax-modal__title" id={labelledBy} style={{ fontSize: 15, fontWeight: 600, margin: 0 }}>{title}</h2>
-            {subtitle && <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>{subtitle}</div>}
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong)' }}>{title}</h3>
+            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted)' }}>{subtitle}</p>}
           </div>
-          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">{X_ICON}</button>
+          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
+            {X_ICON}
+          </button>
         </div>
         <div className="ax-modal__body">{children}</div>
-        {footer && <div className="ax-modal__footer" style={{ justifyContent: 'flex-end', gap: 8 }}>{footer}</div>}
+        {footer && <div className="ax-modal__footer">{footer}</div>}
       </div>
     </div>,
     document.body
   );
 }
 
-const REFRESH_ICON = (
-  <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
-    <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
-  </svg>
-);
+/* ── Top KPI Card Component ── */
+type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
-const TABS: { key: FilterKey; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'approved', label: 'Approved' },
-  { key: 'accepted', label: 'Accepted' },
-];
+const TONE: Record<KpiTone, { bg: string; fg: string }> = {
+  accent: { bg: 'rgba(37, 99, 235, 0.12)', fg: '#2563eb' },
+  cyan: { bg: 'color-mix(in oklab, var(--ax-viz-cyan, #06b6d4) 14%, transparent)', fg: '#0891b2' },
+  emerald: { bg: 'color-mix(in oklab, var(--ax-viz-emerald, #10b981) 14%, transparent)', fg: '#16a34a' },
+  amber: { bg: 'color-mix(in oklab, var(--ax-viz-amber, #f59e0b) 14%, transparent)', fg: '#d97706' },
+  violet: { bg: 'color-mix(in oklab, var(--ax-viz-violet, #8b5cf6) 14%, transparent)', fg: '#7c3aed' },
+};
+
+function KpiCard({
+  icon, tone, label, value, sub,
+}: {
+  icon: ReactNode;
+  tone: KpiTone;
+  label: string;
+  value: ReactNode;
+  sub: string;
+}) {
+  const t = TONE[tone];
+  return (
+    <div className="ax-card" style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+        <span
+          style={{
+            width: 28, height: 28, borderRadius: 8, background: t.bg, color: t.fg,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          }}
+        >
+          <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
+        </span>
+        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
+          {label}
+        </span>
+      </div>
+      <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>{value}</div>
+      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>{sub}</div>
+    </div>
+  );
+}
+
+/* ── In-Row Media File Thumbnail Component ── */
+function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
+  if (!file) {
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>—</span>;
+  }
+
+  const url = resolveBiharMediaUrl(file);
+  const isPdf = /\.pdf($|\?)/i.test(file);
+  const isHeic = /\.heic($|\?)/i.test(file);
+  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
+
+  return (
+    <div
+      onClick={() => onClick(url)}
+      title="Click to preview file"
+      style={{
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        width: 44, height: 44, borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc',
+        cursor: 'pointer', overflow: 'hidden', position: 'relative',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.05)', transition: 'all 0.15s ease',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'scale(1.06)';
+        e.currentTarget.style.borderColor = '#2563eb';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'scale(1)';
+        e.currentTarget.style.borderColor = '#cbd5e1';
+      }}
+    >
+      {isImage ? (
+        <img
+          src={url}
+          alt="Thumbnail"
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={(e) => {
+            (e.currentTarget as HTMLElement).style.display = 'none';
+            if (e.currentTarget.parentElement) {
+              const span = document.createElement('span');
+              span.innerText = 'IMG';
+              span.style.fontSize = '10px';
+              span.style.fontWeight = '700';
+              span.style.color = '#2563eb';
+              e.currentTarget.parentElement.appendChild(span);
+            }
+          }}
+        />
+      ) : isPdf ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth={2} style={{ width: 18, height: 18 }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#ef4444', lineHeight: 1 }}>PDF</span>
+        </div>
+      ) : isHeic ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth={2} style={{ width: 18, height: 18 }}>
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#8b5cf6', lineHeight: 1 }}>HEIC</span>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth={2} style={{ width: 18, height: 18 }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#2563eb', lineHeight: 1 }}>DOC</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function BiharSSLInstallationViewAssignLight() {
   const [records, setRecords] = useState<Row[]>([]);
@@ -272,16 +395,8 @@ export function BiharSSLInstallationViewAssignLight() {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [approvingId, setApprovingId] = useState<number | null>(null);
-  const [kpis, setKpis] = useState({
-    total_assigned: 0,
-    complete: 0,
-    pending: 0,
-    approve: 0,
-    reject: 0,
-    verify_pending: 0,
-    claim_applicable: 0,
-    payment_done: 0,
-  });
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [kpis, setKpis] = useState({ total_assigned: 0, complete: 0, pending: 0 });
 
   const [search, setSearch] = useState('');
   const [districtFilter, setDistrictFilter] = useState('all');
@@ -290,8 +405,6 @@ export function BiharSSLInstallationViewAssignLight() {
   const [pageSize, setPageSize] = useState(100);
 
   const [selectedRecord, setSelectedRecord] = useState<Row | null>(null);
-  const [selectedFilesRow, setSelectedFilesRow] = useState<Row | null>(null);
-  const [previewFile, setPreviewFile] = useState<{ title: string; filename: string } | null>(null);
 
   const handleRefresh = useCallback(() => {
     setLoading(true);
@@ -319,12 +432,14 @@ export function BiharSSLInstallationViewAssignLight() {
               const volVal = r.volume ? String(r.volume).trim() : '1';
               const volumeStr = volVal.toLowerCase().startsWith('volume') ? volVal : `Volume ${volVal}`;
 
-              const stNum = typeof r.status === 'number'
-                ? r.status
-                : r.status === 'Accepted' || r.status === '2' ? 2
-                : r.status === 'Approved' || r.status === '1' ? 1 : 0;
-
-       
+              const stNum =
+                typeof r.status === 'number'
+                  ? r.status
+                  : r.status === 'Accepted' || r.status === '2'
+                  ? 2
+                  : r.status === 'Approved' || r.status === '1'
+                  ? 1
+                  : 0;
 
               return {
                 id: Number(r.id || idx + 1),
@@ -333,14 +448,13 @@ export function BiharSSLInstallationViewAssignLight() {
                 vendor_firm: r.vendors?.firm || r.vendors?.company || '',
                 vendor_contact: r.vendors?.contact || '',
                 company_id: r.company_id || '',
-                state: r.state ? (String(r.state).charAt(0).toUpperCase() + String(r.state).slice(1).toLowerCase()) : 'Bihar',
+                state: r.state ? String(r.state).charAt(0).toUpperCase() + String(r.state).slice(1).toLowerCase() : 'Bihar',
                 volume: volumeStr,
-                district: r.district || 'â€”',
-                block: r.block || 'â€”',
-                panchayat: parsePanchayat(r.panchayat) || 'â€”',
-              
-                assign_date: r.sdate || r.assign_date || r.created_at || 'â€”',
-                deadline_date: r.ldate || r.deadline_date || r.end_date || 'â€”',
+                district: r.district || '-',
+                block: r.block || '-',
+                panchayat: parsePanchayat(r.panchayat) || '-',
+                assign_date: r.sdate || r.assign_date || r.created_at || '-',
+                deadline_date: r.ldate || r.deadline_date || r.end_date || '-',
                 site_count: Number(r.sitecount ?? r.site_count ?? r.light_count ?? 1),
                 data_match: r.data_match || (r.match_material === 1 ? 'Match' : r.match_material === 0 ? 'Mismatch' : (r.data_match ?? 'Match')),
                 unique_id_file: r.uid_file || r.unique_id_file || r.unique_file || r.module_file || null,
@@ -348,76 +462,22 @@ export function BiharSSLInstallationViewAssignLight() {
                 sim_no_file: r.sim_no_file || r.sim_file || null,
                 panel_no_file: r.panel_no_file || r.panel_file || null,
                 imei_no_file: r.imei_no_file || r.imei_file || r.luminary_file || null,
-                remarks: r.remarks || r.remark || 'â€”',
+                remarks: r.remarks || r.remark || '-',
                 status: (stNum === 2 ? 2 : stNum === 1 ? 1 : 0) as 0 | 1 | 2,
               };
             })
           : [];
 
-        const finalList = list;
-        setRecords(finalList);
+        setRecords(list);
 
         const d = res?.data || {};
         const summary = d.summary || res?.summary || {};
 
-        const total = Number(
-          d.totalsite ??
-          summary.total_assigned ??
-          d.total_assigned ??
-          list.reduce((acc, r) => acc + r.site_count, 0)
-        );
-        const comp = Number(
-          d.complete ??
-          summary.complete ??
-          list.filter((r) => r.status === 2).length
-        );
-        const pend = Number(
-          d.pendingsite ??
-          d.pending ??
-          summary.pending ??
-          Math.max(0, total - comp)
-        );
-        const app = Number(
-          d.approvedsite ??
-          summary.approve ??
-          d.approve ??
-          list.filter((r) => r.status === 1).length
-        );
-        const rej = Number(
-          d.rejectsite ??
-          summary.reject ??
-          d.reject ??
-          0
-        );
-        const vPend = Number(
-          d.verifypending ??
-          summary.verify_pending ??
-          d.verify_pending ??
-          0
-        );
-        const claimApp = Number(
-          d.claimedapplicable ??
-          summary.claim_applicable ??
-          d.claim_applicable ??
-          0
-        );
-        const payDone = Number(
-          d.paymentsitecount ??
-          summary.payment_done ??
-          d.payment_done ??
-          0
-        );
+        const total = Number(d.totalsite ?? summary.total_assigned ?? d.total_assigned ?? list.reduce((acc, r) => acc + r.site_count, 0));
+        const comp = Number(d.complete ?? summary.complete ?? list.filter((r) => r.status === 2).length);
+        const pend = Number(d.pendingsite ?? d.pending ?? summary.pending ?? Math.max(0, total - comp));
 
-        setKpis({
-          total_assigned: total,
-          complete: comp,
-          pending: pend,
-          approve: app,
-          reject: rej,
-          verify_pending: vPend,
-          claim_applicable: claimApp,
-          payment_done: payDone,
-        });
+        setKpis({ total_assigned: total, complete: comp, pending: pend });
       })
       .catch((err: any) => {
         console.warn('Failed to load assigned SSL lights:', err);
@@ -458,7 +518,7 @@ export function BiharSSLInstallationViewAssignLight() {
   const availableDistricts = useMemo(() => {
     const set = new Set<string>();
     records.forEach((r) => {
-      if (r.district && r.district !== 'â€”') set.add(r.district.trim());
+      if (r.district && r.district !== '-') set.add(r.district.trim());
     });
     BIHAR_DISTRICTS.forEach((d) => set.add(d));
     return Array.from(set).sort((a, b) => a.localeCompare(b));
@@ -470,16 +530,9 @@ export function BiharSSLInstallationViewAssignLight() {
       if (statusFilter !== 'all' && assignState(r) !== statusFilter) return false;
       if (districtFilter !== 'all' && r.district.trim().toLowerCase() !== districtFilter.trim().toLowerCase()) return false;
       if (!q) return true;
-      return [
-        r.vendor,
-        r.state,
-        r.volume,
-        r.district,
-        r.block,
-        r.panchayat,
-     
-        r.remarks,
-      ].some((v) => String(v ?? '').toLowerCase().includes(q));
+      return [r.vendor, r.state, r.volume, r.district, r.block, r.panchayat, r.remarks].some((v) =>
+        String(v ?? '').toLowerCase().includes(q)
+      );
     });
   }, [records, search, statusFilter, districtFilter]);
 
@@ -488,7 +541,7 @@ export function BiharSSLInstallationViewAssignLight() {
     return filtered.slice(start, start + pageSize);
   }, [filtered, currentPage, pageSize]);
 
-  const hasFilters = !!search || districtFilter !== 'all' || statusFilter !== 'all';
+  const hasFilters = search.trim() !== '' || districtFilter !== 'all' || statusFilter !== 'all';
   const clearFilters = () => {
     setSearch('');
     setDistrictFilter('all');
@@ -505,16 +558,15 @@ export function BiharSSLInstallationViewAssignLight() {
       { header: 'District', accessor: (r) => r.district },
       { header: 'Block', accessor: (r) => r.block },
       { header: 'Panchayat', accessor: (r) => r.panchayat },
-  
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date) },
       { header: 'Deadline Date', accessor: (r) => fmtDate(r.deadline_date) },
       { header: 'Site Count', accessor: (r) => r.site_count },
       { header: 'Data Match', accessor: (r) => r.data_match },
-      { header: "Unique ID's File", accessor: (r) => r.unique_id_file || 'â€”' },
-      { header: 'Battery No. File', accessor: (r) => r.battery_no_file || 'â€”' },
-      { header: 'Sim No. File', accessor: (r) => r.sim_no_file || 'â€”' },
-      { header: 'Panel No. File', accessor: (r) => r.panel_no_file || 'â€”' },
-      { header: 'IMEI No. File', accessor: (r) => r.imei_no_file || 'â€”' },
+      { header: "Unique ID's File", accessor: (r) => r.unique_id_file || '-' },
+      { header: 'Battery No. File', accessor: (r) => r.battery_no_file || '-' },
+      { header: 'Sim No. File', accessor: (r) => r.sim_no_file || '-' },
+      { header: 'Panel No. File', accessor: (r) => r.panel_no_file || '-' },
+      { header: 'IMEI No. File', accessor: (r) => r.imei_no_file || '-' },
       { header: 'Remarks', accessor: (r) => r.remarks || DASH },
       { header: 'Status', accessor: (r) => stateLabel(assignState(r)) },
     ],
@@ -526,625 +578,588 @@ export function BiharSSLInstallationViewAssignLight() {
   const handleExcel = () => exportDataToExcel('Bihar_SSL_View_Assign_Light', filtered, exportCols);
   const handlePdf = () => printTableData('View Bihar SSL Installation', filtered, exportCols);
 
-  const colCount = 21;
+  const colCount = 19;
   const tabCount = (k: FilterKey) => (k === 'all' ? records.length : records.filter((a) => assignState(a) === k).length);
   const num = (v: unknown) => Number(v ?? 0).toLocaleString('en-IN');
 
-  const kpiCards: { label: string; value: unknown; tone: KpiTone; icon: IconKey; sub?: string }[] = [
-    { label: 'Total Assigned Lights', value: kpis.total_assigned, tone: 'accent', icon: 'doc', sub: 'assigned to vendors' },
-    { label: 'Complete Lights', value: kpis.complete, tone: 'emerald', icon: 'check', sub: 'installation complete' },
-    { label: 'Pending', value: kpis.pending, tone: 'amber', icon: 'clock', sub: 'installation pending' },
-    { label: 'Approve Lights', value: kpis.approve, tone: 'cyan', icon: 'shield', sub: 'verified & approved' },
-    { label: 'Reject Lights', value: kpis.reject, tone: 'amber', icon: 'cross', sub: 'verified & rejected' },
-    { label: 'Verify Pending', value: kpis.verify_pending, tone: 'accent', icon: 'clock', sub: 'awaiting verification' },
-    { label: 'Claim Applicable', value: kpis.claim_applicable, tone: 'cyan', icon: 'doc', sub: 'milestone eligible' },
-    { label: 'Payment Done', value: kpis.payment_done, tone: 'emerald', icon: 'coin', sub: 'disbursed batches' },
-  ];
+  const detailFiles = selectedRecord
+    ? [
+        { title: "Unique ID's File", fn: selectedRecord.unique_id_file },
+        { title: 'Battery No. File', fn: selectedRecord.battery_no_file },
+        { title: 'Sim No. File', fn: selectedRecord.sim_no_file },
+        { title: 'Panel No. File', fn: selectedRecord.panel_no_file },
+        { title: 'IMEI No. File', fn: selectedRecord.imei_no_file },
+      ].filter((f) => !!f.fn)
+    : [];
 
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
+      <style>{OVERLAY_CSS}</style>
 
       <PageHead
         title="View Bihar SSL Installation"
-        subtitle="Manage assigned vendor work orders, view farmer allocations, and authorize dispatches"
+        subtitle="Manage assigned vendor work orders, view light allocations, and authorize dispatches"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
           { label: 'Bihar SSL', href: '/vendor-management/bihar/ssl/installation/dashboard' },
           { label: 'View Bihar SSL Installation', href: '/vendor-management/bihar/ssl/installation/view-assign' },
         ]}
-        actions={
-          <div style={{ display: 'inline-flex', gap: 'var(--ax-space-2)', alignItems: 'center' }}>
-            <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={handleRefresh} disabled={loading}>
-              {REFRESH_ICON}
-              <span className="ax-btn__label">Refresh</span>
-            </button>
-            <Link to="/vendor-management/bihar/ssl/installation/assign" className="ax-btn ax-btn--primary ax-btn--sm">
-              <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
-              <span className="ax-btn__label">Assign Light</span>
-            </Link>
-          </div>
-        }
       />
 
+      {/* ── Status Feedback Banners ── */}
       {errorMsg && !loading && (
-        <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
-          <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
+        <div
+          style={{
+            padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c',
+            borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          }}
+        >
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>
+            ×
+          </button>
         </div>
       )}
+
       {successMsg && (
-        <div className="ax-alert ax-alert--success" role="status" style={{ marginBottom: 16 }}>
-          <div className="ax-alert__content">{successMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>âœ•</button>
+        <div
+          style={{
+            padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46',
+            borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          }}
+        >
+          <span>✓ {successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>
+            ×
+          </button>
         </div>
       )}
 
-      <div className="ax-dash-grid">
-        {/* â”€â”€ KPI Row â”€â”€ */}
+      {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
+      <div className="asw-cards-row">
         {loading ? (
-          <KpiSkeleton count={8} />
+          <KpiSkeleton count={4} />
         ) : (
-          kpiCards.map((k) => (
-            <KpiCard key={k.label} tone={k.tone} label={k.label} value={num(k.value)} sub={k.sub} icon={ICONS[k.icon]} />
-          ))
+          <>
+            <KpiCard
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+              }
+              tone="accent"
+              label="Total Lights"
+              value={num(kpis.total_assigned)}
+              sub={`Assignment batches: ${records.length}`}
+            />
+            <KpiCard
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <polyline points="16 11 18 13 22 9" />
+                </svg>
+              }
+              tone="cyan"
+              label="Assigned Lights"
+              value={num(kpis.total_assigned)}
+              sub="Dispatched to registered vendors"
+            />
+            <KpiCard
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              }
+              tone="emerald"
+              label="Completed Installation"
+              value={num(kpis.complete)}
+              sub="Lights executed by field partners"
+            />
+            <KpiCard
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              }
+              tone="amber"
+              label="Pending Installation"
+              value={num(kpis.pending)}
+              sub="Awaiting field completion"
+            />
+          </>
         )}
-
-        {/* â”€â”€ Filter Tabs â”€â”€ */}
-        <div className="ax-col--12">
-          <div className="ax-cluster" role="tablist" aria-label="Assignment status tabs" style={{ gap: 'var(--ax-space-2)' }}>
-            {TABS.map((t) => {
-              const active = t.key === statusFilter;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`ax-btn ax-btn--sm ${active ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
-                  onClick={() => {
-                    setStatusFilter(t.key);
-                    setCurrentPage(1);
-                  }}
-                >
-                  <span className="ax-btn__label">{t.label} ({loading ? 'â€¦' : tabCount(t.key)})</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* â”€â”€ Main Table Card â”€â”€ */}
-        <section className="ax-card ax-col--12" role="region" aria-label="Assignment records">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <h2 className="ax-card__title">View Assign SSL Installation</h2>
-              <p className="ax-card__subtitle">
-                <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{records.length}</span> assignment batches
-              </p>
-            </div>
-
-            <div className="ax-card__actions">
-              <div className="ax-cluster" style={actionsRowStyle}>
-                {hasFilters && (
-                  <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={clearFilters} style={{ height: 30, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}>
-                    Reset
-                  </button>
-                )}
-                <select
-                  className="ax-input ax-input--sm"
-                  value={districtFilter}
-                  onChange={(e) => {
-                    setDistrictFilter(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  style={{ width: 150, height: 32, fontSize: '12px' }}
-                >
-                  <option value="all">All Districts ({availableDistricts.length})</option>
-                  {availableDistricts.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-                <SearchInput
-                  value={search}
-                  onChange={(val) => {
-                    setSearch(val);
-                    setCurrentPage(1);
-                  }}
-                  placeholder="Search vendor, block, poleâ€¦"
-                  size="sm"
-                  ariaLabel="Search assignments"
-                />
-                <TableExportToolbar onCopy={handleCopy} onExportCSV={handleCsv} onExportExcel={handleExcel} onExportPDF={handlePdf} />
-              </div>
-            </div>
-          </div>
-
-          <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
-              <caption className="ax-visually-hidden">Assignment records</caption>
-              <thead className="ax-table__head">
-                <tr>
-                  <th className="ax-table__th" scope="col">Sr. No.</th>
-                  <th className="ax-table__th" scope="col">Vendor</th>
-                  <th className="ax-table__th" scope="col">State</th>
-                  <th className="ax-table__th" scope="col">Volume</th>
-                  <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th" scope="col">Block</th>
-                  <th className="ax-table__th" scope="col">Panchayat</th>
-             
-                  <th className="ax-table__th" scope="col">Assign Date</th>
-                  <th className="ax-table__th" scope="col">Deadline Date</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Site Count</th>
-                  <th className="ax-table__th" scope="col">Data Match</th>
-                  <th className="ax-table__th" scope="col">Unique ID's File</th>
-                  <th className="ax-table__th" scope="col">Battery No. File</th>
-                  <th className="ax-table__th" scope="col">Sim No. File</th>
-                  <th className="ax-table__th" scope="col">Panel No. File</th>
-                  <th className="ax-table__th" scope="col">IMEI No. File</th>
-                  <th className="ax-table__th" scope="col">Remarks</th>
-                  <th className="ax-table__th" scope="col">Status</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
-                </tr>
-              </thead>
-              <tbody aria-busy={loading}>
-                {loading && (
-                  <tr>
-                    <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
-                      <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading assignment recordsâ€¦
-                    </td>
-                  </tr>
-                )}
-                {!loading && filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={colCount} style={{ padding: 0 }}>
-                      <TableEmptyState
-                        title="No assigned SSL sites found"
-                        message={hasFilters ? 'No assignments match your search. Try clearing the search term.' : 'No SSL assignments have been created yet.'}
-                        onClear={hasFilters ? clearFilters : undefined}
-                        clearLabel="Clear filters"
-                      />
-                    </td>
-                  </tr>
-                )}
-                {!loading &&
-                  paged.map((row, idx) => {
-                    const srNo = (currentPage - 1) * pageSize + idx + 1;
-                    const st = assignState(row);
-                    const isPending = st === 'pending';
-                    const isAccepted = st === 'accepted';
-
-                    return (
-                      <tr key={row.id ?? idx} className="ax-table__row">
-                        <td className="ax-table__td ax-num">{srNo}</td>
-                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor}</td>
-                        <td className="ax-table__td">{row.state}</td>
-                        <td className="ax-table__td">{row.volume}</td>
-                        <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.district}</td>
-                        <td className="ax-table__td">{row.block}</td>
-                        <td className="ax-table__td">{row.panchayat}</td>
-                 
-                        <td className="ax-table__td">{fmtDate(row.assign_date)}</td>
-                        <td className="ax-table__td">{fmtDate(row.deadline_date)}</td>
-                        <td className="ax-table__td ax-num" style={{ textAlign: 'center', fontWeight: 600 }}>
-                          {row.site_count}
-                        </td>
-                        <td className="ax-table__td">
-                          <span className={`ax-badge ax-badge--soft ax-badge--pill ${String(row.data_match).toLowerCase().includes('mis') ? 'ax-badge--warning' : 'ax-badge--success'}`}>
-                            {row.data_match || 'Match'}
-                          </span>
-                        </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <FileThumbnail
-                            url={row.unique_id_file ? resolveBiharMediaUrl(row.unique_id_file) : null}
-                            alt="Unique ID File"
-                            size={34}
-                          />
-                        </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <FileThumbnail
-                            url={row.battery_no_file ? resolveBiharMediaUrl(row.battery_no_file) : null}
-                            alt="Battery No File"
-                            size={34}
-                          />
-                        </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <FileThumbnail
-                            url={row.sim_no_file ? resolveBiharMediaUrl(row.sim_no_file) : null}
-                            alt="Sim No File"
-                            size={34}
-                          />
-                        </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <FileThumbnail
-                            url={row.panel_no_file ? resolveBiharMediaUrl(row.panel_no_file) : null}
-                            alt="Panel No File"
-                            size={34}
-                          />
-                        </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <FileThumbnail
-                            url={row.imei_no_file ? resolveBiharMediaUrl(row.imei_no_file) : null}
-                            alt="IMEI No File"
-                            size={34}
-                          />
-                        </td>
-                        <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: 12 }}>
-                          {txt(row.remarks)}
-                        </td>
-                        <td className="ax-table__td">
-                          <StatusBadge state={st} />
-                        </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            {isPending && (
-                              <button
-                                type="button"
-                                onClick={() => handleApprove(row.id)}
-                                disabled={approvingId === row.id}
-                                title="Approve Site Assignment"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '4px 10px',
-                                  borderRadius: 6,
-                                  background: '#10b981',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  cursor: approvingId === row.id ? 'not-allowed' : 'pointer',
-                                  opacity: approvingId === row.id ? 0.7 : 1,
-                                }}
-                              >
-                                {approvingId === row.id ? (
-                                  <>
-                                    <span className="ax-spinner" style={{ width: 10, height: 10 }} />
-                                    Approving...
-                                  </>
-                                ) : (
-                                  'Approve'
-                                )}
-                              </button>
-                            )}
-
-                            {isAccepted ? (
-                              <button
-                                type="button"
-                                disabled
-                                title="Accepted by Vendor (Locked for editing)"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '4px 8px',
-                                  borderRadius: 6,
-                                  background: '#f1f5f9',
-                                  color: '#94a3b8',
-                                  border: '1px solid #cbd5e1',
-                                  fontSize: 11,
-                                  fontWeight: 600,
-                                  cursor: 'not-allowed',
-                                }}
-                              >
-                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                </svg>
-                                Locked
-                              </button>
-                            ) : (
-                              <Link
-                                to={`/vendor-management/bihar/ssl/installation/assign?id=${row.id}`}
-                                title="Edit Assignment"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '4px 8px',
-                                  borderRadius: 6,
-                                  background: 'rgba(37, 99, 235, 0.08)',
-                                  color: '#2563eb',
-                                  border: '1px solid rgba(37, 99, 235, 0.2)',
-                                  fontSize: 11,
-                                  fontWeight: 600,
-                                  textDecoration: 'none',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                </svg>
-                                Edit
-                              </Link>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => setSelectedRecord(row)}
-                              title="View Details"
-                              style={{
-                                padding: '4px 8px',
-                                borderRadius: 6,
-                                background: 'var(--ax-surface-subtle, #f1f5f9)',
-                                border: '1px solid var(--ax-border, #cbd5e1)',
-                                color: 'var(--ax-text-strong)',
-                                fontSize: 11,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Details
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="ax-card__footer">
-            <div className="ula-pagination-left">
-              <Pagination
-                currentPage={currentPage}
-                pageSize={pageSize}
-                totalItems={filtered.length}
-                onPageChange={setCurrentPage}
-                onPageSizeChange={setPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
-              />
-            </div>
-          </div>
-        </section>
       </div>
 
-      {/* â”€â”€ Modal: SSL Assignment Details â”€â”€ */}
+      {/* ── Main Data Card ── */}
+      <section className="ax-card ax-col--12">
+        <div className="ax-card__header">
+          <div className="ax-card__titles">
+            <h2 className="ax-card__title">View Bihar SSL Installation</h2>
+            <p className="ax-card__subtitle">
+              <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{records.length}</span> allocations
+              {' '}· Approved <b className="ax-num">{tabCount('approved')}</b> · Accepted <b className="ax-num">{tabCount('accepted')}</b> · Pending <b className="ax-num">{tabCount('pending')}</b>
+            </p>
+          </div>
+          <div className="ax-card__actions">
+            <div className="ax-cluster" style={actionsRowStyle}>
+              <select
+                id="assign_status_filter"
+                className="ax-input ax-input--sm"
+                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as FilterKey);
+                  setCurrentPage(1);
+                }}
+                aria-label="Filter by approval status"
+              >
+                <option value="all">All Status</option>
+                <option value="pending">Pending (0)</option>
+                <option value="approved">Approved (1)</option>
+                <option value="accepted">Accepted (2)</option>
+              </select>
+
+              <select
+                className="ax-input ax-input--sm"
+                aria-label="Filter by district"
+                value={districtFilter}
+                onChange={(e) => {
+                  setDistrictFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                style={{ width: 150, height: 32, fontSize: 'var(--ax-text-xs)' }}
+              >
+                <option value="all">All Districts</option>
+                {availableDistricts.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--ghost ax-btn--sm"
+                  onClick={clearFilters}
+                  style={{ height: 30, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
+                >
+                  Reset
+                </button>
+              )}
+
+              <Link
+                to="/vendor-management/bihar/ssl/installation/assign"
+                className="ax-btn ax-btn--primary ax-btn--sm"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px',
+                  fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
+                }}
+              >
+                + Assign New Installation
+              </Link>
+              <SearchInput
+                value={search}
+                onChange={(val) => {
+                  setSearch(val);
+                  setCurrentPage(1);
+                }}
+                placeholder="Search vendor, block, district..."
+                size="sm"
+                ariaLabel="Search assignments"
+              />
+              <TableExportToolbar onCopy={handleCopy} onExportCSV={handleCsv} onExportExcel={handleExcel} onExportPDF={handlePdf} />
+            </div>
+          </div>
+        </div>
+
+        {/* ── Responsive Horizontal Scroll Table ── */}
+        <div className="ax-table-wrap">
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1800 }}>
+            <thead className="ax-table__head">
+              <tr>
+                <th className="ax-table__th">Sr. No.</th>
+                <th className="ax-table__th">Vendor</th>
+                <th className="ax-table__th">State</th>
+                <th className="ax-table__th">Volume</th>
+                <th className="ax-table__th">District</th>
+                <th className="ax-table__th">Block</th>
+                <th className="ax-table__th">Panchayat</th>
+                <th className="ax-table__th">Assign Date</th>
+                <th className="ax-table__th">Deadline Date</th>
+                <th className="ax-table__th">Site Count</th>
+                <th className="ax-table__th">Data Match</th>
+                <th className="ax-table__th">Unique ID's File</th>
+                <th className="ax-table__th">Battery No. File</th>
+                <th className="ax-table__th">Sim No. File</th>
+                <th className="ax-table__th">Panel No. File</th>
+                <th className="ax-table__th">IMEI No. File</th>
+                <th className="ax-table__th">Remarks</th>
+                <th className="ax-table__th">Status</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
+              </tr>
+            </thead>
+            <tbody aria-busy={loading}>
+              {loading ? (
+                <tr>
+                  <td colSpan={colCount} style={centerCell}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                      <span className="ax-spinner" aria-hidden="true" />
+                      <span>Loading assignment records...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={colCount} style={{ padding: 0 }}>
+                    <TableEmptyState
+                      title="No assigned SSL sites found"
+                      message={hasFilters ? 'No assignments match your search. Try clearing the search term.' : 'No SSL assignments have been created yet.'}
+                      onClear={hasFilters ? clearFilters : undefined}
+                      clearLabel="Clear filters"
+                    />
+                  </td>
+                </tr>
+              ) : (
+                paged.map((row, idx) => {
+                  const srNo = (currentPage - 1) * pageSize + idx + 1;
+                  const st = assignState(row);
+                  const isPending = st === 'pending';
+                  const isAccepted = st === 'accepted';
+                  const isMismatch = String(row.data_match).toLowerCase().includes('mis');
+
+                  return (
+                    <tr key={row.id ?? idx}>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{srNo}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.vendor}</td>
+                      <td className="ax-table__td">{row.state?.toUpperCase() || 'BIHAR'}</td>
+                      <td className="ax-table__td">{row.volume}</td>
+                      <td className="ax-table__td">{row.district}</td>
+                      <td className="ax-table__td">{row.block}</td>
+                      <td className="ax-table__td" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.panchayat}</td>
+                      <td className="ax-table__td">{fmtDate(row.assign_date)}</td>
+                      <td className="ax-table__td">{fmtDate(row.deadline_date)}</td>
+                      <td className="ax-table__td">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRecord(row)}
+                          style={{
+                            background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb', border: '1px solid rgba(37, 99, 235, 0.25)',
+                            borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                          }}
+                          title="Click to view allocation details"
+                        >
+                          {row.site_count} Light{row.site_count === 1 ? '' : 's'} ↗
+                        </button>
+                      </td>
+                      <td className="ax-table__td">
+                        <span
+                          className="ax-badge"
+                          style={{
+                            padding: '3px 8px', fontSize: 11, fontWeight: 700, borderRadius: 6,
+                            color: isMismatch ? '#d97706' : '#16a34a',
+                            background: isMismatch ? 'rgba(217, 119, 6, 0.1)' : 'rgba(22, 163, 74, 0.1)',
+                            border: `1px solid ${isMismatch ? 'rgba(217, 119, 6, 0.25)' : 'rgba(22, 163, 74, 0.25)'}`,
+                          }}
+                        >
+                          {row.data_match || 'Match'}
+                        </span>
+                      </td>
+                      <td className="ax-table__td"><MediaFileThumbnail file={row.unique_id_file} onClick={setLightboxUrl} /></td>
+                      <td className="ax-table__td"><MediaFileThumbnail file={row.battery_no_file} onClick={setLightboxUrl} /></td>
+                      <td className="ax-table__td"><MediaFileThumbnail file={row.sim_no_file} onClick={setLightboxUrl} /></td>
+                      <td className="ax-table__td"><MediaFileThumbnail file={row.panel_no_file} onClick={setLightboxUrl} /></td>
+                      <td className="ax-table__td"><MediaFileThumbnail file={row.imei_no_file} onClick={setLightboxUrl} /></td>
+                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {txt(row.remarks)}
+                      </td>
+                      <td className="ax-table__td">
+                        <StatusBadge state={st} />
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {isPending && (
+                            <button
+                              type="button"
+                              onClick={() => handleApprove(row.id)}
+                              disabled={approvingId === row.id}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 6,
+                                background: '#10b981', color: '#ffffff', border: 'none', fontSize: 11, fontWeight: 700,
+                                cursor: approvingId === row.id ? 'not-allowed' : 'pointer',
+                                opacity: approvingId === row.id ? 0.7 : 1,
+                              }}
+                            >
+                              {approvingId === row.id ? (
+                                <>
+                                  <span className="ax-spinner" style={{ width: 10, height: 10 }} />
+                                  Approving...
+                                </>
+                              ) : (
+                                'Approve'
+                              )}
+                            </button>
+                          )}
+
+                          {isAccepted ? (
+                            <button
+                              type="button"
+                              disabled
+                              title="Accepted by Vendor (Locked for editing)"
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6,
+                                background: '#f1f5f9', color: '#94a3b8', border: '1px solid #cbd5e1',
+                                fontSize: 11, fontWeight: 600, cursor: 'not-allowed',
+                              }}
+                            >
+                              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              Locked
+                            </button>
+                          ) : (
+                            <Link
+                              to={`/vendor-management/bihar/ssl/installation/assign?id=${row.id}`}
+                              title="Edit Assignment"
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6,
+                                background: 'rgba(37, 99, 235, 0.08)', color: '#2563eb', border: '1px solid rgba(37, 99, 235, 0.2)',
+                                fontSize: 11, fontWeight: 600, textDecoration: 'none', cursor: 'pointer',
+                              }}
+                            >
+                              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              </svg>
+                              Edit
+                            </Link>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRecord(row)}
+                            style={{
+                              padding: '4px 8px', borderRadius: 6, background: 'var(--ax-surface-subtle, #f1f5f9)',
+                              border: '1px solid var(--ax-border, #cbd5e1)', color: 'var(--ax-text-strong)',
+                              fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                            }}
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* ── Left Aligned Pagination in Footer ── */}
+        <div className="ax-card__footer" style={footerStyle}>
+          <div className="ula-pagination-left">
+            <Pagination
+              currentPage={currentPage}
+              pageSize={pageSize}
+              totalItems={filtered.length}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Modal Dialog: SSL Assignment Details ── */}
       <Modal
-        open={!!selectedRecord}
+        open={Boolean(selectedRecord)}
         onClose={() => setSelectedRecord(null)}
-        labelledBy="bih-ssl-assign-details-title"
-        title={`SSL Assignment Details #${selectedRecord?.id || ''}`}
-        subtitle={selectedRecord ? `${selectedRecord.vendor} Â· ${selectedRecord.panchayat}, ${selectedRecord.block}, ${selectedRecord.district}` : undefined}
-        dialogStyle={{ maxWidth: 640 }}
+        title={`Assigned Lights: ${selectedRecord?.vendor || ''}`}
+        subtitle={
+          selectedRecord
+            ? `Batch ID #${selectedRecord.id} • ${selectedRecord.panchayat}, ${selectedRecord.block}, ${selectedRecord.district} • Total: ${selectedRecord.site_count} Light(s)`
+            : undefined
+        }
+        maxWidth={780}
         footer={
-          <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setSelectedRecord(null)}>
+          <button
+            type="button"
+            className="ax-btn ax-btn--primary"
+            onClick={() => setSelectedRecord(null)}
+            style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+          >
             Close
           </button>
         }
       >
         {selectedRecord && (
-          <div style={{ padding: '20px 24px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px 20px', fontSize: 13 }}>
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
               <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Volume</span>
-                <strong>{selectedRecord.volume}</strong>
-              </div>
-           
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Assigned Lights</span>
-                <strong style={{ color: 'var(--ax-accent)', fontSize: 15 }}>{selectedRecord.site_count}</strong>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span>
+                <strong style={{ fontSize: 13 }}>{selectedRecord.vendor || 'N/A'}</strong>
               </div>
               <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Assign Date</span>
-                <strong>{fmtDate(selectedRecord.assign_date)}</strong>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Deadline Date</span>
+                <strong style={{ fontSize: 13 }}>{fmtDate(selectedRecord.deadline_date)}</strong>
               </div>
               <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Deadline Date</span>
-                <strong style={{ color: 'var(--ax-viz-amber, #d97706)' }}>{fmtDate(selectedRecord.deadline_date)}</strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Data Match Status</span>
-                <span className="ax-badge ax-badge--soft ax-badge--success">{selectedRecord.data_match}</span>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Status</span>
-                <StatusBadge state={assignState(selectedRecord)} />
-              </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }}>Remarks</span>
-                <div style={{ background: 'var(--ax-surface-subtle, #f8fafc)', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--ax-border, #e2e8f0)', fontSize: 12 }}>
-                  {txt(selectedRecord.remarks)}
-                </div>
-              </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', marginBottom: 6 }}>Attached Files</span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {[
-                    { title: "Unique ID's File", fn: selectedRecord.unique_id_file },
-                    { title: "Battery No. File", fn: selectedRecord.battery_no_file },
-                    { title: "Sim No. File", fn: selectedRecord.sim_no_file },
-                    { title: "Panel No. File", fn: selectedRecord.panel_no_file },
-                    { title: "IMEI No. File", fn: selectedRecord.imei_no_file },
-                  ]
-                    .filter((f) => !!f.fn)
-                    .map((f) => (
-                      <button
-                        key={f.title}
-                        type="button"
-                        className="ax-btn ax-btn--secondary ax-btn--xs"
-                        onClick={() => setPreviewFile({ title: f.title, filename: f.fn! })}
-                        style={{ fontSize: 11.5 }}
-                      >
-                        ðŸ“Ž {f.title}: {f.fn!.split('/').pop()}
-                      </button>
-                    ))}
-                  {![
-                    selectedRecord.unique_id_file,
-                    selectedRecord.battery_no_file,
-                    selectedRecord.sim_no_file,
-                    selectedRecord.panel_no_file,
-                    selectedRecord.imei_no_file,
-                  ].some(Boolean) && (
-                    <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>No files uploaded</span>
-                  )}
-                </div>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Status</span>
+                <strong style={{ fontSize: 13, color: STATE_BADGE[assignState(selectedRecord)].color }}>
+                  {stateLabel(assignState(selectedRecord))}
+                </strong>
               </div>
             </div>
-          </div>
-        )}
-      </Modal>
 
-      {/* â”€â”€ Modal: Batch Files List â”€â”€ */}
-      <Modal
-        open={!!selectedFilesRow}
-        onClose={() => setSelectedFilesRow(null)}
-        labelledBy="bih-ssl-assign-files-title"
-        title="Assigned Batch Files"
-        subtitle={selectedFilesRow ? `Vendor: ${selectedFilesRow.vendor} Â· ${selectedFilesRow.district}` : undefined}
-        dialogStyle={{ maxWidth: 560 }}
-        footer={
-          <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setSelectedFilesRow(null)}>
-            Close
-          </button>
-        }
-      >
-        {selectedFilesRow && (
-          <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover" style={{ width: '100%' }}>
-              <thead className="ax-table__head">
-                <tr>
-                  <th className="ax-table__th" scope="col" style={{ width: 50 }}>#</th>
-                  <th className="ax-table__th" scope="col">Document Type</th>
-                  <th className="ax-table__th" scope="col">File Name</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  { id: 1, title: "Unique ID's File", fn: selectedFilesRow.unique_id_file },
-                  { id: 2, title: "Battery No. File", fn: selectedFilesRow.battery_no_file },
-                  { id: 3, title: "Sim No. File", fn: selectedFilesRow.sim_no_file },
-                  { id: 4, title: "Panel No. File", fn: selectedFilesRow.panel_no_file },
-                  { id: 5, title: "IMEI No. File", fn: selectedFilesRow.imei_no_file },
-                ].map((item) => (
-                  <tr key={item.id} className="ax-table__row">
-                    <td className="ax-table__td ax-num">{item.id}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{item.title}</td>
-                    <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                      {item.fn ? item.fn.split('/').pop() : <span style={{ color: 'var(--ax-text-muted)', fontStyle: 'italic' }}>Not Uploaded</span>}
-                    </td>
-                    <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                      {item.fn ? (
-                        <button
-                          type="button"
-                          className="ax-btn ax-btn--secondary ax-btn--sm"
-                          onClick={() => setPreviewFile({ title: item.title, filename: item.fn! })}
-                        >
-                          View File
-                        </button>
-                      ) : (
-                        <span style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>â€”</span>
-                      )}
-                    </td>
+            <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12 }}>
+                <thead>
+                  <tr>
+                    <th className="ax-table__th">Volume</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th">Block</th>
+                    <th className="ax-table__th">Panchayat</th>
+                    <th className="ax-table__th">Assign Date</th>
+                    <th className="ax-table__th">Data Match</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{selectedRecord.volume}</td>
+                    <td className="ax-table__td">{selectedRecord.district}</td>
+                    <td className="ax-table__td">{selectedRecord.block}</td>
+                    <td className="ax-table__td">{selectedRecord.panchayat}</td>
+                    <td className="ax-table__td">{fmtDate(selectedRecord.assign_date)}</td>
+                    <td className="ax-table__td">{selectedRecord.data_match}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <span style={{ fontSize: 11, color: '#64748b', display: 'block', marginBottom: 6 }}>Remarks</span>
+              <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--ax-border, #e2e8f0)', fontSize: 12 }}>
+                {txt(selectedRecord.remarks)}
+              </div>
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <span style={{ fontSize: 11, color: '#64748b', display: 'block', marginBottom: 6 }}>Attached Files</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {detailFiles.length === 0 ? (
+                  <span style={{ fontSize: 12, color: '#64748b' }}>No files uploaded</span>
+                ) : (
+                  detailFiles.map((f) => (
+                    <button
+                      key={f.title}
+                      type="button"
+                      className="ax-btn ax-btn--secondary ax-btn--xs"
+                      onClick={() => setLightboxUrl(resolveBiharMediaUrl(f.fn as string))}
+                      style={{ fontSize: 11.5 }}
+                    >
+                      {f.title}: {(f.fn as string).split('/').pop()}
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         )}
       </Modal>
 
-      {/* â”€â”€ Modal: File Preview â”€â”€ */}
-      <Modal
-        open={!!previewFile}
-        onClose={() => setPreviewFile(null)}
-        labelledBy="bih-ssl-assign-file-preview-title"
-        title={previewFile ? `Document Preview: ${previewFile.title}` : 'Document Preview'}
-        subtitle={previewFile?.filename}
-        dialogStyle={{ maxWidth: 720 }}
-        footer={
-          previewFile ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-              <a
-                href={resolveBiharMediaUrl(previewFile.filename)}
-                target="_blank"
-                rel="noopener noreferrer"
-                download
-                className="ax-btn ax-btn--primary ax-btn--sm"
-                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              >
-                <span>Download / Open File</span>
-                <span aria-hidden="true">â†—</span>
-              </a>
-              <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setPreviewFile(null)}>
-                Close
-              </button>
+      {/* ── Document / File Lightbox Preview Modal ── */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff', borderRadius: 12, maxWidth: '90vw', maxHeight: '90vh', overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '12px 16px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc',
+              }}
+            >
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>Assignment Document Preview</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <a
+                  href={lightboxUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none',
+                    padding: '4px 10px', borderRadius: 6, border: '1px solid #bfdbfe', background: '#eff6ff',
+                  }}
+                >
+                  Open Original ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(null)}
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
-          ) : null
-        }
-      >
-        {previewFile && (() => {
-          const fileUrl = resolveBiharMediaUrl(previewFile.filename);
-          const ext = previewFile.filename.split('.').pop()?.toLowerCase() || '';
-          const isImage = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext);
-          const isPdf = ext === 'pdf';
-
-          return (
-            <div style={{ padding: 20 }}>
-              {isImage ? (
-                <div style={{ textAlign: 'center' }}>
-                  <img
-                    src={fileUrl}
-                    alt={previewFile.title}
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: 460,
-                      objectFit: 'contain',
-                      borderRadius: 8,
-                      border: '1px solid var(--ax-border, #e2e8f0)',
-                    }}
-                  />
-                </div>
-              ) : isPdf ? (
-                <div style={{ width: '100%', height: 480 }}>
-                  <iframe
-                    src={fileUrl}
-                    title={previewFile.title}
-                    style={{ width: '100%', height: '100%', border: 'none', borderRadius: 8 }}
-                  />
-                </div>
-              ) : (
-                <div style={{ minHeight: 220, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
-                  <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(var(--ax-accent-rgb), 0.12)', color: 'var(--ax-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <polyline points="14 2 14 8 20 8" />
-                      <line x1="16" y1="13" x2="8" y2="13" />
-                      <line x1="16" y1="17" x2="8" y2="17" />
-                      <polyline points="10 9 9 9 8 9" />
-                    </svg>
-                  </div>
-                  <h4 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600 }}>{previewFile.filename.split('/').pop()}</h4>
-                  <p style={{ margin: '0 0 16px', fontSize: 12, color: 'var(--ax-text-muted)' }}>
-                    Assigned Bihar SSL installation dispatch document ({ext.toUpperCase() || 'FILE'}).
-                  </p>
-                  <div style={{ background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)', borderRadius: 8, padding: '12px 20px', fontSize: 12, marginBottom: 16 }}>
-                    Path: <code>{previewFile.filename}</code>
-                  </div>
+            <div
+              style={{
+                padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a',
+                minWidth: 320, minHeight: 240, maxHeight: '80vh', overflow: 'auto',
+              }}
+            >
+              {/\.(pdf)($|\?)/i.test(lightboxUrl) ? (
+                <iframe
+                  src={lightboxUrl}
+                  title="PDF Preview"
+                  style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }}
+                />
+              ) : /\.(heic|docx?|xlsx?)($|\?)/i.test(lightboxUrl) ? (
+                <div style={{ textAlign: 'center', color: '#fff', padding: 24 }}>
+                  <p style={{ fontSize: 14, marginBottom: 12 }}>Direct preview not supported for this file format in browser.</p>
                   <a
-                    href={fileUrl}
+                    href={lightboxUrl}
+                    download
                     target="_blank"
                     rel="noopener noreferrer"
-                    download
-                    className="ax-btn ax-btn--primary ax-btn--sm"
-                    style={{ textDecoration: 'none' }}
+                    className="ax-btn ax-btn--primary"
+                    style={{ display: 'inline-block', padding: '8px 16px', fontWeight: 700, fontSize: 13, textDecoration: 'none' }}
                   >
-                    Open / Download ({ext.toUpperCase()}) â†—
+                    Download / Open File
                   </a>
                 </div>
+              ) : (
+                <img
+                  src={lightboxUrl}
+                  alt="Document Preview"
+                  style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 6 }}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
               )}
             </div>
-          );
-        })()}
-      </Modal>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

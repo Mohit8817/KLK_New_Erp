@@ -209,7 +209,7 @@ export function StatusView() {
   const exportCols = useMemo<ExportColumn<LightVerificationItem>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: LightVerificationItem, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
       { header: 'Vendor Name', accessor: (r) => r.vendor_name || (typeof r.vendors === 'object' ? r.vendors?.name : r.vendors) || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Block', accessor: (r) => r.block || DASH },
@@ -262,8 +262,8 @@ export function StatusView() {
         title="View Jammu SSL Installation"
         subtitle={
           mode && value
-            ? `${titleLabel} Â· Filtered by ${mode}: ${value}`
-            : `Jammu SSL Installation Status Register Â· ${titleLabel}`
+            ? `${titleLabel} · Filtered by ${mode}: ${value}`
+            : `Jammu SSL Installation Status Register · ${titleLabel}`
         }
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -283,7 +283,7 @@ export function StatusView() {
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/jammu/installation/ssl/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              â† Back to Dashboard
+              ← Back to Dashboard
             </Link>
           </div>
         }
@@ -351,7 +351,7 @@ export function StatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} Ã—
+            Clear {mode}: {value} ×
           </button>
         )}
       </div>
@@ -362,7 +362,7 @@ export function StatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Jammu SSL Installation</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> street light record(s) Â· {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> street light record(s) · {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -410,7 +410,7 @@ export function StatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_Jammu_SSL_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_Jammu_SSL_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu SSL Installation â€” ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu SSL Installation — ${titleLabel}`)}
               />
             </div>
           </div>
@@ -476,7 +476,7 @@ export function StatusView() {
                   return (
                     <tr key={row.id || idx}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
                         {vendorDisp}
                       </td>

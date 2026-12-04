@@ -257,7 +257,7 @@ export function StatusView() {
   const exportCols = useMemo<ExportColumn<RescoSiteRow>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: RescoSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'State', accessor: () => 'JAMMU' },
+      { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
       { header: 'Vendor Name', accessor: (r) => r.vendor_name || (typeof r.vendors === 'object' ? r.vendors?.name : r.vendors) || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Block / Tehsil', accessor: (r) => r.block || r.tehsil || DASH },
@@ -322,8 +322,8 @@ export function StatusView() {
         title="View Jammu RESCO Installation"
         subtitle={
           mode && value
-            ? `${titleLabel} Â· Filtered by ${mode}: ${value} (Volume: ${volume.toUpperCase()})`
-            : `Jammu RESCO Installation Status Register Â· ${titleLabel} (Volume: ${volume.toUpperCase()})`
+            ? `${titleLabel} · Filtered by ${mode}: ${value} (Volume: ${volume.toUpperCase()})`
+            : `Jammu RESCO Installation Status Register · ${titleLabel} (Volume: ${volume.toUpperCase()})`
         }
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
@@ -332,7 +332,7 @@ export function StatusView() {
           { label: 'Installation', href: '/vendor-management/jammu/installation/resco' },
           { label: 'RESCO', href: '/vendor-management/jammu/installation/resco/dashboard' },
           { label: 'Status Drill-down' },
-          { label: 'All Sites â€” Overview' },
+          { label: 'All Sites — Overview' },
         ]}
         actions={
           <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
@@ -345,7 +345,7 @@ export function StatusView() {
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/jammu/installation/resco/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              â† Back to Dashboard
+              ← Back to Dashboard
             </Link>
           </div>
         }
@@ -413,7 +413,7 @@ export function StatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} Ã—
+            Clear {mode}: {value} ×
           </button>
         )}
       </div>
@@ -424,7 +424,7 @@ export function StatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Jammu RESCO Installation</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) Â· {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) · {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -472,7 +472,7 @@ export function StatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_Jammu_RESCO_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_Jammu_RESCO_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu RESCO Installation â€” ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu RESCO Installation — ${titleLabel}`)}
               />
             </div>
           </div>
@@ -544,7 +544,7 @@ export function StatusView() {
                   return (
                     <tr key={row.id || idx}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">JAMMU</td>
+                      <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
                         {vendorDisp(row)}
                       </td>

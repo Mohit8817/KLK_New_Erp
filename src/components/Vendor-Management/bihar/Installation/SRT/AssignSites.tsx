@@ -409,7 +409,7 @@ function UploadDropzone({
               Click to upload or drag & drop
             </div>
             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
-              PDF, Excel, Word or Images up to 20MB — single file
+              PDF, Excel, Word or Images up to 20MB - single file
             </div>
           </>
         )}
@@ -470,7 +470,7 @@ export function BiharSRTInstallationAssignSites() {
       try {
         const assignData = await biharAdminService.getSrtAssignMaster();
 
-        // Backend returns data.vendor (singular) — also support plural/fallback shapes
+        // Backend returns data.vendor (singular) - also support plural/fallback shapes
         const vendorsRaw =
           assignData?.data?.vendor ??
           assignData?.data?.vendors ??

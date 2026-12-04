@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -372,7 +372,7 @@ export function UPSSL18WViewPayment() {
                             cursor: 'pointer',
                           }}
                         >
-                          {(row.site_details || []).length} Lights â†—
+                          {(row.site_details || []).length} Lights ↗
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -453,7 +453,7 @@ export function UPSSL18WViewPayment() {
         title="Record SSL-18W Installation Payment"
         subtitle={
           payRow
-            ? `Claim #${payRow.id} â€¢ ${payRow.vendor_name || ''} â€¢ Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
+            ? `Claim #${payRow.id} • ${payRow.vendor_name || ''} • Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
             : ''
         }
         maxWidth={480}
@@ -461,7 +461,7 @@ export function UPSSL18WViewPayment() {
         <form onSubmit={handleUpdatePayment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-              Payment Amount (â‚¹) <span style={{ color: '#ef4444' }}>*</span>
+              Payment Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
               type="number"
@@ -514,8 +514,8 @@ export function UPSSL18WViewPayment() {
       <Modal
         open={Boolean(historyRow)}
         onClose={() => setHistoryRow(null)}
-        title={`Claim #${historyRow?.id} â€” Payment Ledger & Lights`}
-        subtitle={historyRow ? `Vendor: ${historyRow.vendor_name || ''} â€¢ Claim Amount: ${fmtCurrency(historyRow.amount)}` : ''}
+        title={`Claim #${historyRow?.id} - Payment Ledger & Lights`}
+        subtitle={historyRow ? `Vendor: ${historyRow.vendor_name || ''} • Claim Amount: ${fmtCurrency(historyRow.amount)}` : ''}
         maxWidth={740}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setHistoryRow(null)}>
@@ -566,7 +566,7 @@ export function UPSSL18WViewPayment() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {(historyRow.site_details || []).map((s) => (
                   <span key={s.id} style={{ padding: '4px 10px', borderRadius: 6, background: '#f1f5f9', fontSize: 12, fontWeight: 600 }}>
-                    #{s.id} â€” {s.beneficiary_name || DASH}
+                    #{s.id} - {s.beneficiary_name || DASH}
                   </span>
                 ))}
               </div>
