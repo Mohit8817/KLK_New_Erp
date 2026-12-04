@@ -265,7 +265,6 @@ export function ViewComplaint() {
   const [closedComplaints, setClosedComplaints] = useState<VendorComplaintItem[]>([]);
   const [vendorList, setVendorList] = useState<VendorAssignableItem[]>([]);
 
-  const [activeTab, setActiveTab] = useState<'all' | 'open' | 'closed'>('all');
   const [search, setSearch] = useState('');
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
 
@@ -333,12 +332,11 @@ export function ViewComplaint() {
     loadData();
   }, [loadData]);
 
-  // Combined list based on active tab
-  const tabList = useMemo(() => {
-    if (activeTab === 'open') return openComplaints;
-    if (activeTab === 'closed') return closedComplaints;
-    return [...openComplaints, ...closedComplaints];
-  }, [activeTab, openComplaints, closedComplaints]);
+  // Combined list (Open + Closed)
+  const tabList = useMemo(
+    () => [...openComplaints, ...closedComplaints],
+    [openComplaints, closedComplaints]
+  );
 
   // Filtered by Search
   const filtered = useMemo(() => {
@@ -361,7 +359,7 @@ export function ViewComplaint() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, activeTab, setPage]);
+  }, [search, setPage]);
 
   // Metrics
   const totalCount = openComplaints.length + closedComplaints.length;
@@ -578,34 +576,6 @@ export function ViewComplaint() {
 
           <div className="ax-card__actions">
             <div className="ax-cluster" style={actionsRowStyle}>
-              {/* Tab Pills Filter */}
-              <div style={{ display: 'inline-flex', background: 'var(--ax-surface-subtle, #f8fafc)', borderRadius: 8, padding: 2, border: '1px solid var(--ax-border, #e2e8f0)' }}>
-                <button
-                  type="button"
-                  className={`ax-btn ax-btn--xs ${activeTab === 'all' ? 'ax-btn--primary' : 'ax-btn--ghost'}`}
-                  onClick={() => setActiveTab('all')}
-                  style={{ borderRadius: 6, padding: '4px 10px', fontSize: 11 }}
-                >
-                  All ({totalCount})
-                </button>
-                <button
-                  type="button"
-                  className={`ax-btn ax-btn--xs ${activeTab === 'open' ? 'ax-btn--primary' : 'ax-btn--ghost'}`}
-                  onClick={() => setActiveTab('open')}
-                  style={{ borderRadius: 6, padding: '4px 10px', fontSize: 11 }}
-                >
-                  Open ({openCount})
-                </button>
-                <button
-                  type="button"
-                  className={`ax-btn ax-btn--xs ${activeTab === 'closed' ? 'ax-btn--primary' : 'ax-btn--ghost'}`}
-                  onClick={() => setActiveTab('closed')}
-                  style={{ borderRadius: 6, padding: '4px 10px', fontSize: 11 }}
-                >
-                  Closed ({closedCount})
-                </button>
-              </div>
-
               <SearchInput
                 value={search}
                 onChange={setSearch}

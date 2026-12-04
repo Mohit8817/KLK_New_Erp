@@ -430,7 +430,6 @@ const COLUMN_HEADERS = [
   'Claim Status',
   '80% Pay',
   '20% Pay',
-  'Action',
 ];
 
 /* ═══════════════════════════════════════════════════════════════ */
@@ -826,9 +825,6 @@ export function Kashmir_Installation_StatusView() {
                       <td className="ax-table__td"><PayBadge status={p80Of(r)} /></td>
                       <td className="ax-table__td"><PayBadge status={p20Of(r)} /></td>
 
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown items={items} />
-                      </td>
                     </tr>
                   );
                 })}

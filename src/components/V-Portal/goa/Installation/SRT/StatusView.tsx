@@ -1381,7 +1381,6 @@ export default function StatusView() {
                   <th className="ax-table__th" scope="col">Remark</th>
                   <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Verify Status</th>
                   <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Claim Status</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -1503,16 +1502,6 @@ export default function StatusView() {
                           <ClaimBadge status={claimOf(row)} raw={(row as any).claim} />
                         </td>
 
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            onClick={() => setSelectedRecord(row)}
-                            style={{ padding: '3px 8px', fontSize: '11px', whiteSpace: 'nowrap' }}
-                          >
-                            View Details
-                          </button>
-                        </td>
                       </tr>
                     );
                   })

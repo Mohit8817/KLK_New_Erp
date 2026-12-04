@@ -3,7 +3,7 @@ import { API_BASE_URL } from '../../../services/authService';
 const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
 export const API_ROOT = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
 export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
-export const RAW_ADMIN_URL = `${ROOT_URL}/admin`;
+export const RAW_ADMIN_URL = `${API_ROOT}/admin`;
 export const BASE_URL = `${API_ROOT}/admin`;
 
 /**
@@ -54,15 +54,8 @@ export function buildCandidateUrls(rawPathOrUrl: string): string[] {
   const routePath = `${cleaned}${search}`;
 
   const candidates: string[] = [
-    // 1. Full admin web route on backend (Laravel web.php routes: https://klkerp.com/admin/goa/...)
-    `${RAW_ADMIN_URL}${routePath}`,
-
-    // 2. Full admin api route on backend (Laravel api.php routes: https://klkerp.com/api/admin/goa/...)
+    // Strictly use /api/admin/... (no /admin or /api fallback)
     `${BASE_URL}${routePath}`,
-
-    // 3. Relative proxy routes
-    `/admin${routePath}`,
-    `/api/admin${routePath}`,
   ];
 
   return Array.from(new Set(candidates));

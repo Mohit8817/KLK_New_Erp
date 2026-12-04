@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useId, type FormEvent, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
-import { SearchInput, TableEmptyState, Pagination, usePagination } from '../../../../../common';
+import { SearchInput, TableEmptyState, Pagination, usePagination, DropzonePreviewButton } from '../../../../../common';
 import {
   karnatakaSwpService,
   isSiteClaimEligible,
@@ -483,7 +483,9 @@ function FloatingFileInput({
             </span>
           </div>
           {file ? (
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--icon ax-btn--xs"
               onClick={handleClear}
@@ -492,6 +494,7 @@ function FloatingFileInput({
             >
               ✕
             </button>
+            </div>
           ) : (
             <span className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontSize: 11, padding: '2px 8px' }}>
               Browse

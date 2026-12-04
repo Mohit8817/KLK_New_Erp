@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { biharAdminService } from '../../bihar-services/biharAdminService';
 
+import { DropzonePreviewButton } from '../../../../../common';
+
 // Unified Single-Card Layout with Floating Labels & Section Dividers (matching Karnataka SWP / Assam SWP reference)
 const SINGLE_CARD_FORM_CSS = `
 .swp-inst-form .ax-card {
@@ -337,7 +339,9 @@ function UploadDropzone({
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -346,6 +350,7 @@ function UploadDropzone({
             >
               Remove
             </button>
+            </div>
           </div>
         ) : (
           <>
@@ -429,28 +434,11 @@ export function BiharULAInstallationAssignSites() {
   const [remarks, setRemarks] = useState('');
 
   // Dropdown Lists
-  const [vendorList, setVendorList] = useState<VendorOption[]>([
-    { id: 1, name: 'ETS Networks Pvt Ltd' },
-    { id: 2, name: 'Shakti Pumps Ltd' },
-    { id: 3, name: 'Tata Power Solar Systems' },
-    { id: 4, name: 'RenewSys Power Ltd' },
-  ]);
+  const [vendorList, setVendorList] = useState<VendorOption[]>([]);
 
-  const [volumeList, setVolumeList] = useState<VolumeOption[]>([
-    { id: 'Phase-1', name: 'Phase-1 (2024-25)' },
-    { id: 'Phase-2', name: 'Phase-2 (2025-26)' },
-    { id: 'Phase-3', name: 'Phase-3 (2026-27)' },
-  ]);
+  const [volumeList, setVolumeList] = useState<VolumeOption[]>([]);
 
-  const [districtList, setDistrictList] = useState<string[]>([
-    'Patna',
-    'Gaya',
-    'Nalanda',
-    'Muzaffarpur',
-    'Bhagalpur',
-    'Rohtas',
-    'Vaishali',
-  ]);
+  const [districtList, setDistrictList] = useState<string[]>([]);
 
   const [blockList, setBlockList] = useState<string[]>([]);
   const [villageList, setVillageList] = useState<string[]>([]);
@@ -694,164 +682,59 @@ export function BiharULAInstallationAssignSites() {
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+const handleSubmit = async (e: FormEvent) => {
   e.preventDefault();
-
   setErrorMessage(null);
   setSuccessMessage(null);
 
-  // 1. Required field validation
-  if (!vendorName) {
-    setErrorMessage('Please select a vendor.');
-    return;
-  }
-
-  if (!volume) {
-    setErrorMessage('Please select a volume.');
-    return;
-  }
-
-  if (!district) {
-    setErrorMessage('Please select a district.');
-    return;
-  }
-
-  if (!block) {
-    setErrorMessage('Please select a block.');
-    return;
-  }
-
-  if (!village) {
-    setErrorMessage('Please select a village.');
-    return;
-  }
-
-  if (selectedBeneficiaryIds.length === 0) {
-    setErrorMessage(
-      'Please select at least one beneficiary / site for installation.'
-    );
-    return;
-  }
-
-  if (!deadlineDate) {
-    setErrorMessage(
-      'Please specify the deadline date for installation completion.'
-    );
-    return;
-  }
-
-  // 2. Get selected beneficiary details
-  const selectedBeneficiaries = beneficiaries.filter((beneficiary) =>
-    selectedBeneficiaryIds.includes(beneficiary.id)
-  );
-
-  // 3. Get selected beneficiary names
-  const beneficiaryNames = selectedBeneficiaries
-    .map((beneficiary) => beneficiary.beneficiary_name?.trim())
-    .filter((name): name is string => Boolean(name));
-
-  if (beneficiaryNames.length === 0) {
-    setErrorMessage('Selected beneficiary names not found.');
-    return;
-  }
+  if (!vendorName) return setErrorMessage('Please select a vendor.');
+  if (!volume) return setErrorMessage('Please select a volume.');
+  if (!district) return setErrorMessage('Please select a district.');
+  if (!block) return setErrorMessage('Please select a block.');
+  if (!village) return setErrorMessage('Please select a village.');
+  if (selectedBeneficiaryIds.length === 0)
+    return setErrorMessage('Please select at least one beneficiary / site for installation.');
+  if (!deadlineDate) return setErrorMessage('Please specify the deadline date.');
 
   setSubmitting(true);
-
   try {
-    // 4. Get selected vendor details
-    const selectedVendor = vendorList.find(
-      (vendor) => vendor.name === vendorName
-    );
+    const selectedVendor = vendorList.find((v) => v.name === vendorName);
+    const vendorIdVal = selectedVendor ? String(selectedVendor.id) : vendorName;
 
-    const vendorIdVal = selectedVendor
-      ? String(selectedVendor.id)
-      : vendorName;
-
-    // 5. Create FormData
     const formData = new FormData();
-
-    // Vendor details
     formData.append('vendor', vendorIdVal);
-    formData.append('vendor_id', vendorIdVal);
-    formData.append('vendor_name', vendorName);
-
-    // Location details
     formData.append('volume', volume);
-    formData.append('state', 'bihar');
     formData.append('district', district);
     formData.append('block', block);
     formData.append('village', village);
 
-    // IMPORTANT: Beneficiary name (422 error fix)
-  beneficiaryNames.forEach((name) => {
-  formData.append('beneficiary_name[]', name);
-});
+    // IMPORTANT: backend ko beneficiary ki ID chahiye (Postman: 11), naam nahi
+    selectedBeneficiaryIds.forEach((id) => {
+      formData.append('beneficiary_name[]', String(id));
+    });
 
-    // Selected beneficiary / site IDs
-selectedBeneficiaries.forEach((b) => {
-  formData.append('site[]', String(b.id));
-  formData.append('site_id[]', String(b.id));
-  formData.append('beneficiary_id[]', String(b.id));
-  formData.append('beneficiary_name[]', b.beneficiary_name?.trim() || '');
-});
-
-    // Total selected sites
-    formData.append(
-      'site_count',
-      String(selectedBeneficiaryIds.length)
-    );
-
-    // Installation deadline
     formData.append('deadline_date', deadlineDate);
+    if (file) formData.append('file', file);
+    if (remarks.trim()) formData.append('remarks', remarks.trim());
 
-    // Optional file
-    if (file) {
-      formData.append('file', file);
-    }
+    // Debug: Postman se compare karne ke liye
+    for (const [k, v] of formData.entries()) console.log(k, v);
 
-    // Optional remarks
-    if (remarks.trim()) {
-      formData.append('remarks', remarks.trim());
-    }
-
-    // 6. API request
     await biharAdminService.storeUlaAssign(formData);
 
-    // 7. Success message
     setSuccessMessage('Bihar ULA site assigned successfully!');
-
-    // 8. Redirect after success
     setTimeout(() => {
-      navigate(
-        '/vendor-management/bihar/ula/installation/view-assign-site'
-      );
+      navigate('/vendor-management/bihar/ula/installation/view-assign-site');
     }, 1500);
-
   } catch (err: any) {
-    console.error(
-      '[Bihar ULA Assign] Submission Error:',
-      err
-    );
-
-    // Show backend validation errors
+    console.error('[Bihar ULA Assign] Submission Error:', err);
     const validationErrors = err?.response?.data?.errors;
-
     if (validationErrors) {
-      const firstError = Object.values(validationErrors)
-        .flat()
-        .find(Boolean);
-
-      setErrorMessage(
-        String(firstError || 'Validation failed.')
-      );
+      const first = Object.values(validationErrors).flat().find(Boolean);
+      setErrorMessage(String(first || 'Validation failed.'));
     } else {
-      setErrorMessage(
-        err?.response?.data?.message ||
-        err?.message ||
-        'Failed to submit site assignment. Please try again.'
-      );
+      setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to submit site assignment.');
     }
-
   } finally {
     setSubmitting(false);
   }
@@ -955,13 +838,7 @@ selectedBeneficiaries.forEach((b) => {
                 The field labels marked with * are required input fields.
               </p>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {selectedBeneficiaryIds.length > 0 && (
-                <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontWeight: 600, padding: '4px 12px', fontSize: 12 }}>
-                  {selectedBeneficiaryIds.length} Site(s) Selected
-                </span>
-              )}
-            </div>
+       
           </div>
 
           {/* Quick Nav Pills */}

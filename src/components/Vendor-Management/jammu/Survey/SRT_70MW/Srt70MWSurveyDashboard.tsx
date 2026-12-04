@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -46,7 +46,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Solar ERP reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -373,7 +373,7 @@ export function Srt70MWSurveyDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 10 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
 
   useEffect(() => {
     setPage(1);
@@ -396,7 +396,7 @@ export function Srt70MWSurveyDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 10 });
+  } = usePagination({ data: tableVendors, initialPageSize: 100 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -534,7 +534,7 @@ export function Srt70MWSurveyDashboard() {
               disabled={loading}
               style={{ background: 'rgba(255,255,255,0.15)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.3)' }}
             >
-              {loading ? 'Syncing...' : '↻ Refresh Data'}
+              {loading ? 'Syncing...' : 'â†» Refresh Data'}
             </button>
             <Link
               to="/vendor-management/jammu/survey/srt-70mw/verify"

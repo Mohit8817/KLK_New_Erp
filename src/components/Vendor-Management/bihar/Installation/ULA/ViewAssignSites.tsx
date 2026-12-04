@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -16,11 +16,11 @@ import {
   resolveBiharMediaUrl,
 } from '../../bihar-services/biharAdminService';
 
-/* ───────── Responsive page CSS (Exact Assam SWP View Assign Reference) ───────── */
+/* ───────── Responsive page CSS (Exact ERP Goa Reference Standard) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
-    --asw-primary: #2563eb;
-    --asw-primary-rgb: 37, 99, 235;
+    --asw-primary: var(--ax-accent, #2563eb);
+    --asw-primary-rgb: var(--ax-accent-rgb, 37, 99, 235);
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -87,7 +87,7 @@ const PAGE_CSS = `
   .solar-erp-page .ax-card__actions .ax-search,
   .solar-erp-page .ax-card__actions [class*="search"] {
     flex: 1 1 140px;
-    min-width: 180px;
+    min-width: 200px;
     max-width: 240px;
   }
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
@@ -232,6 +232,15 @@ const OVERLAY_CSS = `
 `;
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
+const footerStyle = {
+  borderTop: '1px solid var(--ax-border, #e2e8f0)',
+  padding: 'var(--ax-space-3) var(--ax-space-4)',
+  display: 'flex',
+  justifyContent: 'flex-start',
+  alignItems: 'center',
+  width: '100%',
+  boxSizing: 'border-box',
+} as const;
 const centerCell = { textAlign: 'center', padding: 24 } as const;
 
 const X_ICON = (
@@ -283,8 +292,8 @@ function Modal({
       >
         <div className="ax-modal__header">
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong)' }}>{title}</h3>
-            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted)' }}>{subtitle}</p>}
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)' }}>{title}</h3>
+            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>{subtitle}</p>}
           </div>
           <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
             {X_ICON}
@@ -343,24 +352,24 @@ function KpiCard({
         >
           <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
         </span>
-        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
+        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted, #64748b)', letterSpacing: '0.04em' }}>
           {label}
         </span>
       </div>
       <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>
         {value}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>
+      <div style={{ fontSize: 12, color: 'var(--ax-text-muted, #64748b)', marginTop: 2 }}>
         {sub}
       </div>
     </div>
   );
 }
 
-const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escapeHtml = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return '—';
+  if (!val || val === '—') return '—';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -370,28 +379,46 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ── Status mapping: 0 = Pending, 1 = Approved, 2 = Accepted, 3 = Rejected ── */
-type AssignStatus = 'Pending' | 'Approved' | 'Accepted' | 'Rejected';
-
-const mapStatus = (raw: unknown): AssignStatus => {
+/* ── Status normalizer: 0 = Pending, 1 = Approved, 2 = Accepted, 3 = Rejected ── */
+const normalizeStatusCode = (raw: unknown): number => {
+  if (typeof raw === 'number' && !isNaN(raw)) return raw;
   const v = String(raw ?? '').trim().toLowerCase();
-  if (v === '1' || v === 'approved') return 'Approved';
-  if (v === '2' || v === 'accepted') return 'Accepted';
-  if (v === '3' || v === 'rejected') return 'Rejected';
-  return 'Pending'; // 0 / pending / unknown
+  if (v === '2' || v === 'accepted') return 2;
+  if (v === '1' || v === 'approved') return 1;
+  if (v === '3' || v === 'rejected') return 3;
+  return 0;
 };
 
-const STATUS_TONE: Record<string, { fg: string; bg: string; border: string }> = {
-  Approved: { fg: '#16a34a', bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.25)' },
-  Accepted: { fg: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.25)' },
-  Rejected: { fg: '#dc2626', bg: 'rgba(220, 38, 38, 0.1)', border: 'rgba(220, 38, 38, 0.25)' },
-  Pending: { fg: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', border: 'rgba(217, 119, 6, 0.25)' },
+const statusLabelOf = (code: number): string =>
+  code === 2 ? 'Accepted' : code === 1 ? 'Approved' : code === 3 ? 'Rejected' : 'Pending';
+
+/* ── Parse string / JSON array / comma list cleanly ── */
+const parseNameList = (val: unknown): string[] => {
+  if (!val) return [];
+  if (Array.isArray(val)) {
+    return val.map((v) => (typeof v === 'string' ? v.trim() : String(v ?? '').trim())).filter((s) => s && s !== '—');
+  }
+  const str = String(val).trim();
+  if (!str || str === '—') return [];
+  if (str.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        return parsed.map((v) => String(v ?? '').trim()).filter((s) => s && s !== '—');
+      }
+    } catch {}
+  }
+  return str
+    .replace(/[\[\]"]/g, '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s && s !== '—');
 };
 
 /* ── In-Row Media File Thumbnail Component ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
-  if (!file) {
-    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>—</span>;
+  if (!file || file === '—') {
+    return <span style={{ color: 'var(--ax-text-muted, #64748b)', fontSize: 12 }}>—</span>;
   }
 
   const url = resolveBiharMediaUrl(file);
@@ -402,7 +429,7 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
   return (
     <div
       onClick={() => onClick(url)}
-      title="Click to preview allotment file"
+      title="Click to preview file"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -474,156 +501,97 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
   );
 }
 
-export interface UlaBeneficiarySiteItem {
-  id: number | string;
-  unique_id: string;
-  ca_no: string;
-  beneficiary_name: string;
-  contact: string;
-  capacity?: string;
-  district: string;
-  block: string;
-  village: string;
-  status: string;
-}
-
-export interface UlaAssignItem {
-  id: number;
-  vendor: string;
-  vendor_id?: string | number;
-  assign_date: string;
-  state: string;
-  district: string;
-  block: string;
-  village: string;
-  beneficiary_name: string;
-  deadline: string;
-  count: number;
-  file?: string;
-  remarks?: string;
-  status: 'Pending' | 'Approved' | 'Accepted' | 'Rejected' | string;
-  site_details?: UlaBeneficiarySiteItem[];
-}
-
 export function BiharULAInstallationViewAssignSites() {
-  const [data, setData] = useState<UlaAssignItem[]>([]);
-
+  const [assigns, setAssigns] = useState<any[]>([]);
+  const [summary, setSummary] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
   const [approvingId, setApprovingId] = useState<number | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  // Filters
+  // Search and filters
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [districtFilter, setDistrictFilter] = useState<string>('all');
 
-  // Selected assign for farmer allocations modal
-  const [selectedAssignForSites, setSelectedAssignForSites] = useState<UlaAssignItem | null>(null);
+  // Selected assign for sites detail popup modal
+  const [selectedAssignForSites, setSelectedAssignForSites] = useState<any | null>(null);
 
-  // Exact KPIs from user prompt & dashboard
-  const [stats, setStats] = useState({
-    total: 0,
-    assigned: 0,
-    notAssigned: 0,
-    installationComplete: 0,
-    installationPending: 0,
-    verifyComplete: 0,
-    verifyPending: 0,
-    verifyReject: 0,
-  });
-
-  // Fetch Bihar ULA assignments
+  // Fetch API: GET /admin/bihar/ula/installation/view-assign
   const fetchAssignments = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
     try {
-      // 1. Fetch ULA View Assign: GET /admin/bihar/ula/installation/view-assign
-      // Response: {success:true, data:{[session], assigns:[AssignUla rows with vendor], detail:{...}}}
       const res = await biharAdminService.getViewAssignUla();
-      if (res && res.data) {
-        const rawList = Array.isArray(res.data)
-          ? res.data
-          : Array.isArray(res.data?.assigns)
-          ? res.data.assigns
-          : Array.isArray(res?.assigns)
-          ? res.assigns
-          : Array.isArray(res.data?.assign_data)
-          ? res.data.assign_data
-          : Array.isArray(res.data?.data)
-          ? res.data.data
-          : [];
+      const det = res?.data?.detail || res?.detail || (res?.data && !Array.isArray(res.data) ? res.data : res);
+      setSummary(det || null);
 
-        if (rawList.length > 0) {
-          const mapped: UlaAssignItem[] = rawList.map((item: any, i: number) => {
-            // 0 = Pending, 1 = Approved, 2 = Accepted, 3 = Rejected
-            const statusText = mapStatus(item.status);
+      const records = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.assigns)
+        ? res.data.assigns
+        : Array.isArray(res?.assigns)
+        ? res.assigns
+        : Array.isArray(res?.data?.assign_data)
+        ? res.data.assign_data
+        : Array.isArray(res?.data?.data)
+        ? res.data.data
+        : [];
 
-            const countNum = Number(item.count || item.site_count || (Array.isArray(item.sites) ? item.sites.length : 1)) || 1;
-            const sites = Array.isArray(item.sites) && item.sites.length > 0
-              ? item.sites.map((s: any, sIdx: number) => ({
-                  id: s.id || sIdx + 1,
-                  unique_id: s.unique_id || `ULA-${(item.district || 'BIH').substring(0, 3).toUpperCase()}-00${sIdx + 1}`,
-                  ca_no: s.ca_no || `CA-${(item.district || 'BIH').substring(0, 3).toUpperCase()}-2024-0${sIdx + 1}`,
-                  beneficiary_name: s.beneficiary_name || s.farmer_name || item.beneficiary_name || 'Farmer Beneficiary',
-                  contact: s.contact || s.phone || '—',
-                  capacity: s.capacity || '5 HP',
-                  district: s.district || item.district || '—',
-                  block: s.block || item.block || '—',
-                  village: s.village || item.village || '—',
-                  status: statusText,
-                }))
-              : [];
+      if (Array.isArray(records)) {
+        const mapped = records.map((r: any) => {
+          const vendorName =
+            r.vendors?.name ||
+            (typeof r.vendor_name === 'string' && r.vendor_name) ||
+            (typeof r.vendor === 'object' && r.vendor !== null
+              ? r.vendor?.name || r.vendor?.firm || r.vendor?.company || `Vendor #${r.vendor?.id ?? ''}`
+              : r.vendor
+              ? String(r.vendor)
+              : '—');
 
-            return {
-              id: item.id || i + 1,
-              vendor: typeof item.vendor_name === 'string' && item.vendor_name
-                ? item.vendor_name
-                : typeof item.vendor === 'object' && item.vendor !== null
-                ? (item.vendor.name || item.vendor.firm || item.vendor.company || '—')
-                : (item.vendor || '—'),
-              vendor_id: typeof item.vendor === 'object' && item.vendor !== null ? item.vendor.id : (item.vendor_id || item.vendor),
-              assign_date: item.assign_date || item.created_at || '—',
-              state: item.state || 'Bihar',
-              district: item.district || '—',
-              block: item.block || '—',
-              village: item.village || '—',
-              beneficiary_name: item.beneficiary_name || '—',
-              deadline: item.deadline_date || item.deadline || '—',
-              count: countNum,
-              file: item.file || item.document || '',
-              remarks: item.remarks || '',
-              status: statusText,
-              site_details: sites,
-            };
-          });
+          const siteList: any[] = Array.isArray(r.sites) ? r.sites : [];
+          const namesFromSites = siteList
+            .map((s: any) => s.beneficiary_name || s.f_farmer_name || s.farmer_name || s.site_name || `Site #${s.id}`)
+            .filter(Boolean);
+          const namesFromField = parseNameList(r.beneficiary_name || r.site_name);
+          const allNames = namesFromSites.length > 0 ? namesFromSites : namesFromField;
+          const siteNamesStr = allNames.join(', ') || '—';
 
-          setData(mapped);
-        } else {
-          setData([]);
-        }
+          const firstDeadline =
+            siteList.find((s: any) => s.inst_deadline || s.deadline_date)?.inst_deadline ||
+            siteList.find((s: any) => s.deadline_date)?.deadline_date ||
+            r.deadline_date ||
+            r.deadline ||
+            r.inst_deadline ||
+            null;
 
-        // Parse detail object
-        const det = res.data?.detail || res.data;
-        if (det) {
-          setStats({
-            total: Number(det.total ?? 0),
-            assigned: Number(det.assigned ?? 0),
-            notAssigned: Number(det.not_assigned ?? det.notAssigned ?? 0),
-            installationComplete: Number(det.install_complete ?? det.installationComplete ?? det.complete ?? 0),
-            installationPending: Number(det.install_pending ?? det.installationPending ?? det.pending ?? 0),
-            verifyComplete: Number(det.doc_approved ?? det.verifyComplete ?? 0),
-            verifyPending: Number(det.doc_pending ?? det.verifyPending ?? 0),
-            verifyReject: Number(det.doc_reject ?? det.verifyReject ?? 0),
-          });
-        }
+          const count =
+            Number(r.sitecount || r.site_count || r.count || (siteList.length > 0 ? siteList.length : allNames.length || 1)) || 1;
+
+          return {
+            ...r,
+            vendor: vendorName,
+            site_name: siteNamesStr,
+            site_names_arr: allNames,
+            sites: siteList,
+            district: r.district || '—',
+            block: r.block || '—',
+            village: r.village || '—',
+            deadline_date: firstDeadline,
+            site_count: count,
+            file: r.file || r.document || '—',
+            remarks: r.remarks || '—',
+            status: normalizeStatusCode(r.status),
+          };
+        });
+        setAssigns(mapped);
       } else {
-        setData([]);
+        setAssigns([]);
       }
     } catch (err: any) {
-      console.warn('Bihar ULA view assign load error:', err);
-      setData([]);
+      console.error('Failed to load Bihar ULA assignments:', err);
+      setErrorMsg(err?.message || 'Failed to fetch assigned installations.');
     } finally {
       setLoading(false);
     }
@@ -633,17 +601,16 @@ export function BiharULAInstallationViewAssignSites() {
     fetchAssignments();
   }, [fetchAssignments]);
 
-  // Approve assign action
+  // Approve assign
   const handleApprove = async (id: number) => {
     setApprovingId(id);
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      await biharAdminService.approveUlaAssign(id);
-      setSuccessMsg(`Assignment #${id} approved successfully!`);
-      setData((prev) =>
-        prev.map((row) => (row.id === id ? { ...row, status: 'Approved' } : row))
-      );
+      const res = await biharAdminService.approveUlaAssign(id);
+      setSuccessMsg(res?.message || `Assignment #${id} approved successfully!`);
+      setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
+      await fetchAssignments();
     } catch (err: any) {
       console.error(`Approval failed for #${id}:`, err);
       setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
@@ -652,75 +619,80 @@ export function BiharULAInstallationViewAssignSites() {
     }
   };
 
-  // Distinct districts from assignments
+  // Distinct districts
   const districtOptions = useMemo(() => {
     const set = new Set<string>();
-    data.forEach((r) => {
+    assigns.forEach((r) => {
       if (r.district && r.district !== '—') set.add(r.district);
     });
     return Array.from(set).sort();
-  }, [data]);
+  }, [assigns]);
 
   // Filtered assigns
-  const filteredData = useMemo(() => {
-    let list = data;
+  const filteredAssigns = useMemo(() => {
+    let list = assigns;
     if (statusFilter !== 'all') {
-      list = list.filter((r) => r.status.toLowerCase() === statusFilter.toLowerCase());
+      list = list.filter((r) => String(r.status) === String(statusFilter));
     }
     if (districtFilter !== 'all') {
-      list = list.filter((r) => (r.district || '').toLowerCase() === districtFilter.toLowerCase());
+      list = list.filter((r) => String(r.district || '').toLowerCase() === districtFilter.toLowerCase());
     }
 
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter((row) => {
-      const vName = (row.vendor || '').toLowerCase();
-      const dist = (row.district || '').toLowerCase();
-      const block = (row.block || '').toLowerCase();
-      const village = (row.village || '').toLowerCase();
-      const bName = (row.beneficiary_name || '').toLowerCase();
-      const state = (row.state || 'Bihar').toLowerCase();
-      const remarks = (row.remarks || '').toLowerCase();
+      const vName = row.vendor?.toLowerCase() || '';
+      const dist = row.district?.toLowerCase() || '';
+      const block = row.block?.toLowerCase() || '';
+      const village = row.village?.toLowerCase() || '';
+      const state = row.state?.toLowerCase() || '';
+      const remarks = row.remarks?.toLowerCase() || '';
+      const sitesStr = (row.sites || [])
+        .map((s: any) => `${s.beneficiary_name || ''} ${s.f_farmer_name || ''} ${s.site_name || ''}`.toLowerCase())
+        .join(' ');
+      const rawSiteName = String(row.site_name || '').toLowerCase();
       const idStr = String(row.id);
       return (
         vName.includes(q) ||
         dist.includes(q) ||
         block.includes(q) ||
         village.includes(q) ||
-        bName.includes(q) ||
         state.includes(q) ||
         remarks.includes(q) ||
+        sitesStr.includes(q) ||
+        rawSiteName.includes(q) ||
         idStr.includes(q)
       );
     });
-  }, [data, searchQuery, statusFilter, districtFilter]);
+  }, [assigns, searchQuery, statusFilter, districtFilter]);
 
-  const pagination = usePagination(filteredData, { initialPageSize: 10 });
+  const pagination = usePagination(filteredAssigns, { initialPageSize: 100 });
 
   // Export Columns definition
-  const exportCols: ExportColumn<UlaAssignItem>[] = useMemo(
+  const exportCols: ExportColumn<any>[] = useMemo(
     () => [
-      { header: 'Sr. No.', accessor: (_r: UlaAssignItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Vendor', accessor: (r: UlaAssignItem) => r.vendor },
-      { header: 'Assign Date', accessor: (r: UlaAssignItem) => fmtDate(r.assign_date) },
-      { header: 'State', accessor: (r: UlaAssignItem) => (r.state || 'BIHAR').toUpperCase() },
-      { header: 'District', accessor: (r: UlaAssignItem) => r.district || '—' },
-      { header: 'Block', accessor: (r: UlaAssignItem) => r.block || '—' },
-      { header: 'Village', accessor: (r: UlaAssignItem) => r.village || '—' },
+      { header: 'Sr. No.', accessor: (_r: any, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
+      { header: 'Vendor', accessor: (r: any) => r.vendor },
+      { header: 'Assign Date', accessor: (r: any) => fmtDate(r.created_at || r.assign_date) },
+      { header: 'State', accessor: (r: any) => r.state?.toUpperCase() || 'BIHAR' },
+      { header: 'District', accessor: (r: any) => r.district || '—' },
+      { header: 'Block', accessor: (r: any) => r.block || '—' },
+      { header: 'Village', accessor: (r: any) => r.village || '—' },
+      { header: 'Beneficiary / Site Name', accessor: (r: any) => r.site_name || '—' },
+      { header: 'Count', accessor: (r: any) => r.site_count || (r.sites ? r.sites.length : 0) },
+      { header: 'Deadline Date', accessor: (r: any) => fmtDate(r.deadline_date) },
+      { header: 'File', accessor: (r: any) => r.file || '—' },
+      { header: 'Remarks', accessor: (r: any) => r.remarks || '—' },
       {
-        header: 'Beneficiary Name - Deadline',
-        accessor: (r: UlaAssignItem) => `${r.beneficiary_name} (Due: ${fmtDate(r.deadline)})`,
+        header: 'Status',
+        accessor: (r: any) => statusLabelOf(Number(r.status)),
       },
-      { header: 'Count', accessor: (r: UlaAssignItem) => r.count },
-      { header: 'File', accessor: (r: UlaAssignItem) => r.file || '—' },
-      { header: 'Remarks', accessor: (r: UlaAssignItem) => r.remarks || '—' },
-      { header: 'Status', accessor: (r: UlaAssignItem) => r.status },
     ],
     []
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const fileBase = 'Bihar_ULA_View_Assign';
+  const fileBase = 'Bihar_ULA_View_Assign_Installation';
   const fileTitle = 'Bihar ULA Assigned Installation Register';
 
   const getExportValue = <T,>(row: T, column: ExportColumn<T>, index: number) => {
@@ -795,21 +767,23 @@ export function BiharULAInstallationViewAssignSites() {
     w.focus();
   };
 
-  // Status counts for subtitle & filter
-  const pendingCount = useMemo(() => data.filter((r) => r.status === 'Pending').length, [data]);
-  const approvedCount = useMemo(() => data.filter((r) => r.status === 'Approved').length, [data]);
-  const acceptedCount = useMemo(() => data.filter((r) => r.status === 'Accepted').length, [data]);
-  const rejectedCount = useMemo(() => data.filter((r) => r.status === 'Rejected').length, [data]);
+  // KPI Calculations
+  const sumAssignedFromRows = assigns.reduce((acc, a) => acc + (Number(a.site_count) || 1), 0);
+  const totalSites = Number(summary?.total ?? summary?.totalsite ?? sumAssignedFromRows);
+  const assignedSites = Number(summary?.assigned ?? summary?.totalsite ?? sumAssignedFromRows);
+  const completeInstall = Number(summary?.install_complete ?? summary?.installationComplete ?? summary?.complete ?? assigns.filter((a) => Number(a.status) === 2).length);
+  const pendingInstall = Number(summary?.install_pending ?? summary?.installationPending ?? summary?.pending ?? summary?.pendingsite ?? assigns.filter((a) => Number(a.status) === 0).length);
+  const approvedInstall = Number(summary?.approvedsite ?? assigns.filter((a) => Number(a.status) === 1).length);
+  const pendingAssignsCount = assigns.filter((a) => Number(a.status) === 0).length;
 
   return (
-    <div className="solar-erp-page app-container" style={{ padding: '24px', maxWidth: '1600px', margin: '0 auto' }}>
+    <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* PageHead */}
       <PageHead
         title="Bihar ULA Installation Data"
-        subtitle="Manage assigned vendor work orders, view farmer allocations, and authorize dispatches"
+        subtitle="Track assigned installation sites, vendor allocations, and execution milestones"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
@@ -817,33 +791,6 @@ export function BiharULAInstallationViewAssignSites() {
           { label: 'ULA Installation', href: '/vendor-management/bihar/ula/installation/dashboard' },
           { label: 'Assign Bihar ULA Installation Data' },
         ]}
-        actions={
-          <Link
-            to="/vendor-management/bihar/ula/installation/create-assign-site"
-            className="ax-btn ax-btn--primary ax-btn--sm"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              fontWeight: 600,
-            }}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Assign Bihar ULA Installation
-          </Link>
-        }
       />
 
       {/* ── Status Feedback Banners ── */}
@@ -911,8 +858,8 @@ export function BiharULAInstallationViewAssignSites() {
           }
           tone="accent"
           label="Total Sites"
-          value={stats.total}
-          sub={`Assigned: ${stats.assigned} / Unassigned: ${stats.notAssigned}`}
+          value={totalSites}
+          sub={`Approved: ${approvedInstall} / Pending: ${pendingAssignsCount}`}
         />
         <KpiCard
           icon={
@@ -924,8 +871,8 @@ export function BiharULAInstallationViewAssignSites() {
           }
           tone="cyan"
           label="Assigned Sites"
-          value={stats.assigned}
-          sub={`Total ${stats.total} site allocations in Bihar`}
+          value={assignedSites}
+          sub="Dispatched to registered vendors"
         />
         <KpiCard
           icon={
@@ -935,9 +882,9 @@ export function BiharULAInstallationViewAssignSites() {
             </svg>
           }
           tone="emerald"
-          label="Installation Status"
-          value={`${stats.installationComplete} `}
-          sub={`Pending: ${stats.installationPending}`}
+          label="Completed Installation"
+          value={completeInstall}
+          sub="Sites executed by field partners"
         />
         <KpiCard
           icon={
@@ -947,9 +894,9 @@ export function BiharULAInstallationViewAssignSites() {
             </svg>
           }
           tone="amber"
-          label="Verify Status"
-          value={`${stats.verifyComplete}`}
-          sub={`Pending: ${stats.verifyPending} / Reject: ${stats.verifyReject}`}
+          label="Pending Installation"
+          value={pendingInstall}
+          sub="Awaiting field completion"
         />
       </div>
 
@@ -959,32 +906,30 @@ export function BiharULAInstallationViewAssignSites() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Assign Bihar ULA Installation Data</h2>
             <p className="ax-card__subtitle">
-              <span className="ax-num">{filteredData.length}</span> of <span className="ax-num">{data.length}</span> allocations
-              {' '}· Pending <b className="ax-num">{pendingCount}</b> · Approved <b className="ax-num">{approvedCount}</b> · Accepted <b className="ax-num">{acceptedCount}</b> · Rejected <b className="ax-num">{rejectedCount}</b>
+              <span className="ax-num">{filteredAssigns.length}</span> of <span className="ax-num">{assigns.length}</span> allocations
+              {' '}· Approved <b className="ax-num">{assigns.filter((a) => Number(a.status) === 1).length}</b> · Accepted <b className="ax-num">{assigns.filter((a) => Number(a.status) === 2).length}</b> · Pending <b className="ax-num">{assigns.filter((a) => Number(a.status) === 0).length}</b>
             </p>
           </div>
           <div className="ax-card__actions">
             <div className="ax-cluster" style={actionsRowStyle}>
-              {/* Status Filter */}
               <select
                 id="assign_status_filter"
                 className="ax-input ax-input--sm"
-                style={{ width: 130, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
-                  pagination.setCurrentPage(1);
+                  pagination.setPage(1);
                 }}
                 aria-label="Filter by approval status"
               >
                 <option value="all">All Status</option>
-                <option value="Pending">Pending ({pendingCount})</option>
-                <option value="Approved">Approved ({approvedCount})</option>
-                <option value="Accepted">Accepted ({acceptedCount})</option>
-                <option value="Rejected">Rejected ({rejectedCount})</option>
+                <option value="0">Pending (0)</option>
+                <option value="1">Approved (1)</option>
+                <option value="2">Accepted (2)</option>
+                <option value="3">Rejected (3)</option>
               </select>
 
-              {/* District Filter */}
               {districtOptions.length > 0 && (
                 <select
                   id="assign_district_filter"
@@ -993,7 +938,7 @@ export function BiharULAInstallationViewAssignSites() {
                   value={districtFilter}
                   onChange={(e) => {
                     setDistrictFilter(e.target.value);
-                    pagination.setCurrentPage(1);
+                    pagination.setPage(1);
                   }}
                   aria-label="Filter by district"
                 >
@@ -1014,7 +959,7 @@ export function BiharULAInstallationViewAssignSites() {
                     setSearchQuery('');
                     setStatusFilter('all');
                     setDistrictFilter('all');
-                    pagination.setCurrentPage(1);
+                    pagination.setPage(1);
                   }}
                   style={{ height: 30, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
                 >
@@ -1038,19 +983,17 @@ export function BiharULAInstallationViewAssignSites() {
               >
                 + Assign New Installation
               </Link>
-
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search vendor, district, block, beneficiary..."
+                placeholder="Search vendor, district, site..."
                 size="sm"
               />
-
               <TableExportToolbar
-                onCopy={() => copyToClipboard(filteredData, exportCols)}
-                onExportCSV={() => exportToCSV(filteredData, exportCols, `${fileBase}_${stamp}`)}
-                onExportExcel={() => exportToExcel(filteredData, exportCols, `${fileBase}_${stamp}`)}
-                onExportPDF={() => exportToPDF(filteredData, exportCols, fileTitle)}
+                onCopy={() => copyToClipboard(filteredAssigns, exportCols)}
+                onExportCSV={() => exportToCSV(filteredAssigns, exportCols, `${fileBase}_${stamp}`)}
+                onExportExcel={() => exportToExcel(filteredAssigns, exportCols, `${fileBase}_${stamp}`)}
+                onExportPDF={() => exportToPDF(filteredAssigns, exportCols, fileTitle)}
               />
             </div>
           </div>
@@ -1068,27 +1011,28 @@ export function BiharULAInstallationViewAssignSites() {
                 <th className="ax-table__th">District</th>
                 <th className="ax-table__th">Block</th>
                 <th className="ax-table__th">Village</th>
-                <th className="ax-table__th">Beneficiary Name - Deadline</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Count</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>File</th>
+                <th className="ax-table__th">Beneficiary / Site Name</th>
+                <th className="ax-table__th">Count</th>
+                <th className="ax-table__th">Deadline Date</th>
+                <th className="ax-table__th">File</th>
                 <th className="ax-table__th">Remarks</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
+                <th className="ax-table__th">Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={13} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading assigned installations...</span>
                     </div>
                   </td>
                 </tr>
-              ) : pagination.pagedItems.length === 0 ? (
+              ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={13} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <TableEmptyState
                       title="No assignments found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No installation batches have been assigned yet'}
@@ -1096,55 +1040,73 @@ export function BiharULAInstallationViewAssignSites() {
                   </td>
                 </tr>
               ) : (
-                pagination.pagedItems.map((row: UlaAssignItem, idx: number) => {
-                  const globalIdx = (pagination.currentPage - 1) * pagination.pageSize + idx + 1;
-                  // Approve sirf Pending (0) pe allowed; Approved / Accepted / Rejected locked
-                  const isLocked = row.status !== 'Pending';
-                  const tone = STATUS_TONE[row.status] || STATUS_TONE.Pending;
+                pagination.paged.map((row: any, idx: number) => {
+                  const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
+                  const vendorName = row.vendors?.name || row.vendor || '—';
+                  const siteList: any[] = Array.isArray(row.sites) ? row.sites : [];
+                  const siteNamesArr: string[] =
+                    Array.isArray(row.site_names_arr) && row.site_names_arr.length > 0
+                      ? row.site_names_arr
+                      : siteList.length > 0
+                      ? siteList.map((s: any) => s.beneficiary_name || s.f_farmer_name || s.site_name).filter(Boolean)
+                      : parseNameList(row.site_name);
+
+                  const displaySiteNames = siteNamesArr.slice(0, 2).join(', ');
+                  const extraSites = siteNamesArr.length - 2;
+                  const count = row.site_count || (siteList.length > 0 ? siteList.length : 1);
 
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {vendorName}
+                      </td>
+                      <td className="ax-table__td">{fmtDate(row.created_at || row.assign_date)}</td>
+                      <td className="ax-table__td">{row.state?.toUpperCase() || 'BIHAR'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.district || '—'}</td>
+                      <td className="ax-table__td">{row.block || '—'}</td>
+                      <td className="ax-table__td">{row.village || '—'}</td>
+                      <td className="ax-table__td" style={{ maxWidth: 260 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <span
                             style={{
-                              width: 26,
-                              height: 26,
-                              borderRadius: '50%',
-                              background: '#eff6ff',
-                              color: '#2563eb',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              flexShrink: 0,
+                              fontWeight: 600,
+                              color: 'var(--ax-text-strong, #0f172a)',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              maxWidth: 180,
                             }}
+                            title={siteNamesArr.join(', ') || row.site_name}
                           >
-                            {row.vendor.charAt(0).toUpperCase()}
+                            {displaySiteNames || row.site_name || '—'}
                           </span>
-                          <span>{row.vendor}</span>
+                          {(siteNamesArr.length > 1 || siteList.length > 1 || extraSites > 0) && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedAssignForSites(row)}
+                              style={{
+                                background: 'rgba(37, 99, 235, 0.08)',
+                                color: '#2563eb',
+                                border: '1px solid rgba(37, 99, 235, 0.25)',
+                                borderRadius: 4,
+                                padding: '2px 8px',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 3,
+                              }}
+                              title="Click to view all allocated sites in popup"
+                            >
+                              Read More ↗
+                            </button>
+                          )}
                         </div>
                       </td>
-                      <td className="ax-table__td">{fmtDate(row.assign_date)}</td>
-                      <td className="ax-table__td">{(row.state || 'Bihar').toUpperCase()}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 500 }}>{row.district}</td>
-                      <td className="ax-table__td">{row.block}</td>
-                      <td className="ax-table__td">{row.village}</td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600, color: '#1e293b' }}>{row.beneficiary_name}</div>
-                        <div style={{ fontSize: '11px', color: '#ef4444', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                            <line x1="16" y1="2" x2="16" y2="6" />
-                            <line x1="8" y1="2" x2="8" y2="6" />
-                            <line x1="3" y1="10" x2="21" y2="10" />
-                          </svg>
-                          <span>Due: {fmtDate(row.deadline)}</span>
-                        </div>
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <button
                           type="button"
                           onClick={() => setSelectedAssignForSites(row)}
@@ -1153,116 +1115,224 @@ export function BiharULAInstallationViewAssignSites() {
                             color: '#2563eb',
                             border: '1px solid rgba(37, 99, 235, 0.25)',
                             borderRadius: 6,
-                            padding: '3px 9px',
+                            padding: '2px 8px',
                             fontSize: 12,
                             fontWeight: 700,
                             cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
                           }}
-                          title="Click to view allocated farmer beneficiaries"
+                          title="Click to view allocated sites"
                         >
-                          <span>{row.count} Sites</span>
-                          <span style={{ fontSize: 10 }}>↗</span>
+                          {count} Site{count === 1 ? '' : 's'} ↗
                         </button>
                       </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                      <td className="ax-table__td">{fmtDate(row.deadline_date)}</td>
+                      <td className="ax-table__td">
                         <MediaFileThumbnail file={row.file} onClick={setLightboxUrl} />
                       </td>
-                      <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {row.remarks || '—'}
                       </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <span
-                          className="ax-badge"
-                          style={{
-                            padding: '3px 8px',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            color: tone.fg,
-                            background: tone.bg,
-                            border: `1px solid ${tone.border}`,
-                            borderRadius: 6,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
-                        >
-                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: tone.fg }} />
-                          {row.status}
-                        </span>
+                      <td className="ax-table__td">
+                        {Number(row.status) === 2 ? (
+                          <span
+                            className="ax-badge"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: '#2563eb',
+                              background: 'rgba(37, 99, 235, 0.1)',
+                              border: '1px solid rgba(37, 99, 235, 0.25)',
+                              borderRadius: 6,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#2563eb' }} />
+                            Accepted
+                          </span>
+                        ) : Number(row.status) === 1 ? (
+                          <span
+                            className="ax-badge"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: '#16a34a',
+                              background: 'rgba(22, 163, 74, 0.1)',
+                              border: '1px solid rgba(22, 163, 74, 0.25)',
+                              borderRadius: 6,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16a34a' }} />
+                            Approved
+                          </span>
+                        ) : Number(row.status) === 3 ? (
+                          <span
+                            className="ax-badge"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: '#dc2626',
+                              background: 'rgba(220, 38, 38, 0.1)',
+                              border: '1px solid rgba(220, 38, 38, 0.25)',
+                              borderRadius: 6,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#dc2626' }} />
+                            Rejected
+                          </span>
+                        ) : (
+                          <span
+                            className="ax-badge"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: '#d97706',
+                              background: 'rgba(217, 119, 6, 0.1)',
+                              border: '1px solid rgba(217, 119, 6, 0.25)',
+                              borderRadius: 6,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#d97706' }} />
+                            Pending
+                          </span>
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isLocked ? (
-                          /* Locked Button Pattern - matching Karnataka & Assam */
-                          <button
-                            type="button"
-                            disabled
-                            title={`Assignment has been ${row.status} (Locked)`}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: 4,
-                              padding: '4px 10px',
-                              borderRadius: 6,
-                              background: '#f1f5f9',
-                              color: '#94a3b8',
-                              border: '1px solid #cbd5e1',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'not-allowed',
-                            }}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              width="12"
-                              height="12"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {Number(row.status) === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleApprove(row.id)}
+                              disabled={approvingId === row.id}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '4px 10px',
+                                borderRadius: 6,
+                                background: '#10b981',
+                                color: '#ffffff',
+                                border: 'none',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: approvingId === row.id ? 'not-allowed' : 'pointer',
+                                opacity: approvingId === row.id ? 0.7 : 1,
+                              }}
                             >
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            Locked
-                          </button>
-                        ) : (
+                              {approvingId === row.id ? (
+                                <>
+                                  <span className="ax-spinner" style={{ width: 10, height: 10 }} />
+                                  Approving...
+                                </>
+                              ) : (
+                                'Approve'
+                              )}
+                            </button>
+                          )}
+
+                          {Number(row.status) === 2 ? (
+                            <button
+                              type="button"
+                              disabled
+                              title="Accepted by Vendor (Locked for editing)"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '4px 8px',
+                                borderRadius: 6,
+                                background: '#f1f5f9',
+                                color: '#94a3b8',
+                                border: '1px solid #cbd5e1',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: 'not-allowed',
+                              }}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                width="12"
+                                height="12"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              Locked
+                            </button>
+                          ) : (
+                            <Link
+                              to={`/vendor-management/bihar/ula/installation/create-assign-site?edit=${row.id}`}
+                              title="Edit Assignment"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '4px 8px',
+                                borderRadius: 6,
+                                background: 'rgba(37, 99, 235, 0.08)',
+                                color: '#2563eb',
+                                border: '1px solid rgba(37, 99, 235, 0.2)',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                textDecoration: 'none',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                width="12"
+                                height="12"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              </svg>
+                              Edit
+                            </Link>
+                          )}
+
                           <button
                             type="button"
-                            onClick={() => handleApprove(row.id)}
-                            disabled={approvingId === row.id}
+                            onClick={() => setSelectedAssignForSites(row)}
                             style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: 4,
-                              padding: '4px 12px',
+                              padding: '4px 8px',
                               borderRadius: 6,
-                              background: '#10b981',
-                              color: '#ffffff',
-                              border: 'none',
+                              background: 'var(--ax-surface-subtle, #f1f5f9)',
+                              border: '1px solid var(--ax-border, #cbd5e1)',
+                              color: 'var(--ax-text-strong, #0f172a)',
                               fontSize: 11,
-                              fontWeight: 700,
-                              cursor: approvingId === row.id ? 'not-allowed' : 'pointer',
-                              opacity: approvingId === row.id ? 0.7 : 1,
-                              transition: 'background 0.15s ease',
+                              fontWeight: 600,
+                              cursor: 'pointer',
                             }}
                           >
-                            {approvingId === row.id ? (
-                              <>
-                                <span className="ax-spinner" style={{ width: 10, height: 10 }} />
-                                Approving...
-                              </>
-                            ) : (
-                              'Approve'
-                            )}
+                            Details
                           </button>
-                        )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1272,133 +1342,137 @@ export function BiharULAInstallationViewAssignSites() {
           </table>
         </div>
 
-        {/* ── Table Footer Pagination ── */}
-        <div style={{ padding: '12px 20px', borderTop: '1px solid var(--ax-border, #e2e8f0)', display: 'flex', justifyContent: 'flex-start' }}>
-          <Pagination
-            currentPage={pagination.currentPage}
-            totalPages={pagination.totalPages}
-            totalItems={pagination.totalItems}
-            pageSize={pagination.pageSize}
-            onPageChange={pagination.setCurrentPage}
-            onPageSizeChange={pagination.setPageSize}
-          />
+        {/* ── Left Aligned Pagination in Footer ── */}
+        <div className="ax-card__footer" style={footerStyle}>
+          <div className="ula-pagination-left">
+            <Pagination
+              currentPage={pagination.curPage}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
+            />
+          </div>
         </div>
       </section>
 
-      {/* ── Farmer Beneficiary Allocations Inspection Modal ── */}
+      {/* ── Modal Dialog: Assigned Sites ── */}
       <Modal
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
-        title={
-          selectedAssignForSites
-            ? `Allocated Beneficiaries: ${selectedAssignForSites.vendor}`
-            : 'Allocated Beneficiaries'
-        }
-        subtitle={
-          selectedAssignForSites
-            ? `${selectedAssignForSites.district} District · ${selectedAssignForSites.block} Block · Due ${fmtDate(selectedAssignForSites.deadline)}`
-            : undefined
-        }
-        maxWidth={900}
+        title={`Assigned Sites: ${selectedAssignForSites?.vendor || selectedAssignForSites?.vendors?.name || `Vendor #${selectedAssignForSites?.vendor}`}`}
+        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.site_count || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
+        maxWidth={840}
         footer={
           <button
             type="button"
-            className="ax-btn ax-btn--secondary ax-btn--sm"
+            className="ax-btn ax-btn--primary"
             onClick={() => setSelectedAssignForSites(null)}
+            style={{
+              padding: '6px 16px',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
           >
             Close
           </button>
         }
       >
         {selectedAssignForSites && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: 12,
-                padding: '12px 16px',
-                background: '#f8fafc',
-                borderRadius: 8,
-                border: '1px solid #e2e8f0',
-                fontSize: 12,
-              }}
-            >
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
               <div>
-                <span style={{ color: '#64748b' }}>Assigned Batch:</span>{' '}
-                <strong style={{ color: '#1e293b' }}>#{selectedAssignForSites.id}</strong>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span>
+                <strong style={{ fontSize: 13 }}>{selectedAssignForSites.vendor || selectedAssignForSites.vendors?.name || 'N/A'}</strong>
               </div>
               <div>
-                <span style={{ color: '#64748b' }}>Assigned Date:</span>{' '}
-                <strong style={{ color: '#1e293b' }}>{fmtDate(selectedAssignForSites.assign_date)}</strong>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Deadline Date</span>
+                <strong style={{ fontSize: 13 }}>{fmtDate(selectedAssignForSites.deadline_date)}</strong>
               </div>
               <div>
-                <span style={{ color: '#64748b' }}>Target Deadline:</span>{' '}
-                <strong style={{ color: '#ef4444' }}>{fmtDate(selectedAssignForSites.deadline)}</strong>
-              </div>
-              <div>
-                <span style={{ color: '#64748b' }}>Allocated Quota:</span>{' '}
-                <strong style={{ color: '#2563eb' }}>{selectedAssignForSites.count} Sites</strong>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Status</span>
+                <strong
+                  style={{
+                    fontSize: 13,
+                    color:
+                      Number(selectedAssignForSites.status) === 2
+                        ? '#2563eb'
+                        : Number(selectedAssignForSites.status) === 1
+                        ? '#10b981'
+                        : Number(selectedAssignForSites.status) === 3
+                        ? '#dc2626'
+                        : '#d97706',
+                  }}
+                >
+                  {statusLabelOf(Number(selectedAssignForSites.status))}
+                </strong>
               </div>
             </div>
 
-            <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: 8 }}>
-              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
+            <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12 }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                    <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600 }}>#</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600 }}>Unique ID</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600 }}>CA Number</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600 }}>Beneficiary Name</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600 }}>Contact</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600 }}>Capacity</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600 }}>Block / Village</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 600 }}>Status</th>
+                  <tr>
+                    <th className="ax-table__th">#</th>
+                    <th className="ax-table__th">Site ID</th>
+                    <th className="ax-table__th">Beneficiary / Site Name</th>
+                    <th className="ax-table__th">Capacity</th>
+                    <th className="ax-table__th">District / Block</th>
+                    <th className="ax-table__th">Deadline</th>
+                    <th className="ax-table__th">Verify Status</th>
+                    <th className="ax-table__th">Claim Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {(selectedAssignForSites.site_details || []).map((s, idx) => {
-                    const st = STATUS_TONE[s.status] || STATUS_TONE.Pending;
-                    return (
-                      <tr key={s.id || idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '10px 12px', fontWeight: 600 }}>{idx + 1}</td>
-                        <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#0284c7' }}>
-                          {s.unique_id}
+                  {selectedAssignForSites.sites && selectedAssignForSites.sites.length > 0 ? (
+                    selectedAssignForSites.sites.map((site: any, sIdx: number) => (
+                      <tr key={site.id || sIdx}>
+                        <td className="ax-table__td">{sIdx + 1}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                          #{site.id || sIdx + 1}
                         </td>
-                        <td style={{ padding: '10px 12px', fontFamily: 'monospace', color: '#475569' }}>
-                          {s.ca_no}
+                        <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+                          {site.beneficiary_name || site.f_farmer_name || site.farmer_name || site.site_name || '—'}
                         </td>
-                        <td style={{ padding: '10px 12px', fontWeight: 600, color: '#1e293b' }}>
-                          {s.beneficiary_name}
+                        <td className="ax-table__td">{site.capacity || site.pump_capacity || '—'}</td>
+                        <td className="ax-table__td">
+                          {[site.district || selectedAssignForSites.district, site.block || selectedAssignForSites.block, site.village || selectedAssignForSites.village]
+                            .filter((v) => v && v !== '—')
+                            .join(', ') || '—'}
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#64748b' }}>
-                          {s.contact}
+                        <td className="ax-table__td">{fmtDate(site.inst_deadline || site.deadline_date) || fmtDate(selectedAssignForSites.deadline_date)}</td>
+                        <td className="ax-table__td">
+                          <span className={`ax-badge ax-badge--soft ${site.inst_verify_status === 1 ? 'ax-badge--success' : site.inst_verify_status === 2 ? 'ax-badge--danger' : 'ax-badge--warning'}`}>
+                            {site.inst_verify_status === 1 ? 'Approved' : site.inst_verify_status === 2 ? 'Rejected' : 'Pending'}
+                          </span>
                         </td>
-                        <td style={{ padding: '10px 12px', fontWeight: 600, color: '#0f766e' }}>
-                          {s.capacity || '5 HP'}
-                        </td>
-                        <td style={{ padding: '10px 12px', color: '#475569' }}>
-                          {s.block}, {s.village}
-                        </td>
-                        <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                          <span
-                            className="ax-badge"
-                            style={{
-                              padding: '2px 6px',
-                              fontSize: 10,
-                              fontWeight: 700,
-                              borderRadius: 4,
-                              background: st.bg,
-                              color: st.fg,
-                              border: `1px solid ${st.border}`,
-                            }}
-                          >
-                            {s.status}
+                        <td className="ax-table__td">
+                          <span className={`ax-badge ax-badge--soft ${site.inst_claim_status === 1 ? 'ax-badge--info' : site.inst_claim_status === 2 ? 'ax-badge--success' : 'ax-badge--neutral'}`}>
+                            {site.inst_claim_status === 1 ? 'Raised' : site.inst_claim_status === 2 ? 'Approved' : 'Not Raised'}
                           </span>
                         </td>
                       </tr>
-                    );
-                  })}
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>
+                        {selectedAssignForSites.site_name && selectedAssignForSites.site_name !== '—' ? (
+                          <div style={{ textAlign: 'left', background: '#f8fafc', padding: 16, borderRadius: 8 }}>
+                            <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
+                              Assigned Site(s):
+                            </div>
+                            <div style={{ fontSize: 13, color: '#334155' }}>
+                              {selectedAssignForSites.site_name}
+                            </div>
+                          </div>
+                        ) : (
+                          'No individual site details populated for this batch ID.'
+                        )}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1406,54 +1480,137 @@ export function BiharULAInstallationViewAssignSites() {
         )}
       </Modal>
 
-      {/* ── File Lightbox Preview Modal ── */}
-      <Modal
-        open={Boolean(lightboxUrl)}
-        onClose={() => setLightboxUrl(null)}
-        title="Allotment Work Order Document"
-        subtitle="Bihar ULA Installation Authorization Attachment"
-        maxWidth={720}
-        footer={
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {lightboxUrl && (
-              <a
-                href={lightboxUrl}
-                download
-                target="_blank"
-                rel="noreferrer"
-                className="ax-btn ax-btn--primary ax-btn--sm"
-              >
-                Download File
-              </a>
-            )}
-            <button
-              type="button"
-              className="ax-btn ax-btn--secondary ax-btn--sm"
-              onClick={() => setLightboxUrl(null)}
+      {/* ── Document / File Lightbox Preview Modal ── */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: 12,
+              maxWidth: '90vw',
+              maxHeight: '90vh',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 16px',
+                borderBottom: '1px solid #e2e8f0',
+                background: '#f8fafc',
+              }}
             >
-              Close
-            </button>
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
+                Assignment Document Preview
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <a
+                  href={lightboxUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 12,
+                    color: '#2563eb',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    border: '1px solid #bfdbfe',
+                    background: '#eff6ff',
+                  }}
+                >
+                  Open Original ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(null)}
+                  style={{
+                    border: 'none',
+                    background: 'none',
+                    cursor: 'pointer',
+                    fontSize: 18,
+                    color: '#64748b',
+                    lineHeight: 1,
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div
+              style={{
+                padding: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#0f172a',
+                minWidth: 320,
+                minHeight: 240,
+                maxHeight: '80vh',
+                overflow: 'auto',
+              }}
+            >
+              {/\.(pdf)($|\?)/i.test(lightboxUrl) ? (
+                <iframe
+                  src={lightboxUrl}
+                  title="PDF Preview"
+                  style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }}
+                />
+              ) : /\.(heic|docx?|xlsx?)($|\?)/i.test(lightboxUrl) ? (
+                <div style={{ textAlign: 'center', color: '#fff', padding: 24 }}>
+                  <p style={{ fontSize: 14, marginBottom: 12 }}>
+                    Direct preview not supported for this file format in browser.
+                  </p>
+                  <a
+                    href={lightboxUrl}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ax-btn ax-btn--primary"
+                    style={{
+                      display: 'inline-block',
+                      padding: '8px 16px',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Download / Open File
+                  </a>
+                </div>
+              ) : (
+                <img
+                  src={lightboxUrl}
+                  alt="Document Preview"
+                  style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 6 }}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
+              )}
+            </div>
           </div>
-        }
-      >
-        {lightboxUrl && (
-          <div style={{ textAlign: 'center', padding: '12px 0' }}>
-            {/\.pdf($|\?)/i.test(lightboxUrl) ? (
-              <iframe
-                src={lightboxUrl}
-                title="Document Preview"
-                style={{ width: '100%', height: '540px', border: 'none', borderRadius: 8 }}
-              />
-            ) : (
-              <img
-                src={lightboxUrl}
-                alt="Document Preview"
-                style={{ maxWidth: '100%', maxHeight: '540px', borderRadius: 8, objectFit: 'contain' }}
-              />
-            )}
-          </div>
-        )}
-      </Modal>
+        </div>
+      )}
     </div>
   );
 }

@@ -139,27 +139,9 @@ export function buildJammuCandidateUrls(rawPathOrUrl: string): string[] {
   const capitalizedPath = `${cleaned.replace(/\/jammu\//i, '/Jammu/')}${search}`;
 
   const candidates: string[] = [
-    // 1. API Admin route: e.g. https://klkerp.com/api/admin/jammu/srt70mw/installation/... (PRIMARY for Admin Controllers)
+    // Strictly use /api/admin/... (no /api, /admin, or root fallback)
     `${ADMIN_API_URL}${routePath}`,
-
-    // 2. Direct API route: e.g. https://klkerp.com/api/jammu/srt70mw/installation/...
-    `${BASE_API_URL}${routePath}`,
-
-    // 3. Web Admin route: e.g. https://klkerp.com/admin/jammu/srt70mw/installation/...
-    `${ADMIN_ROOT_URL}${routePath}`,
-
-    // 4. Direct Root route: e.g. https://klkerp.com/jammu/srt70mw/installation/...
-    `${BASE_ROOT_URL}${routePath}`,
-
-    // 5. Capitalized 'Jammu' variants (Laravel sometimes has case-sensitive folder routes)
     `${ADMIN_API_URL}${capitalizedPath}`,
-    `${BASE_API_URL}${capitalizedPath}`,
-
-    // 6. Relative paths (for dev proxy or same-origin)
-    `/api/admin${routePath}`,
-    `/api${routePath}`,
-    `/admin${routePath}`,
-    `${routePath}`,
   ];
 
   return Array.from(new Set(candidates));

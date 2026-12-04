@@ -14,6 +14,7 @@ import {
   vendorOperationsService,
   type VendorDailyProgressItem,
   type VendorMasterItem,
+  type ProgressWorkOrderDetails,
 } from './vendorOperationsService';
 
 /* ───────── Responsive page CSS (Exact Bihar SRT / ULA reference, all columns scrollable) ───────── */
@@ -412,6 +413,7 @@ export function VendorDailyProgressReport() {
   const [reports, setReports] = useState<VendorDailyProgressItem[]>([]);
   const [vendorsList, setVendorsList] = useState<VendorMasterItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Filter criteria
@@ -419,25 +421,49 @@ export function VendorDailyProgressReport() {
   const [startDate, setStartDate] = useState('');
   const [tillDate, setTillDate] = useState('');
 
-  // Modal & Lightbox
+  // Modal & Lightbox & /vendor/getdetails state
   const [selectedReportForView, setSelectedReportForView] = useState<VendorDailyProgressItem | null>(null);
+  const [woDetail, setWoDetail] = useState<ProgressWorkOrderDetails | null>(null);
+  const [woDetailLoading, setWoDetailLoading] = useState(false);
   const [activeLightboxImg, setActiveLightboxImg] = useState<string | null>(null);
 
   const fetchReports = useCallback(async () => {
     try {
       setLoading(true);
-      const [rList, vList] = await Promise.all([
-        vendorOperationsService.getDailyProgress({
-          vendor: filterVendor !== 'All' ? filterVendor : undefined,
-          start_date: startDate || undefined,
-          till_date: tillDate || undefined,
-        }),
-        vendorOperationsService.getVendors(),
-      ]);
-      setReports(rList);
+      setErrorMsg('');
+
+      if ((startDate && !tillDate) || (!startDate && tillDate)) {
+        setErrorMsg('Please select both Start Date and Till Date to filter by date range.');
+      }
+
+      const vList = await vendorOperationsService.getVendors().catch(() => [] as VendorMasterItem[]);
       setVendorsList(vList);
-    } catch (err) {
+
+      const vendorMap = new Map<string, string>();
+      for (const v of vList) {
+        vendorMap.set(String(v.id), v.company_name || v.name || `Vendor #${v.id}`);
+      }
+
+      const hasDateRange = Boolean(startDate && tillDate);
+      const hasVendorFilter = filterVendor !== 'All';
+
+      if (hasDateRange || hasVendorFilter) {
+        const res = await vendorOperationsService.getDailyProgress(
+          {
+            vendor: hasVendorFilter ? filterVendor : undefined,
+            start_date: hasDateRange ? startDate : undefined,
+            till_date: hasDateRange ? tillDate : undefined,
+          },
+          vendorMap
+        );
+        setReports(res.progress);
+      } else {
+        const list = await vendorOperationsService.getProgressReports(vendorMap);
+        setReports(list);
+      }
+    } catch (err: any) {
       console.error('Failed to fetch daily progress reports:', err);
+      setErrorMsg(err?.message || 'Failed to fetch daily progress reports.');
     } finally {
       setLoading(false);
     }
@@ -446,6 +472,22 @@ export function VendorDailyProgressReport() {
   useEffect(() => {
     fetchReports();
   }, [fetchReports]);
+
+  const handleOpenReportView = async (item: VendorDailyProgressItem) => {
+    setSelectedReportForView(item);
+    setWoDetail(null);
+    if (item.workorder) {
+      setWoDetailLoading(true);
+      try {
+        const details = await vendorOperationsService.getProgressWorkOrderDetails(item.workorder);
+        setWoDetail(details);
+      } catch {
+        // Optional workorder details lookup
+      } finally {
+        setWoDetailLoading(false);
+      }
+    }
+  };
 
   const handleResetFilters = () => {
     setFilterVendor('All');
@@ -579,6 +621,13 @@ export function VendorDailyProgressReport() {
           { label: 'Vendor Daily Progress Report' },
         ]}
       />
+
+      {errorMsg && (
+        <div style={{ padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
 
       {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
@@ -720,8 +769,8 @@ export function VendorDailyProgressReport() {
             >
               <option value="All">All Vendors</option>
               {vendorsList.map((v) => (
-                <option key={v.id} value={v.company_name}>
-                  {v.company_name}
+                <option key={v.id} value={String(v.id)}>
+                  {v.company_name || v.name}
                 </option>
               ))}
             </select>
@@ -924,19 +973,19 @@ export function VendorDailyProgressReport() {
                             background: '#eff6ff',
                             color: '#1d4ed8',
                           }}
-                          onClick={() => setSelectedReportForView(r)}
+                          onClick={() => handleOpenReportView(r)}
                         >
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                           </svg>
-                          PDF
+                          Report
                         </button>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <button
                           type="button"
                           className="ax-btn ax-btn--primary ax-btn--sm"
-                          onClick={() => setSelectedReportForView(r)}
+                          onClick={() => handleOpenReportView(r)}
                           style={{
                             padding: '4px 10px',
                             fontSize: '12px',
@@ -1012,10 +1061,20 @@ export function VendorDailyProgressReport() {
             </div>
 
             <div style={{ padding: '12px', background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, marginBottom: '4px' }}>LOCATION</div>
+              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, marginBottom: '4px' }}>LOCATION &amp; WORK ORDER DETAILS</div>
               <div style={{ fontSize: '13px', color: '#334155' }}>
-                District: <strong>{selectedReportForView.district}</strong>, State: <strong>{selectedReportForView.state}</strong>
+                District: <strong>{woDetail?.district || selectedReportForView.district}</strong>, State: <strong>{woDetail?.state || selectedReportForView.state}</strong>
+                {woDetailLoading ? (
+                  <span style={{ marginLeft: 8, fontSize: 11, color: '#64748b' }}>Loading WO quota...</span>
+                ) : woDetail ? (
+                  <span style={{ marginLeft: 8, fontSize: 12, color: '#2563eb', fontWeight: 600 }}>• Allotted Qty: {woDetail.quantity}</span>
+                ) : null}
               </div>
+              {selectedReportForView.report && (
+                <div style={{ marginTop: 8, padding: '8px 10px', background: '#f8fafc', borderRadius: 6, fontSize: 12, color: '#334155' }}>
+                  <strong>Progress Report:</strong> {selectedReportForView.report}
+                </div>
+              )}
             </div>
 
             {selectedReportForView.images && selectedReportForView.images.length > 0 && (

@@ -100,12 +100,19 @@ export function getCommonMediaCandidates(path?: string | null): string[] {
 
   const normalized = trimmed.replace(/^\/+/, '');
   const filename = normalized.split('/').pop() || normalized;
+  const hasDirectory = normalized.includes('/');
   const candidates: string[] = [];
 
-  candidates.push(`${ROOT_URL}/${normalized}`);
+  if (hasDirectory) {
+    candidates.push(`${ROOT_URL}/${normalized}`);
+  }
   candidates.push(`${ROOT_URL}/uploads/image/${filename}`);
+  candidates.push(`${ROOT_URL}/uploads/progress/${filename}`);
   candidates.push(`${ROOT_URL}/uploads/vendor/${filename}`);
   candidates.push(`${ROOT_URL}/uploads/${filename}`);
+  if (!hasDirectory) {
+    candidates.push(`${ROOT_URL}/${normalized}`);
+  }
 
   const R2_BASE = ((import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');
   if (R2_BASE) {

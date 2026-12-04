@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties, type ReactNode } from 'react';
+﻿import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -33,7 +33,7 @@ type FilterKey = 'all' | BiharSSLClaimItem['status'];
 const statusTone = (s: BiharSSLClaimItem['status']): 'success' | 'danger' | 'warning' =>
   s === 'Approved' ? 'success' : s === 'Rejected' ? 'danger' : 'warning';
 
-/* ───────── Responsive page CSS ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -115,7 +115,7 @@ const PAGE_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* ───────── KPI card ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -227,7 +227,7 @@ export function BiharSSLInstallationClaimRequest() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterKey>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(100);
 
   // Details modal
   const [detailItem, setDetailItem] = useState<BiharSSLClaimItem | null>(null);
@@ -262,11 +262,11 @@ export function BiharSSLInstallationClaimRequest() {
                 id: r.id || idx + 1,
                 state: r.state || 'Bihar',
                 vendor_name: r.vendor_name || r.vendor || 'Vendor',
-                claim_raised_date: r.claim_raised_date || r.claim_date || r.created_at || '—',
+                claim_raised_date: r.claim_raised_date || r.claim_date || r.created_at || 'â€”',
                 site_count: Number(r.site_count || r.sitecount || 1),
                 claim_invoice: r.claim_invoice || r.invoice || `INV-${r.id || idx + 1}`,
-                claim_amount: r.claim_amount ? (String(r.claim_amount).startsWith('₹') ? r.claim_amount : `₹ ${Number(r.claim_amount).toLocaleString('en-IN')}`) : '—',
-                claim_update_date: r.claim_update_date || r.updated_at || '—',
+                claim_amount: r.claim_amount ? (String(r.claim_amount).startsWith('â‚¹') ? r.claim_amount : `â‚¹ ${Number(r.claim_amount).toLocaleString('en-IN')}`) : 'â€”',
+                claim_update_date: r.claim_update_date || r.updated_at || 'â€”',
                 status: finalStatus,
               };
             })
@@ -366,12 +366,12 @@ export function BiharSSLInstallationClaimRequest() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* ── KPI Row ── */}
+        {/* â”€â”€ KPI Row â”€â”€ */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -380,7 +380,7 @@ export function BiharSSLInstallationClaimRequest() {
           ))
         )}
 
-        {/* ── Filter Tabs ── */}
+        {/* â”€â”€ Filter Tabs â”€â”€ */}
         <div className="ax-col--12">
           <div className="ax-cluster" role="tablist" aria-label="Claim status tabs" style={{ gap: 'var(--ax-space-2)' }}>
             {TABS.map((t) => {
@@ -397,14 +397,14 @@ export function BiharSSLInstallationClaimRequest() {
                     setCurrentPage(1);
                   }}
                 >
-                  <span className="ax-btn__label">{t.label} ({loading ? '…' : tabCount(t.key)})</span>
+                  <span className="ax-btn__label">{t.label} ({loading ? 'â€¦' : tabCount(t.key)})</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* ── Main Table Card ── */}
+        {/* â”€â”€ Main Table Card â”€â”€ */}
         <section className="ax-card ax-col--12" role="region" aria-label="Bihar SSL claim requests">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -427,7 +427,7 @@ export function BiharSSLInstallationClaimRequest() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search vendor, invoice, amount…"
+                  placeholder="Search vendor, invoice, amountâ€¦"
                   size="sm"
                   ariaLabel="Search claims"
                 />
@@ -458,7 +458,7 @@ export function BiharSSLInstallationClaimRequest() {
                   <tr>
                     <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading Bihar SSL claims from server…
+                      Loading Bihar SSL claims from serverâ€¦
                     </td>
                   </tr>
                 )}
@@ -522,13 +522,13 @@ export function BiharSSLInstallationClaimRequest() {
         </section>
       </div>
 
-      {/* ── Modal: Claim Details ── */}
+      {/* â”€â”€ Modal: Claim Details â”€â”€ */}
       <Modal
         open={!!detailItem}
         onClose={() => setDetailItem(null)}
         labelledBy="bssl-claim-detail-title"
         title="Claim Details"
-        subtitle={detailItem ? `Vendor: ${detailItem.vendor_name} · Invoice: ${detailItem.claim_invoice}` : undefined}
+        subtitle={detailItem ? `Vendor: ${detailItem.vendor_name} Â· Invoice: ${detailItem.claim_invoice}` : undefined}
         dialogStyle={{ maxWidth: 560 }}
         footer={
           <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setDetailItem(null)}>

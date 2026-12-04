@@ -12,7 +12,10 @@ import {
 } from '../../../common';
 import {
   vendorOperationsService,
+  resolveMediaUrl,
+  toHtmlDateValue,
   type PaymentRecordItem,
+  type WorkOrderItem,
 } from './vendorOperationsService';
 
 /* ───────── Responsive page CSS (Exact Bihar SRT / ULA reference, all columns scrollable) ───────── */
@@ -369,17 +372,55 @@ function KpiCard({
 
 export function VendorPaymentView() {
   const [payments, setPayments] = useState<PaymentRecordItem[]>([]);
+  const [workOrders, setWorkOrders] = useState<WorkOrderItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPaymentForView, setSelectedPaymentForView] = useState<PaymentRecordItem | null>(null);
+
+  // Add / Edit Payment modal state
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<'add' | 'edit'>('add');
+  const [formLoading, setFormLoading] = useState(false);
+  const [formSaving, setFormSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [formFile, setFormFile] = useState<File | null>(null);
+  const [woOptions, setWoOptions] = useState<Array<{ wo_id?: string; work_order: string }>>([]);
+  const [phOptions, setPhOptions] = useState<string[]>([]);
+  const [paymentForm, setPaymentForm] = useState({
+    id: 0,
+    work_order: '',
+    project_head: '',
+    payment_date: new Date().toISOString().slice(0, 10),
+    payment_mode: 'Bank Transfer',
+    amount: '',
+    amount_text: '',
+  });
+
+  // Delete Payment confirmation state
+  const [deleteTarget, setDeleteTarget] = useState<PaymentRecordItem | null>(null);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
 
   const fetchPayments = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await vendorOperationsService.getPayments();
-      setPayments(data);
-    } catch (err) {
+      setErrorMsg('');
+      const [payRes, woRes] = await Promise.allSettled([
+        vendorOperationsService.getPayments(),
+        vendorOperationsService.getWorkOrders(),
+      ]);
+      if (payRes.status === 'fulfilled') {
+        setPayments(payRes.value);
+      } else {
+        setErrorMsg(payRes.reason?.message || 'Failed to fetch payments.');
+      }
+      if (woRes.status === 'fulfilled') {
+        setWorkOrders(woRes.value);
+      }
+    } catch (err: any) {
       console.error('Failed to fetch payments:', err);
+      setErrorMsg(err?.message || 'Failed to fetch payments.');
     } finally {
       setLoading(false);
     }
@@ -388,6 +429,120 @@ export function VendorPaymentView() {
   useEffect(() => {
     fetchPayments();
   }, [fetchPayments]);
+
+  const handleOpenAdd = () => {
+    setFormMode('add');
+    setFormError('');
+    setFormFile(null);
+    setWoOptions(workOrders.map((w) => ({ wo_id: w.wo_id || w.workorder_id, work_order: w.workorder })));
+    setPhOptions(
+      Array.from(
+        new Set(
+          [...workOrders.map((w) => w.project_head), ...payments.map((p) => p.project_head)].filter(Boolean)
+        )
+      )
+    );
+    setPaymentForm({
+      id: 0,
+      work_order: '',
+      project_head: '',
+      payment_date: new Date().toISOString().slice(0, 10),
+      payment_mode: 'Bank Transfer',
+      amount: '',
+      amount_text: '',
+    });
+    setFormOpen(true);
+  };
+
+  const handleOpenEdit = async (item: PaymentRecordItem) => {
+    setFormMode('edit');
+    setFormOpen(true);
+    setFormLoading(true);
+    setFormError('');
+    setFormFile(null);
+    setPaymentForm({
+      id: item.id,
+      work_order: item.work_order || item.workorder || '',
+      project_head: item.project_head || '',
+      payment_date: toHtmlDateValue(item.payment_date || item.date, new Date().toISOString().slice(0, 10)),
+      payment_mode: item.payment_mode || 'Bank Transfer',
+      amount: String(item.amount ?? ''),
+      amount_text: item.amount_text || '',
+    });
+
+    try {
+      const res = await vendorOperationsService.getEditPayment(item.id);
+      if (res.wo?.length) setWoOptions(res.wo);
+      if (res.ph?.length) setPhOptions(res.ph.map((x) => x.project_head).filter(Boolean));
+      const p = res.payment;
+      setPaymentForm({
+        id: p.id || item.id,
+        work_order: p.work_order || p.workorder || item.workorder || '',
+        project_head: p.project_head || item.project_head || '',
+        payment_date: toHtmlDateValue(p.payment_date || p.date || item.date, new Date().toISOString().slice(0, 10)),
+        payment_mode: p.payment_mode || item.payment_mode || 'Bank Transfer',
+        amount: String(p.amount ?? item.amount ?? ''),
+        amount_text: p.amount_text || item.amount_text || '',
+      });
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to load payment details.');
+    } finally {
+      setFormLoading(false);
+    }
+  };
+
+  const handleSavePayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!paymentForm.work_order.trim()) return setFormError('Work Order is required.');
+    if (!paymentForm.project_head.trim()) return setFormError('Project Head is required.');
+    if (!paymentForm.payment_date) return setFormError('Payment Date is required.');
+    if (!paymentForm.payment_mode.trim()) return setFormError('Payment Mode is required.');
+    if (paymentForm.amount === '' || Number(paymentForm.amount) < 0) return setFormError('Valid Amount is required.');
+    if (!paymentForm.amount_text.trim()) return setFormError('Amount in words is required.');
+
+    setFormSaving(true);
+    try {
+      const payload = {
+        work_order: paymentForm.work_order.trim(),
+        project_head: paymentForm.project_head.trim(),
+        payment_date: paymentForm.payment_date,
+        payment_mode: paymentForm.payment_mode.trim(),
+        amount: Number(paymentForm.amount),
+        amount_text: paymentForm.amount_text.trim(),
+        file: formFile,
+      };
+      const res =
+        formMode === 'edit'
+          ? await vendorOperationsService.updatePayment({ id: paymentForm.id, ...payload })
+          : await vendorOperationsService.storePayment(payload);
+      setFormOpen(false);
+      setSuccessMsg(res.message || 'Payment saved successfully.');
+      await fetchPayments();
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to save payment.');
+    } finally {
+      setFormSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteSubmitting(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await vendorOperationsService.deletePayment(deleteTarget.id);
+      setPayments((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      setSuccessMsg(res.message || 'Data Deleted Successfully!!');
+      setDeleteTarget(null);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to delete payment.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleteSubmitting(false);
+    }
+  };
 
   const filteredList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -507,14 +662,48 @@ export function VendorPaymentView() {
 
       <PageHead
         title="Vendor Disbursements & Payments"
-        subtitle="Track vendor payment vouchers, NEFT disbursements, installation claims and advance settlements"
+        subtitle="Track vendor payment vouchers, bank transfers, installation claims and settlement records"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
           { label: 'Payment', href: '/vendor-management/payment/view' },
           { label: 'View Data' },
         ]}
+        actions={
+          <button
+            type="button"
+            className="ax-btn ax-btn--primary"
+            onClick={handleOpenAdd}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              fontSize: '13px',
+              fontWeight: 700,
+              borderRadius: '8px',
+            }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Add Payment
+          </button>
+        }
       />
+
+      {errorMsg && (
+        <div style={{ padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
+      {successMsg && (
+        <div style={{ padding: '10px 14px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✓ {successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
 
       {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
@@ -645,22 +834,23 @@ export function VendorPaymentView() {
               ) : (
                 pagination.paged.map((row: PaymentRecordItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
+                  const fileUrl = resolveMediaUrl(row.file);
 
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>{row.date}</td>
+                      <td className="ax-table__td" style={{ fontSize: 12 }}>{row.date || '—'}</td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{row.workorder}</div>
+                        <div style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{row.workorder || '—'}</div>
                       </td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.vendor_name}</div>
+                        <div style={{ fontWeight: 600 }}>{row.vendor_name || '—'}</div>
                       </td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.project_head}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.project_head || '—'}</td>
                       <td className="ax-table__td">
                         <span
                           className={`ax-badge ax-badge--soft ${
-                            row.payment_mode === 'NEFT/RTGS' || row.payment_mode === 'Online'
+                            row.payment_mode === 'NEFT/RTGS' || row.payment_mode === 'Online' || row.payment_mode === 'Bank Transfer'
                               ? 'ax-badge--info'
                               : 'ax-badge--primary'
                           }`}
@@ -670,14 +860,20 @@ export function VendorPaymentView() {
                         </span>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, fontSize: 13, color: '#16a34a' }}>
-                        ₹{Number(row.amount || 0).toLocaleString('en-IN')}
+                        <div>₹{Number(row.amount || 0).toLocaleString('en-IN')}</div>
+                        {row.amount_text && (
+                          <div style={{ fontSize: 10, color: '#64748b', fontWeight: 500 }}>{row.amount_text}</div>
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {row.file ? (
-                          <span
+                        {fileUrl ? (
+                          <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             style={{
                               fontSize: 11,
-                              padding: '2px 8px',
+                              padding: '3px 8px',
                               borderRadius: 4,
                               background: '#eff6ff',
                               color: '#1d4ed8',
@@ -685,34 +881,53 @@ export function VendorPaymentView() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 3,
+                              textDecoration: 'none',
                             }}
                           >
-                            PDF
-                          </span>
+                            View File ↗
+                          </a>
                         ) : (
-                          <span style={{ color: 'var(--ax-text-muted)', fontSize: 11 }}>Advice</span>
+                          <span style={{ color: 'var(--ax-text-muted)', fontSize: 11 }}>—</span>
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className="ax-btn ax-btn--secondary ax-btn--sm"
-                          onClick={() => setSelectedPaymentForView(row)}
-                          style={{
-                            padding: '4px 10px',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                            <circle cx="12" cy="10" r="3" />
-                          </svg>
-                          Details
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            onClick={() => setSelectedPaymentForView(row)}
+                            style={{
+                              padding: '4px 10px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            Details
+                          </button>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--primary ax-btn--sm"
+                            onClick={() => handleOpenEdit(row)}
+                            style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            onClick={() => setDeleteTarget(row)}
+                            style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700, color: '#b91c1c', borderColor: '#fecaca' }}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -745,14 +960,30 @@ export function VendorPaymentView() {
         subtitle={selectedPaymentForView ? `${selectedPaymentForView.vendor_name} • ${selectedPaymentForView.workorder}` : ''}
         maxWidth={580}
         footer={
-          <button
-            type="button"
-            className="ax-btn ax-btn--secondary"
-            onClick={() => setSelectedPaymentForView(null)}
-            style={{ padding: '6px 16px', fontSize: 13 }}
-          >
-            Close
-          </button>
+          selectedPaymentForView ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+              <button
+                type="button"
+                className="ax-btn ax-btn--primary"
+                onClick={() => {
+                  const target = selectedPaymentForView;
+                  setSelectedPaymentForView(null);
+                  handleOpenEdit(target);
+                }}
+                style={{ padding: '6px 14px', fontSize: 13 }}
+              >
+                Edit Payment
+              </button>
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary"
+                onClick={() => setSelectedPaymentForView(null)}
+                style={{ padding: '6px 16px', fontSize: 13 }}
+              >
+                Close
+              </button>
+            </div>
+          ) : null
         }
       >
         {selectedPaymentForView && (
@@ -762,14 +993,19 @@ export function VendorPaymentView() {
               <div style={{ fontSize: 28, fontWeight: 800, color: '#15803d', marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>
                 ₹{Number(selectedPaymentForView.amount || 0).toLocaleString('en-IN')}
               </div>
-              <div style={{ fontSize: 12, color: '#166534', marginTop: 2 }}>
+              {selectedPaymentForView.amount_text && (
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#166534', marginTop: 2 }}>
+                  {selectedPaymentForView.amount_text}
+                </div>
+              )}
+              <div style={{ fontSize: 12, color: '#166534', marginTop: 4 }}>
                 Mode: {selectedPaymentForView.payment_mode} • Date: {selectedPaymentForView.date}
               </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
               <div style={{ padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Beneficiary Vendor</div>
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Logged By / Creator</div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{selectedPaymentForView.vendor_name}</div>
                 <div style={{ fontSize: 13, color: '#2563eb', fontWeight: 700, marginTop: 2 }}>{selectedPaymentForView.workorder}</div>
               </div>
@@ -777,16 +1013,215 @@ export function VendorPaymentView() {
               <div style={{ padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Approval Lead</div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{selectedPaymentForView.project_head}</div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Status: Disbursed & Settled</div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Status: Recorded in Ledger</div>
               </div>
             </div>
 
             {selectedPaymentForView.file && (
-              <div style={{ padding: '10px 14px', background: '#eff6ff', borderRadius: 8, border: '1px solid #bfdbfe' }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#1d4ed8' }}>Attached Bank Advice: </span>
-                <span style={{ fontSize: 12, color: '#1e40af' }}>{selectedPaymentForView.file}</span>
+              <div style={{ padding: '10px 14px', background: '#eff6ff', borderRadius: 8, border: '1px solid #bfdbfe', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#1d4ed8' }}>Attached Bank Advice: </span>
+                  <span style={{ fontSize: 12, color: '#1e40af' }}>{selectedPaymentForView.file}</span>
+                </div>
+                <a
+                  href={resolveMediaUrl(selectedPaymentForView.file)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ax-btn ax-btn--primary ax-btn--sm"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Open File ↗
+                </a>
               </div>
             )}
+          </div>
+        )}
+      </Modal>
+
+      {/* ── Add / Edit Payment Modal ── */}
+      <Modal
+        open={formOpen}
+        onClose={() => !formSaving && setFormOpen(false)}
+        title={formMode === 'edit' ? 'Edit Payment' : 'Add Payment'}
+        subtitle={formMode === 'edit' ? `Voucher #${paymentForm.id}` : 'Store a new vendor payment record'}
+        maxWidth={680}
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              disabled={formSaving}
+              onClick={() => setFormOpen(false)}
+              style={{ padding: '6px 16px', fontSize: 13 }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="vendor-payment-form"
+              className="ax-btn ax-btn--primary"
+              disabled={formSaving || formLoading}
+              style={{ padding: '6px 18px', fontSize: 13, fontWeight: 700 }}
+            >
+              {formSaving ? 'Saving...' : formMode === 'edit' ? 'Update Payment' : 'Save Payment'}
+            </button>
+          </div>
+        }
+      >
+        {formLoading ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 32 }}>
+            <span className="ax-spinner" aria-hidden="true" />
+            <span>Loading payment details...</span>
+          </div>
+        ) : (
+          <form id="vendor-payment-form" onSubmit={handleSavePayment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {formError && (
+              <div style={{ padding: '10px 12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, fontSize: 13 }}>
+                ✕ {formError}
+              </div>
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Work Order *</label>
+                <input
+                  type="text"
+                  required
+                  list="payment-wo-options"
+                  value={paymentForm.work_order}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, work_order: e.target.value }))}
+                  placeholder="e.g. KLK-1234"
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+                <datalist id="payment-wo-options">
+                  {woOptions.map((w, i) => (
+                    <option key={`${w.wo_id || w.work_order}-${i}`} value={w.wo_id || w.work_order}>
+                      {w.work_order}
+                    </option>
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Project Head *</label>
+                <input
+                  type="text"
+                  required
+                  list="payment-ph-options"
+                  value={paymentForm.project_head}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, project_head: e.target.value }))}
+                  placeholder="Enter Project Head"
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+                <datalist id="payment-ph-options">
+                  {phOptions.map((ph) => (
+                    <option key={ph} value={ph} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Payment Date *</label>
+                <input
+                  type="date"
+                  required
+                  value={paymentForm.payment_date}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, payment_date: e.target.value }))}
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Payment Mode *</label>
+                <select
+                  required
+                  value={paymentForm.payment_mode}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, payment_mode: e.target.value }))}
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13, background: '#fff' }}
+                >
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="NEFT/RTGS">NEFT/RTGS</option>
+                  <option value="Online">Online</option>
+                  <option value="Cheque">Cheque</option>
+                  <option value="Cash">Cash</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Amount (₹) *</label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  step="any"
+                  value={paymentForm.amount}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, amount: e.target.value }))}
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Amount in Words *</label>
+                <input
+                  type="text"
+                  required
+                  value={paymentForm.amount_text}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, amount_text: e.target.value }))}
+                  placeholder="e.g. Fifty Thousand Only"
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
+                Receipt / Document (Optional — PDF, JPG, JPEG, PNG, XLSX, XLS, DOC, DOCX, max 5 MB)
+              </label>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setFormError('File size must not exceed 5 MB.');
+                    e.target.value = '';
+                    return;
+                  }
+                  setFormFile(file);
+                }}
+                style={{ fontSize: 12 }}
+              />
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* ── Delete Payment Confirmation Modal ── */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleteSubmitting && setDeleteTarget(null)}
+        title="Delete Payment"
+        subtitle={deleteTarget ? `${deleteTarget.workorder} • ₹${Number(deleteTarget.amount || 0).toLocaleString('en-IN')}` : ''}
+        maxWidth={440}
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              disabled={deleteSubmitting}
+              onClick={() => setDeleteTarget(null)}
+              style={{ padding: '6px 16px', fontSize: 13 }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="ax-btn ax-btn--primary"
+              disabled={deleteSubmitting}
+              onClick={handleConfirmDelete}
+              style={{ padding: '6px 16px', fontSize: 13, fontWeight: 700, background: '#dc2626', borderColor: '#dc2626' }}
+            >
+              {deleteSubmitting ? 'Deleting...' : 'Delete Payment'}
+            </button>
+          </div>
+        }
+      >
+        {deleteTarget && (
+          <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
+            Are you sure you want to delete this payment record for <strong>{deleteTarget.workorder}</strong>?
           </div>
         )}
       </Modal>

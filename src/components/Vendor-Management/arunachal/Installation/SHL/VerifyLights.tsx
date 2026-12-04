@@ -855,10 +855,12 @@ export function VerifyLights() {
       {/* Header */}
       <PageHead
         title="Arunachal Pradesh SHL Verify Installation"
-        subtitle="Review vendor proof of installations, inspect geo-tagged light photos, and authorize quality approvals."
+        subtitle="Review vendor Solar Home Light proof of installations, inspect geo-tagged photos, and authorize quality approvals."
         breadcrumbs={[
           { label: 'Home', href: '/vendor-management' },
-          { label: 'Arunachal SHL', href: '/vendor-management/arunachal/shl/dashboard' },
+          { label: 'Arunachal Pradesh' },
+          { label: 'Installation' },
+          { label: 'SHL (Solar Home Light)', href: '/vendor-management/arunachal/shl/dashboard' },
           { label: 'Verify Installation' },
         ]}
       />

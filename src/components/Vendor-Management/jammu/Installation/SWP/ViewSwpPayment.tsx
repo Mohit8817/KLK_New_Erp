@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, useRef, type FormEvent, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback, useRef, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -15,7 +15,7 @@ import {
   resolveJammuSwpMediaUrl,
 } from './jammuSwpAdminService';
 
-/* ───────── Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2559bf;
@@ -126,7 +126,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -187,7 +187,7 @@ const X_ICON = (
   </svg>
 );
 
-/* ── Top KPI Card Component ── */
+/* â”€â”€ Top KPI Card Component â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'red';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -244,7 +244,7 @@ function KpiCard({
   );
 }
 
-/* ───────── Modal Dialog Component ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function Modal({
   open,
   onClose,
@@ -297,7 +297,7 @@ function Modal({
   );
 }
 
-/* ───────── Lightbox Modal ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Lightbox Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function LightboxModal({
   open,
   onClose,
@@ -338,7 +338,7 @@ function LightboxModal({
               className="ax-btn ax-btn--ghost ax-btn--sm"
               style={{ fontSize: 12 }}
             >
-              Open Original ↗
+              Open Original â†—
             </a>
             <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close">
               {X_ICON}
@@ -376,7 +376,7 @@ export interface JammuSwpPaymentTableItem {
 }
 
 const fmtCurrency = (val: number | string | undefined | null) =>
-  `₹${Number(val || 0).toLocaleString('en-IN')}`;
+  `â‚¹${Number(val || 0).toLocaleString('en-IN')}`;
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -453,17 +453,17 @@ export function ViewSwpPayment() {
 
         return {
           id: p.id,
-          date: p.payment_date || p.date || p.created_at || '—',
+          date: p.payment_date || p.date || p.created_at || 'â€”',
           vendorId: p.vendor_id,
-          vendor: p.vendor_name || p.vendor || (p.vendor_id ? `Vendor #${p.vendor_id}` : '—'),
+          vendor: p.vendor_name || p.vendor || (p.vendor_id ? `Vendor #${p.vendor_id}` : 'â€”'),
           sites: Array.isArray(p.sites) ? p.sites : [],
           invoice: rawInvoice ? resolveJammuSwpMediaUrl(rawInvoice) : undefined,
           amount: claimAmt,
-          remarks: p.remarks || '—',
+          remarks: p.remarks || 'â€”',
           payAmount: totalPaid,
           balanceAmount: balance,
-          payDate: latestInst?.date || latestInst?.created_at || '—',
-          payRemarks: latestInst?.pay_remarks || '—',
+          payDate: latestInst?.date || latestInst?.created_at || 'â€”',
+          payRemarks: latestInst?.pay_remarks || 'â€”',
           payStatus: st,
           allpayment: installments,
         };
@@ -544,7 +544,7 @@ export function ViewSwpPayment() {
     });
   }, [payments, searchQuery]);
 
-  const pagination = usePagination(filteredPayments, { initialPageSize: 50 });
+  const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
 
   useEffect(() => {
     pagination.setPage(1);
@@ -557,10 +557,10 @@ export function ViewSwpPayment() {
     { header: 'Vendor', accessor: 'vendor' },
     { header: 'Sites Count', accessor: 'sitesCount' },
     { header: 'Invoice', accessor: 'invoice' },
-    { header: 'Amount (₹)', accessor: 'amount' },
+    { header: 'Amount (â‚¹)', accessor: 'amount' },
     { header: 'Remarks', accessor: 'remarks' },
-    { header: 'Pay Amount (₹)', accessor: 'payAmount' },
-    { header: 'Balance Amount (₹)', accessor: 'balanceAmount' },
+    { header: 'Pay Amount (â‚¹)', accessor: 'payAmount' },
+    { header: 'Balance Amount (â‚¹)', accessor: 'balanceAmount' },
     { header: 'Pay Date', accessor: 'payDate' },
     { header: 'Pay Remarks', accessor: 'payRemarks' },
     { header: 'Pay Status', accessor: 'payStatus' },
@@ -572,7 +572,7 @@ export function ViewSwpPayment() {
       date: p.date,
       vendor: p.vendor,
       sitesCount: p.sites.length,
-      invoice: p.invoice || '—',
+      invoice: p.invoice || 'â€”',
       amount: p.amount,
       remarks: p.remarks,
       payAmount: p.payAmount,
@@ -654,7 +654,7 @@ export function ViewSwpPayment() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* ── Page Header ── */}
+      {/* â”€â”€ Page Header â”€â”€ */}
       <PageHead
         title="Jammu SWP Installation - View Payment"
         subtitle="Tracking solar water pump milestone disbursements, vendor bank settlements, and tranche disbursement logs across Jammu"
@@ -673,7 +673,7 @@ export function ViewSwpPayment() {
         </div>
       )}
 
-      {/* ── 4 Top KPI Metric Cards ── */}
+      {/* â”€â”€ 4 Top KPI Metric Cards â”€â”€ */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -726,7 +726,7 @@ export function ViewSwpPayment() {
         />
       </div>
 
-      {/* ── Filter Card ── */}
+      {/* â”€â”€ Filter Card â”€â”€ */}
       <div className="asw-filter-card">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 14, alignItems: 'flex-end' }}>
           <div>
@@ -782,7 +782,7 @@ export function ViewSwpPayment() {
         </div>
       </div>
 
-      {/* ── Main Data Card ── */}
+      {/* â”€â”€ Main Data Card â”€â”€ */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -817,7 +817,7 @@ export function ViewSwpPayment() {
           </div>
         </div>
 
-        {/* ── Horizontally Scrollable Table with Exact 13 Columns ── */}
+        {/* â”€â”€ Horizontally Scrollable Table with Exact 13 Columns â”€â”€ */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1500 }}>
             <thead className="ax-table__head">
@@ -891,10 +891,10 @@ export function ViewSwpPayment() {
                             }}
                             title="Click to view associated sites"
                           >
-                            {row.sites.length} Site{row.sites.length === 1 ? '' : 's'} ↗
+                            {row.sites.length} Site{row.sites.length === 1 ? '' : 's'} â†—
                           </button>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
+                          <span style={{ color: '#94a3b8' }}>â€”</span>
                         )}
                       </td>
 
@@ -951,7 +951,7 @@ export function ViewSwpPayment() {
                             )}
                           </div>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
+                          <span style={{ color: '#94a3b8' }}>â€”</span>
                         )}
                       </td>
 
@@ -1050,7 +1050,7 @@ export function ViewSwpPayment() {
           </table>
         </div>
 
-        {/* ── Table Footer with Pagination ── */}
+        {/* â”€â”€ Table Footer with Pagination â”€â”€ */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1065,7 +1065,7 @@ export function ViewSwpPayment() {
         </div>
       </section>
 
-      {/* ── Disburse Payment Modal (#16) ── */}
+      {/* â”€â”€ Disburse Payment Modal (#16) â”€â”€ */}
       <Modal
         open={Boolean(actionPayment)}
         onClose={() => {
@@ -1076,12 +1076,12 @@ export function ViewSwpPayment() {
           }
         }}
         title="Record Payment Disbursement"
-        subtitle={actionPayment ? `Vendor: ${actionPayment.vendor} · Balance Due: ${fmtCurrency(actionPayment.balanceAmount)}` : undefined}
+        subtitle={actionPayment ? `Vendor: ${actionPayment.vendor} Â· Balance Due: ${fmtCurrency(actionPayment.balanceAmount)}` : undefined}
       >
         <form onSubmit={handlePaymentSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6, color: '#334155' }}>
-              Disbursement Amount (₹) <span style={{ color: '#dc2626' }}>*</span>
+              Disbursement Amount (â‚¹) <span style={{ color: '#dc2626' }}>*</span>
             </label>
             <input
               type="number"
@@ -1186,12 +1186,12 @@ export function ViewSwpPayment() {
         </form>
       </Modal>
 
-      {/* ── Installment History Modal ── */}
+      {/* â”€â”€ Installment History Modal â”€â”€ */}
       <Modal
         open={Boolean(selectedInstallmentsModal)}
         onClose={() => setSelectedInstallmentsModal(null)}
-        title={`Payment History · Claim #${selectedInstallmentsModal?.id}`}
-        subtitle={`Vendor: ${selectedInstallmentsModal?.vendor} · Total Claim: ${fmtCurrency(selectedInstallmentsModal?.amount)}`}
+        title={`Payment History Â· Claim #${selectedInstallmentsModal?.id}`}
+        subtitle={`Vendor: ${selectedInstallmentsModal?.vendor} Â· Total Claim: ${fmtCurrency(selectedInstallmentsModal?.amount)}`}
         maxWidth={640}
       >
         <div style={{ maxHeight: 350, overflowY: 'auto' }}>
@@ -1209,10 +1209,10 @@ export function ViewSwpPayment() {
               {(selectedInstallmentsModal?.allpayment || []).map((inst, i) => (
                 <tr key={inst.id || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={{ padding: '8px 12px', fontWeight: 600 }}>Tranche #{i + 1}</td>
-                  <td style={{ padding: '8px 12px' }}>{inst.date || inst.created_at || '—'}</td>
+                  <td style={{ padding: '8px 12px' }}>{inst.date || inst.created_at || 'â€”'}</td>
                   <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 700, color: '#059669' }}>{fmtCurrency(inst.amount)}</td>
                   <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 600, color: '#dc2626' }}>{fmtCurrency(inst.balance)}</td>
-                  <td style={{ padding: '8px 12px', color: '#64748b' }}>{inst.pay_remarks || '—'}</td>
+                  <td style={{ padding: '8px 12px', color: '#64748b' }}>{inst.pay_remarks || 'â€”'}</td>
                 </tr>
               ))}
             </tbody>
@@ -1220,12 +1220,12 @@ export function ViewSwpPayment() {
         </div>
       </Modal>
 
-      {/* ── Associated Sites Modal ── */}
+      {/* â”€â”€ Associated Sites Modal â”€â”€ */}
       <Modal
         open={Boolean(selectedSitesModal)}
         onClose={() => setSelectedSitesModal(null)}
         title={`Claim #${selectedSitesModal?.id} Sites`}
-        subtitle={`Vendor: ${selectedSitesModal?.vendor} · ${selectedSitesModal?.sites.length || 0} Sites`}
+        subtitle={`Vendor: ${selectedSitesModal?.vendor} Â· ${selectedSitesModal?.sites.length || 0} Sites`}
         maxWidth={600}
       >
         <div style={{ maxHeight: 350, overflowY: 'auto' }}>
@@ -1250,7 +1250,7 @@ export function ViewSwpPayment() {
         </div>
       </Modal>
 
-      {/* ── Media Lightbox Modal ── */}
+      {/* â”€â”€ Media Lightbox Modal â”€â”€ */}
       {lightbox && (
         <LightboxModal
           open={Boolean(lightbox)}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -12,7 +12,7 @@ import {
 } from '../../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
-/* ───────── Responsive page CSS (Exact Assam SWP Installation Claim reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Assam SWP Installation Claim reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -185,7 +185,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -273,7 +273,7 @@ export interface UlaClaimItem {
   verified_date?: string;
 }
 
-/* ───────── Media / Invoice Thumbnail Component ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Media / Invoice Thumbnail Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function MediaFileThumbnail({
   file,
   invoiceNo,
@@ -374,7 +374,7 @@ function MediaFileThumbnail({
   );
 }
 
-/* ───────── Modal Dialog Component ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function Modal({
   open,
   onClose,
@@ -433,7 +433,7 @@ function Modal({
   );
 }
 
-/* ── Top KPI Card Component ── */
+/* â”€â”€ Top KPI Card Component â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -493,7 +493,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return '—';
+  if (!val) return 'â€”';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -593,10 +593,10 @@ export function BiharULAInstallationViewClaim() {
                 vendor: typeof item.vendor_name === 'string' && item.vendor_name
                   ? item.vendor_name
                   : typeof item.vendor === 'object' && item.vendor !== null
-                  ? (item.vendor.name || item.vendor.firm || item.vendor.company || '—')
-                  : (item.vendor || '—'),
+                  ? (item.vendor.name || item.vendor.firm || item.vendor.company || 'â€”')
+                  : (item.vendor || 'â€”'),
                 vendor_id: typeof item.vendor === 'object' && item.vendor !== null ? item.vendor.id : (item.vendor_id || item.vendor),
-                date: item.date || item.created_at ? fmtDate(item.date || item.created_at) : '—',
+                date: item.date || item.created_at ? fmtDate(item.date || item.created_at) : 'â€”',
                 sites: item.sites || item.site_id || item.site_count || 1,
                 site_id: item.site_id || item.sites,
                 invoice: item.invoice || item.invoice_no || `INV-ULA-${String(idx + 1).padStart(3, '0')}`,
@@ -641,13 +641,17 @@ export function BiharULAInstallationViewClaim() {
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const statusNum = parseInt(actionStatus, 10);
-      const res = await biharAdminService.updateUlaClaimStatus({
-        id: selectedClaimForAction.id,
-        status: statusNum,
-        remarks: actionRemarks.trim(),
-        verify_remarks: actionRemarks.trim(),
-      });
+  const statusNum = parseInt(actionStatus, 10); // UI code: 0=Pending, 1=Approved, 2=Rejected
+
+// Backend payload code: Approved = 2, Rejected = 3, Pending = 0
+const apiStatus = statusNum === 1 ? 2 : statusNum === 2 ? 3 : 0;
+
+const res = await biharAdminService.updateUlaClaimStatus({
+  id: selectedClaimForAction.id,
+  status: apiStatus,
+  remarks: actionRemarks.trim(),
+  verify_remarks: actionRemarks.trim(),
+});
 
       const updatedText = statusNum === 1 ? 'Approved' : statusNum === 2 ? 'Rejected' : 'Pending';
       const updatedClaim: UlaClaimItem = {
@@ -696,7 +700,7 @@ export function BiharULAInstallationViewClaim() {
     });
   }, [claims, searchQuery]);
 
-  const pagination = usePagination(filteredClaims, { initialPageSize: 10 });
+  const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
 
   // Export columns
   const exportCols: ExportColumn<UlaClaimItem>[] = useMemo(
@@ -707,14 +711,14 @@ export function BiharULAInstallationViewClaim() {
       { header: 'Payment Type', accessor: (r: UlaClaimItem) => r.payment_type },
       {
         header: 'Sites',
-        accessor: (r: UlaClaimItem) => parseSiteIds(r.site_id || r.sites).join(', ') || '—',
+        accessor: (r: UlaClaimItem) => parseSiteIds(r.site_id || r.sites).join(', ') || 'â€”',
       },
       { header: 'Invoice', accessor: (r: UlaClaimItem) => r.invoice },
-      { header: 'Amount', accessor: (r: UlaClaimItem) => `₹ ${Number(r.amount || 0).toLocaleString('en-IN')}` },
-      { header: 'Remarks', accessor: (r: UlaClaimItem) => r.remarks || '—' },
-      { header: 'Verify Remarks', accessor: (r: UlaClaimItem) => r.verify_remarks || '—' },
+      { header: 'Amount', accessor: (r: UlaClaimItem) => `â‚¹ ${Number(r.amount || 0).toLocaleString('en-IN')}` },
+      { header: 'Remarks', accessor: (r: UlaClaimItem) => r.remarks || 'â€”' },
+      { header: 'Verify Remarks', accessor: (r: UlaClaimItem) => r.verify_remarks || 'â€”' },
       { header: 'Status', accessor: (r: UlaClaimItem) => r.status },
-      { header: 'Verified Date', accessor: (r: UlaClaimItem) => r.verified_date || '—' },
+      { header: 'Verified Date', accessor: (r: UlaClaimItem) => r.verified_date || 'â€”' },
     ],
     []
   );
@@ -818,7 +822,7 @@ export function BiharULAInstallationViewClaim() {
         ]}
       />
 
-      {/* ── Status Feedback Banners ── */}
+      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
       {errorMsg && (
         <div
           style={{
@@ -834,13 +838,13 @@ export function BiharULAInstallationViewClaim() {
             justifyContent: 'space-between',
           }}
         >
-          <span>✕ {errorMsg}</span>
+          <span>âœ• {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            ×
+            Ã—
           </button>
         </div>
       )}
@@ -860,18 +864,18 @@ export function BiharULAInstallationViewClaim() {
             justifyContent: 'space-between',
           }}
         >
-          <span>✓ {successMsg}</span>
+          <span>âœ“ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            ×
+            Ã—
           </button>
         </div>
       )}
 
-      {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
+      {/* â”€â”€ Top 4 KPI Metric Cards in .asw-cards-row â”€â”€ */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -924,7 +928,7 @@ export function BiharULAInstallationViewClaim() {
         />
       </div>
 
-      {/* ── Main Data Card ── */}
+      {/* â”€â”€ Main Data Card â”€â”€ */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -964,7 +968,7 @@ export function BiharULAInstallationViewClaim() {
           </div>
         </div>
 
-        {/* ── Responsive Horizontal Scroll Table ── */}
+        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1200 }}>
             <thead className="ax-table__head">
@@ -1037,7 +1041,7 @@ export function BiharULAInstallationViewClaim() {
                             gap: 3,
                           }}
                         >
-                          {siteIds.length} Site{siteIds.length === 1 ? '' : 's'} ↗
+                          {siteIds.length} Site{siteIds.length === 1 ? '' : 's'} â†—
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -1054,13 +1058,13 @@ export function BiharULAInstallationViewClaim() {
                         />
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e' }}>
-                        ₹ {Number(row.amount || 0).toLocaleString('en-IN')}
+                        â‚¹ {Number(row.amount || 0).toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.remarks || '—'}
+                        {row.remarks || 'â€”'}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: row.verify_remarks ? '#b45309' : 'inherit' }}>
-                        {row.verify_remarks || '—'}
+                        {row.verify_remarks || 'â€”'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isApproved ? (
@@ -1135,7 +1139,7 @@ export function BiharULAInstallationViewClaim() {
           </table>
         </div>
 
-        {/* ── Left Aligned Pagination in Footer ── */}
+        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1150,7 +1154,7 @@ export function BiharULAInstallationViewClaim() {
         </div>
       </section>
 
-      {/* ── Action Popup Modal: Verify Claim Status ── */}
+      {/* â”€â”€ Action Popup Modal: Verify Claim Status â”€â”€ */}
       <Modal
         open={Boolean(selectedClaimForAction)}
         onClose={() => {
@@ -1159,7 +1163,7 @@ export function BiharULAInstallationViewClaim() {
         title="Verify Installation Claim"
         subtitle={
           selectedClaimForAction
-            ? `Claim ID: #${selectedClaimForAction.id} • Invoice: ${selectedClaimForAction.invoice} • Amount: ₹ ${Number(selectedClaimForAction.amount || 0).toLocaleString('en-IN')}`
+            ? `Claim ID: #${selectedClaimForAction.id} â€¢ Invoice: ${selectedClaimForAction.invoice} â€¢ Amount: â‚¹ ${Number(selectedClaimForAction.amount || 0).toLocaleString('en-IN')}`
             : ''
         }
         maxWidth={520}
@@ -1241,12 +1245,12 @@ export function BiharULAInstallationViewClaim() {
         </form>
       </Modal>
 
-      {/* ── Modal: Sites Included in Claim ── */}
+      {/* â”€â”€ Modal: Sites Included in Claim â”€â”€ */}
       <Modal
         open={Boolean(viewSitesClaim)}
         onClose={() => setViewSitesClaim(null)}
         title={`Sites in Claim #${viewSitesClaim?.id}`}
-        subtitle={`Invoice: ${viewSitesClaim?.invoice} • Total: ${parseSiteIds(viewSitesClaim?.site_id || viewSitesClaim?.sites).length} Site(s)`}
+        subtitle={`Invoice: ${viewSitesClaim?.invoice} â€¢ Total: ${parseSiteIds(viewSitesClaim?.site_id || viewSitesClaim?.sites).length} Site(s)`}
         maxWidth={500}
         footer={
           <button
@@ -1295,7 +1299,7 @@ export function BiharULAInstallationViewClaim() {
         )}
       </Modal>
 
-      {/* ── Modal: Tax Invoice Breakdown Modal ── */}
+      {/* â”€â”€ Modal: Tax Invoice Breakdown Modal â”€â”€ */}
       <Modal
         open={Boolean(previewInvoiceDetails)}
         onClose={() => setPreviewInvoiceDetails(null)}
@@ -1318,16 +1322,16 @@ export function BiharULAInstallationViewClaim() {
             <div><strong>Tranche Type:</strong> {previewInvoiceDetails.payment_type}</div>
             <div><strong>Invoice Date:</strong> {previewInvoiceDetails.date}</div>
             <div><strong>Covered Installations:</strong> {parseSiteIds(previewInvoiceDetails.site_id || previewInvoiceDetails.sites).length} solar water pump sites</div>
-            <div><strong>Taxable Value:</strong> ₹{(previewInvoiceDetails.amount / 1.18).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
-            <div><strong>GST (18%):</strong> ₹{(previewInvoiceDetails.amount - previewInvoiceDetails.amount / 1.18).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+            <div><strong>Taxable Value:</strong> â‚¹{(previewInvoiceDetails.amount / 1.18).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+            <div><strong>GST (18%):</strong> â‚¹{(previewInvoiceDetails.amount - previewInvoiceDetails.amount / 1.18).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
             <div style={{ borderTop: '1px solid #cbd5e1', marginTop: 10, paddingTop: 10, fontSize: 15, fontWeight: 700, color: '#0f766e' }}>
-              Total Claim Amount: ₹{previewInvoiceDetails.amount.toLocaleString('en-IN')}
+              Total Claim Amount: â‚¹{previewInvoiceDetails.amount.toLocaleString('en-IN')}
             </div>
           </div>
         )}
       </Modal>
 
-      {/* ── Document / Invoice Lightbox Preview Modal ── */}
+      {/* â”€â”€ Document / Invoice Lightbox Preview Modal â”€â”€ */}
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
@@ -1385,7 +1389,7 @@ export function BiharULAInstallationViewClaim() {
                     background: '#eff6ff',
                   }}
                 >
-                  Open Original ↗
+                  Open Original â†—
                 </a>
                 <button
                   type="button"
@@ -1399,7 +1403,7 @@ export function BiharULAInstallationViewClaim() {
                     lineHeight: 1,
                   }}
                 >
-                  ✕
+                  âœ•
                 </button>
               </div>
             </div>

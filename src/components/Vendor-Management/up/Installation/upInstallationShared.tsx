@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../../../hooks/useFocusTrap';
 import type { ExportColumn } from '../../../../common';
 
+import { DropzonePreviewButton } from '../../../../common';
+
 export const DASH = '—';
 
 /* ═══════════════════ FORM CSS (Goa SRT Single-Card Reference) ═══════════════════ */
@@ -626,7 +628,9 @@ export function UploadDropzone({
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -634,6 +638,7 @@ export function UploadDropzone({
             >
               Remove
             </button>
+            </div>
           </div>
         ) : (
           <>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -218,7 +218,7 @@ export function StatusView() {
     });
   }, [rows, districtFilter, searchQuery]);
 
-  const pagination = usePagination(filteredRows, { initialPageSize: 50 });
+  const pagination = usePagination(filteredRows, { initialPageSize: 100 });
 
   // KPI metrics calculated from current dataset
   const metrics = useMemo(() => {
@@ -322,8 +322,8 @@ export function StatusView() {
         title="View Jammu RESCO Installation"
         subtitle={
           mode && value
-            ? `${titleLabel} · Filtered by ${mode}: ${value} (Volume: ${volume.toUpperCase()})`
-            : `Jammu RESCO Installation Status Register · ${titleLabel} (Volume: ${volume.toUpperCase()})`
+            ? `${titleLabel} Â· Filtered by ${mode}: ${value} (Volume: ${volume.toUpperCase()})`
+            : `Jammu RESCO Installation Status Register Â· ${titleLabel} (Volume: ${volume.toUpperCase()})`
         }
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
@@ -332,7 +332,7 @@ export function StatusView() {
           { label: 'Installation', href: '/vendor-management/jammu/installation/resco' },
           { label: 'RESCO', href: '/vendor-management/jammu/installation/resco/dashboard' },
           { label: 'Status Drill-down' },
-          { label: 'All Sites — Overview' },
+          { label: 'All Sites â€” Overview' },
         ]}
         actions={
           <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
@@ -345,7 +345,7 @@ export function StatusView() {
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/jammu/installation/resco/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              ← Back to Dashboard
+              â† Back to Dashboard
             </Link>
           </div>
         }
@@ -413,7 +413,7 @@ export function StatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} ×
+            Clear {mode}: {value} Ã—
           </button>
         )}
       </div>
@@ -424,7 +424,7 @@ export function StatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Jammu RESCO Installation</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) · {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site record(s) Â· {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -472,7 +472,7 @@ export function StatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_Jammu_RESCO_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_Jammu_RESCO_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu RESCO Installation — ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu RESCO Installation â€” ${titleLabel}`)}
               />
             </div>
           </div>

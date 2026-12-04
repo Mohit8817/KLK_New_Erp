@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -95,7 +95,7 @@ export function ViewAssignSrt70MWSurvey() {
 
   // Pagination
   const pagination = usePagination(filteredBatches, {
-    initialPageSize: 10,
+    initialPageSize: 100,
   });
 
   const pagedBatches = useMemo(() => {

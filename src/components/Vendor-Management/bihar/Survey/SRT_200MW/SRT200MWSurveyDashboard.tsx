@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, useRef, type ReactNode } from 'react';
+﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -50,7 +50,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Karnataka SWP reference, all columns scrollable) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP reference, all columns scrollable) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -66,7 +66,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
+  /* â”€â”€â”€â”€â”€ Card header (desktop): prioritize title width, condense actions â”€â”€â”€â”€â”€ */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -153,7 +153,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* ───── Tablet (<=1100px) ───── */
+  /* â”€â”€â”€â”€â”€ Tablet (<=1100px) â”€â”€â”€â”€â”€ */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -175,7 +175,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* ───── Mobile (<=760px): Stack and full width ───── */
+  /* â”€â”€â”€â”€â”€ Mobile (<=760px): Stack and full width â”€â”€â”€â”€â”€ */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -244,7 +244,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
+  /* â”€â”€â”€â”€â”€ Small phones (<=490px) â”€â”€â”€â”€â”€ */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -258,7 +258,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (Exact Karnataka SWP / Modal Dialog standard) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (Exact Karnataka SWP / Modal Dialog standard) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -300,7 +300,7 @@ const OVERLAY_CSS = `
   }
 `;
 
-/* ───────── SVG Icons matching Karnataka SWP & Solar ERP design language ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ SVG Icons matching Karnataka SWP & Solar ERP design language â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -322,7 +322,7 @@ const X_ICON = (
   </svg>
 );
 
-/* ───────── Modal Dialog Component matching Karnataka SWP standard ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component matching Karnataka SWP standard â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function Modal({
   open,
   onClose,
@@ -381,7 +381,7 @@ function Modal({
   );
 }
 
-/* ───────── KPI Card Component matching Karnataka SWP ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI Card Component matching Karnataka SWP â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -941,7 +941,7 @@ export function BiharSRT200MWSurveyDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination(tableDistricts, { initialPageSize: 10 });
+  } = usePagination(tableDistricts, { initialPageSize: 100 });
 
   useEffect(() => {
     setPage(1);
@@ -961,7 +961,7 @@ export function BiharSRT200MWSurveyDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination(tableVendors, { initialPageSize: 10 });
+  } = usePagination(tableVendors, { initialPageSize: 100 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -1121,7 +1121,7 @@ export function BiharSRT200MWSurveyDashboard() {
     printWindow.print();
   };
 
-  // ── Drilldown Status View Navigation matching Karnataka SWP ──
+  // â”€â”€ Drilldown Status View Navigation matching Karnataka SWP â”€â”€
   const openDrillDown = (statusKey: string, _label?: string, district?: string, vendor?: string | number) => {
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
     const params = new URLSearchParams();
@@ -1154,7 +1154,7 @@ export function BiharSRT200MWSurveyDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT 200MW) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1472,7 +1472,7 @@ export function BiharSRT200MWSurveyDashboard() {
           tone="cyan"
           label="Audit Pass Rate"
           value={`${pctOf(stats.verify_approved, (stats.verify_approved + stats.verify_reject) || 1)}%`}
-          sub={`${num(stats.verify_approved)} Passed · ${num(stats.verify_reject)} Rejected`}
+          sub={`${num(stats.verify_approved)} Passed Â· ${num(stats.verify_reject)} Rejected`}
           spark={auditPassSpark}
           onClick={() => openDrillDown('verify-approved', 'Approved Feasibility Audits')}
         />
@@ -1502,11 +1502,11 @@ export function BiharSRT200MWSurveyDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar · Solar Rooftop (SRT 200MW) Operations</h3>
+              <h3 className="ax-card__title">Bihar Â· Solar Rooftop (SRT 200MW) Operations</h3>
               <p className="ax-card__subtitle">{num(stats.complete)} rooftop surveys completed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to="/vendor-management/bihar/srt200mw/survey/verify" className="ax-btn ax-btn--sm ax-btn--primary">
-              View Survey Register →
+              View Survey Register â†’
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1540,7 +1540,7 @@ export function BiharSRT200MWSurveyDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Technical Verification & Compliance:</b> {num(stats.verify_approved)} rooftop sites approved by BREDA auditors ({pctVerified}%) · {num(stats.feasible_count)} feasible sites mapped · {num(stats.total_sanction_kw)} KW load sanctioned.
+              <b>Technical Verification & Compliance:</b> {num(stats.verify_approved)} rooftop sites approved by BREDA auditors ({pctVerified}%) Â· {num(stats.feasible_count)} feasible sites mapped Â· {num(stats.total_sanction_kw)} KW load sanctioned.
             </div>
           </div>
         </section>
@@ -1769,7 +1769,7 @@ export function BiharSRT200MWSurveyDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search districtâ€¦"
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1927,7 +1927,7 @@ export function BiharSRT200MWSurveyDashboard() {
                     </b>
                   </button>
                 ))}
-                {districtList.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districts…' : 'No district data.'}</span>}
+                {districtList.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districtsâ€¦' : 'No district data.'}</span>}
               </div>
             </div>
 
@@ -1940,7 +1940,7 @@ export function BiharSRT200MWSurveyDashboard() {
               </span>
               <Link to="/vendor-management/bihar/srt200mw/survey/assign-view" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Accept Assigned Requests</span>
-                <span>→</span>
+                <span>â†’</span>
               </Link>
               <Link to="/vendor-management/bihar/srt200mw/survey/assign" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Assign New Survey</span>
@@ -1948,7 +1948,7 @@ export function BiharSRT200MWSurveyDashboard() {
               </Link>
               <Link to="/vendor-management/bihar/srt200mw/survey/verify" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Review Site Verification</span>
-                <span>👁</span>
+                <span>ðŸ‘</span>
               </Link>
               <button
                 type="button"
@@ -1957,7 +1957,7 @@ export function BiharSRT200MWSurveyDashboard() {
                 style={{ justifyContent: 'space-between', width: '100%' }}
               >
                 <span>View Full Feasibility Register</span>
-                <span>📋</span>
+                <span>ðŸ“‹</span>
               </button>
             </div>
           </div>
@@ -1976,7 +1976,7 @@ export function BiharSRT200MWSurveyDashboard() {
                 <SearchInput
                   value={vendorTableQuery}
                   onChange={setVendorTableQuery}
-                  placeholder="Search vendor name…"
+                  placeholder="Search vendor nameâ€¦"
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -2128,7 +2128,7 @@ export function BiharSRT200MWSurveyDashboard() {
               to="/vendor-management/bihar/srt200mw/survey/verify"
               className="ax-btn ax-btn--primary ax-btn--sm"
             >
-              Open Full Survey Register →
+              Open Full Survey Register â†’
             </Link>
           </>
         }
@@ -2187,7 +2187,7 @@ export function BiharSRT200MWSurveyDashboard() {
                       <td className="ax-table__td" style={{ fontSize: 13 }}>{row.district || 'Bihar'}</td>
                       <td className="ax-table__td" style={{ fontSize: 13 }}>{row.vendor_display || row.vendor_name || row.vendor || 'Vendor Partner'}</td>
                       <td className="ax-table__td" style={{ fontSize: 13, fontFamily: 'monospace' }}>{row.ca_no || row.uid || 'N/A'}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ fontSize: 13 }}>{row.sanction_load || row.connected_load || '—'}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ fontSize: 13 }}>{row.sanction_load || row.connected_load || 'â€”'}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <span
                           className={`ax-badge ${isApp ? 'ax-badge--success' : isRej ? 'ax-badge--danger' : 'ax-badge--warning'}`}
@@ -2220,7 +2220,7 @@ export function BiharSRT200MWSurveyDashboard() {
         open={Boolean(selectedSiteDetail)}
         onClose={() => setSelectedSiteDetail(null)}
         title={selectedSiteDetail?.site_name || 'Rooftop Site Feasibility Audit'}
-        subtitle={`CA No: ${selectedSiteDetail?.ca_no || selectedSiteDetail?.uid || 'N/A'} · District: ${selectedSiteDetail?.district || 'Bihar'} · Division: ${selectedSiteDetail?.division || '—'}`}
+        subtitle={`CA No: ${selectedSiteDetail?.ca_no || selectedSiteDetail?.uid || 'N/A'} Â· District: ${selectedSiteDetail?.district || 'Bihar'} Â· Division: ${selectedSiteDetail?.division || 'â€”'}`}
         maxWidth={780}
         footer={
           <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -2231,7 +2231,7 @@ export function BiharSRT200MWSurveyDashboard() {
                 rel="noopener noreferrer"
                 className="ax-btn ax-btn--secondary ax-btn--sm"
               >
-                <span>View Survey PDF Document ↗</span>
+                <span>View Survey PDF Document â†—</span>
               </a>
             ) : <span />}
             <button
@@ -2253,7 +2253,7 @@ export function BiharSRT200MWSurveyDashboard() {
               </div>
               <div style={{ padding: '10px 14px', background: '#f8fafc', borderRadius: 8 }}>
                 <small style={{ color: '#64748b', fontSize: 11 }}>Sanction Load Capacity</small>
-                <div style={{ fontWeight: 600, fontSize: 14, color: '#2563eb' }}>{selectedSiteDetail.sanction_load || selectedSiteDetail.connected_load || '—'}</div>
+                <div style={{ fontWeight: 600, fontSize: 14, color: '#2563eb' }}>{selectedSiteDetail.sanction_load || selectedSiteDetail.connected_load || 'â€”'}</div>
               </div>
               <div style={{ padding: '10px 14px', background: '#f8fafc', borderRadius: 8 }}>
                 <small style={{ color: '#64748b', fontSize: 11 }}>Roof Condition</small>
@@ -2267,7 +2267,7 @@ export function BiharSRT200MWSurveyDashboard() {
               </div>
               <div style={{ padding: '10px 14px', background: '#f8fafc', borderRadius: 8 }}>
                 <small style={{ color: '#64748b', fontSize: 11 }}>Building Age</small>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedSiteDetail.building_age ? `${selectedSiteDetail.building_age} Years` : '—'}</div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedSiteDetail.building_age ? `${selectedSiteDetail.building_age} Years` : 'â€”'}</div>
               </div>
               <div style={{ padding: '10px 14px', background: '#f8fafc', borderRadius: 8 }}>
                 <small style={{ color: '#64748b', fontSize: 11 }}>Water Source for Cleaning</small>

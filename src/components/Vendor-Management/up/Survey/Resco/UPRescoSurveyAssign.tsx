@@ -6,6 +6,8 @@ import {
   type UpVendorItem,
 } from '../../up-services';
 
+import { DropzonePreviewButton } from '../../../../../common';
+
 // Unified Single-Card Layout with Floating Labels & Section Dividers
 const SINGLE_CARD_FORM_CSS = `
 .swp-inst-form .ax-card {
@@ -340,7 +342,9 @@ function UploadDropzone({
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -349,6 +353,7 @@ function UploadDropzone({
             >
               Remove
             </button>
+            </div>
           </div>
         ) : (
           <>

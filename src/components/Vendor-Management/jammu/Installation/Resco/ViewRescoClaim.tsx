@@ -187,7 +187,7 @@ export function ViewRescoClaim() {
     });
   }, [claims, searchQuery, statusFilter]);
 
-  const pagination = usePagination(filteredClaims, { initialPageSize: 50 });
+  const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
 
   const exportCols = useMemo<ExportColumn<RescoClaimRecord>[]>(
     () => [

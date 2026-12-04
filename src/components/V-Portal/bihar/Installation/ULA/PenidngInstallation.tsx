@@ -6,6 +6,8 @@ import {
   type StructureSiteItem,
 } from '../../bihar-services';
 
+import { DropzonePreviewButton } from '../../../../../common';
+
 /* ── Route to go back to after a successful save ── */
 const LIST_ROUTE = '/v/bihar/ula-installation-view-site';
 
@@ -826,9 +828,12 @@ function FloatingFileInput({ id, label, accept, file, existing, onChange, error 
                 </div>
               </div>
             </div>
-            <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={handleClear} style={{ color: '#ef4444', flexShrink: 0 }} title="Remove file">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={handleClear} style={{ color: '#ef4444', flexShrink: 0 }} title="Remove file">
               Remove
             </button>
+            </div>
           </div>
         ) : existingName ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 }}>

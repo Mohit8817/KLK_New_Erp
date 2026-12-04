@@ -402,17 +402,22 @@ function KpiCard({
 export function VendorReturnMaintenanceView() {
   const [requests, setRequests] = useState<RmRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [actingId, setActingId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'in_progress' | 'resolved'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'accepted' | 'rejected'>('all');
   const [selectedRmForView, setSelectedRmForView] = useState<RmRequestItem | null>(null);
 
   const fetchRequests = useCallback(async () => {
     try {
       setLoading(true);
+      setErrorMsg('');
       const data = await vendorOperationsService.getRmRequests();
       setRequests(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch RM requests:', err);
+      setErrorMsg(err?.message || 'Failed to fetch raw material requests.');
     } finally {
       setLoading(false);
     }
@@ -422,22 +427,59 @@ export function VendorReturnMaintenanceView() {
     fetchRequests();
   }, [fetchRequests]);
 
-  const handleUpdateStatus = async (id: number, status: 'Pending' | 'In Progress' | 'Resolved') => {
+  const handleActionRequest = async (id: number, nextCode: 0 | 1 | 2) => {
+    setActingId(id);
+    setErrorMsg('');
+    setSuccessMsg('');
     try {
-      await vendorOperationsService.updateRmStatus(id, status);
-      setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-      if (selectedRmForView && selectedRmForView.id === id) {
-        setSelectedRmForView((prev) => (prev ? { ...prev, status } : null));
+      const res = await vendorOperationsService.actionRmRequest(id, nextCode);
+      const nextStatus: RmRequestItem['status'] =
+        nextCode === 1 ? 'Accepted' : nextCode === 2 ? 'Rejected' : 'Pending';
+      setRequests((prev) =>
+        prev.map((r) =>
+          r.id === id
+            ? {
+                ...r,
+                status_code: nextCode,
+                status: nextStatus,
+                dispatch_date: res.data?.dispatch_date ?? r.dispatch_date,
+                updated_by: res.data?.updated_by ?? r.updated_by,
+              }
+            : r
+        )
+      );
+      if (selectedRmForView?.id === id) {
+        setSelectedRmForView((prev) =>
+          prev
+            ? {
+                ...prev,
+                status_code: nextCode,
+                status: nextStatus,
+                dispatch_date: res.data?.dispatch_date ?? prev.dispatch_date,
+                updated_by: res.data?.updated_by ?? prev.updated_by,
+              }
+            : null
+        );
       }
-    } catch (err) {
+      setSuccessMsg(
+        nextCode === 2
+          ? 'Request marked as Rejected.'
+          : nextCode === 0
+          ? 'Request reset to Pending.'
+          : res.message || 'Request accepted successfully.'
+      );
+    } catch (err: any) {
       console.error('Failed to update RM status:', err);
+      setErrorMsg(err?.message || 'Failed to update RM request status.');
+    } finally {
+      setActingId(null);
     }
   };
 
   const currentList = useMemo(() => {
     if (activeTab === 'pending') return requests.filter((r) => r.status === 'Pending');
-    if (activeTab === 'in_progress') return requests.filter((r) => r.status === 'In Progress');
-    if (activeTab === 'resolved') return requests.filter((r) => r.status === 'Resolved');
+    if (activeTab === 'accepted') return requests.filter((r) => r.status === 'Accepted');
+    if (activeTab === 'rejected') return requests.filter((r) => r.status === 'Rejected');
     return requests;
   }, [requests, activeTab]);
 
@@ -445,6 +487,7 @@ export function VendorReturnMaintenanceView() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return currentList;
     return currentList.filter((r) =>
+      String(r.id).includes(q) ||
       (r.workorder && r.workorder.toLowerCase().includes(q)) ||
       (r.product && r.product.toLowerCase().includes(q)) ||
       (r.remarks && r.remarks.toLowerCase().includes(q)) ||
@@ -458,9 +501,9 @@ export function VendorReturnMaintenanceView() {
   const kpis = useMemo(() => {
     const total = requests.length;
     const pending = requests.filter((r) => r.status === 'Pending').length;
-    const inProgress = requests.filter((r) => r.status === 'In Progress').length;
-    const resolved = requests.filter((r) => r.status === 'Resolved').length;
-    return { total, pending, inProgress, resolved };
+    const accepted = requests.filter((r) => r.status === 'Accepted').length;
+    const rejected = requests.filter((r) => r.status === 'Rejected').length;
+    return { total, pending, accepted, rejected };
   }, [requests]);
 
   const exportCols: ExportColumn<RmRequestItem>[] = useMemo(
@@ -560,7 +603,7 @@ export function VendorReturnMaintenanceView() {
 
       <PageHead
         title="Return & Maintenance (RM) Requests"
-        subtitle="Manage defective hardware replacements, RMA returns, and warranty service tickets"
+        subtitle="Manage raw material requests, vendor hardware dispatches, and request approvals"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
@@ -568,6 +611,19 @@ export function VendorReturnMaintenanceView() {
           { label: 'View Data' },
         ]}
       />
+
+      {errorMsg && (
+        <div style={{ padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
+      {successMsg && (
+        <div style={{ padding: '10px 14px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✓ {successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
 
       {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
@@ -582,7 +638,7 @@ export function VendorReturnMaintenanceView() {
           tone="accent"
           label="Total RM Requests"
           value={kpis.total}
-          sub="Logged replacement tickets"
+          sub="Logged material requests"
         />
         <KpiCard
           icon={
@@ -594,18 +650,7 @@ export function VendorReturnMaintenanceView() {
           tone="amber"
           label="Pending Review"
           value={kpis.pending}
-          sub="Awaiting dispatch decision"
-        />
-        <KpiCard
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-            </svg>
-          }
-          tone="cyan"
-          label="In Progress"
-          value={kpis.inProgress}
-          sub="Dispatched to vendor/lab"
+          sub="Awaiting action decision"
         />
         <KpiCard
           icon={
@@ -615,9 +660,22 @@ export function VendorReturnMaintenanceView() {
             </svg>
           }
           tone="emerald"
-          label="Resolved / Replaced"
-          value={kpis.resolved}
-          sub="Replaced & site operational"
+          label="Accepted Requests"
+          value={kpis.accepted}
+          sub="Approved & dispatched"
+        />
+        <KpiCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          }
+          tone="cyan"
+          label="Rejected Requests"
+          value={kpis.rejected}
+          sub="Declined requests"
         />
       </div>
 
@@ -646,22 +704,22 @@ export function VendorReturnMaintenanceView() {
         </button>
         <button
           type="button"
-          className={`asw-pill-btn ${activeTab === 'in_progress' ? 'active ax-btn--primary' : ''}`}
-          onClick={() => setActiveTab('in_progress')}
+          className={`asw-pill-btn ${activeTab === 'accepted' ? 'active ax-btn--primary' : ''}`}
+          onClick={() => setActiveTab('accepted')}
         >
-          In Progress
-          <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'in_progress' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
-            {kpis.inProgress}
+          Accepted
+          <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'accepted' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
+            {kpis.accepted}
           </span>
         </button>
         <button
           type="button"
-          className={`asw-pill-btn ${activeTab === 'resolved' ? 'active ax-btn--primary' : ''}`}
-          onClick={() => setActiveTab('resolved')}
+          className={`asw-pill-btn ${activeTab === 'rejected' ? 'active ax-btn--primary' : ''}`}
+          onClick={() => setActiveTab('rejected')}
         >
-          Resolved
-          <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'resolved' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
-            {kpis.resolved}
+          Rejected
+          <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'rejected' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
+            {kpis.rejected}
           </span>
         </button>
       </div>
@@ -745,20 +803,21 @@ export function VendorReturnMaintenanceView() {
                 pagination.paged.map((row: RmRequestItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const isPending = row.status === 'Pending';
-                  const isInProgress = row.status === 'In Progress';
-                  const isResolved = row.status === 'Resolved';
+                  const isAccepted = row.status === 'Accepted';
+                  const isRejected = row.status === 'Rejected';
+                  const busy = actingId === row.id;
 
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>{row.required_date}</td>
+                      <td className="ax-table__td" style={{ fontSize: 12 }}>{row.dispatch_date || row.required_date}</td>
                       <td className="ax-table__td">
                         <div style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{row.workorder}</div>
                       </td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.vendor_name || 'Vendor Team'}</div>
+                        <div style={{ fontWeight: 600 }}>{row.vendor_name || (row.vendor_id ? `Vendor #${row.vendor_id}` : '—')}</div>
                       </td>
-                      <td className="ax-table__td">
+                      <td className="ax-table__td" style={{ maxWidth: 240 }}>
                         <span style={{ fontWeight: 700, color: '#2563eb' }}>{row.product}</span>
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 180 }}>
@@ -768,15 +827,15 @@ export function VendorReturnMaintenanceView() {
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 200 }}>
                         <div style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ax-text-muted)' }} title={row.remarks}>
-                          {row.remarks}
+                          {row.remarks || '—'}
                         </div>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <span
-                          className={`ax-badge ax-badge--soft ${isResolved ? 'ax-badge--success' : isInProgress ? 'ax-badge--info' : 'ax-badge--warning'}`}
+                          className={`ax-badge ax-badge--soft ${isAccepted ? 'ax-badge--success' : isRejected ? 'ax-badge--danger' : 'ax-badge--warning'}`}
                           style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}
                         >
-                          {row.status || 'Pending'}
+                          {row.status}
                         </span>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -802,24 +861,26 @@ export function VendorReturnMaintenanceView() {
                             Details
                           </button>
                           {isPending && (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--primary ax-btn--sm"
-                              onClick={() => handleUpdateStatus(row.id, 'In Progress')}
-                              style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700 }}
-                            >
-                              Dispatch
-                            </button>
-                          )}
-                          {isInProgress && (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--primary ax-btn--sm"
-                              onClick={() => handleUpdateStatus(row.id, 'Resolved')}
-                              style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700, backgroundColor: '#16a34a' }}
-                            >
-                              Resolve
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                className="ax-btn ax-btn--primary ax-btn--sm"
+                                disabled={busy}
+                                onClick={() => handleActionRequest(row.id, 1)}
+                                style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700, backgroundColor: '#16a34a' }}
+                              >
+                                {busy ? '...' : 'Accept'}
+                              </button>
+                              <button
+                                type="button"
+                                className="ax-btn ax-btn--secondary ax-btn--sm"
+                                disabled={busy}
+                                onClick={() => handleActionRequest(row.id, 2)}
+                                style={{ padding: '4px 8px', fontSize: 11, fontWeight: 700, color: '#b91c1c', borderColor: '#fecaca' }}
+                              >
+                                Reject
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -851,18 +912,41 @@ export function VendorReturnMaintenanceView() {
         open={Boolean(selectedRmForView)}
         onClose={() => setSelectedRmForView(null)}
         title="Return & Maintenance Request Details"
-        subtitle={selectedRmForView ? `${selectedRmForView.product} • ${selectedRmForView.workorder}` : ''}
-        maxWidth={620}
+        subtitle={selectedRmForView ? `Request #${selectedRmForView.id} • ${selectedRmForView.vendor_name || ''}` : ''}
+        maxWidth={640}
         footer={
-          <div style={{ display: 'flex', gap: 8 }}>
-            {selectedRmForView && selectedRmForView.status !== 'Resolved' && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {selectedRmForView && selectedRmForView.status !== 'Accepted' && (
               <button
                 type="button"
                 className="ax-btn ax-btn--primary"
-                onClick={() => handleUpdateStatus(selectedRmForView.id, 'Resolved')}
+                disabled={actingId === selectedRmForView.id}
+                onClick={() => handleActionRequest(selectedRmForView.id, 1)}
+                style={{ padding: '6px 14px', fontSize: 13, backgroundColor: '#16a34a' }}
+              >
+                Accept Request
+              </button>
+            )}
+            {selectedRmForView && selectedRmForView.status !== 'Rejected' && (
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary"
+                disabled={actingId === selectedRmForView.id}
+                onClick={() => handleActionRequest(selectedRmForView.id, 2)}
+                style={{ padding: '6px 14px', fontSize: 13, color: '#b91c1c', borderColor: '#fecaca' }}
+              >
+                Reject Request
+              </button>
+            )}
+            {selectedRmForView && selectedRmForView.status !== 'Pending' && (
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary"
+                disabled={actingId === selectedRmForView.id}
+                onClick={() => handleActionRequest(selectedRmForView.id, 0)}
                 style={{ padding: '6px 14px', fontSize: 13 }}
               >
-                Mark Resolved
+                Reset to Pending
               </button>
             )}
             <button
@@ -880,27 +964,55 @@ export function VendorReturnMaintenanceView() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
               <div style={{ padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Product Hardware</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{selectedRmForView.product}</div>
-                <div style={{ fontSize: 13, color: '#2563eb', fontWeight: 700, marginTop: 2 }}>{selectedRmForView.workorder}</div>
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Request Summary</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{selectedRmForView.vendor_name || `Vendor #${selectedRmForView.vendor_id}`}</div>
+                <div style={{ fontSize: 13, color: '#2563eb', fontWeight: 700, marginTop: 2 }}>Status: {selectedRmForView.status}</div>
               </div>
 
               <div style={{ padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Request Schedule</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>Required: {selectedRmForView.required_date}</div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Requester: {selectedRmForView.vendor_name || 'Vendor Team'}</div>
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Dispatch & Tracking</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>
+                  Dispatch Date: {selectedRmForView.dispatch_date || 'Pending'}
+                </div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                  Company: {selectedRmForView.company_id || '—'} {selectedRmForView.updated_by ? `• Updated By #${selectedRmForView.updated_by}` : ''}
+                </div>
               </div>
             </div>
 
             <div style={{ padding: 12, background: '#ffffff', borderRadius: 8, border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Dispatch Address</div>
-              <div style={{ fontSize: 13, color: '#334155' }}>{selectedRmForView.address}</div>
+              <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>
+                Requested Products ({selectedRmForView.products.length})
+              </div>
+              {selectedRmForView.products.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {selectedRmForView.products.map((p, idx) => (
+                    <div key={`${p.id}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: '#f8fafc', borderRadius: 6, fontSize: 13 }}>
+                      <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                        {p.product_name || p.name || `Product #${p.product_id ?? p.id}`}
+                      </span>
+                      <span style={{ fontWeight: 700, color: '#2563eb' }}>Qty: {p.quantity}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ fontSize: 13, color: '#64748b' }}>No product line items attached.</div>
+              )}
             </div>
 
-            <div style={{ padding: 12, background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
-              <div style={{ fontSize: 11, color: '#b91c1c', fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Defect Description</div>
-              <div style={{ fontSize: 13, color: '#991b1b' }}>{selectedRmForView.remarks}</div>
-            </div>
+            {selectedRmForView.address && selectedRmForView.address !== '—' && (
+              <div style={{ padding: 12, background: '#ffffff', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Dispatch Address</div>
+                <div style={{ fontSize: 13, color: '#334155' }}>{selectedRmForView.address}</div>
+              </div>
+            )}
+
+            {selectedRmForView.remarks && (
+              <div style={{ padding: 12, background: '#fef2f2', borderRadius: 8, border: '1px solid #fecaca' }}>
+                <div style={{ fontSize: 11, color: '#b91c1c', fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>Remarks</div>
+                <div style={{ fontSize: 13, color: '#991b1b' }}>{selectedRmForView.remarks}</div>
+              </div>
+            )}
           </div>
         )}
       </Modal>

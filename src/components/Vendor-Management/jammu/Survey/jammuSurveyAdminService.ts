@@ -212,10 +212,8 @@ export function buildJammuCandidateUrls(rawPathOrUrl: string): string[] {
 
   const route = `${cleaned}${search}`;
   const candidates: string[] = [
-    // 1. Official Super Admin prefix: https://klkerp.com/api/admin/...
+    // Official Super Admin prefix: https://klkerp.com/api/admin/...
     `${ADMIN_API_URL}${route}`,
-    // 2. Direct API prefix (if route defined without admin group): https://klkerp.com/api/...
-    `${BASE_API_URL}${route}`,
   ];
 
   return Array.from(new Set(candidates));

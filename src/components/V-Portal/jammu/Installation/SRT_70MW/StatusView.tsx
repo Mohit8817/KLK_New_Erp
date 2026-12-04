@@ -586,7 +586,6 @@ const COLUMN_HEADERS = [
   'Claim',
   '80% Pay',
   '20% Pay',
-  'Action',
 ];
 
 const panelsOf = (r: any): string[] => {
@@ -1035,9 +1034,6 @@ export function StatusView() {
                       <td className="ax-table__td"><ClaimBadge status={claimOf(r)} /></td>
                       <td className="ax-table__td"><PayBadge paid={isPaid(r.inst_pay80_status)} /></td>
                       <td className="ax-table__td"><PayBadge paid={isPaid(r.inst_pay20_status)} /></td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown items={[{ label: 'View Details', onClick: () => setDetailItem(r) }]} />
-                      </td>
                     </tr>
                   );
                 })}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -110,7 +110,7 @@ export function UPKusumCVerifyClaim() {
     });
   }, [claims, searchQuery, statusFilter]);
 
-  const pagination = usePagination(filteredClaims, { initialPageSize: 50 });
+  const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
 
   const exportCols = useMemo<ExportColumn<UpKusumCClaimRecord>[]>(
     () => [
@@ -276,7 +276,7 @@ export function UPKusumCVerifyClaim() {
                             cursor: 'pointer',
                           }}
                         >
-                          {sites.length} Site{sites.length === 1 ? '' : 's'} ↗
+                          {sites.length} Site{sites.length === 1 ? '' : 's'} â†—
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -348,7 +348,7 @@ export function UPKusumCVerifyClaim() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify Kusum-C Claim Request"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} • Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
+        subtitle={actionClaim ? `Claim #${actionClaim.id} â€¢ Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -397,7 +397,7 @@ export function UPKusumCVerifyClaim() {
         open={Boolean(sitesClaim)}
         onClose={() => setSitesClaim(null)}
         title={`Sites in Claim #${sitesClaim?.id}`}
-        subtitle={`Amount: ${fmtCurrency(sitesClaim?.amount)} • Date: ${fmtDate(sitesClaim?.date)}`}
+        subtitle={`Amount: ${fmtCurrency(sitesClaim?.amount)} â€¢ Date: ${fmtDate(sitesClaim?.date)}`}
         maxWidth={560}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setSitesClaim(null)}>

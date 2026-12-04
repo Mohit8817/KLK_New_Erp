@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -65,15 +65,15 @@ export function BiharSSLInstallationInspectionRequest() {
 
       const mapped: BiharSSLInstInspectionItem[] = rawList.map((item: any, idx: number) => ({
         id: item.id ?? idx + 1,
-        vendor_name: item.vendor_name || item.vendor || item.agency_name || '—',
+        vendor_name: item.vendor_name || item.vendor || item.agency_name || 'â€”',
         state: item.state || 'Bihar',
-        district: item.district || '—',
-        block: item.block || '—',
-        panchayat: item.panchayat || '—',
-        date: item.date || item.created_at || item.inspection_date || '—',
+        district: item.district || 'â€”',
+        block: item.block || 'â€”',
+        panchayat: item.panchayat || 'â€”',
+        date: item.date || item.created_at || item.inspection_date || 'â€”',
         no_of_lights: Number(item.no_of_lights || item.lights_count || item.site_count || 0),
-        amount: item.amount || item.claim_amount || '—',
-        inspection_remark: item.inspection_remark || item.remarks || item.remark || '—',
+        amount: item.amount || item.claim_amount || 'â€”',
+        inspection_remark: item.inspection_remark || item.remarks || item.remark || 'â€”',
         file: item.file || item.invoice || '',
         inspection_status:
           item.inspection_status ||
@@ -81,10 +81,10 @@ export function BiharSSLInstallationInspectionRequest() {
         verify_status:
           item.verify_status ||
           (item.status === 1 ? 'Complete' : 'Pending'),
-        verify_remarks: item.verify_remarks || item.verify_remark || '—',
-        payment_date: item.payment_date || item.pay_date || '—',
-        payment_by: item.payment_by || '—',
-        payment_remark: item.payment_remark || item.pay_remarks || '—',
+        verify_remarks: item.verify_remarks || item.verify_remark || 'â€”',
+        payment_date: item.payment_date || item.pay_date || 'â€”',
+        payment_by: item.payment_by || 'â€”',
+        payment_remark: item.payment_remark || item.pay_remarks || 'â€”',
         payment_status: item.payment_status || (item.pay_status === 2 ? 'Complete' : item.pay_status === 1 ? 'Partially' : 'Pending'),
       }));
 
@@ -167,7 +167,7 @@ export function BiharSSLInstallationInspectionRequest() {
     );
   }, [items, search]);
 
-  const pagination = usePagination(filtered, { initialPageSize: 10 });
+  const pagination = usePagination(filtered, { initialPageSize: 100 });
 
   const exportCols: ExportColumn<BiharSSLInstInspectionItem>[] = useMemo(
     () => [
@@ -203,7 +203,7 @@ export function BiharSSLInstallationInspectionRequest() {
       {/* Success Banner */}
       {actionSuccessMsg && (
         <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#047857', borderRadius: 8, marginBottom: 16, fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>✓</span>
+          <span>âœ“</span>
           <span>{actionSuccessMsg}</span>
         </div>
       )}
@@ -211,16 +211,16 @@ export function BiharSSLInstallationInspectionRequest() {
       {/* Error Banner */}
       {error && (
         <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13.5 }}>
-          ✕ {error}
+          âœ• {error}
         </div>
       )}
 
-      {/* ── Top 3 KPI Metric Cards ── */}
+      {/* â”€â”€ Top 3 KPI Metric Cards â”€â”€ */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, marginBottom: 20 }}>
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Installation Inspection Request</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
-            {loading ? '—' : totalRequests}
+            {loading ? 'â€”' : totalRequests}
           </div>
           <div style={{ fontSize: 11.5, color: '#64748b' }}>Inspection requests</div>
         </div>
@@ -228,7 +228,7 @@ export function BiharSSLInstallationInspectionRequest() {
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#047857', textTransform: 'uppercase' }}>Verify Status</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#16a34a', margin: '4px 0' }}>
-            {loading ? '—' : completeCount}
+            {loading ? 'â€”' : completeCount}
           </div>
           <div style={{ fontSize: 11.5, color: '#047857', fontWeight: 600 }}>Complete</div>
         </div>
@@ -236,13 +236,13 @@ export function BiharSSLInstallationInspectionRequest() {
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#b45309', textTransform: 'uppercase' }}>Verify Status</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#d97706', margin: '4px 0' }}>
-            {loading ? '—' : pendingCount}
+            {loading ? 'â€”' : pendingCount}
           </div>
           <div style={{ fontSize: 11.5, color: '#b45309', fontWeight: 600 }}>Pending</div>
         </div>
       </div>
 
-      {/* ── Table Card ── */}
+      {/* â”€â”€ Table Card â”€â”€ */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
@@ -344,11 +344,11 @@ export function BiharSSLInstallationInspectionRequest() {
                             rel="noopener noreferrer"
                             style={{ color: '#2563eb', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                           >
-                            <span>📎</span>
+                            <span>ðŸ“Ž</span>
                             <span>{r.file.split('/').pop()}</span>
                           </a>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
+                          <span style={{ color: '#94a3b8' }}>â€”</span>
                         )}
                       </td>
                       <td className="ax-table__td">
@@ -407,113 +407,104 @@ export function BiharSSLInstallationInspectionRequest() {
       {/* Action / Verification Modal */}
       {actionItem && (
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
+          className="ax-modal ax-modal--centered"
           role="dialog"
           aria-modal="true"
+          style={{ position: 'fixed', inset: 0, zIndex: 9999 }}
         >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: 16,
-              width: '100%',
-              maxWidth: 500,
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              overflow: 'hidden',
-            }}
-          >
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
-                Verify Installation Inspection
-              </h3>
+          <div className="ax-modal__backdrop" onClick={() => !submitting && setActionItem(null)} />
+          <div className="ax-modal__dialog" style={{ maxWidth: 520 }}>
+            <div className="ax-modal__header">
+              <div>
+                <h3 className="ax-modal__title" style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
+                  Verify Installation Inspection
+                </h3>
+                <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
+                  Vendor: {actionItem.vendor_name} Â· {actionItem.district} ({actionItem.no_of_lights} Lights)
+                </p>
+              </div>
               <button
                 type="button"
+                className="ax-modal__close"
                 onClick={() => setActionItem(null)}
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 18, color: '#64748b' }}
+                disabled={submitting}
+                aria-label="Close dialog"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
-            <form onSubmit={handleVerifySubmit} style={{ padding: 20 }}>
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 12, color: '#64748b', marginBottom: 2 }}>Vendor Name</div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#0f172a' }}>{actionItem.vendor_name}</div>
-              </div>
+            <form onSubmit={handleVerifySubmit}>
+              <div className="ax-modal__body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+                    Verification Status <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <select
+                    value={verifyStatusChoice}
+                    onChange={(e) => setVerifyStatusChoice(e.target.value as '1' | '2')}
+                    required
+                    className="ax-select"
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+                  >
+                    <option value="1">Approved / Complete</option>
+                    <option value="2">Rejected</option>
+                  </select>
+                </div>
 
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 12, color: '#64748b', marginBottom: 2 }}>Location / Lights</div>
-                <div style={{ fontSize: 13, color: '#334155' }}>
-                  {actionItem.district} · {actionItem.block} · {actionItem.panchayat} ({actionItem.no_of_lights} Lights)
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+                    Verification Remarks
+                  </label>
+                  <textarea
+                    className="ax-textarea"
+                    rows={3}
+                    value={verifyRemarkInput}
+                    onChange={(e) => setVerifyRemarkInput(e.target.value)}
+                    placeholder="Enter remarks for installation inspection..."
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+                  />
                 </div>
               </div>
 
-              <div style={{ marginBottom: 16 }}>
-                <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                  Verification Status *
-                </label>
-                <div style={{ display: 'flex', gap: 16 }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-                    <input
-                      type="radio"
-                      name="verifyChoice"
-                      value="1"
-                      checked={verifyStatusChoice === '1'}
-                      onChange={() => setVerifyStatusChoice('1')}
-                    />
-                    <span style={{ color: '#16a34a', fontWeight: 600 }}>Approve / Complete</span>
-                  </label>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-                    <input
-                      type="radio"
-                      name="verifyChoice"
-                      value="2"
-                      checked={verifyStatusChoice === '2'}
-                      onChange={() => setVerifyStatusChoice('2')}
-                    />
-                    <span style={{ color: '#dc2626', fontWeight: 600 }}>Reject</span>
-                  </label>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: 20 }}>
-                <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                  Verification Remarks
-                </label>
-                <textarea
-                  className="ax-input"
-                  rows={3}
-                  value={verifyRemarkInput}
-                  onChange={(e) => setVerifyRemarkInput(e.target.value)}
-                  placeholder="Enter remarks for installation inspection..."
-                  style={{ width: '100%', resize: 'vertical' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <div className="ax-modal__footer">
                 <button
                   type="button"
                   onClick={() => setActionItem(null)}
-                  className="ax-btn ax-btn--secondary ax-btn--sm"
+                  className="ax-btn ax-btn--secondary"
                   disabled={submitting}
+                  style={{
+                    padding: '8px 18px',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    borderRadius: 10,
+                    background: '#ffffff',
+                    color: '#334155',
+                    border: '1px solid #cbd5e1',
+                  }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="ax-btn ax-btn--primary ax-btn--sm"
+                  className="ax-btn ax-btn--primary"
                   disabled={submitting}
+                  style={{
+                    padding: '8px 20px',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    borderRadius: 10,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: '#2563eb',
+                    borderColor: '#2563eb',
+                    color: '#ffffff',
+                    boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
+                  }}
                 >
-                  {submitting ? 'Submitting...' : 'Submit Verification'}
+                  {submitting && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+                  {submitting ? 'Saving...' : 'Save Verification'}
                 </button>
               </div>
             </form>

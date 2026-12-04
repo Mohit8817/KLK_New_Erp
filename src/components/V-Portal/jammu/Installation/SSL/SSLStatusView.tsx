@@ -631,7 +631,6 @@ const COLUMN_HEADERS = [
   'Claim Status',
   'Payment Status',
   'Remark',
-  'Action',
 ];
 
 export function SSLStatusView() {
@@ -1095,9 +1094,6 @@ export function SSLStatusView() {
                       <td className="ax-table__td"><PayBadge row={r} /></td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {remark || DASH}
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown items={[{ label: 'View Details', onClick: () => setDetailItem(r) }]} />
                       </td>
                     </tr>
                   );

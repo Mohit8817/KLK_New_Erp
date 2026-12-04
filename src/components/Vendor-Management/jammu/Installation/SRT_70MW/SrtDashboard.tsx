@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -44,7 +44,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Solar ERP reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -60,7 +60,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
+  /* â”€â”€â”€â”€â”€ Card header (desktop): prioritize title width, condense actions â”€â”€â”€â”€â”€ */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -157,7 +157,7 @@ const PAGE_CSS = `
     width: 100%;
   }
 
-  /* ───── Tablet (<=1100px) ───── */
+  /* â”€â”€â”€â”€â”€ Tablet (<=1100px) â”€â”€â”€â”€â”€ */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -167,7 +167,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Mobile (<=640px) ───── */
+  /* â”€â”€â”€â”€â”€ Mobile (<=640px) â”€â”€â”€â”€â”€ */
   @media (max-width: 640px) {
     .solar-erp-page .ax-card__header {
       flex-direction: column;
@@ -211,7 +211,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── SVG Icons matching Solar ERP design language ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ SVG Icons matching Solar ERP design language â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -232,7 +232,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI Card Component ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI Card Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -363,7 +363,7 @@ export function SrtDashboard() {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // ── Status Drill-down Navigation to StatusView ──
+  // â”€â”€ Status Drill-down Navigation to StatusView â”€â”€
   const openDrillDown = (statusKey: string, _label?: string, district?: string, vendor?: string | number) => {
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
     const params = new URLSearchParams();
@@ -612,7 +612,7 @@ export function SrtDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 25 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
 
   useEffect(() => {
     setPage(1);
@@ -632,7 +632,7 @@ export function SrtDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 15 });
+  } = usePagination({ data: tableVendors, initialPageSize: 100 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -793,7 +793,7 @@ export function SrtDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT 70MW) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -999,9 +999,9 @@ export function SrtDashboard() {
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════
+        {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
             4. COMPREHENSIVE KPI SECTION 1: SITE ALLOCATION & LOGISTICS
-            ═══════════════════════════════════════════════════════════ */}
+            â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
  
 
         <KpiCard
@@ -1069,9 +1069,9 @@ export function SrtDashboard() {
           onClick={() => openDrillDown('complete', "Today's Installations")}
         />
 
-        {/* ═══════════════════════════════════════════════════════════
+        {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
             5. COMPREHENSIVE KPI SECTION 2: INSTALLATION & AUDIT
-            ═══════════════════════════════════════════════════════════ */}
+            â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
 
         <KpiCard
           icon={I_DONE}
@@ -1139,9 +1139,9 @@ export function SrtDashboard() {
           onClick={() => openDrillDown('inst-doc-complete', 'Documents Complete')}
         />
 
-        {/* ═══════════════════════════════════════════════════════════
+        {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
             6. COMPREHENSIVE KPI SECTION 3: CLAIMS & 80/20 PAYMENTS
-            ═══════════════════════════════════════════════════════════ */}
+            â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
   
 
         <KpiCard
@@ -1211,11 +1211,11 @@ export function SrtDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu · Solar Rooftop (SRT 70MW) Operations</h3>
+              <h3 className="ax-card__title">Jammu Â· Solar Rooftop (SRT 70MW) Operations</h3>
               <p className="ax-card__subtitle">{num(srt.complete)} rooftop installations across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/srt-70mw/verify-installation" className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register →
+              View Installation Register â†’
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1249,7 +1249,7 @@ export function SrtDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(srt.claim_raised)} claims raised · {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
+              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) Â· {num(srt.claim_raised)} claims raised Â· {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
             </div>
           </div>
         </section>
@@ -1483,7 +1483,7 @@ export function SrtDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search districtâ€¦"
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1682,7 +1682,7 @@ export function SrtDashboard() {
                 <SearchInput
                   value={vendorTableQuery}
                   onChange={setVendorTableQuery}
-                  placeholder="Search vendor name…"
+                  placeholder="Search vendor nameâ€¦"
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -1868,7 +1868,7 @@ export function SrtDashboard() {
       </div>
 
       <footer style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--ax-border, #e2e8f0)', textAlign: 'center', color: 'var(--ax-text-muted)', fontSize: 13 }}>
-        Copyright © ETS NETWORKS. All rights reserved.
+        Copyright Â© ETS NETWORKS. All rights reserved.
       </footer>
     </div>
   );

@@ -698,8 +698,7 @@ const COMMON_HEADERS = [
   'Sr. No.', 'State', 'District', 'Block', 'Panchayat', 'Ward No.', 'Pole No.',
   'Beneficiary Name', 'Contact Number', 'UUID No.', 'Light No.', 'Panel No.', 'Battery No.',
   'Light Photo 1', 'Light Photo 2',
-  'Latitude', 'Longitude', 'Remark', 'Verify Status', 'Claim Status', 'Payment Status', 'Action',
-];
+  'Latitude', 'Longitude', 'Remark', 'Verify Status', 'Claim Status', 'Payment Status',];
 
 export function Punjab_Installation_SSL_StatusView() {
   const navigate = useNavigate();
@@ -986,7 +985,7 @@ export function Punjab_Installation_SSL_StatusView() {
 
   const exportToExcel = <T,>(list: T[], columns: ExportColumn<T>[], filename: string) => {
     if (!list.length || !columns.length) return;
-    const tableHtml = `<table border="1"><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${list.map((row, idx) => `<tr>${columns.map((c) => `<td>${escapeHtml(escapeExportValue(getExportValue(row, c, idx)))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    const tableHtml = `<table border="1"><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${list.map((row, idx) => `<tr>${columns.map((c) => ``).join('')}</tr>`).join('')}</tbody></table>`;
     const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8" /></head><body>${tableHtml}</body></html>`;
     downloadTextFile(`\ufeff${html}`, `${filename}.xls`, 'application/vnd.ms-excel');
   };

@@ -12,6 +12,7 @@ import {
 import {
   vendorCommonService,
   resolveCommonMediaUrl,
+  getCommonMediaCandidates,
   type VendorProgressItem,
 } from '../common-services/vendorCommonService';
 
@@ -579,7 +580,7 @@ export function ViewReport() {
                     <tr key={row.id || idx} className="ax-table__row">
                       <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + idx + 1}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600, color: 'var(--asw-primary)' }}>
-                        #{row.id}
+                        {row.id}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.workorder}

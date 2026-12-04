@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -47,7 +47,7 @@ interface UlaStatusRecord {
 type Row = UlaStatusRecord;
 type VerifyFilter = 'all' | 'approved' | 'pending' | 'rejected';
 
-const DASH = '—';
+const DASH = 'â€”';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 const beneficiaryOf = (r: Row) => r.beneficiary_name || r.consumer_name || r.site_name || `Site #${r.id}`;
@@ -81,7 +81,7 @@ const verifyTone = (s: 'approved' | 'rejected' | 'pending') => {
   return 'warning';
 };
 
-/* ───────── Responsive page CSS (Exact Karnataka SWP Standard) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP Standard) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -198,7 +198,7 @@ export function BiharULAInstallationStatusView() {
   const [verifyFilter, setVerifyFilter] = useState<VerifyFilter>('all');
   const [selectedDistrict, setSelectedDistrict] = useState(districtParam || 'all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(100);
   const [selectedRecord, setSelectedRecord] = useState<Row | null>(null);
 
   const pageTitle = useMemo(() => {
@@ -236,7 +236,7 @@ export function BiharULAInstallationStatusView() {
     loadData();
   }, [loadData]);
 
-  /* ── KPI summary derived from actual data ── */
+  /* â”€â”€ KPI summary derived from actual data â”€â”€ */
   const summary = useMemo(() => {
     const total = items.length;
     const installed = items.filter(isInstalled).length;
@@ -334,7 +334,7 @@ export function BiharULAInstallationStatusView() {
               <span className="ax-btn__label">Refresh</span>
             </button>
             <Link to="/vendor-management/bihar/ula/installation/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">← Back to Dashboard</span>
+              <span className="ax-btn__label">â† Back to Dashboard</span>
             </Link>
           </div>
         }
@@ -343,12 +343,12 @@ export function BiharULAInstallationStatusView() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* ── KPI Row ── */}
+        {/* â”€â”€ KPI Row â”€â”€ */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -357,7 +357,7 @@ export function BiharULAInstallationStatusView() {
               tone="accent"
               label="Total Records"
               value={summary.total.toLocaleString('en-IN')}
-              sub={`${summary.installed} installed · ${summary.total - summary.installed} pending`}
+              sub={`${summary.installed} installed Â· ${summary.total - summary.installed} pending`}
               icon={svgIcon(
                 <>
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -394,7 +394,7 @@ export function BiharULAInstallationStatusView() {
               tone="amber"
               label="Verify Approved"
               value={summary.vApp.toLocaleString('en-IN')}
-              sub={`${summary.vPend} pending · ${summary.vRej} rejected`}
+              sub={`${summary.vPend} pending Â· ${summary.vRej} rejected`}
               icon={svgIcon(
                 <>
                   <circle cx="12" cy="12" r="9" />
@@ -405,14 +405,14 @@ export function BiharULAInstallationStatusView() {
           </>
         )}
 
-        {/* ── Main Table Card ── */}
+        {/* â”€â”€ Main Table Card â”€â”€ */}
         <section className="ax-card ax-col--12" role="region" aria-label="Bihar ULA status records table">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <h2 className="ax-card__title">Bihar ULA Status Records</h2>
               <p className="ax-card__subtitle">
                 <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{items.length}</span> sites
-                {' '}· Installed <b className="ax-num">{summary.installed}</b> · Structure Approved <b className="ax-num">{summary.structApp}</b> · Verified <b className="ax-num">{summary.vApp}</b>
+                {' '}Â· Installed <b className="ax-num">{summary.installed}</b> Â· Structure Approved <b className="ax-num">{summary.structApp}</b> Â· Verified <b className="ax-num">{summary.vApp}</b>
               </p>
             </div>
 
@@ -462,7 +462,7 @@ export function BiharULAInstallationStatusView() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search site, CA no, vendor…"
+                  placeholder="Search site, CA no, vendorâ€¦"
                   size="sm"
                   ariaLabel="Search ULA sites"
                 />
@@ -487,21 +487,20 @@ export function BiharULAInstallationStatusView() {
                   <th className="ax-table__th" scope="col">Structure Status</th>
                   <th className="ax-table__th" scope="col">Install Status</th>
                   <th className="ax-table__th" scope="col">Verify Status</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
                 </tr>
               </thead>
               <tbody aria-busy={loading}>
                 {loading && (
                   <tr>
-                    <td colSpan={11} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
+                    <td colSpan={10} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading Bihar ULA status records from server…
+                      Loading Bihar ULA status records from serverâ€¦
                     </td>
                   </tr>
                 )}
                 {!loading && filtered.length === 0 && (
                   <tr>
-                    <td colSpan={11} style={{ padding: 0 }}>
+                    <td colSpan={10} style={{ padding: 0 }}>
                       <TableEmptyState
                         title="No records found"
                         message={hasFilters ? 'No sites match your filters. Try clearing filters or search term.' : errorMsg || 'No sites found for this status query.'}
@@ -530,7 +529,7 @@ export function BiharULAInstallationStatusView() {
                         </td>
                         <td className="ax-table__td" style={{ fontWeight: 600 }}>{txt(row.district)}</td>
                         <td className="ax-table__td">
-                          {txt(row.block)} {row.village ? `· ${row.village}` : ''}
+                          {txt(row.block)} {row.village ? `Â· ${row.village}` : ''}
                         </td>
                         <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)', fontWeight: 600, color: 'var(--ax-accent)' }}>
                           {row.ca_no || DASH}
@@ -557,15 +556,6 @@ export function BiharULAInstallationStatusView() {
                             {verifyLabel(vs)}
                           </span>
                         </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            onClick={() => setSelectedRecord(row)}
-                          >
-                            View Details
-                          </button>
-                        </td>
                       </tr>
                     );
                   })}
@@ -588,7 +578,7 @@ export function BiharULAInstallationStatusView() {
         </section>
       </div>
 
-      {/* ── Detail Modal for Site Audit & Photos ── */}
+      {/* â”€â”€ Detail Modal for Site Audit & Photos â”€â”€ */}
       {selectedRecord && (
         <div className="ax-modal" role="dialog" aria-modal="true">
           <div className="ax-modal__backdrop" onClick={() => setSelectedRecord(null)} />
@@ -599,7 +589,7 @@ export function BiharULAInstallationStatusView() {
                   {beneficiaryOf(selectedRecord)}
                 </h3>
                 <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
-                  {selectedRecord.district} · {selectedRecord.block || 'Block'} · CA: {selectedRecord.ca_no || 'N/A'}
+                  {selectedRecord.district} Â· {selectedRecord.block || 'Block'} Â· CA: {selectedRecord.ca_no || 'N/A'}
                 </span>
               </div>
               <button
@@ -608,7 +598,7 @@ export function BiharULAInstallationStatusView() {
                 onClick={() => setSelectedRecord(null)}
                 aria-label="Close"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <div className="ax-modal__body">

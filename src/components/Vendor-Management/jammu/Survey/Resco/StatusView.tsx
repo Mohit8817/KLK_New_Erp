@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -192,7 +192,7 @@ export function StatusView() {
     });
   }, [rows, districtFilter, searchQuery]);
 
-  const pagination = usePagination(filteredRows, { initialPageSize: 50 });
+  const pagination = usePagination(filteredRows, { initialPageSize: 100 });
 
   // KPI metrics calculated from current dataset
   const metrics = useMemo(() => {
@@ -304,8 +304,8 @@ export function StatusView() {
         title="View Jammu RESCO Survey"
         subtitle={
           mode && value
-            ? `${titleLabel} · Filtered by ${mode}: ${value}`
-            : `Jammu & Kashmir RESCO Solar Survey Status Register · ${titleLabel}`
+            ? `${titleLabel} Â· Filtered by ${mode}: ${value}`
+            : `Jammu & Kashmir RESCO Solar Survey Status Register Â· ${titleLabel}`
         }
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -322,10 +322,10 @@ export function StatusView() {
               onClick={fetchRows}
               disabled={loading}
             >
-              {loading ? 'Refreshing...' : '↻ Refresh'}
+              {loading ? 'Refreshing...' : 'â†» Refresh'}
             </button>
             <Link to="/vendor-management/jammu/survey/resco/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              ← Back to Dashboard
+              â† Back to Dashboard
             </Link>
           </div>
         }
@@ -393,7 +393,7 @@ export function StatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} ×
+            Clear {mode}: {value} Ã—
           </button>
         )}
       </div>
@@ -404,7 +404,7 @@ export function StatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Jammu RESCO Survey</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site survey record(s) · {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> site survey record(s) Â· {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -452,7 +452,7 @@ export function StatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_Jammu_RESCO_Survey_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_Jammu_RESCO_Survey_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu RESCO Survey — ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu RESCO Survey â€” ${titleLabel}`)}
               />
             </div>
           </div>
@@ -489,7 +489,6 @@ export function StatusView() {
                 <th className="ax-table__th">Verify Status</th>
                 <th className="ax-table__th">BOS Status</th>
                 <th className="ax-table__th">Material Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -536,7 +535,7 @@ export function StatusView() {
                         {row.site_name || DASH}
                       </td>
                       <td className="ax-table__td">
-                        Vol {row.volume || '1'} {row.phase ? `· ${row.phase}` : ''}
+                        Vol {row.volume || '1'} {row.phase ? `Â· ${row.phase}` : ''}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
                         {row.ca_no || DASH}
@@ -634,15 +633,6 @@ export function StatusView() {
                           <span className="ax-badge ax-badge--soft ax-badge--neutral">Pending</span>
                         )}
                       </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className="ax-btn ax-btn--xs ax-btn--secondary"
-                          onClick={() => setDetailModalSite(row)}
-                        >
-                          Inspect Site
-                        </button>
-                      </td>
                     </tr>
                   );
                 })
@@ -671,13 +661,13 @@ export function StatusView() {
           open={Boolean(detailModalSite)}
           onClose={() => setDetailModalSite(null)}
           title={`Technical Feasibility Audit: ${detailModalSite.site_name || `Site #${detailModalSite.id}`}`}
-          subtitle={`Site ID: #${detailModalSite.id} · UID: ${detailModalSite.uid || DASH} · District: ${detailModalSite.district || DASH}`}
+          subtitle={`Site ID: #${detailModalSite.id} Â· UID: ${detailModalSite.uid || DASH} Â· District: ${detailModalSite.district || DASH}`}
           maxWidth={820}
           footer={
             <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
               <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
                 Verification Status:{' '}
-                <b>{getVerifyStatusLabel(detailModalSite)}</b> · Survey Status:{' '}
+                <b>{getVerifyStatusLabel(detailModalSite)}</b> Â· Survey Status:{' '}
                 <b>{getSurveyStatusLabel(detailModalSite.survey_status)}</b>
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -686,7 +676,7 @@ export function StatusView() {
                   className="ax-btn ax-btn--primary ax-btn--sm"
                   onClick={() => setDetailModalSite(null)}
                 >
-                  Open in Verification Desk →
+                  Open in Verification Desk â†’
                 </Link>
                 <button
                   type="button"
@@ -709,7 +699,7 @@ export function StatusView() {
                 <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div><b>Department:</b> {detailModalSite.dept_name || DASH}</div>
                   <div><b>District:</b> {detailModalSite.district || DASH}</div>
-                  <div><b>Volume &amp; Phase:</b> Vol {detailModalSite.volume || '1'} · {detailModalSite.phase || DASH}</div>
+                  <div><b>Volume &amp; Phase:</b> Vol {detailModalSite.volume || '1'} Â· {detailModalSite.phase || DASH}</div>
                   <div><b>CA No:</b> {detailModalSite.ca_no || DASH}</div>
                   <div><b>Address:</b> {detailModalSite.survey_address || detailModalSite.site_address || detailModalSite.address || DASH}</div>
                   <div><b>Landmark:</b> {detailModalSite.near_landmark || detailModalSite.nearest_landmark || detailModalSite.landmark || DASH}</div>
@@ -790,7 +780,7 @@ export function StatusView() {
                       <div style={{ height: 85, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {resolved ? (
                           resolved.endsWith('.pdf') ? (
-                            <span style={{ fontSize: 11, fontWeight: 700, color: '#2563eb' }}>📄 PDF Document</span>
+                            <span style={{ fontSize: 11, fontWeight: 700, color: '#2563eb' }}>ðŸ“„ PDF Document</span>
                           ) : (
                             <img
                               src={resolved}

@@ -41,18 +41,7 @@ export function buildCandidateUrls(pathOrUrl: string): string[] {
   const normPath = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
   const candidates: string[] = [];
 
-  // 1. If it was a full URL, add the original URL directly
-  if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
-    candidates.push(pathOrUrl);
-    // Also add variant swapping jk/resco and jammu/resco
-    if (pathOrUrl.includes('/jammu/resco/')) {
-      candidates.push(pathOrUrl.replace(/\/jammu\/resco\//g, '/jk/resco/'));
-    } else if (pathOrUrl.includes('/jk/resco/')) {
-      candidates.push(pathOrUrl.replace(/\/jk\/resco\//g, '/jammu/resco/'));
-    }
-  }
-
-  // 2. Add candidates with /jammu/ and /jk/ variants
+  // Add candidates with /jammu/ and /jk/ variants strictly under /api/admin
   const pathsToTry = [normPath];
   if (normPath.startsWith('/jammu/resco/')) {
     pathsToTry.push(normPath.replace(/^\/jammu\/resco\//, '/jk/resco/'));
@@ -65,17 +54,12 @@ export function buildCandidateUrls(pathOrUrl: string): string[] {
 
   for (const p of pathsToTry) {
     candidates.push(`${ADMIN_BASE_URL}${p}`);
-    candidates.push(`${API_ROOT}${p}`);
-    candidates.push(`${BASE_URL}${p}`);
-    candidates.push(`${ROOT_URL}${p}`);
   }
 
   // Capitalized 'Jammu' variant (case-sensitivity fallback for non-resco)
   if (normPath.includes('/jammu/') && !normPath.includes('/resco/')) {
     const capPath = normPath.replace(/\/jammu\//g, '/Jammu/');
     candidates.push(`${ADMIN_BASE_URL}${capPath}`);
-    candidates.push(`${API_ROOT}${capPath}`);
-    candidates.push(`${BASE_URL}${capPath}`);
   }
 
   return Array.from(new Set(candidates));

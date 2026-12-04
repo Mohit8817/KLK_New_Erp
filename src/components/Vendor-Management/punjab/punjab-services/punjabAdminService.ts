@@ -1,9 +1,9 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+﻿import { API_BASE_URL, authService } from '../../../../services/authService';
 import {
   PUNJAB_ADMIN_SSL_API,
 } from '../../Vendor_Management_APIS/Punjab_Vendor_API';
 
-/* ── Backend & Media Base URLs ── */
+/* â”€â”€ Backend & Media Base URLs â”€â”€ */
 const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
 const API_ROOT = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
 
@@ -120,7 +120,7 @@ export function normalizePunjabDashboardStatus(rawStatus: string): PunjabDashboa
   return exactMap[clean] || 'total';
 }
 
-/* ═══════════════════ Type Definitions ═══════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• Type Definitions â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 export interface VendorItem {
   id: number;
@@ -426,7 +426,7 @@ export interface AdminApiResponse<T = any> {
   };
 }
 
-/* ═══════════════════ Default Punjab Static Data ═══════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• Default Punjab Static Data â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 export const PUNJAB_DISTRICTS: string[] = [
   'Amritsar',
@@ -467,7 +467,7 @@ export const EMPTY_PUNJAB_SUMMARY: AssignSummaryCounts = {
 
 export const DEFAULT_PUNJAB_SUMMARY: AssignSummaryCounts = EMPTY_PUNJAB_SUMMARY;
 
-/* ═══════════════════ Service Class ═══════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• Service Class â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 class PunjabAdminService {
   private getHeaders(): Record<string, string> {
@@ -551,7 +551,7 @@ class PunjabAdminService {
     return { ok: false, status: lastStatus, data: null, rawText: lastText };
   }
 
-  // ── 1. GET /assign (Dropdown Data: Vendors & Volumes) ──
+  // â”€â”€ 1. GET /assign (Dropdown Data: Vendors & Volumes) â”€â”€
   async getAssignFormData(): Promise<AssignFormDataResponse> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -649,7 +649,7 @@ class PunjabAdminService {
     };
   }
 
-  // ── 2. GET /fetch-district/{volume} ──
+  // â”€â”€ 2. GET /fetch-district/{volume} â”€â”€
   async fetchDistricts(volume: string | number): Promise<DistrictItem[]> {
     const cleanVol = encodeURIComponent(String(volume).trim());
     try {
@@ -714,7 +714,7 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── 3. GET /fetch-block/{district} ──
+  // â”€â”€ 3. GET /fetch-block/{district} â”€â”€
   async fetchBlocks(volume: string | number, district: string): Promise<BlockItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -784,7 +784,7 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── 4. GET /fetch-panchayat/{block} ──
+  // â”€â”€ 4. GET /fetch-panchayat/{block} â”€â”€
   async fetchPanchayats(volume: string | number, district: string, block: string): Promise<PanchayatItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -871,7 +871,7 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── 5. POST /store-assign ──
+  // â”€â”€ 5. POST /store-assign â”€â”€
   async storeAssign(payload: AssignLightPayload | FormData): Promise<AdminApiResponse> {
     const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
     const headers = this.getHeaders();
@@ -901,9 +901,9 @@ class PunjabAdminService {
           PUNJAB_ADMIN_SSL_API.STORE_ASSIGN,
           `${ADMIN_BASE_URL}/punjab/ssl/installation/assign`,
           `${ADMIN_BASE_URL}/punjab/ssl/installation/store`,
-          `${ROOT_URL}/admin/punjab/ssl/installation/store-assign`,
-          `${ROOT_URL}/admin/punjab/ssl/installation/assign`,
-          `${ROOT_URL}/admin/punjab/ssl/installation/store`,
+          `${BASE_URL}/punjab/ssl/installation/store-assign`,
+          `${BASE_URL}/punjab/ssl/installation/assign`,
+          `${BASE_URL}/punjab/ssl/installation/store`,
           `${ADMIN_BASE_URL}/punjab/ssl/installation/assign-lights`,
           `${ADMIN_BASE_URL}/punjab/ssl/installation/store-assign-lights`,
           `${BASE_URL}/punjab/ssl/installation/assign`,
@@ -1029,7 +1029,7 @@ class PunjabAdminService {
     return json;
   }
 
-  // ── 6. GET /edit-assign/{id} ──
+  // â”€â”€ 6. GET /edit-assign/{id} â”€â”€
   async getEditAssign(id: string | number): Promise<EditAssignData> {
     const res = await this.safeFetchJson<any>(
       PUNJAB_ADMIN_SSL_API.EDIT_ASSIGN(id),
@@ -1071,7 +1071,7 @@ class PunjabAdminService {
     return json;
   }
 
-  // ── 7. POST /update-assign ──
+  // â”€â”€ 7. POST /update-assign â”€â”€
   async updateAssign(
     idOrPayload: string | number | UpdateAssignPayload | FormData,
     maybeFormData?: FormData
@@ -1225,7 +1225,7 @@ class PunjabAdminService {
     return json;
   }
 
-  // ── 8. GET /view-assign ──
+  // â”€â”€ 8. GET /view-assign â”€â”€
   async getViewAssign(): Promise<ViewAssignResponse> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -1281,7 +1281,7 @@ class PunjabAdminService {
     };
   }
 
-  // ── 9. POST /approval-assign/{id} ──
+  // â”€â”€ 9. POST /approval-assign/{id} â”€â”€
   async approveAssign(id: string | number): Promise<AdminApiResponse> {
     const res = await this.safeFetchJson<AdminApiResponse>(
       PUNJAB_ADMIN_SSL_API.APPROVE_ASSIGN(id),
@@ -1299,7 +1299,7 @@ class PunjabAdminService {
     return json;
   }
 
-  // ── 9b. GET /vendor-wise-details/{id} ──
+  // â”€â”€ 9b. GET /vendor-wise-details/{id} â”€â”€
   async getVendorWiseDetails(id: string | number): Promise<AdminApiResponse> {
     const res = await this.safeFetchJson<any>(
       PUNJAB_ADMIN_SSL_API.VENDOR_WISE_DETAILS(id),
@@ -1310,7 +1310,7 @@ class PunjabAdminService {
     return res.data;
   }
 
-  // ── 10. GET /view-installation (?page=1) ──
+  // â”€â”€ 10. GET /view-installation (?page=1) â”€â”€
   async getViewInstallation(page?: number): Promise<ViewInstallationResponse> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -1397,7 +1397,7 @@ class PunjabAdminService {
     };
   }
 
-  // ── 11. POST /verify-installation-status ──
+  // â”€â”€ 11. POST /verify-installation-status â”€â”€
   async verifyInstallationStatus(id: number, status: 1 | 2, remark?: string): Promise<AdminApiResponse> {
     const payload: Record<string, any> = { id, status };
     if (remark) {
@@ -1419,7 +1419,7 @@ class PunjabAdminService {
     return json;
   }
 
-  // ── 12. GET /dashboard ──
+  // â”€â”€ 12. GET /dashboard â”€â”€
   async getDashboard(): Promise<SslDashboardData> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -1586,7 +1586,7 @@ class PunjabAdminService {
     };
   }
 
-  // ── 14. GET /view-dashboard/{status?}/{volume?} ──
+  // â”€â”€ 14. GET /view-dashboard/{status?}/{volume?} â”€â”€
   async getViewDashboard(status?: string, volume?: string | number): Promise<LightVerificationItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -1622,7 +1622,7 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── 15. GET /vendorwise-view-data/{status}/{volume?}/{vendor} ──
+  // â”€â”€ 15. GET /vendorwise-view-data/{status}/{volume?}/{vendor} â”€â”€
   async getVendorWiseData(status: string, vendor: string | number, volume?: string | number): Promise<LightVerificationItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -1659,7 +1659,7 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── 16. GET /districtwise-view-data/{status}/{volume?}/{district} ──
+  // â”€â”€ 16. GET /districtwise-view-data/{status}/{volume?}/{district} â”€â”€
   async getDistrictWiseData(status: string, district: string, volume?: string | number): Promise<LightVerificationItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
@@ -1695,7 +1695,7 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── Centralized Vendor Lookup & Resolution ──
+  // â”€â”€ Centralized Vendor Lookup & Resolution â”€â”€
   private vendorMapCache: Record<string, string> | null = null;
   private vendorMapPromise: Promise<Record<string, string>> | null = null;
 
@@ -1759,10 +1759,10 @@ class PunjabAdminService {
   }
 
   resolveVendorName(recordOrId: any, map?: Record<string | number, string> | null): string {
-    if (!recordOrId) return '—';
+    if (!recordOrId) return 'â€”';
     if (typeof recordOrId === 'string' || typeof recordOrId === 'number') {
       const key = String(recordOrId).trim();
-      if (!key || key === '—' || key === '-') return '—';
+      if (!key || key === 'â€”' || key === '-') return 'â€”';
       if (map && map[key]) return map[key];
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
       return `Vendor ${key}`;
@@ -1784,7 +1784,7 @@ class PunjabAdminService {
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
       return `Vendor ${key}`;
     }
-    return '—';
+    return 'â€”';
   }
 }
 

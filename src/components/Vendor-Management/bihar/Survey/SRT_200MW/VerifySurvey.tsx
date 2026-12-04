@@ -19,7 +19,15 @@ type TabType = 'pending' | 'verified';
 const DASH = '—';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
-/* ───────── Responsive page CSS (Exact Karnataka SWP reference, all columns scrollable) ───────── */
+/* API may send 1/0 as number or string → normalise before mapping to a label */
+const flag = (v: unknown, yes: string, no: string): string => {
+  const s = String(v ?? '').trim();
+  if (s === '1') return yes;
+  if (s === '0') return no;
+  return s || DASH;
+};
+
+/* ───────── Responsive page CSS ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -39,192 +47,72 @@ const PAGE_CSS = `
     margin-bottom: var(--ax-space-5, 20px);
   }
   @media (max-width: 1280px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+    .solar-erp-page .asw-cards-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 768px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .solar-erp-page .asw-cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 480px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: 1fr;
-    }
+    .solar-erp-page .asw-cards-row { grid-template-columns: 1fr; }
   }
 
   .solar-erp-page .asw-bifurcation-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
   }
   .solar-erp-page .asw-pill-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 16px;
-    border-radius: 9999px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    border: 1px solid var(--ax-border, #cbd5e1);
-    background: var(--ax-surface, #ffffff);
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 9999px;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    border: 1px solid var(--ax-border, #cbd5e1); background: var(--ax-surface, #ffffff);
     color: var(--ax-text-muted, #64748b);
   }
-  .solar-erp-page .asw-pill-btn:hover {
-    border-color: #2563eb;
-    color: #2563eb;
-  }
+  .solar-erp-page .asw-pill-btn:hover { border-color: #2563eb; color: #2563eb; }
   .solar-erp-page .asw-pill-btn.active {
-    background: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
-    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+    background: #2563eb; color: #ffffff; border-color: #2563eb; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
   }
 
   .solar-erp-page .ax-card__header {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
+    display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px;
   }
-  .solar-erp-page .ax-card__titles {
-    flex: 1 1 220px;
-    min-width: 220px;
-    max-width: 100%;
-  }
+  .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 220px; max-width: 100%; }
   .solar-erp-page .ax-card__title,
   .solar-erp-page .ax-card__eyebrow,
-  .solar-erp-page .ax-card__subtitle {
-    max-width: none;
-    word-break: normal;
-    overflow-wrap: normal;
-    hyphens: none;
-  }
+  .solar-erp-page .ax-card__subtitle { max-width: none; word-break: normal; overflow-wrap: normal; hyphens: none; }
   .solar-erp-page .ax-card__subtitle { line-height: 1.45; }
 
   .solar-erp-page .ax-card__actions {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-    gap: 8px;
+    flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: center;
+    justify-content: flex-end; flex-wrap: nowrap; gap: 8px;
   }
-  .solar-erp-page .ax-card__actions .ax-cluster {
-    flex-wrap: nowrap !important;
-    min-width: 0;
-    justify-content: flex-end;
-  }
-
+  .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: nowrap !important; min-width: 0; justify-content: flex-end; }
   .solar-erp-page .ax-card__actions .ax-search,
-  .solar-erp-page .ax-card__actions [class*="search"] {
-    flex: 1 1 140px;
-    min-width: 200px;
-    max-width: 240px;
-  }
+  .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 140px; min-width: 200px; max-width: 240px; }
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
-  .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-    flex: 0 1 auto;
-    min-width: 0;
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-  .solar-erp-page .ax-export-toolbar__button {
-    padding-inline: 8px !important;
-    min-width: 0;
-  }
+  .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; gap: 4px; }
+  .solar-erp-page .ax-export-toolbar__button { padding-inline: 8px !important; min-width: 0; }
 
-  /* All table columns fully scrollable horizontally - no sticky/fixed columns */
-  .solar-erp-page .ax-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    width: 100%;
-  }
+  .solar-erp-page .ax-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
 
   @media (max-width: 1100px) {
-    .solar-erp-page .ax-export-toolbar__button {
-      font-size: 0;
-      gap: 0;
-      padding: 0 8px !important;
-      justify-content: center;
-    }
-    .solar-erp-page .ax-export-toolbar__button svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-    }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 0; gap: 0; padding: 0 8px !important; justify-content: center; }
+    .solar-erp-page .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 180px; }
   }
-
   @media (max-width: 760px) {
-    .solar-erp-page .ax-card__header {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-      gap: 10px;
-    }
-    .solar-erp-page .ax-card__titles {
-      flex: 0 0 auto;
-      min-width: 0;
-      width: 100%;
-      max-width: 100%;
-    }
-    .solar-erp-page .ax-card__title {
-      font-family: var(--ax-font-display);
-      font-size: var(--ax-text-md);
-      line-height: var(--ax-leading-md);
-    }
-    .solar-erp-page .ax-card__actions {
-      flex: 0 0 auto;
-      width: 100%;
-      margin-left: 0;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-    }
-    .solar-erp-page .ax-card__actions .ax-cluster {
-      flex-wrap: wrap !important;
-      width: 100%;
-      justify-content: flex-start;
-      gap: 8px;
-    }
+    .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
+    .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
+    .solar-erp-page .ax-card__title { font-family: var(--ax-font-display); font-size: var(--ax-text-md); line-height: var(--ax-leading-md); }
+    .solar-erp-page .ax-card__actions { flex: 0 0 auto; width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: flex-start; }
+    .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: wrap !important; width: 100%; justify-content: flex-start; gap: 8px; }
     .solar-erp-page .ax-card__actions .ax-search,
-    .solar-erp-page .ax-card__actions [class*="search"] {
-      flex: 1 1 100%;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-    }
+    .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
     .solar-erp-page .ax-card__actions .ax-export-toolbar,
-    .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-      flex: 1 1 100%;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      gap: 6px;
-    }
-    .solar-erp-page .ax-export-toolbar__button {
-      font-size: 12px;
-      gap: 4px;
-      height: 30px;
-      padding: 0 8px !important;
-    }
+    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
   }
-
   @media (max-width: 490px) {
-    .solar-erp-page .ax-export-toolbar__button {
-      font-size: 11px;
-      height: 28px;
-      padding: 0 6px !important;
-    }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 11px; height: 28px; padding: 0 6px !important; }
     .solar-erp-page .ax-export-toolbar { gap: 4px; }
   }
 `;
@@ -232,42 +120,29 @@ const PAGE_CSS = `
 /* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
-    position: fixed; inset: 0; z-index: 9999;
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(6px);
-    display: flex; align-items: center; justify-content: center;
-    padding: 20px;
+    position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px;
   }
-  .ax-modal__backdrop {
-    position: fixed; inset: 0; background: transparent;
-  }
+  .ax-modal__backdrop { position: fixed; inset: 0; background: transparent; }
   .ax-modal__dialog {
-    position: relative; z-index: 1; background: #ffffff;
-    border-radius: 16px; border: 1px solid var(--ax-border, #e2e8f0);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    position: relative; z-index: 1; background: #ffffff; border-radius: 16px;
+    border: 1px solid var(--ax-border, #e2e8f0); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     overflow: hidden; width: 100%;
   }
   .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
+    display: flex; align-items: center; justify-content: space-between; padding: 18px 24px;
+    border-bottom: 1px solid var(--ax-border, #e2e8f0); background: var(--ax-surface-subtle, #f8fafc);
   }
   .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%;
-    border: none; background: transparent; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
-    transition: all 0.15s ease;
+    width: 32px; height: 32px; padding: 0; border-radius: 50%; border: none; background: transparent;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700; transition: all 0.15s ease;
   }
-  .ax-modal__close:hover {
-    background: var(--ax-surface-hover, #e2e8f0);
-    color: var(--ax-text-strong, #0f172a);
-  }
+  .ax-modal__close:hover { background: var(--ax-surface-hover, #e2e8f0); color: var(--ax-text-strong, #0f172a); }
   .ax-modal__body { padding: 24px; overflow-y: auto; max-height: calc(85vh - 120px); }
   .ax-modal__footer {
-    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
-    padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 24px;
+    border-top: 1px solid var(--ax-border, #e2e8f0); background: var(--ax-surface-subtle, #f8fafc);
   }
 `;
 
@@ -307,29 +182,14 @@ function MediaThumbnail({
       type="button"
       onClick={() => onClick(src, label)}
       style={{
-        border: '1px solid #cbd5e1',
-        borderRadius: 6,
-        padding: 2,
-        background: '#ffffff',
-        cursor: 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 44,
-        height: 44,
-        overflow: 'hidden',
-        position: 'relative',
-        transition: 'transform 0.15s ease',
+        border: '1px solid #cbd5e1', borderRadius: 6, padding: 2, background: '#ffffff', cursor: 'pointer',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        width: 44, height: 44, overflow: 'hidden', position: 'relative', transition: 'transform 0.15s ease',
       }}
       title={`Click to view: ${label}`}
     >
       {!err ? (
-        <img
-          src={src}
-          alt={label}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }}
-          onError={() => setErr(true)}
-        />
+        <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }} onError={() => setErr(true)} />
       ) : (
         <div style={{ fontSize: 9, color: '#64748b', fontWeight: 600 }}>IMG</div>
       )}
@@ -386,9 +246,7 @@ function Modal({
             {X_ICON}
           </button>
         </div>
-        <div className="ax-modal__body">
-          {children}
-        </div>
+        <div className="ax-modal__body">{children}</div>
         {footer && <div className="ax-modal__footer">{footer}</div>}
       </div>
     </div>,
@@ -407,34 +265,15 @@ const TONE: Record<KpiTone, { bg: string; fg: string }> = {
   violet: { bg: 'color-mix(in oklab, var(--ax-viz-violet, #8b5cf6) 14%, transparent)', fg: '#7c3aed' },
 };
 
-function KpiCard({
-  icon,
-  tone,
-  label,
-  value,
-  sub,
-}: {
-  icon: ReactNode;
-  tone: KpiTone;
-  label: string;
-  value: ReactNode;
-  sub: string;
-}) {
+function KpiCard({ icon, tone, label, value, sub }: { icon: ReactNode; tone: KpiTone; label: string; value: ReactNode; sub: string }) {
   const t = TONE[tone];
   return (
     <div className="ax-card" style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span
           style={{
-            width: 28,
-            height: 28,
-            borderRadius: 8,
-            background: t.bg,
-            color: t.fg,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
+            width: 28, height: 28, borderRadius: 8, background: t.bg, color: t.fg,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}
         >
           <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
@@ -443,12 +282,8 @@ function KpiCard({
           {label}
         </span>
       </div>
-      <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>
-        {value}
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>
-        {sub}
-      </div>
+      <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>{value}</div>
+      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>{sub}</div>
     </div>
   );
 }
@@ -522,57 +357,57 @@ export function VerifyBiharSRT200Survey() {
           ? rawVerified
           : allSites.filter((s: any) => s.survey_verify_status === 1 || s.survey_verify_status === 2 || s.survey_verify_status === '1' || s.survey_verify_status === '2');
 
-        const normalize = (item: any, idx: number): Row => ({
-          id: item.id || idx + 1,
-          uid: item.uid || item.unique_id || `SRT-${item.id || idx + 1}`,
-          vendor_name: item.vendor_name || (item.survey_vendor ? `${item.survey_vendor}` : (item.vendor || 'Vendor')),
-          state: item.state || 'Bihar',
-          district: item.district || '—',
-          division: item.division || '—',
-          sub_division: item.sub_division || '—',
-          department: item.department || item.dept_name || '—',
-          site_name: item.site_name || `Site #${item.id || idx + 1}`,
-          site_address: item.address || item.site_address || '—',
-          ca_no: item.ca_no || '—',
-          survey_address: item.survey_address || item.address || '—',
-          near_landmark: item.near_landmark || item.landmark || '—',
-          agency_person_name: item.agency_person_name || '—',
-          agency_person_contact: item.agency_person_contact || '—',
-          nodal_person: item.nodal_person || '—',
-          contact_nodal: item.contact_nodal || '—',
-          latitude: item.latitude || '—',
-          longitude: item.longitude || '—',
-          load_type: item.load_type || '—',
-          connection_phase: item.connection_phase || '—',
-          meter_connection: item.meter_connection || '—',
-          meter_number: item.meter_number || '—',
-          meter_type: item.meter_type || '—',
-          sanction_load: item.sanction_load || '—',
-          connected_load: item.connected_load || '—',
-          grid_power: item.grid_power === '1' ? 'Yes' : (item.grid_power === '0' ? 'No' : (item.grid_power || '—')),
-          all_3_phase_ltdb: item.all_3_phase_ltdb === '1' ? 'Yes' : (item.all_3_phase_ltdb === '0' ? 'No' : (item.all_3_phase_ltdb || '—')),
-          missing_phase: item.missing_phase || '—',
-          ltdb_present: item.ltdb_present === '1' ? 'Present' : (item.ltdb_present === '0' ? 'Not Present' : (item.ltdb_present || '—')),
-          roof_condition: item.roof_condition === '1' ? 'Feasible' : (item.roof_condition || '—'),
-          area_roof: item.area_roof || '—',
-          free_space_solar: item.free_space_solar || '—',
-          free_space_inverter: item.free_space_inverter || '—',
-          earth_pit: item.earth_pit === '1' ? 'Ok' : (item.earth_pit === '0' ? 'Not Ok' : (item.earth_pit || '—')),
-          site_feasible: item.site_feasible || '—',
-          building_age: item.building_age || '—',
-          roof_access: item.roof_access === '1' ? 'Available' : (item.roof_access === '0' ? 'Not Available' : (item.roof_access || '—')),
-          rooftop_height: item.rooftop_height || '—',
-          parapet_height: item.parapet_height || '—',
-          floors_number: item.floors_number || '—',
-          water_source: item.water_source || '—',
-          site_access: item.site_access || '—',
-          site_distance: item.site_distance || '—',
+        const normalize = (item: any): Row => ({
+          id: item.id,
+          uid: item.uid || item.unique_id || DASH,
+          vendor_name: item.vendor_name || (item.survey_vendor ? `Vendor #${item.survey_vendor}` : item.vendor || DASH),
+          state: item.state || DASH,
+          district: item.district || DASH,
+          division: item.division || DASH,
+          sub_division: item.sub_division || DASH,
+          department: item.department || item.dept_name || DASH,
+          site_name: item.site_name || DASH,
+          site_address: item.address || item.site_address || DASH,
+          ca_no: item.ca_no || DASH,
+          survey_address: item.survey_address || item.address || DASH,
+          near_landmark: item.near_landmark || item.landmark || DASH,
+          agency_person_name: item.agency_person_name || DASH,
+          agency_person_contact: item.agency_person_contact || DASH,
+          nodal_person: item.nodal_person || DASH,
+          contact_nodal: item.contact_nodal || DASH,
+          latitude: item.latitude || DASH,
+          longitude: item.longitude || DASH,
+          load_type: item.load_type || DASH,
+          connection_phase: item.connection_phase || DASH,
+          meter_connection: item.meter_connection || DASH,
+          meter_number: item.meter_number || DASH,
+          meter_type: item.meter_type || DASH,
+          sanction_load: item.sanction_load || DASH,
+          connected_load: item.connected_load || DASH,
+          grid_power: flag(item.grid_power, 'Yes', 'No'),
+          all_3_phase_ltdb: flag(item.all_3_phase_ltdb, 'Yes', 'No'),
+          missing_phase: item.missing_phase || DASH,
+          ltdb_present: flag(item.ltdb_present, 'Present', 'Not Present'),
+          roof_condition: String(item.roof_condition ?? '') === '1' ? 'Feasible' : item.roof_condition || DASH,
+          area_roof: item.area_roof || DASH,
+          free_space_solar: item.free_space_solar || DASH,
+          free_space_inverter: item.free_space_inverter || DASH,
+          earth_pit: flag(item.earth_pit, 'Ok', 'Not Ok'),
+          site_feasible: item.site_feasible || DASH,
+          building_age: item.building_age || DASH,
+          roof_access: flag(item.roof_access, 'Available', 'Not Available'),
+          rooftop_height: item.rooftop_height || DASH,
+          parapet_height: item.parapet_height || DASH,
+          floors_number: item.floors_number || DASH,
+          water_source: item.water_source || DASH,
+          site_access: item.site_access || DASH,
+          site_distance: item.site_distance || DASH,
           image1: resolveBiharMediaUrl(item.image1),
           image2: resolveBiharMediaUrl(item.image2),
           image3: resolveBiharMediaUrl(item.image3),
           image4: resolveBiharMediaUrl(item.image4),
           pdf_file: resolveBiharMediaUrl(item.pdf_file),
-          survey_remarks: item.survey_remarks || item.remarks || '—',
+          survey_remarks: item.survey_remarks || item.remarks || DASH,
           survey_verify_status: Number(item.survey_verify_status ?? (verified.includes(item) ? 1 : 0)) as 0 | 1 | 2,
           verify_remarks: item.verify_remarks || item.survey_verify_remarks || '',
           reverify_status: item.reverify_status || '',
@@ -632,24 +467,22 @@ export function VerifyBiharSRT200Survey() {
     const q = search.trim().toLowerCase();
     if (!q) return activeList;
     return activeList.filter((r) =>
-      [
-        r.uid,
-        r.vendor_name,
-        r.site_name,
-        r.district,
-        r.ca_no,
-        r.department,
-        r.meter_number,
-        r.nodal_person,
-        r.survey_remarks,
-      ].some((v) => String(v ?? '').toLowerCase().includes(q))
+      [r.uid, r.vendor_name, r.site_name, r.district, r.ca_no, r.department, r.meter_number, r.nodal_person, r.survey_remarks]
+        .some((v) => String(v ?? '').toLowerCase().includes(q))
     );
   }, [activeList, search]);
 
   const pagination = usePagination(filtered, { initialPageSize: 100 });
 
-  const handleVerifySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const openVerify = (row: Row) => {
+    setActionItem(row);
+    setVerifyStatusAction('1');
+    setRemarksInput('');
+    setActionError('');
+  };
+
+  const handleVerifySubmit = async (e?: { preventDefault: () => void }) => {
+    e?.preventDefault();
     if (!actionItem) return;
 
     if (verifyStatusAction === '2' && !remarksInput.trim()) {
@@ -661,23 +494,23 @@ export function VerifyBiharSRT200Survey() {
     setActionError('');
     const isApprove = verifyStatusAction === '1';
     try {
-      const res = await biharAdminService.verifySrt200mwSurveyStatus({
-        id: Number(actionItem.id),
-        status: Number(verifyStatusAction),
-        remarks: remarksInput.trim(),
-        survey_verify_status: verifyStatusAction,
-        verify_status: verifyStatusAction,
-        verify_remarks: remarksInput.trim(),
-      });
+const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
+  id: Number(actionItem.id),
+  status: Number(verifyStatusAction),
+  remarks: remarksInput.trim(),
+});
 
-      if (res?.status === false || res?.success === false) {
-        setActionError(res?.message || (res?.errors ? Object.values(res.errors).flat().join(', ') : 'Failed to update verification status.'));
+      // fetchWithCandidateUrls returns the JSON body for 400/409/422 too, so validate it here
+      const hasErrors = res?.errors && typeof res.errors === 'object' && Object.keys(res.errors).length > 0;
+      if (res?.status === false || res?.status === 'error' || res?.success === false || hasErrors) {
+        const details = hasErrors ? (Object.values(res.errors).flat() as string[]).join(', ') : '';
+        setActionError(details || res?.message || 'Failed to update verification status.');
         return;
       }
 
       setSuccessMsg(
         res?.message ||
-        `Site ${actionItem.site_name} (${actionItem.uid}) has been ${isApprove ? 'Approved' : 'Rejected'} successfully!`
+          `Site ${actionItem.site_name} (${actionItem.uid}) has been ${isApprove ? 'Approved' : 'Rejected'} successfully!`
       );
       setActionItem(null);
       setRemarksInput('');
@@ -698,28 +531,28 @@ export function VerifyBiharSRT200Survey() {
       { header: 'Vendor Name', accessor: (r: Row) => r.vendor_name },
       { header: 'State', accessor: (r: Row) => r.state },
       { header: 'District', accessor: (r: Row) => r.district },
-      { header: 'Division', accessor: (r: Row) => r.division || '—' },
-      { header: 'Sub Division', accessor: (r: Row) => r.sub_division || '—' },
-      { header: 'Department', accessor: (r: Row) => r.department || '—' },
+      { header: 'Division', accessor: (r: Row) => r.division || DASH },
+      { header: 'Sub Division', accessor: (r: Row) => r.sub_division || DASH },
+      { header: 'Department', accessor: (r: Row) => r.department || DASH },
       { header: 'Site Name', accessor: (r: Row) => r.site_name },
-      { header: 'Site Address', accessor: (r: Row) => r.site_address || '—' },
-      { header: 'CA No.', accessor: (r: Row) => r.ca_no || '—' },
-      { header: 'Sanction Load', accessor: (r: Row) => r.sanction_load || '—' },
-      { header: 'Connected Load', accessor: (r: Row) => r.connected_load || '—' },
-      { header: 'Meter Number', accessor: (r: Row) => r.meter_number || '—' },
-      { header: 'Latitude', accessor: (r: Row) => r.latitude || '—' },
-      { header: 'Longitude', accessor: (r: Row) => r.longitude || '—' },
-      { header: 'Roof Area (Sq.Ft)', accessor: (r: Row) => r.area_roof || '—' },
-      { header: 'Free Space (Sq.Ft)', accessor: (r: Row) => r.free_space_solar || '—' },
-      { header: 'Vendor Remarks', accessor: (r: Row) => r.survey_remarks || '—' },
+      { header: 'Site Address', accessor: (r: Row) => r.site_address || DASH },
+      { header: 'CA No.', accessor: (r: Row) => r.ca_no || DASH },
+      { header: 'Sanction Load', accessor: (r: Row) => r.sanction_load || DASH },
+      { header: 'Connected Load', accessor: (r: Row) => r.connected_load || DASH },
+      { header: 'Meter Number', accessor: (r: Row) => r.meter_number || DASH },
+      { header: 'Latitude', accessor: (r: Row) => r.latitude || DASH },
+      { header: 'Longitude', accessor: (r: Row) => r.longitude || DASH },
+      { header: 'Roof Area (Sq.Ft)', accessor: (r: Row) => r.area_roof || DASH },
+      { header: 'Free Space (Sq.Ft)', accessor: (r: Row) => r.free_space_solar || DASH },
+      { header: 'Vendor Remarks', accessor: (r: Row) => r.survey_remarks || DASH },
       {
         header: 'Verify Status',
         accessor: (r: Row) => (r.survey_verify_status === 1 ? 'Approved' : r.survey_verify_status === 2 ? 'Rejected' : 'Pending'),
       },
       ...(activeTab === 'verified'
         ? [
-            { header: 'Verify Remarks', accessor: (r: Row) => r.verify_remarks || '—' },
-            { header: 'Reverify Status', accessor: (r: Row) => r.reverify_status || '—' },
+            { header: 'Verify Remarks', accessor: (r: Row) => r.verify_remarks || DASH },
+            { header: 'Reverify Status', accessor: (r: Row) => r.reverify_status || DASH },
           ]
         : []),
     ],
@@ -802,6 +635,23 @@ export function VerifyBiharSRT200Survey() {
     w.focus();
   };
 
+  // Table column count: 20 base + Action (21); verified tab adds 2 extra columns (23)
+  const TOTAL_COLUMNS = activeTab === 'verified' ? 23 : 21;
+
+  const photoTiles: { label: string; src?: string | null }[] = selectedSite
+    ? [
+        { label: 'Building Image', src: selectedSite.image1 },
+        { label: 'Roof Image', src: selectedSite.image2 },
+        { label: 'Control Room', src: selectedSite.image3 },
+        { label: 'Other Image', src: selectedSite.image4 },
+      ]
+    : [];
+
+  const infoLabel = { color: '#64748b', display: 'block', fontSize: 11 } as const;
+  const infoCard = { background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 } as const;
+  const infoTitle = { margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' } as const;
+  const infoGrid = { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px 12px', fontSize: 12 } as const;
+
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
@@ -832,123 +682,44 @@ export function VerifyBiharSRT200Survey() {
 
       {/* Status Feedback Banners */}
       {errorMsg && (
-        <div
-          style={{
-            padding: '12px 16px',
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
-            borderRadius: 8,
-            marginBottom: 16,
-            fontSize: 13,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
+        <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span>✕ {errorMsg}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMsg('')}
-            style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
-          >
-            ×
-          </button>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
         </div>
       )}
-
       {successMsg && (
-        <div
-          style={{
-            padding: '12px 16px',
-            background: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            color: '#065f46',
-            borderRadius: 8,
-            marginBottom: 16,
-            fontSize: 13,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
+        <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span>✓ {successMsg}</span>
-          <button
-            type="button"
-            onClick={() => setSuccessMsg('')}
-            style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
-          >
-            ×
-          </button>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>×</button>
         </div>
       )}
 
-      {/* ── Top 5 KPI Metric Cards in .asw-cards-row (Exact Karnataka SWP Design) ── */}
+      {/* ── Top 5 KPI Metric Cards ── */}
       <div className="asw-cards-row">
         <KpiCard
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-              <line x1="8" y1="21" x2="16" y2="21" />
-              <line x1="12" y1="17" x2="12" y2="21" />
-            </svg>
-          }
-          tone="accent"
-          label="Total Sites"
-          value={totalAssignedSites}
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>}
+          tone="accent" label="Total Sites" value={totalAssignedSites}
           sub={`Assigned: ${totalAssignedSites} | Completed: ${completeSurvey}`}
         />
         <KpiCard
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-            </svg>
-          }
-          tone="cyan"
-          label="Complete Survey"
-          value={completeSurvey}
-          sub={`Pending Survey: ${pendingSurvey}`}
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>}
+          tone="cyan" label="Complete Survey" value={completeSurvey} sub={`Pending Survey: ${pendingSurvey}`}
         />
         <KpiCard
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-          }
-          tone="amber"
-          label="Verify Pending"
-          value={verifyPendingSurvey}
-          sub="Awaiting admin QA review"
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}
+          tone="amber" label="Verify Pending" value={verifyPendingSurvey} sub="Awaiting admin QA review"
         />
         <KpiCard
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          }
-          tone="emerald"
-          label="Verified Approved"
-          value={verifyApproveSurvey}
-          sub="QA verified & approved"
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
+          tone="emerald" label="Verified Approved" value={verifyApproveSurvey} sub="QA verified & approved"
         />
         <KpiCard
-          icon={
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <circle cx="12" cy="12" r="10" />
-              <line x1="15" y1="9" x2="9" y2="15" />
-              <line x1="9" y1="9" x2="15" y2="15" />
-            </svg>
-          }
-          tone="violet"
-          label="Verified Rejected"
-          value={verifyRejectSurvey}
-          sub="Requires re-survey"
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>}
+          tone="violet" label="Verified Rejected" value={verifyRejectSurvey} sub="Requires re-survey"
         />
       </div>
 
-      {/* ── Report Wise Bifurcation Pills (Exact Karnataka SWP Style) ── */}
+      {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
         <button
@@ -1062,7 +833,7 @@ export function VerifyBiharSRT200Survey() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={activeTab === 'verified' ? 24 : 22} style={centerCell}>
+                  <td colSpan={TOTAL_COLUMNS} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading Bihar SRT 200MW surveys...</span>
@@ -1071,7 +842,7 @@ export function VerifyBiharSRT200Survey() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={activeTab === 'verified' ? 24 : 22} style={centerCell}>
+                  <td colSpan={TOTAL_COLUMNS} style={centerCell}>
                     <TableEmptyState
                       title="No survey dossiers found"
                       description={search ? 'Try adjusting your search criteria' : 'No records match this bifurcation view'}
@@ -1082,26 +853,22 @@ export function VerifyBiharSRT200Survey() {
                 pagination.paged.map((row: Row, idx: number) => {
                   const srNo = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const vStatus = Number(row.survey_verify_status || 0);
+                  const isLocked = vStatus === 1 || vStatus === 2;
+                  const hasGeo = row.latitude && row.longitude && row.latitude !== DASH && row.longitude !== DASH;
 
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td ax-num" style={{ fontWeight: 600 }}>{srNo}</td>
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 700, color: '#2563eb' }}>
-                        {row.uid}
-                      </td>
-                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {txt(row.vendor_name)}
-                      </td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 700, color: '#2563eb' }}>{row.uid}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{txt(row.vendor_name)}</td>
                       <td className="ax-table__td">{txt(row.state)}</td>
                       <td className="ax-table__td"><b>{txt(row.district)}</b></td>
                       <td className="ax-table__td">{txt(row.division)} / {txt(row.sub_division)}</td>
                       <td className="ax-table__td">{txt(row.department)}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {txt(row.site_name)}
-                      </td>
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{txt(row.site_name)}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{txt(row.ca_no)}</td>
                       <td className="ax-table__td">
-                        {row.latitude && row.longitude && row.latitude !== DASH && row.longitude !== DASH ? (
+                        {hasGeo ? (
                           <a
                             href={`https://maps.google.com/?q=${row.latitude},${row.longitude}`}
                             target="_blank"
@@ -1143,7 +910,6 @@ export function VerifyBiharSRT200Survey() {
                           <span style={{ fontSize: 11, color: '#16a34a', fontWeight: 600 }}>Free: {txt(row.free_space_solar)} Sq.Ft</span>
                         </div>
                       </td>
-                      {/* Image Thumbnails with Lightbox Preview */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaThumbnail src={row.image1} label="Building Image" onClick={(url, title) => setLightbox({ url, title })} />
                       </td>
@@ -1161,17 +927,11 @@ export function VerifyBiharSRT200Survey() {
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {vStatus === 1 ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Approved
-                          </span>
+                          <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>Approved</span>
                         ) : vStatus === 2 ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Rejected
-                          </span>
+                          <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>Rejected</span>
                         ) : (
-                          <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Pending
-                          </span>
+                          <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>Pending</span>
                         )}
                       </td>
                       {activeTab === 'verified' && (
@@ -1190,17 +950,9 @@ export function VerifyBiharSRT200Survey() {
                             type="button"
                             onClick={() => setSelectedSite(row)}
                             style={{
-                              padding: '4px 10px',
-                              borderRadius: 6,
-                              background: 'rgba(37, 99, 235, 0.1)',
-                              color: '#2563eb',
-                              border: '1px solid rgba(37, 99, 235, 0.25)',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
+                              padding: '4px 10px', borderRadius: 6, background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb',
+                              border: '1px solid rgba(37, 99, 235, 0.25)', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                              display: 'inline-flex', alignItems: 'center', gap: 3,
                             }}
                             title="View full site survey details"
                           >
@@ -1211,24 +963,15 @@ export function VerifyBiharSRT200Survey() {
                             Details
                           </button>
 
-                          {vStatus === 1 || vStatus === 2 ? (
+                          {isLocked ? (
                             <button
                               type="button"
                               disabled
                               title={`Survey Verified & ${vStatus === 1 ? 'Approved' : 'Rejected'} (Locked)`}
                               style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 4,
-                                padding: '4px 10px',
-                                borderRadius: 6,
-                                background: '#f1f5f9',
-                                color: '#94a3b8',
-                                border: '1px solid #cbd5e1',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'not-allowed',
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                                padding: '4px 10px', borderRadius: 6, background: '#f1f5f9', color: '#94a3b8',
+                                border: '1px solid #cbd5e1', fontSize: 11, fontWeight: 700, cursor: 'not-allowed',
                               }}
                             >
                               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -1240,22 +983,8 @@ export function VerifyBiharSRT200Survey() {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => {
-                                setActionItem(row);
-                                setVerifyStatusAction('1');
-                                setRemarksInput('');
-                                setActionError('');
-                              }}
-                              style={{
-                                padding: '4px 12px',
-                                borderRadius: 6,
-                                background: '#2563eb',
-                                color: '#ffffff',
-                                border: 'none',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                              }}
+                              onClick={() => openVerify(row)}
+                              style={{ padding: '4px 12px', borderRadius: 6, background: '#2563eb', color: '#ffffff', border: 'none', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                             >
                               Verify
                             </button>
@@ -1285,24 +1014,20 @@ export function VerifyBiharSRT200Survey() {
         </div>
       </section>
 
-      {/* ── Modal: Verify Survey Status Action (Exact Karnataka Pattern) ── */}
+      {/* ── Modal: Verify Survey Status Action ── */}
       <Modal
         open={Boolean(actionItem)}
         onClose={() => {
           if (!submittingAction) setActionItem(null);
         }}
         title="Verify Survey Status"
-        subtitle={
-          actionItem
-            ? `UID: #${actionItem.uid} • Site: ${actionItem.site_name} • District: ${actionItem.district}`
-            : ''
-        }
+        subtitle={actionItem ? `UID: #${actionItem.uid} • Site: ${actionItem.site_name} • District: ${actionItem.district}` : ''}
         maxWidth={520}
         footer={
           <>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setActionItem(null)}
               disabled={submittingAction}
               style={{ padding: '7px 14px', fontSize: 13, borderRadius: 6, cursor: 'pointer' }}
@@ -1311,20 +1036,13 @@ export function VerifyBiharSRT200Survey() {
             </button>
             <button
               type="button"
-              onClick={handleVerifySubmit}
+              onClick={() => handleVerifySubmit()}
               disabled={submittingAction}
               style={{
-                padding: '7px 18px',
-                fontSize: 13,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                background: verifyStatusAction === '1' ? '#2563eb' : '#dc2626',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: 6,
-                fontWeight: 700,
-                cursor: 'pointer',
+                padding: '7px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6,
+                background: verifyStatusAction === '1' ? '#2563eb' : '#dc2626', color: '#ffffff',
+                border: 'none', borderRadius: 6, fontWeight: 700, cursor: submittingAction ? 'not-allowed' : 'pointer',
+                opacity: submittingAction ? 0.7 : 1,
               }}
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
@@ -1335,47 +1053,20 @@ export function VerifyBiharSRT200Survey() {
       >
         <form onSubmit={handleVerifySubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {actionError && (
-            <div
-              style={{
-                padding: '10px 14px',
-                borderRadius: 8,
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#991b1b',
-                fontSize: 12,
-                fontWeight: 600,
-              }}
-            >
+            <div style={{ padding: '10px 14px', borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 12, fontWeight: 600 }}>
               {actionError}
             </div>
           )}
 
           {actionItem && (
-            <div
-              style={{
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: 10,
-                padding: 14,
-              }}
-            >
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid #e2e8f0' }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: '#0f172a' }}>Site Overview</span>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    padding: '3px 10px',
-                    borderRadius: 9999,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    background: '#eff6ff',
-                    color: '#2563eb',
-                  }}
-                >
+                <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 9999, fontSize: 12, fontWeight: 700, background: '#eff6ff', color: '#2563eb' }}>
                   {actionItem.uid}
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px 12px', fontSize: 12 }}>
+              <div style={infoGrid}>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Site Name</div>
                   <div style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{actionItem.site_name}</div>
@@ -1428,38 +1119,25 @@ export function VerifyBiharSRT200Survey() {
         </form>
       </Modal>
 
-      {/* ── Modal: Full Site Survey Dossier Details (Exact Karnataka Style) ── */}
+      {/* ── Modal: Full Site Survey Details ── */}
       <Modal
         open={Boolean(selectedSite)}
         onClose={() => setSelectedSite(null)}
         title="Bihar SRT 200MW Site Survey Details"
-        subtitle={
-          selectedSite
-            ? `UID: #${selectedSite.uid} • Site: ${selectedSite.site_name} • District: ${selectedSite.district}`
-            : ''
-        }
+        subtitle={selectedSite ? `UID: #${selectedSite.uid} • Site: ${selectedSite.site_name} • District: ${selectedSite.district}` : ''}
         maxWidth={860}
         footer={
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <div>
-              {selectedSite && (
-                Number(selectedSite.survey_verify_status || 0) === 1 || Number(selectedSite.survey_verify_status || 0) === 2 ? (
+              {selectedSite &&
+                (Number(selectedSite.survey_verify_status || 0) === 1 || Number(selectedSite.survey_verify_status || 0) === 2 ? (
                   <button
                     type="button"
                     disabled
                     title={`Survey Verified & ${Number(selectedSite.survey_verify_status) === 1 ? 'Approved' : 'Rejected'} (Locked)`}
                     style={{
-                      padding: '6px 14px',
-                      borderRadius: 6,
-                      background: '#f1f5f9',
-                      color: '#94a3b8',
-                      border: '1px solid #cbd5e1',
-                      fontSize: 13,
-                      fontWeight: 700,
-                      cursor: 'not-allowed',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
+                      padding: '6px 14px', borderRadius: 6, background: '#f1f5f9', color: '#94a3b8', border: '1px solid #cbd5e1',
+                      fontSize: 13, fontWeight: 700, cursor: 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: 6,
                     }}
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -1474,30 +1152,17 @@ export function VerifyBiharSRT200Survey() {
                     onClick={() => {
                       const site = selectedSite;
                       setSelectedSite(null);
-                      setActionItem(site);
-                      setVerifyStatusAction('1');
-                      setRemarksInput('');
-                      setActionError('');
+                      openVerify(site);
                     }}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 6,
-                      background: '#2563eb',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontSize: 13,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
+                    style={{ padding: '6px 14px', borderRadius: 6, background: '#2563eb', color: '#ffffff', border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
                   >
                     Verify This Survey
                   </button>
-                )
-              )}
+                ))}
             </div>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setSelectedSite(null)}
               style={{ padding: '6px 16px', fontSize: 13, borderRadius: 6, cursor: 'pointer' }}
             >
@@ -1514,145 +1179,104 @@ export function VerifyBiharSRT200Survey() {
                 Uploaded Geo-Tagged Site Photographs
               </h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-                <div>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>Building Image</span>
-                  <div
-                    style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', height: 110, background: '#f8fafc', cursor: 'pointer' }}
-                    onClick={() => setLightbox({ url: selectedSite.image1 || '', title: 'Building Image' })}
-                  >
-                    {selectedSite.image1 && selectedSite.image1 !== DASH ? (
-                      <img src={selectedSite.image1} alt="Building" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 11 }}>No Image</div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>Roof Image</span>
-                  <div
-                    style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', height: 110, background: '#f8fafc', cursor: 'pointer' }}
-                    onClick={() => setLightbox({ url: selectedSite.image2 || '', title: 'Roof Image' })}
-                  >
-                    {selectedSite.image2 && selectedSite.image2 !== DASH ? (
-                      <img src={selectedSite.image2} alt="Roof" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 11 }}>No Image</div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>Control Room</span>
-                  <div
-                    style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', height: 110, background: '#f8fafc', cursor: 'pointer' }}
-                    onClick={() => setLightbox({ url: selectedSite.image3 || '', title: 'Control Room' })}
-                  >
-                    {selectedSite.image3 && selectedSite.image3 !== DASH ? (
-                      <img src={selectedSite.image3} alt="Control Room" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 11 }}>No Image</div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>Other Image</span>
-                  <div
-                    style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', height: 110, background: '#f8fafc', cursor: 'pointer' }}
-                    onClick={() => setLightbox({ url: selectedSite.image4 || '', title: 'Other Image' })}
-                  >
-                    {selectedSite.image4 && selectedSite.image4 !== DASH ? (
-                      <img src={selectedSite.image4} alt="Other Image" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 11 }}>No Image</div>
-                    )}
-                  </div>
-                </div>
+                {photoTiles.map((p) => {
+                  const has = p.src && p.src !== DASH;
+                  return (
+                    <div key={p.label}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 4 }}>{p.label}</span>
+                      <div
+                        style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', height: 110, background: '#f8fafc', cursor: has ? 'pointer' : 'default' }}
+                        onClick={() => has && setLightbox({ url: p.src as string, title: p.label })}
+                      >
+                        {has ? (
+                          <img src={p.src as string} alt={p.label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 11 }}>No Image</div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Technical & Rooftop Survey Information Cards */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
               {/* Site & Location */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
-                <h5 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                  Site & Location Details
-                </h5>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px 12px', fontSize: 12 }}>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Unique ID</span><strong style={{ color: '#2563eb' }}>{selectedSite.uid}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Vendor</span><strong>{selectedSite.vendor_name}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>District</span><strong>{selectedSite.district}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Division / Sub-div</span><strong>{selectedSite.division} / {selectedSite.sub_division}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Department</span><strong>{selectedSite.department}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>CA No.</span><strong>{selectedSite.ca_no}</strong></div>
+              <div style={infoCard}>
+                <h5 style={infoTitle}>Site & Location Details</h5>
+                <div style={infoGrid}>
+                  <div><span style={infoLabel}>Unique ID</span><strong style={{ color: '#2563eb' }}>{selectedSite.uid}</strong></div>
+                  <div><span style={infoLabel}>Vendor</span><strong>{selectedSite.vendor_name}</strong></div>
+                  <div><span style={infoLabel}>District</span><strong>{selectedSite.district}</strong></div>
+                  <div><span style={infoLabel}>Division / Sub-div</span><strong>{selectedSite.division} / {selectedSite.sub_division}</strong></div>
+                  <div><span style={infoLabel}>Department</span><strong>{selectedSite.department}</strong></div>
+                  <div><span style={infoLabel}>CA No.</span><strong>{selectedSite.ca_no}</strong></div>
                   <div style={{ gridColumn: 'span 2' }}>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Address</span>
+                    <span style={infoLabel}>Address</span>
                     <div>{selectedSite.site_address}</div>
                   </div>
                   <div style={{ gridColumn: 'span 2' }}>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>GPS Coordinates</span>
+                    <span style={infoLabel}>GPS Coordinates</span>
                     <code>{selectedSite.latitude}, {selectedSite.longitude}</code>
                   </div>
                 </div>
               </div>
 
               {/* Electrical & Load */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
-                <h5 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                  Electrical & Load Parameters
-                </h5>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px 12px', fontSize: 12 }}>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Sanction Load</span><strong style={{ color: '#2563eb' }}>{selectedSite.sanction_load} KW</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Connected Load</span><strong>{selectedSite.connected_load} KW</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Meter Number</span><strong>{selectedSite.meter_number}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Meter Type / Phase</span><strong>{selectedSite.meter_type} ({selectedSite.connection_phase})</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Grid Power</span><strong>{selectedSite.grid_power}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>LTDB Present</span><strong>{selectedSite.ltdb_present}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Earth Pit</span><strong>{selectedSite.earth_pit}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Missing Phase</span><strong>{selectedSite.missing_phase}</strong></div>
+              <div style={infoCard}>
+                <h5 style={infoTitle}>Electrical & Load Parameters</h5>
+                <div style={infoGrid}>
+                  <div><span style={infoLabel}>Sanction Load</span><strong style={{ color: '#2563eb' }}>{selectedSite.sanction_load} KW</strong></div>
+                  <div><span style={infoLabel}>Connected Load</span><strong>{selectedSite.connected_load} KW</strong></div>
+                  <div><span style={infoLabel}>Meter Number</span><strong>{selectedSite.meter_number}</strong></div>
+                  <div><span style={infoLabel}>Meter Type / Phase</span><strong>{selectedSite.meter_type} ({selectedSite.connection_phase})</strong></div>
+                  <div><span style={infoLabel}>Grid Power</span><strong>{selectedSite.grid_power}</strong></div>
+                  <div><span style={infoLabel}>LTDB Present</span><strong>{selectedSite.ltdb_present}</strong></div>
+                  <div><span style={infoLabel}>Earth Pit</span><strong>{selectedSite.earth_pit}</strong></div>
+                  <div><span style={infoLabel}>Missing Phase</span><strong>{selectedSite.missing_phase}</strong></div>
                 </div>
               </div>
 
               {/* Rooftop Architecture */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
-                <h5 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                  Rooftop Architecture & Civil Specs
-                </h5>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px 12px', fontSize: 12 }}>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Roof Condition</span><strong>{selectedSite.roof_condition}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Building Age</span><strong>{selectedSite.building_age}</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Total Roof Area</span><strong>{selectedSite.area_roof} Sq.Ft</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Free Space Solar</span><strong style={{ color: '#16a34a' }}>{selectedSite.free_space_solar} Sq.Ft</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Inverter Space</span><strong>{selectedSite.free_space_inverter} Sq.Ft</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Rooftop Height</span><strong>{selectedSite.rooftop_height} Ft</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Parapet Height</span><strong>{selectedSite.parapet_height} Ft</strong></div>
-                  <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Roof Access</span><strong>{selectedSite.roof_access}</strong></div>
+              <div style={infoCard}>
+                <h5 style={infoTitle}>Rooftop Architecture & Civil Specs</h5>
+                <div style={infoGrid}>
+                  <div><span style={infoLabel}>Roof Condition</span><strong>{selectedSite.roof_condition}</strong></div>
+                  <div><span style={infoLabel}>Building Age</span><strong>{selectedSite.building_age}</strong></div>
+                  <div><span style={infoLabel}>Total Roof Area</span><strong>{selectedSite.area_roof} Sq.Ft</strong></div>
+                  <div><span style={infoLabel}>Free Space Solar</span><strong style={{ color: '#16a34a' }}>{selectedSite.free_space_solar} Sq.Ft</strong></div>
+                  <div><span style={infoLabel}>Inverter Space</span><strong>{selectedSite.free_space_inverter} Sq.Ft</strong></div>
+                  <div><span style={infoLabel}>Rooftop Height</span><strong>{selectedSite.rooftop_height} Ft</strong></div>
+                  <div><span style={infoLabel}>Parapet Height</span><strong>{selectedSite.parapet_height} Ft</strong></div>
+                  <div><span style={infoLabel}>Roof Access</span><strong>{selectedSite.roof_access}</strong></div>
                 </div>
               </div>
 
               {/* Contacts & Verification Notes */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
-                <h5 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                  Nodal Officers & Scrutiny Remarks
-                </h5>
+              <div style={infoCard}>
+                <h5 style={infoTitle}>Nodal Officers & Scrutiny Remarks</h5>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Nodal Person</span>
+                    <span style={infoLabel}>Nodal Person</span>
                     <strong>{selectedSite.nodal_person} ({selectedSite.contact_nodal})</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Agency Surveyor</span>
+                    <span style={infoLabel}>Agency Surveyor</span>
                     <strong>{selectedSite.agency_person_name} ({selectedSite.agency_person_contact})</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Vendor Remarks</span>
+                    <span style={infoLabel}>Vendor Remarks</span>
                     <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', padding: '6px 10px', borderRadius: 6, marginTop: 2 }}>
                       {selectedSite.survey_remarks || 'None'}
                     </div>
                   </div>
                   {selectedSite.verify_remarks && (
                     <div>
-                      <span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Admin Verification Remarks</span>
+                      <span style={infoLabel}>Admin Verification Remarks</span>
                       <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', padding: '6px 10px', borderRadius: 6, marginTop: 2, color: '#065f46' }}>
-                        {selectedSite.verify_remarks} · {selectedSite.verified_by} ({selectedSite.verified_at})
+                        {selectedSite.verify_remarks}
+                        {(selectedSite.verified_by || selectedSite.verified_at) &&
+                          ` · ${selectedSite.verified_by || DASH} (${selectedSite.verified_at || DASH})`}
                       </div>
                     </div>
                   )}
@@ -1663,77 +1287,38 @@ export function VerifyBiharSRT200Survey() {
         )}
       </Modal>
 
-      {/* ── Lightbox Photo Preview Modal (Exact Karnataka / Assam Style) ── */}
+      {/* ── Lightbox Photo Preview Modal ── */}
       {lightbox && (
         <div
           onClick={() => setLightbox(null)}
           style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 10000,
-            background: 'rgba(15, 23, 42, 0.75)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
+            position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: '#ffffff',
-              borderRadius: 12,
-              maxWidth: '90vw',
-              maxHeight: '90vh',
-              overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              display: 'flex',
-              flexDirection: 'column',
+              background: '#ffffff', borderRadius: 12, maxWidth: '90vw', maxHeight: '90vh', overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column',
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 16px',
-                borderBottom: '1px solid #e2e8f0',
-                background: '#f8fafc',
-              }}
-            >
-              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
-                {lightbox.title || 'Photo Preview'}
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{lightbox.title || 'Photo Preview'}</span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <a
                   href={lightbox.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{
-                    fontSize: 12,
-                    color: '#2563eb',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                    padding: '4px 10px',
-                    borderRadius: 6,
-                    border: '1px solid #bfdbfe',
-                    background: '#eff6ff',
-                  }}
+                  style={{ fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none', padding: '4px 10px', borderRadius: 6, border: '1px solid #bfdbfe', background: '#eff6ff' }}
                 >
                   Open Original ↗
                 </a>
                 <button
                   type="button"
                   onClick={() => setLightbox(null)}
-                  style={{
-                    border: 'none',
-                    background: 'none',
-                    cursor: 'pointer',
-                    fontSize: 18,
-                    color: '#64748b',
-                    lineHeight: 1,
-                  }}
+                  aria-label="Close preview"
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}
                 >
                   ✕
                 </button>
@@ -1741,23 +1326,12 @@ export function VerifyBiharSRT200Survey() {
             </div>
             <div
               style={{
-                padding: 12,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: '#0f172a',
-                minWidth: 320,
-                minHeight: 240,
-                maxHeight: '80vh',
-                overflow: 'auto',
+                padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a',
+                minWidth: 320, minHeight: 240, maxHeight: '80vh', overflow: 'auto',
               }}
             >
               {/\.(pdf)($|\?)/i.test(lightbox.url) ? (
-                <iframe
-                  src={lightbox.url}
-                  title="PDF Preview"
-                  style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }}
-                />
+                <iframe src={lightbox.url} title="PDF Preview" style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }} />
               ) : (
                 <img
                   src={lightbox.url}

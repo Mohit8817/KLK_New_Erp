@@ -362,7 +362,6 @@ function PanelInspectionModal({
                         {p.panel_no || DASH}
                       </td>
                       <td className="ax-table__td">{p.panel_wp ? `${p.panel_wp} Wp` : DASH}</td>
-                      <td className="ax-table__td">{p.panel_make || DASH}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1139,7 +1138,6 @@ export function UPRescoStatusView() {
                 <th className="ax-table__th">Verify Status</th>
                 <th className="ax-table__th">Document Status</th>
                 <th className="ax-table__th">Claim Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center', width: 90 }}>Action</th>
               </tr>
             </thead>
             <tbody>

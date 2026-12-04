@@ -633,7 +633,7 @@ const VENDOR_SECTIONS: NavSection[] = [
         children: [
           {
             id: 'grp.vm.arunachal.inst.shl',
-            title: 'Solar Street Light',
+            title: 'Solar Home Light',
             tag: 'SHL',
             children: [
               { id: 'vm.arunachal.shl.dashboard', title: 'Dashboard', to: '/vendor-management/arunachal/shl/dashboard', iconType: 'analytics' },
@@ -735,14 +735,6 @@ const VENDOR_SECTIONS: NavSection[] = [
             ],
           },
           {
-            id: 'grp.vm.core.dle',
-            title: 'DLE Users',
-            tag: 'DLE',
-            children: [
-              { id: 'vm.core.dle.view', title: 'View Data', to: '/vendor-management/dle-users', iconType: 'view-data' },
-            ],
-          },
-          {
             id: 'grp.vm.core.workorder',
             title: 'Work Order',
             tag: 'WO',
@@ -790,14 +782,6 @@ const VENDOR_SECTIONS: NavSection[] = [
             tag: 'Report',
             children: [
               { id: 'vm.core.report.daily_progress', title: 'View Daily Progress', to: '/vendor-management/report/view-daily-progress', iconType: 'view-data' },
-            ],
-          },
-          {
-            id: 'grp.vm.core.users',
-            title: 'User Master',
-            tag: 'Users',
-            children: [
-              { id: 'vm.users', title: 'Vendor Master & Users', to: '/vendor-management/users', iconType: 'view-data' },
             ],
           },
         ],
@@ -1064,7 +1048,7 @@ const ROUTE_ALIASES: Record<string, string[]> = {
   '/vendor-management/up/resco/amc/view-assign-site': ['/up/resco/amc/view-assign-site'],
   '/vendor-management/up/resco/amc/verify-site': ['/up/resco/amc/verify-site'],
   '/vendor-management/up/resco/amc/claim-request': ['/up/resco/amc/claim-request'],
-  '/vendor-management/up/resco/amc/view-payment': ['/up/resco/amc/view-payment'],
+  '/vendor-management/up/resco/amc/view-payment': ['/up/resco/amc/view-payment', '/up/resco/amc/payment', '/vendor-management/up/resco/amc/payment'],
 
   // ── Uttar Pradesh AMC: Up SSL ──
   '/vendor-management/up/ssl/amc/assign-light': ['/up/ssl/amc/assign-light'],
@@ -1558,10 +1542,36 @@ const ROUTE_ALIASES: Record<string, string[]> = {
     '/punjab/ssl/installation/verify-lights',
   ],
 
+  // ── Arunachal Pradesh Installation: SHL (Solar Home Light) ──
+  '/vendor-management/arunachal/shl/dashboard': [
+    '/vendor-management/arunachal/installation',
+    '/vendor-management/arunachal/dashboard',
+    '/vendor-management/arunachal/shl',
+    '/vendor-management/arunachal',
+    '/arunachal/shl/installation/dashboard',
+  ],
+  '/vendor-management/arunachal/shl/assign-installation': [
+    '/vendor-management/arunachal/shl/assign-light',
+    '/arunachal/shl/installation/assign-installation',
+    '/arunachal/shl/installation/assign-light',
+  ],
+  '/vendor-management/arunachal/shl/view-assign-installation': [
+    '/vendor-management/arunachal/shl/view-assign',
+    '/arunachal/shl/installation/view-assign-installation',
+    '/arunachal/shl/installation/view-assign',
+    '/arunachal/shl/installation/assign/view',
+  ],
+  '/vendor-management/arunachal/shl/verify-installation': [
+    '/vendor-management/arunachal/shl/verify',
+    '/vendor-management/arunachal/shl/verify-document',
+    '/arunachal/shl/installation/verify-installation',
+    '/arunachal/shl/installation/verify',
+    '/arunachal/shl/installation/verify-document',
+  ],
+
   // ── Vendor Operations ──
   '/vendor-management/vendor/add': ['/add-vendor'],
   '/vendor-management/vendor/view': ['/view-vendor'],
-  '/vendor-management/dle-users': ['/dle/users'],
   '/vendor-management/workorder/add': ['/vendor/add-workorder'],
   '/vendor-management/workorder/view': ['/vendor/view-workorder'],
   '/vendor-management/workorder-assign/add': ['/vendor/add-workorder-assign'],
@@ -1571,6 +1581,27 @@ const ROUTE_ALIASES: Record<string, string[]> = {
   '/vendor-management/complaint/view': ['/view-vendor-complaint'],
   '/vendor-management/report/view-daily-progress': ['/view-daily-progress'],
 };
+
+const compareAlpha = (a: string, b: string) =>
+  a.localeCompare(b, undefined, { sensitivity: 'base' });
+
+const SORTED_VENDOR_SECTIONS: NavSection[] = [...VENDOR_SECTIONS]
+  .sort((a, b) => compareAlpha(a.section, b.section))
+  .map((sec) => ({
+    ...sec,
+    items: [...sec.items]
+      .sort((a, b) => compareAlpha(a.title, b.title))
+      .map((item) =>
+        'to' in item
+          ? item
+          : {
+              ...item,
+              children: [...item.children].sort((a, b) =>
+                compareAlpha(a.title, b.title)
+              ),
+            }
+      ),
+  }));
 
 const checkLeafActive = (to: string, currentPath: string): boolean => {
   if (currentPath === to) return true;
@@ -1633,8 +1664,8 @@ export function VendorManagementSidebar({
         </Link>
       </div>
 
-      {/* ── Navigation Sections ── */}
-      {VENDOR_SECTIONS.map((sec) => {
+      {/* ── Navigation Sections (Alphabetical Order) ── */}
+      {SORTED_VENDOR_SECTIONS.map((sec) => {
         if (sec.section === 'VENDOR DASHBOARD' || sec.section === 'Vendor Dashboard') {
           return null;
         }

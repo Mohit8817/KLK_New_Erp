@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -23,7 +23,7 @@ type Row = BiharSSLAssignRecord;
 type AssignState = 'accepted' | 'approved' | 'pending';
 type FilterKey = 'all' | AssignState;
 
-const DASH = '—';
+const DASH = 'â€”';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 const parsePanchayat = (v: unknown): string => {
@@ -87,77 +87,8 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ───────── Fallback initial data for testing / offline preview ───────── */
-const INITIAL_FALLBACK_RECORDS: Row[] = [
-  {
-    id: 1,
-    vendor: 'ETS Networks Pvt Ltd',
-    state: 'Bihar',
-    volume: 'Volume 1',
-    district: 'Patna',
-    block: 'Danapur',
-    panchayat: 'Tarapur',
-    ward_no: '12',
-    pole_no: 'P-10024',
-    assign_date: '2026-10-15',
-    deadline_date: '2026-11-20',
-    site_count: 5,
-    data_match: 'Match',
-    unique_id_file: 'uploads/bihar/ssl/uid_101.pdf',
-    battery_no_file: 'uploads/bihar/ssl/battery_101.pdf',
-    sim_no_file: 'uploads/bihar/ssl/sim_101.pdf',
-    panel_no_file: 'uploads/bihar/ssl/panel_101.pdf',
-    imei_no_file: 'uploads/bihar/ssl/imei_101.pdf',
-    remarks: 'Installation priority batch 1',
-    status: 1,
-  },
-  {
-    id: 2,
-    vendor: 'Krishna Solar',
-    state: 'Bihar',
-    volume: 'Volume 2',
-    district: 'Gaya',
-    block: 'Bodh Gaya',
-    panchayat: 'Bakrour',
-    ward_no: '08',
-    pole_no: 'P-10036',
-    assign_date: '2026-10-18',
-    deadline_date: '2026-11-25',
-    site_count: 3,
-    data_match: 'Match',
-    unique_id_file: 'uploads/bihar/ssl/uid_102.pdf',
-    battery_no_file: 'uploads/bihar/ssl/battery_102.pdf',
-    sim_no_file: null,
-    panel_no_file: 'uploads/bihar/ssl/panel_102.pdf',
-    imei_no_file: null,
-    remarks: 'Dispatched to local warehouse',
-    status: 2,
-  },
-  {
-    id: 3,
-    vendor: 'Shakti Energy Solutions',
-    state: 'Bihar',
-    volume: 'Volume 1',
-    district: 'Muzaffarpur',
-    block: 'Kanti',
-    panchayat: 'Damodarpur',
-    ward_no: '04',
-    pole_no: 'P-10052',
-    assign_date: '2026-10-20',
-    deadline_date: '2026-11-30',
-    site_count: 4,
-    data_match: 'Mismatch',
-    unique_id_file: 'uploads/bihar/ssl/uid_103.pdf',
-    battery_no_file: null,
-    sim_no_file: null,
-    panel_no_file: null,
-    imei_no_file: null,
-    remarks: 'Awaiting battery serial numbers',
-    status: 0,
-  },
-];
 
-/* ───────── Responsive page CSS (Exact Kashmir SRT 70MW Reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Kashmir SRT 70MW Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -230,7 +161,7 @@ const PAGE_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* ───────── KPI card ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -356,7 +287,7 @@ export function BiharSSLInstallationViewAssignLight() {
   const [districtFilter, setDistrictFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<FilterKey>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(100);
 
   const [selectedRecord, setSelectedRecord] = useState<Row | null>(null);
   const [selectedFilesRow, setSelectedFilesRow] = useState<Row | null>(null);
@@ -393,8 +324,7 @@ export function BiharSSLInstallationViewAssignLight() {
                 : r.status === 'Accepted' || r.status === '2' ? 2
                 : r.status === 'Approved' || r.status === '1' ? 1 : 0;
 
-              const wardStr = r.ward_no ? String(r.ward_no) : (r.insp_code ? String(r.insp_code) : '—');
-              const poleStr = r.pole_no ? String(r.pole_no) : (r.insp_code ? String(r.insp_code) : '—');
+       
 
               return {
                 id: Number(r.id || idx + 1),
@@ -405,13 +335,12 @@ export function BiharSSLInstallationViewAssignLight() {
                 company_id: r.company_id || '',
                 state: r.state ? (String(r.state).charAt(0).toUpperCase() + String(r.state).slice(1).toLowerCase()) : 'Bihar',
                 volume: volumeStr,
-                district: r.district || '—',
-                block: r.block || '—',
-                panchayat: parsePanchayat(r.panchayat) || '—',
-                ward_no: wardStr,
-                pole_no: poleStr,
-                assign_date: r.sdate || r.assign_date || r.created_at || '—',
-                deadline_date: r.ldate || r.deadline_date || r.end_date || '—',
+                district: r.district || 'â€”',
+                block: r.block || 'â€”',
+                panchayat: parsePanchayat(r.panchayat) || 'â€”',
+              
+                assign_date: r.sdate || r.assign_date || r.created_at || 'â€”',
+                deadline_date: r.ldate || r.deadline_date || r.end_date || 'â€”',
                 site_count: Number(r.sitecount ?? r.site_count ?? r.light_count ?? 1),
                 data_match: r.data_match || (r.match_material === 1 ? 'Match' : r.match_material === 0 ? 'Mismatch' : (r.data_match ?? 'Match')),
                 unique_id_file: r.uid_file || r.unique_id_file || r.unique_file || r.module_file || null,
@@ -419,13 +348,13 @@ export function BiharSSLInstallationViewAssignLight() {
                 sim_no_file: r.sim_no_file || r.sim_file || null,
                 panel_no_file: r.panel_no_file || r.panel_file || null,
                 imei_no_file: r.imei_no_file || r.imei_file || r.luminary_file || null,
-                remarks: r.remarks || r.remark || '—',
+                remarks: r.remarks || r.remark || 'â€”',
                 status: (stNum === 2 ? 2 : stNum === 1 ? 1 : 0) as 0 | 1 | 2,
               };
             })
           : [];
 
-        const finalList = list.length > 0 ? list : INITIAL_FALLBACK_RECORDS;
+        const finalList = list;
         setRecords(finalList);
 
         const d = res?.data || {};
@@ -529,7 +458,7 @@ export function BiharSSLInstallationViewAssignLight() {
   const availableDistricts = useMemo(() => {
     const set = new Set<string>();
     records.forEach((r) => {
-      if (r.district && r.district !== '—') set.add(r.district.trim());
+      if (r.district && r.district !== 'â€”') set.add(r.district.trim());
     });
     BIHAR_DISTRICTS.forEach((d) => set.add(d));
     return Array.from(set).sort((a, b) => a.localeCompare(b));
@@ -548,8 +477,7 @@ export function BiharSSLInstallationViewAssignLight() {
         r.district,
         r.block,
         r.panchayat,
-        r.ward_no,
-        r.pole_no,
+     
         r.remarks,
       ].some((v) => String(v ?? '').toLowerCase().includes(q));
     });
@@ -577,17 +505,16 @@ export function BiharSSLInstallationViewAssignLight() {
       { header: 'District', accessor: (r) => r.district },
       { header: 'Block', accessor: (r) => r.block },
       { header: 'Panchayat', accessor: (r) => r.panchayat },
-      { header: 'Ward No', accessor: (r) => r.ward_no },
-      { header: 'Pole No', accessor: (r) => r.pole_no },
+  
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date) },
       { header: 'Deadline Date', accessor: (r) => fmtDate(r.deadline_date) },
       { header: 'Site Count', accessor: (r) => r.site_count },
       { header: 'Data Match', accessor: (r) => r.data_match },
-      { header: "Unique ID's File", accessor: (r) => r.unique_id_file || '—' },
-      { header: 'Battery No. File', accessor: (r) => r.battery_no_file || '—' },
-      { header: 'Sim No. File', accessor: (r) => r.sim_no_file || '—' },
-      { header: 'Panel No. File', accessor: (r) => r.panel_no_file || '—' },
-      { header: 'IMEI No. File', accessor: (r) => r.imei_no_file || '—' },
+      { header: "Unique ID's File", accessor: (r) => r.unique_id_file || 'â€”' },
+      { header: 'Battery No. File', accessor: (r) => r.battery_no_file || 'â€”' },
+      { header: 'Sim No. File', accessor: (r) => r.sim_no_file || 'â€”' },
+      { header: 'Panel No. File', accessor: (r) => r.panel_no_file || 'â€”' },
+      { header: 'IMEI No. File', accessor: (r) => r.imei_no_file || 'â€”' },
       { header: 'Remarks', accessor: (r) => r.remarks || DASH },
       { header: 'Status', accessor: (r) => stateLabel(assignState(r)) },
     ],
@@ -644,18 +571,18 @@ export function BiharSSLInstallationViewAssignLight() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
         </div>
       )}
       {successMsg && (
         <div className="ax-alert ax-alert--success" role="status" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{successMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>âœ•</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* ── KPI Row ── */}
+        {/* â”€â”€ KPI Row â”€â”€ */}
         {loading ? (
           <KpiSkeleton count={8} />
         ) : (
@@ -664,7 +591,7 @@ export function BiharSSLInstallationViewAssignLight() {
           ))
         )}
 
-        {/* ── Filter Tabs ── */}
+        {/* â”€â”€ Filter Tabs â”€â”€ */}
         <div className="ax-col--12">
           <div className="ax-cluster" role="tablist" aria-label="Assignment status tabs" style={{ gap: 'var(--ax-space-2)' }}>
             {TABS.map((t) => {
@@ -681,14 +608,14 @@ export function BiharSSLInstallationViewAssignLight() {
                     setCurrentPage(1);
                   }}
                 >
-                  <span className="ax-btn__label">{t.label} ({loading ? '…' : tabCount(t.key)})</span>
+                  <span className="ax-btn__label">{t.label} ({loading ? 'â€¦' : tabCount(t.key)})</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* ── Main Table Card ── */}
+        {/* â”€â”€ Main Table Card â”€â”€ */}
         <section className="ax-card ax-col--12" role="region" aria-label="Assignment records">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -727,7 +654,7 @@ export function BiharSSLInstallationViewAssignLight() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search vendor, block, pole…"
+                  placeholder="Search vendor, block, poleâ€¦"
                   size="sm"
                   ariaLabel="Search assignments"
                 />
@@ -748,8 +675,7 @@ export function BiharSSLInstallationViewAssignLight() {
                   <th className="ax-table__th" scope="col">District</th>
                   <th className="ax-table__th" scope="col">Block</th>
                   <th className="ax-table__th" scope="col">Panchayat</th>
-                  <th className="ax-table__th" scope="col">Ward No</th>
-                  <th className="ax-table__th" scope="col">Pole No</th>
+             
                   <th className="ax-table__th" scope="col">Assign Date</th>
                   <th className="ax-table__th" scope="col">Deadline Date</th>
                   <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Site Count</th>
@@ -769,7 +695,7 @@ export function BiharSSLInstallationViewAssignLight() {
                   <tr>
                     <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading assignment records…
+                      Loading assignment recordsâ€¦
                     </td>
                   </tr>
                 )}
@@ -801,12 +727,7 @@ export function BiharSSLInstallationViewAssignLight() {
                         <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.district}</td>
                         <td className="ax-table__td">{row.block}</td>
                         <td className="ax-table__td">{row.panchayat}</td>
-                        <td className="ax-table__td">{row.ward_no || DASH}</td>
-                        <td className="ax-table__td">
-                          <span className="ax-badge ax-badge--soft" style={{ fontFamily: 'monospace', fontSize: 11 }}>
-                            {row.pole_no || DASH}
-                          </span>
-                        </td>
+                 
                         <td className="ax-table__td">{fmtDate(row.assign_date)}</td>
                         <td className="ax-table__td">{fmtDate(row.deadline_date)}</td>
                         <td className="ax-table__td ax-num" style={{ textAlign: 'center', fontWeight: 600 }}>
@@ -985,13 +906,13 @@ export function BiharSSLInstallationViewAssignLight() {
         </section>
       </div>
 
-      {/* ── Modal: SSL Assignment Details ── */}
+      {/* â”€â”€ Modal: SSL Assignment Details â”€â”€ */}
       <Modal
         open={!!selectedRecord}
         onClose={() => setSelectedRecord(null)}
         labelledBy="bih-ssl-assign-details-title"
         title={`SSL Assignment Details #${selectedRecord?.id || ''}`}
-        subtitle={selectedRecord ? `${selectedRecord.vendor} · ${selectedRecord.panchayat}, ${selectedRecord.block}, ${selectedRecord.district}` : undefined}
+        subtitle={selectedRecord ? `${selectedRecord.vendor} Â· ${selectedRecord.panchayat}, ${selectedRecord.block}, ${selectedRecord.district}` : undefined}
         dialogStyle={{ maxWidth: 640 }}
         footer={
           <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setSelectedRecord(null)}>
@@ -1006,14 +927,7 @@ export function BiharSSLInstallationViewAssignLight() {
                 <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Volume</span>
                 <strong>{selectedRecord.volume}</strong>
               </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Pole Numbers</span>
-                <code style={{ fontSize: 12 }}>{selectedRecord.pole_no}</code>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Ward No</span>
-                <strong>{selectedRecord.ward_no}</strong>
-              </div>
+           
               <div>
                 <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Assigned Lights</span>
                 <strong style={{ color: 'var(--ax-accent)', fontSize: 15 }}>{selectedRecord.site_count}</strong>
@@ -1059,7 +973,7 @@ export function BiharSSLInstallationViewAssignLight() {
                         onClick={() => setPreviewFile({ title: f.title, filename: f.fn! })}
                         style={{ fontSize: 11.5 }}
                       >
-                        📎 {f.title}: {f.fn!.split('/').pop()}
+                        ðŸ“Ž {f.title}: {f.fn!.split('/').pop()}
                       </button>
                     ))}
                   {![
@@ -1078,13 +992,13 @@ export function BiharSSLInstallationViewAssignLight() {
         )}
       </Modal>
 
-      {/* ── Modal: Batch Files List ── */}
+      {/* â”€â”€ Modal: Batch Files List â”€â”€ */}
       <Modal
         open={!!selectedFilesRow}
         onClose={() => setSelectedFilesRow(null)}
         labelledBy="bih-ssl-assign-files-title"
         title="Assigned Batch Files"
-        subtitle={selectedFilesRow ? `Vendor: ${selectedFilesRow.vendor} · ${selectedFilesRow.district}` : undefined}
+        subtitle={selectedFilesRow ? `Vendor: ${selectedFilesRow.vendor} Â· ${selectedFilesRow.district}` : undefined}
         dialogStyle={{ maxWidth: 560 }}
         footer={
           <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setSelectedFilesRow(null)}>
@@ -1127,7 +1041,7 @@ export function BiharSSLInstallationViewAssignLight() {
                           View File
                         </button>
                       ) : (
-                        <span style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>—</span>
+                        <span style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>â€”</span>
                       )}
                     </td>
                   </tr>
@@ -1138,7 +1052,7 @@ export function BiharSSLInstallationViewAssignLight() {
         )}
       </Modal>
 
-      {/* ── Modal: File Preview ── */}
+      {/* â”€â”€ Modal: File Preview â”€â”€ */}
       <Modal
         open={!!previewFile}
         onClose={() => setPreviewFile(null)}
@@ -1158,7 +1072,7 @@ export function BiharSSLInstallationViewAssignLight() {
                 style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >
                 <span>Download / Open File</span>
-                <span aria-hidden="true">↗</span>
+                <span aria-hidden="true">â†—</span>
               </a>
               <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setPreviewFile(null)}>
                 Close
@@ -1223,7 +1137,7 @@ export function BiharSSLInstallationViewAssignLight() {
                     className="ax-btn ax-btn--primary ax-btn--sm"
                     style={{ textDecoration: 'none' }}
                   >
-                    Open / Download ({ext.toUpperCase()}) ↗
+                    Open / Download ({ext.toUpperCase()}) â†—
                   </a>
                 </div>
               )}

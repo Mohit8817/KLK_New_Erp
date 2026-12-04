@@ -12,6 +12,7 @@ import {
 } from '../../../common';
 import {
   vendorOperationsService,
+  resolveMediaUrl,
   type VendorComplaintItem,
 } from './vendorOperationsService';
 
@@ -414,18 +415,52 @@ function KpiCard({
 
 export function VendorComplaintView() {
   const [complaints, setComplaints] = useState<VendorComplaintItem[]>([]);
+  const [vendors, setVendors] = useState<Array<{ id: number; name: string }>>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<BifurcationTab>('all');
   const [selectedComplaintForView, setSelectedComplaintForView] = useState<VendorComplaintItem | null>(null);
 
+  // Assign Complaint modal state (/vendor/assign-to-complaint)
+  const [assignTarget, setAssignTarget] = useState<VendorComplaintItem | null>(null);
+  const [assignVendorId, setAssignVendorId] = useState('');
+  const [assignRemarks, setAssignRemarks] = useState('');
+  const [assignSubmitting, setAssignSubmitting] = useState(false);
+  const [assignError, setAssignError] = useState('');
+
+  // Resolve / Update Complaint modal state (/vendor/edit-complaint + /vendor/update-complaint)
+  const [resolveTarget, setResolveTarget] = useState<VendorComplaintItem | null>(null);
+  const [resolveLoading, setResolveLoading] = useState(false);
+  const [resolveSubmitting, setResolveSubmitting] = useState(false);
+  const [resolveError, setResolveError] = useState('');
+  const [resolveFile, setResolveFile] = useState<File | null>(null);
+  const [resolveForm, setResolveForm] = useState({
+    resolved_by: '',
+    r_email: '',
+    r_mobile: '',
+    remarks: '',
+    close_sms: 'Yes' as 'Yes' | 'No',
+  });
+
+  // Approval modal state (/vendor/approval-complaint)
+  const [approveTarget, setApproveTarget] = useState<VendorComplaintItem | null>(null);
+  const [approveDecision, setApproveDecision] = useState<1 | 2>(1);
+  const [approveRemarks, setApproveRemarks] = useState('');
+  const [approveSubmitting, setApproveSubmitting] = useState(false);
+  const [approveError, setApproveError] = useState('');
+
   const fetchComplaints = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await vendorOperationsService.getComplaints();
-      setComplaints(data);
-    } catch (err) {
+      setErrorMsg('');
+      const bundle = await vendorOperationsService.getComplaintsBundle();
+      setComplaints(bundle.complaints);
+      setVendors(bundle.vendors);
+    } catch (err: any) {
       console.error('Failed to fetch complaints:', err);
+      setErrorMsg(err?.message || 'Failed to fetch complaints.');
     } finally {
       setLoading(false);
     }
@@ -435,19 +470,121 @@ export function VendorComplaintView() {
     fetchComplaints();
   }, [fetchComplaints]);
 
-  const handleUpdateStatus = async (id: number, status: 'Open' | 'Assigned' | 'Closed', assigned_to?: string) => {
+  const handleOpenAssign = (item: VendorComplaintItem) => {
+    setAssignTarget(item);
+    setAssignVendorId(item.assigned_vid ? String(item.assigned_vid) : vendors[0] ? String(vendors[0].id) : '');
+    setAssignRemarks(item.assign_remarks || '');
+    setAssignError('');
+  };
+
+  const handleSubmitAssign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignTarget || !assignVendorId) return setAssignError('Please select a vendor.');
+    setAssignSubmitting(true);
+    setAssignError('');
     try {
-      const patch: Partial<VendorComplaintItem> = { status };
-      if (assigned_to) patch.assigned_to = assigned_to;
-      await vendorOperationsService.updateComplaint(id, patch);
-      setComplaints((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
-      );
-      if (selectedComplaintForView && selectedComplaintForView.id === id) {
-        setSelectedComplaintForView((prev) => (prev ? { ...prev, ...patch } : null));
-      }
-    } catch (err) {
-      console.error('Failed to update complaint status:', err);
+      const res = await vendorOperationsService.assignComplaint({
+        complaint_id: assignTarget.id,
+        vendor: Number(assignVendorId),
+        assign_remarks: assignRemarks.trim() || undefined,
+      });
+      setAssignTarget(null);
+      setSuccessMsg(res.message || 'Complaint Assigned Successfully!');
+      await fetchComplaints();
+    } catch (err: any) {
+      setAssignError(err?.message || 'Failed to assign complaint.');
+    } finally {
+      setAssignSubmitting(false);
+    }
+  };
+
+  const handleOpenResolve = async (item: VendorComplaintItem) => {
+    setResolveTarget(item);
+    setResolveLoading(true);
+    setResolveError('');
+    setResolveFile(null);
+    setResolveForm({
+      resolved_by: item.resolved_by || '',
+      r_email: item.r_email || '',
+      r_mobile: item.r_mobile || '',
+      remarks: item.remarks || '',
+      close_sms: item.close_sms === 'No' ? 'No' : 'Yes',
+    });
+
+    try {
+      const detail = await vendorOperationsService.getEditComplaint(item.id);
+      setResolveForm({
+        resolved_by: detail.resolved_by || '',
+        r_email: detail.r_email || '',
+        r_mobile: detail.r_mobile || '',
+        remarks: detail.remarks || '',
+        close_sms: detail.close_sms === 'No' ? 'No' : 'Yes',
+      });
+    } catch (err: any) {
+      setResolveError(err?.message || 'Failed to load complaint details.');
+    } finally {
+      setResolveLoading(false);
+    }
+  };
+
+  const handleSubmitResolve = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resolveTarget) return;
+    setResolveError('');
+    if (!resolveForm.resolved_by.trim()) return setResolveError('Resolved By is required.');
+    if (!resolveForm.r_email.trim()) return setResolveError('Email is required.');
+    if (!/^\d{10}$/.test(resolveForm.r_mobile.trim())) {
+      return setResolveError('Mobile number must be exactly 10 digits.');
+    }
+    if (!resolveFile) return setResolveError('Resolution document / photo (r_file) is required.');
+    if (!resolveForm.remarks.trim()) return setResolveError('Remarks is required.');
+
+    setResolveSubmitting(true);
+    try {
+      const res = await vendorOperationsService.updateComplaintForm({
+        id: resolveTarget.id,
+        resolved_by: resolveForm.resolved_by.trim(),
+        r_email: resolveForm.r_email.trim(),
+        r_mobile: resolveForm.r_mobile.trim(),
+        r_file: resolveFile,
+        remarks: resolveForm.remarks.trim(),
+        close_sms: resolveForm.close_sms,
+      });
+      setResolveTarget(null);
+      setSuccessMsg(res.message || 'Complaint Updated Successfully!');
+      await fetchComplaints();
+    } catch (err: any) {
+      setResolveError(err?.message || 'Failed to update complaint.');
+    } finally {
+      setResolveSubmitting(false);
+    }
+  };
+
+  const handleOpenApprove = (item: VendorComplaintItem) => {
+    setApproveTarget(item);
+    setApproveDecision(1);
+    setApproveRemarks(item.assign_remarks || '');
+    setApproveError('');
+  };
+
+  const handleSubmitApprove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approveTarget) return;
+    setApproveSubmitting(true);
+    setApproveError('');
+    try {
+      const res = await vendorOperationsService.approveComplaint({
+        complaint_id: approveTarget.id,
+        approval: approveDecision,
+        assign_remarks: approveRemarks.trim() || undefined,
+      });
+      setApproveTarget(null);
+      setSuccessMsg(res.message || 'Complaint approval updated successfully!');
+      await fetchComplaints();
+    } catch (err: any) {
+      setApproveError(err?.message || 'Failed to approve complaint.');
+    } finally {
+      setApproveSubmitting(false);
     }
   };
 
@@ -597,6 +734,19 @@ export function VendorComplaintView() {
           { label: 'Vendor Grievance & Complaints' },
         ]}
       />
+
+      {errorMsg && (
+        <div style={{ padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
+      {successMsg && (
+        <div style={{ padding: '10px 14px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✓ {successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
 
       {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
@@ -822,8 +972,11 @@ export function VendorComplaintView() {
                         <span style={{ fontSize: '12px', fontWeight: 500 }}>{c.workorder}</span>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {c.document ? (
-                          <span
+                        {c.document || c.r_file ? (
+                          <a
+                            href={resolveMediaUrl(c.r_file || c.document)}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="ax-badge ax-badge--soft"
                             style={{
                               display: 'inline-flex',
@@ -835,13 +988,14 @@ export function VendorComplaintView() {
                               color: '#1d4ed8',
                               fontSize: '11px',
                               fontWeight: 500,
+                              textDecoration: 'none',
                             }}
                           >
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                             </svg>
-                            File
-                          </span>
+                            File ↗
+                          </a>
                         ) : (
                           <span style={{ fontSize: '11px', color: 'var(--ax-text-muted)' }}>—</span>
                         )}
@@ -873,43 +1027,37 @@ export function VendorComplaintView() {
                             type="button"
                             className="ax-btn ax-btn--primary ax-btn--sm"
                             onClick={() => setSelectedComplaintForView(c)}
-                            style={{
-                              padding: '4px 8px',
-                              fontSize: '11px',
-                              fontWeight: 600,
-                            }}
+                            style={{ padding: '4px 8px', fontSize: '11px', fontWeight: 600 }}
                           >
                             View
                           </button>
-                          {isOpen && (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              onClick={() => handleUpdateStatus(c.id, 'Assigned', 'Senior Field Tech')}
-                              title="Assign to Field Engineer"
-                              style={{
-                                padding: '4px 6px',
-                                fontSize: '11px',
-                              }}
-                            >
-                              Assign
-                            </button>
-                          )}
-                          {isAssigned && (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              onClick={() => handleUpdateStatus(c.id, 'Closed')}
-                              title="Resolve & Close"
-                              style={{
-                                padding: '4px 6px',
-                                fontSize: '11px',
-                                color: '#16a34a',
-                              }}
-                            >
-                              Close
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            onClick={() => handleOpenAssign(c)}
+                            title="Assign complaint to vendor"
+                            style={{ padding: '4px 7px', fontSize: '11px' }}
+                          >
+                            Assign
+                          </button>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            onClick={() => handleOpenResolve(c)}
+                            title="Update / resolve complaint"
+                            style={{ padding: '4px 7px', fontSize: '11px', color: '#16a34a' }}
+                          >
+                            Resolve
+                          </button>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            onClick={() => handleOpenApprove(c)}
+                            title="Approve complaint"
+                            style={{ padding: '4px 7px', fontSize: '11px', color: '#2563eb' }}
+                          >
+                            Approve
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -943,25 +1091,55 @@ export function VendorComplaintView() {
         subtitle={selectedComplaintForView ? `${selectedComplaintForView.complaint_id} • ${selectedComplaintForView.workorder}` : ''}
         maxWidth={640}
         footer={
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {selectedComplaintForView && selectedComplaintForView.status !== 'Closed' && (
+          selectedComplaintForView ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary"
+                  onClick={() => {
+                    const target = selectedComplaintForView;
+                    setSelectedComplaintForView(null);
+                    handleOpenAssign(target);
+                  }}
+                  style={{ fontSize: '12px' }}
+                >
+                  Assign Vendor
+                </button>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary"
+                  onClick={() => {
+                    const target = selectedComplaintForView;
+                    setSelectedComplaintForView(null);
+                    handleOpenResolve(target);
+                  }}
+                  style={{ color: '#16a34a', fontWeight: 600, fontSize: '12px' }}
+                >
+                  Update / Resolve
+                </button>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary"
+                  onClick={() => {
+                    const target = selectedComplaintForView;
+                    setSelectedComplaintForView(null);
+                    handleOpenApprove(target);
+                  }}
+                  style={{ color: '#2563eb', fontWeight: 600, fontSize: '12px' }}
+                >
+                  Approve
+                </button>
+              </div>
               <button
                 type="button"
-                className="ax-btn ax-btn--secondary"
-                onClick={() => handleUpdateStatus(selectedComplaintForView.id, 'Closed')}
-                style={{ color: '#16a34a', fontWeight: 600, fontSize: '12px' }}
+                className="ax-btn ax-btn--primary"
+                onClick={() => setSelectedComplaintForView(null)}
               >
-                Mark as Resolved
+                Close
               </button>
-            )}
-            <button
-              type="button"
-              className="ax-btn ax-btn--primary"
-              onClick={() => setSelectedComplaintForView(null)}
-            >
-              Close
-            </button>
-          </div>
+            </div>
+          ) : null
         }
       >
         {selectedComplaintForView && (
@@ -991,7 +1169,7 @@ export function VendorComplaintView() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
               <div style={{ padding: '10px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>ASSIGNED ENGINEER: </span>
+                <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>ASSIGNED TO: </span>
                 <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
                   {selectedComplaintForView.assigned_to || 'Not assigned yet'}
                 </span>
@@ -1003,8 +1181,245 @@ export function VendorComplaintView() {
                 </span>
               </div>
             </div>
+
+            {selectedComplaintForView.resolved_by && (
+              <div style={{ padding: '10px 12px', background: '#ecfdf5', borderRadius: '8px', border: '1px solid #a7f3d0', fontSize: 12, color: '#065f46' }}>
+                <strong>Resolved By:</strong> {selectedComplaintForView.resolved_by} ({selectedComplaintForView.r_mobile || '—'}) • {selectedComplaintForView.remarks}
+              </div>
+            )}
+
+            {(selectedComplaintForView.document || selectedComplaintForView.r_file) && (
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                {selectedComplaintForView.document && (
+                  <a
+                    href={resolveMediaUrl(selectedComplaintForView.document)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ax-btn ax-btn--secondary ax-btn--sm"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    View Complaint Attachment ↗
+                  </a>
+                )}
+                {selectedComplaintForView.r_file && (
+                  <a
+                    href={resolveMediaUrl(selectedComplaintForView.r_file)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ax-btn ax-btn--primary ax-btn--sm"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    View Resolution File ↗
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         )}
+      </Modal>
+
+      {/* ── Assign Complaint Modal ── */}
+      <Modal
+        open={Boolean(assignTarget)}
+        onClose={() => !assignSubmitting && setAssignTarget(null)}
+        title="Assign Complaint to Vendor"
+        subtitle={assignTarget ? `${assignTarget.complaint_id} • ${assignTarget.workorder}` : ''}
+        maxWidth={480}
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <button type="button" className="ax-btn ax-btn--secondary" disabled={assignSubmitting} onClick={() => setAssignTarget(null)}>Cancel</button>
+            <button type="submit" form="complaint-assign-form" className="ax-btn ax-btn--primary" disabled={assignSubmitting}>
+              {assignSubmitting ? 'Assigning...' : 'Assign Complaint'}
+            </button>
+          </div>
+        }
+      >
+        <form id="complaint-assign-form" onSubmit={handleSubmitAssign} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {assignError && (
+            <div style={{ padding: '10px 12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, fontSize: 13 }}>
+              ✕ {assignError}
+            </div>
+          )}
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Vendor *</label>
+            <select
+              required
+              value={assignVendorId}
+              onChange={(e) => setAssignVendorId(e.target.value)}
+              style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13, background: '#fff' }}
+            >
+              <option value="">Select Vendor...</option>
+              {vendors.map((v) => (
+                <option key={v.id} value={String(v.id)}>{v.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Assign Remarks</label>
+            <textarea
+              rows={2}
+              value={assignRemarks}
+              onChange={(e) => setAssignRemarks(e.target.value)}
+              placeholder="Optional site inspection instructions..."
+              style={{ width: '100%', borderRadius: 8, border: '1px solid #cbd5e1', padding: '8px 10px', fontSize: 13 }}
+            />
+          </div>
+        </form>
+      </Modal>
+
+      {/* ── Update / Resolve Complaint Modal ── */}
+      <Modal
+        open={Boolean(resolveTarget)}
+        onClose={() => !resolveSubmitting && setResolveTarget(null)}
+        title="Resolve / Update Complaint"
+        subtitle={resolveTarget ? `${resolveTarget.complaint_id} • ${resolveTarget.workorder}` : ''}
+        maxWidth={620}
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <button type="button" className="ax-btn ax-btn--secondary" disabled={resolveSubmitting} onClick={() => setResolveTarget(null)}>Cancel</button>
+            <button type="submit" form="complaint-resolve-form" className="ax-btn ax-btn--primary" disabled={resolveSubmitting || resolveLoading}>
+              {resolveSubmitting ? 'Submitting...' : 'Submit Resolution'}
+            </button>
+          </div>
+        }
+      >
+        {resolveLoading ? (
+          <div style={{ padding: 28, textAlign: 'center', color: '#64748b' }}>
+            <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading complaint details...
+          </div>
+        ) : (
+          <form id="complaint-resolve-form" onSubmit={handleSubmitResolve} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {resolveError && (
+              <div style={{ padding: '10px 12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, fontSize: 13 }}>
+                ✕ {resolveError}
+              </div>
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Resolved By *</label>
+                <input
+                  type="text"
+                  required
+                  value={resolveForm.resolved_by}
+                  onChange={(e) => setResolveForm((p) => ({ ...p, resolved_by: e.target.value }))}
+                  placeholder="Engineer / Technician Name"
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Resolver Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={resolveForm.r_email}
+                  onChange={(e) => setResolveForm((p) => ({ ...p, r_email: e.target.value }))}
+                  placeholder="service@example.com"
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Resolver Mobile (10 digits) *</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={10}
+                  value={resolveForm.r_mobile}
+                  onChange={(e) => setResolveForm((p) => ({ ...p, r_mobile: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                  placeholder="10-digit mobile"
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13 }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Send Close SMS *</label>
+                <select
+                  value={resolveForm.close_sms}
+                  onChange={(e) => setResolveForm((p) => ({ ...p, close_sms: e.target.value === 'No' ? 'No' : 'Yes' }))}
+                  style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13, background: '#fff' }}
+                >
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Resolution Remarks *</label>
+              <textarea
+                required
+                rows={2}
+                maxLength={2000}
+                value={resolveForm.remarks}
+                onChange={(e) => setResolveForm((p) => ({ ...p, remarks: e.target.value }))}
+                style={{ width: '100%', borderRadius: 8, border: '1px solid #cbd5e1', padding: '8px 10px', fontSize: 13 }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
+                Resolution Proof Document * (JPG, JPEG, PNG, PDF, DOC, DOCX, max 5 MB)
+              </label>
+              <input
+                type="file"
+                required
+                accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setResolveError('File size must not exceed 5 MB.');
+                    e.target.value = '';
+                    return;
+                  }
+                  setResolveFile(file);
+                }}
+                style={{ fontSize: 12 }}
+              />
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* ── Approve Complaint Modal ── */}
+      <Modal
+        open={Boolean(approveTarget)}
+        onClose={() => !approveSubmitting && setApproveTarget(null)}
+        title="Complaint Approval"
+        subtitle={approveTarget ? `${approveTarget.complaint_id} • ${approveTarget.workorder}` : ''}
+        maxWidth={460}
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <button type="button" className="ax-btn ax-btn--secondary" disabled={approveSubmitting} onClick={() => setApproveTarget(null)}>Cancel</button>
+            <button type="submit" form="complaint-approve-form" className="ax-btn ax-btn--primary" disabled={approveSubmitting}>
+              {approveSubmitting ? 'Saving...' : 'Submit Approval'}
+            </button>
+          </div>
+        }
+      >
+        <form id="complaint-approve-form" onSubmit={handleSubmitApprove} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {approveError && (
+            <div style={{ padding: '10px 12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, fontSize: 13 }}>
+              ✕ {approveError}
+            </div>
+          )}
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Approval Decision *</label>
+            <select
+              value={approveDecision}
+              onChange={(e) => setApproveDecision(Number(e.target.value) === 2 ? 2 : 1)}
+              style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13, background: '#fff' }}
+            >
+              <option value={1}>Approve (1)</option>
+              <option value={2}>Reject / Reopen (2)</option>
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 4 }}>Approval Remarks</label>
+            <textarea
+              rows={2}
+              value={approveRemarks}
+              onChange={(e) => setApproveRemarks(e.target.value)}
+              placeholder="Optional verification remarks..."
+              style={{ width: '100%', borderRadius: 8, border: '1px solid #cbd5e1', padding: '8px 10px', fontSize: 13 }}
+            />
+          </div>
+        </form>
       </Modal>
     </div>
   );

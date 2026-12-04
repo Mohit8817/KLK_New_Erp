@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
 import {
@@ -37,7 +37,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (same as Karnataka SWP dashboard) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (same as Karnataka SWP dashboard) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -142,7 +142,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Icons ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Icons â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -158,7 +158,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI Card ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI Card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -240,7 +240,7 @@ const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems
 const labelStyle = { fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', fontWeight: 500 } as const;
 const footerStyle = { borderTop: '1px solid var(--ax-border, #e2e8f0)', padding: 'var(--ax-space-3) var(--ax-space-4)' } as const;
 
-/* ───────── Export helpers ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Export helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const getExportValue = <T,>(row: T, column: ExportColumn<T>) =>
   typeof column.accessor === 'function'
     ? (column.accessor as any)(row)
@@ -308,7 +308,7 @@ const exportToPDF = <T,>(list: T[], columns: ExportColumn<T>[], title: string) =
   w.focus();
 };
 
-/* ───────── Types & helpers ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Types & helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 export interface DistrictSSLAMCStat {
   district: string;
   site_count: number;
@@ -490,7 +490,7 @@ export function BiharSSLAMCDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 10 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
 
   useEffect(() => {
     setPage(1);
@@ -510,7 +510,7 @@ export function BiharSSLAMCDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 10 });
+  } = usePagination({ data: tableVendors, initialPageSize: 100 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -583,7 +583,7 @@ export function BiharSSLAMCDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Street Light (SSL) Annual Maintenance Contract
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -599,7 +599,7 @@ export function BiharSSLAMCDashboard() {
               <span className="ax-badge__dot" /> State: Bihar
             </span>
             <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={loadDashboardData} disabled={loading}>
-              {loading ? 'Refreshing…' : 'Refresh'}
+              {loading ? 'Refreshingâ€¦' : 'Refresh'}
             </button>
             <Link to={`${BASE}/status-view`} className="ax-btn ax-btn--secondary ax-btn--sm">
               Status View
@@ -747,7 +747,7 @@ export function BiharSSLAMCDashboard() {
               >
                 <dt>Total Sites</dt>
                 <dd className="ax-num">{num(stats.site_count)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--asw-primary)' }}>Solar Street Light poles ↗</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--asw-primary)' }}>Solar Street Light poles â†—</small>
               </div>
               <div
                 className="ax-welcome__stat asw-interactive-kpi"
@@ -758,7 +758,7 @@ export function BiharSSLAMCDashboard() {
               >
                 <dt>AMC Assigned</dt>
                 <dd className="ax-num">{num(stats.assigned)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald, #10b981)' }}>{pctAssigned}% Assigned ↗</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald, #10b981)' }}>{pctAssigned}% Assigned â†—</small>
               </div>
               <div
                 className="ax-welcome__stat asw-interactive-kpi"
@@ -769,7 +769,7 @@ export function BiharSSLAMCDashboard() {
               >
                 <dt>AMC Complete</dt>
                 <dd className="ax-num">{num(stats.complete)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(stats.pending)} Pending ↗</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(stats.pending)} Pending â†—</small>
               </div>
             </dl>
           </div>
@@ -850,7 +850,7 @@ export function BiharSSLAMCDashboard() {
               </Suspense>
             ) : (
               <div style={{ height: chartH, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)' }}>
-                <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 500 }}>{loading ? 'Loading district data…' : 'No district data returned by server.'}</span>
+                <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 500 }}>{loading ? 'Loading district dataâ€¦' : 'No district data returned by server.'}</span>
               </div>
             )}
           </div>
@@ -922,7 +922,7 @@ export function BiharSSLAMCDashboard() {
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
-                <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district…" ariaLabel="Search districts" />
+                <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search districtâ€¦" ariaLabel="Search districts" />
                 <TableExportToolbar
                   onCopy={() => copyToClipboard(tableDistricts, districtCols)}
                   onExportCSV={() => exportToCSV(tableDistricts, districtCols, `${distFileBase}_${stamp}`)}
@@ -957,7 +957,7 @@ export function BiharSSLAMCDashboard() {
                         style={{ background: 'none', border: 'none', padding: 0, fontWeight: 700, color: '#2563eb', cursor: 'pointer', textAlign: 'left' }}
                         title={`View sites for ${d.district}`}
                       >
-                        {d.district} ↗
+                        {d.district} â†—
                       </button>
                     </td>
                     <NumTd v={d.site_count} onClick={() => toStatusView('total', d.district)} />
@@ -1036,13 +1036,13 @@ export function BiharSSLAMCDashboard() {
                 Quick Module Actions
               </span>
               <Link to={`${BASE}/status-view`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Status Drilldown</span><span>📊</span>
+                <span>View Status Drilldown</span><span>ðŸ“Š</span>
               </Link>
               <Link to={`${BASE}/assign-vendor`} className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Assign Vendor BiharSSL</span><span>+</span>
               </Link>
               <Link to={`${BASE}/verify-amc`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Verify Bihar SSL AMC</span><span>👁</span>
+                <span>Verify Bihar SSL AMC</span><span>ðŸ‘</span>
               </Link>
             </div>
           </div>
@@ -1058,7 +1058,7 @@ export function BiharSSLAMCDashboard() {
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
-                <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendor…" ariaLabel="Search vendors" />
+                <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendorâ€¦" ariaLabel="Search vendors" />
                 <TableExportToolbar
                   onCopy={() => copyToClipboard(tableVendors, vendorCols)}
                   onExportCSV={() => exportToCSV(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
@@ -1092,7 +1092,7 @@ export function BiharSSLAMCDashboard() {
                         style={{ background: 'none', border: 'none', padding: 0, fontWeight: 700, color: '#2563eb', cursor: 'pointer', textAlign: 'left' }}
                         title={`View sites for ${v.name}`}
                       >
-                        {v.name} ↗
+                        {v.name} â†—
                       </button>
                     </td>
                     <NumTd v={v.site_count} onClick={() => toStatusView('total')} />

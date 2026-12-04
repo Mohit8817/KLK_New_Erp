@@ -4,6 +4,8 @@ import { PageHead } from '../../../../shell/PageHead';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 import { BIHAR_DISTRICTS } from '../../bihar-types';
 
+import { DropzonePreviewButton } from '../../../../../common';
+
 // Unified Single-Card Layout with Floating Labels & Section Dividers (matching Assign Kashmir SRT 70MW Installation)
 const SINGLE_CARD_FORM_CSS = `
 .kswp-assign-form .ax-card {
@@ -379,7 +381,9 @@ function UploadDropzone({
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -388,6 +392,7 @@ function UploadDropzone({
             >
               Remove
             </button>
+            </div>
           </div>
         ) : (
           <>
@@ -424,43 +429,6 @@ function UploadDropzone({
     </div>
   );
 }
-
-// Fallback Mock vendors if API is unavailable
-const MOCK_VENDORS = [
-  { id: 101, name: 'ETS Networks Pvt Ltd' },
-  { id: 102, name: 'Shakti Solar Solutions' },
-  { id: 103, name: 'Tata Power Solar Systems' },
-  { id: 104, name: 'Vikram Solar Limited' },
-  { id: 105, name: 'Adani Solar EPC' },
-];
-
-// Fallback Mock sites by district
-const MOCK_SITES_BY_DISTRICT: Record<string, any[]> = {
-  Patna: [
-    { id: 1, site_name: 'Patna Collectorate Solar Plant', ca_no: 'CA-PAT-2024-01', sanction_load: '50 kW', department: 'Collectorate Campus', address: 'Gandhi Maidan Road, Patna' },
-    { id: 2, site_name: 'AIIMS Patna Administrative Block', ca_no: 'CA-PAT-2024-02', sanction_load: '100 kW', department: 'Health Dept', address: 'Phulwari Sharif, Patna' },
-    { id: 3, site_name: 'Patna High Court Rooftop Solar', ca_no: 'CA-PAT-2024-03', sanction_load: '80 kW', department: 'Judicial Dept', address: 'Bailey Road, Patna' },
-    { id: 4, site_name: 'NIFT Patna Campus Rooftop', ca_no: 'CA-PAT-2024-04', sanction_load: '35 kW', department: 'Education Dept', address: 'Mithapur, Patna' },
-    { id: 5, site_name: 'Patna Secretariat Block 3', ca_no: 'CA-PAT-2024-05', sanction_load: '120 kW', department: 'Building Construction Dept', address: 'Old Secretariat, Patna' },
-  ],
-  Gaya: [
-    { id: 6, site_name: 'Gaya District Hospital Rooftop', ca_no: 'CA-GAY-2024-01', sanction_load: '60 kW', department: 'Health Dept', address: 'Civil Lines, Gaya' },
-    { id: 7, site_name: 'Magadh University Administrative Block', ca_no: 'CA-GAY-2024-02', sanction_load: '150 kW', department: 'Education Dept', address: 'Bodh Gaya, Gaya' },
-    { id: 8, site_name: 'Gaya Collectorate Building', ca_no: 'CA-GAY-2024-03', sanction_load: '45 kW', department: 'Revenue Dept', address: 'Court Area, Gaya' },
-  ],
-  Nalanda: [
-    { id: 9, site_name: 'Nalanda Police Line Solar Installation', ca_no: 'CA-NAL-2024-01', sanction_load: '40 kW', department: 'Home Dept', address: 'Bihar Sharif, Nalanda' },
-    { id: 10, site_name: 'Nalanda District Court Complex', ca_no: 'CA-NAL-2024-02', sanction_load: '75 kW', department: 'Judicial Dept', address: 'Ramchandrapur, Nalanda' },
-  ],
-  Muzaffarpur: [
-    { id: 11, site_name: 'Muzaffarpur Municipal Corporation', ca_no: 'CA-MUZ-2024-01', sanction_load: '90 kW', department: 'Urban Development', address: 'Company Bagh, Muzaffarpur' },
-    { id: 12, site_name: 'SKMCH Muzaffarpur Academic Building', ca_no: 'CA-MUZ-2024-02', sanction_load: '110 kW', department: 'Health Dept', address: 'Umanagar, Muzaffarpur' },
-  ],
-  Bhagalpur: [
-    { id: 13, site_name: 'Bhagalpur Engineering College', ca_no: 'CA-BHA-2024-01', sanction_load: '85 kW', department: 'Science & Tech Dept', address: 'Sabour, Bhagalpur' },
-    { id: 14, site_name: 'Bhagalpur DM Residence & Office', ca_no: 'CA-BHA-2024-02', sanction_load: '30 kW', department: 'General Admin', address: 'Station Road, Bhagalpur' },
-  ],
-};
 
 /* ───────── Main Component: AssignBiharSRT200MWSurvey ───────── */
 export function AssignBiharSRT200MWSurvey() {
@@ -529,7 +497,7 @@ export function AssignBiharSRT200MWSurvey() {
             }))
           );
         } else {
-          setVendors(MOCK_VENDORS);
+          setVendors([]);
         }
 
         // Populate backend districts if available
@@ -546,7 +514,7 @@ export function AssignBiharSRT200MWSurvey() {
       .catch((err: any) => {
         console.warn('Failed to load Bihar survey vendors from API, using fallback:', err);
         if (isMounted) {
-          setVendors(MOCK_VENDORS);
+          setVendors([]);
         }
       })
       .finally(() => {
@@ -593,8 +561,6 @@ export function AssignBiharSRT200MWSurvey() {
             };
           });
           setSites(normalizedSites);
-        } else if (MOCK_SITES_BY_DISTRICT[district]) {
-          setSites(MOCK_SITES_BY_DISTRICT[district]);
         } else {
           setSites([]);
         }
@@ -602,11 +568,7 @@ export function AssignBiharSRT200MWSurvey() {
       .catch((err: any) => {
         console.warn('Failed to load sites for district:', district, err);
         if (isMounted) {
-          if (MOCK_SITES_BY_DISTRICT[district]) {
-            setSites(MOCK_SITES_BY_DISTRICT[district]);
-          } else {
-            setSites([]);
-          }
+          setSites([]);
         }
       })
       .finally(() => {

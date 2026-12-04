@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+ï»¿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -646,7 +646,7 @@ export function RescoDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 25 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
 
   useEffect(() => {
     setPage(1);
@@ -666,7 +666,7 @@ export function RescoDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 15 });
+  } = usePagination({ data: tableVendors, initialPageSize: 100 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -752,7 +752,7 @@ export function RescoDashboard() {
         subtitle={
           <span>
             Solar Rooftop (RESCO) Project Operations, Feasibility.
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1196,7 +1196,7 @@ export function RescoDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu · Solar Rooftop (RESCO) Operations</h3>
+              <h3 className="ax-card__title">Jammu Â· Solar Rooftop (RESCO) Operations</h3>
               <p className="ax-card__subtitle">{num(resco.complete)} rooftop installations across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/resco/verify-installation" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1234,7 +1234,7 @@ export function RescoDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(resco.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(resco.doc_approved)} documents verified ({pctDocApproved}%) · {num(resco.inst_claim1_approved)} Stage 1 claims approved · {num(resco.inst_pay1_complete)} Stage 1 payments settled.
+              <b>Verification & Compliance:</b> {num(resco.verify_approved)} sites approved by auditor ({pctVerified}%) Â· {num(resco.doc_approved)} documents verified ({pctDocApproved}%) Â· {num(resco.inst_claim1_approved)} Stage 1 claims approved Â· {num(resco.inst_pay1_complete)} Stage 1 payments settled.
             </div>
           </div>
         </section>
@@ -1468,7 +1468,7 @@ export function RescoDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search districtâ€¦"
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1667,7 +1667,7 @@ export function RescoDashboard() {
                 <SearchInput
                   value={vendorTableQuery}
                   onChange={setVendorTableQuery}
-                  placeholder="Search vendor name…"
+                  placeholder="Search vendor nameâ€¦"
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar

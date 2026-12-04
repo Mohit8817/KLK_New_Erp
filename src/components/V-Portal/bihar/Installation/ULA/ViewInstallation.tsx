@@ -14,6 +14,7 @@ import {
   TableExportToolbar,
   TableEmptyState,
   type ExportColumn,
+  DropzonePreviewButton,
 } from '../../../../../common';
 
 /* ── Base URLs for media assets ── */
@@ -503,7 +504,9 @@ function FileUploadDropzone({
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -512,6 +515,7 @@ function FileUploadDropzone({
             >
               Remove
             </button>
+            </div>
           </div>
         ) : hasExisting ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 8 }}>
@@ -546,7 +550,9 @@ function FileUploadDropzone({
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -555,6 +561,7 @@ function FileUploadDropzone({
             >
               Clear
             </button>
+            </div>
           </div>
         ) : (
           <>

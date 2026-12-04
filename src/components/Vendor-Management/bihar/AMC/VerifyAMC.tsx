@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../shell/PageHead';
 import { useFocusTrap } from '../../../../hooks/useFocusTrap';
@@ -12,7 +12,7 @@ import {
 } from '../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../bihar-services/biharAdminService';
 
-/* ───────── Responsive page CSS (Exact Karnataka SWP / Assam SWP Reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP / Assam SWP Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -185,7 +185,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -254,7 +254,7 @@ const X_ICON = (
   </svg>
 );
 
-/* ───────── Modal Dialog Component ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function Modal({
   open,
   onClose,
@@ -313,7 +313,7 @@ function Modal({
   );
 }
 
-/* ── Top KPI Card Component ── */
+/* â”€â”€ Top KPI Card Component â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -373,7 +373,7 @@ function KpiCard({
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return '—';
+  if (!val) return 'â€”';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -383,10 +383,10 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ── In-Row Media File Thumbnail Component ── */
+/* â”€â”€ In-Row Media File Thumbnail Component â”€â”€ */
 function MediaFileThumbnail({ file, onClick, label }: { file?: string | null; onClick: (url: string) => void; label?: string }) {
   if (!file) {
-    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>—</span>;
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>â€”</span>;
   }
 
   const url = resolveBiharMediaUrl(file);
@@ -575,18 +575,18 @@ export function BiharSSLAMCVerrifyAMC() {
         const idVal = Number(item.id ?? idx + 1);
         const uidVal = String(item.unique_id || item.uid || item.excel_id || `SSL-${item.district || 'PAT'}-${String(idVal)}`);
         const stateVal = item.state ? (String(item.state).toUpperCase() === 'BIHAR' ? 'Bihar' : String(item.state)) : 'Bihar';
-        const phaseVal = item.phase ? (String(item.phase).toLowerCase().includes('phase') ? String(item.phase) : `Phase ${item.phase}`) : '—';
-        const districtVal = item.district ? String(item.district).toUpperCase() : '—';
-        const blockVal = item.block || '—';
-        const panchayatVal = item.panchayat || item.panchyat || item.village || '—';
-        const wardVal = item.ward_no && item.ward_no !== 'NA' ? String(item.ward_no) : item.ward && item.ward !== 'NA' ? String(item.ward) : '—';
-        const poleVal = item.pole_no && item.pole_no !== 'NA' ? String(item.pole_no) : '—';
-        const dateVal = item.amc_v_date || item.amc_date || item.amc_assigned_time || item.created_at || '—';
-        const latVal = item.amc_latittude || item.amc_latitude || item.latitude || '—';
-        const lngVal = item.amc_longitude || item.longitude || '—';
+        const phaseVal = item.phase ? (String(item.phase).toLowerCase().includes('phase') ? String(item.phase) : `Phase ${item.phase}`) : 'â€”';
+        const districtVal = item.district ? String(item.district).toUpperCase() : 'â€”';
+        const blockVal = item.block || 'â€”';
+        const panchayatVal = item.panchayat || item.panchyat || item.village || 'â€”';
+        const wardVal = item.ward_no && item.ward_no !== 'NA' ? String(item.ward_no) : item.ward && item.ward !== 'NA' ? String(item.ward) : 'â€”';
+        const poleVal = item.pole_no && item.pole_no !== 'NA' ? String(item.pole_no) : 'â€”';
+        const dateVal = item.amc_v_date || item.amc_date || item.amc_assigned_time || item.created_at || 'â€”';
+        const latVal = item.amc_latittude || item.amc_latitude || item.latitude || 'â€”';
+        const lngVal = item.amc_longitude || item.longitude || 'â€”';
         const img1Val = item.amc_image1 || item.amc_image_1 || item.image1 || item.image || item.light_file || '';
         const img2Val = item.amc_image2 || item.amc_image_2 || item.image2 || '';
-        const remarkVal = item.amc_v_remarks || item.amc_remark || item.remark || item.remarks || '—';
+        const remarkVal = item.amc_v_remarks || item.amc_remark || item.remark || item.remarks || 'â€”';
 
         let vCode = 0;
         if (isFromDone) {
@@ -724,7 +724,7 @@ export function BiharSSLAMCVerrifyAMC() {
     );
   }, [items, statusFilter, searchQuery]);
 
-  const pagination = usePagination(filteredItems, { initialPageSize: 10 });
+  const pagination = usePagination(filteredItems, { initialPageSize: 100 });
 
   // Export Columns definition
   const exportCols: ExportColumn<SslAmcVerifyItem>[] = useMemo(
@@ -741,9 +741,9 @@ export function BiharSSLAMCVerrifyAMC() {
       { header: 'AMC Date', accessor: (r) => r.amc_date },
       { header: 'Latitude', accessor: (r) => r.amc_latitude },
       { header: 'Longitude', accessor: (r) => r.amc_longitude },
-      { header: 'Remark', accessor: (r) => r.amc_remark || '—' },
+      { header: 'Remark', accessor: (r) => r.amc_remark || 'â€”' },
       { header: 'Verify Status', accessor: (r) => r.verify_status },
-      { header: 'Verify Remarks', accessor: (r) => r.verify_remarks || '—' },
+      { header: 'Verify Remarks', accessor: (r) => r.verify_remarks || 'â€”' },
     ],
     []
   );
@@ -828,7 +828,7 @@ export function BiharSSLAMCVerrifyAMC() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* ── Page Head (Exact Karnataka SWP pattern & specified subtitle) ── */}
+      {/* â”€â”€ Page Head (Exact Karnataka SWP pattern & specified subtitle) â”€â”€ */}
       <PageHead
         title="Verify Bihar SSL AMC"
         subtitle="Manage assigned vendor work orders, view farmer allocations, and authorize dispatches"
@@ -841,7 +841,7 @@ export function BiharSSLAMCVerrifyAMC() {
         ]}
       />
 
-      {/* ── Status Feedback Banners ── */}
+      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
       {errorMsg && (
         <div
           style={{
@@ -857,13 +857,13 @@ export function BiharSSLAMCVerrifyAMC() {
             justifyContent: 'space-between',
           }}
         >
-          <span>✕ {errorMsg}</span>
+          <span>âœ• {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            ×
+            Ã—
           </button>
         </div>
       )}
@@ -883,18 +883,18 @@ export function BiharSSLAMCVerrifyAMC() {
             justifyContent: 'space-between',
           }}
         >
-          <span>✓ {successMsg}</span>
+          <span>âœ“ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            ×
+            Ã—
           </button>
         </div>
       )}
 
-      {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
+      {/* â”€â”€ Top 4 KPI Metric Cards in .asw-cards-row â”€â”€ */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -946,7 +946,7 @@ export function BiharSSLAMCVerrifyAMC() {
         />
       </div>
 
-      {/* ── Status Pill Switcher ── */}
+      {/* â”€â”€ Status Pill Switcher â”€â”€ */}
       <div
         style={{
           display: 'flex',
@@ -1045,14 +1045,14 @@ export function BiharSSLAMCVerrifyAMC() {
         </button>
       </div>
 
-      {/* ── Main Data Card ── */}
+      {/* â”€â”€ Main Data Card â”€â”€ */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
             <h2 className="ax-card__title">Verify Bihar SSL AMC</h2>
             <p className="ax-card__subtitle">
               <span className="ax-num">{filteredItems.length}</span> of <span className="ax-num">{items.length}</span> inspections
-              {' '}· Approved <b className="ax-num">{approvedCount}</b> · Rejected <b className="ax-num">{rejectedCount}</b> · Pending <b className="ax-num">{pendingCount}</b>
+              {' '}Â· Approved <b className="ax-num">{approvedCount}</b> Â· Rejected <b className="ax-num">{rejectedCount}</b> Â· Pending <b className="ax-num">{pendingCount}</b>
             </p>
           </div>
           <div className="ax-card__actions">
@@ -1105,7 +1105,7 @@ export function BiharSSLAMCVerrifyAMC() {
           </div>
         </div>
 
-        {/* ── Responsive Horizontal Scroll Table ── */}
+        {/* â”€â”€ Responsive Horizontal Scroll Table â”€â”€ */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1500 }}>
             <thead className="ax-table__head">
@@ -1166,22 +1166,22 @@ export function BiharSSLAMCVerrifyAMC() {
                         {row.uid}
                       </td>
                       <td className="ax-table__td">{row.state || 'Bihar'}</td>
-                      <td className="ax-table__td">{row.phase || '—'}</td>
+                      <td className="ax-table__td">{row.phase || 'â€”'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.district}
                       </td>
-                      <td className="ax-table__td">{row.block || '—'}</td>
-                      <td className="ax-table__td">{row.panchayat || '—'}</td>
-                      <td className="ax-table__td">{row.ward_no || '—'}</td>
+                      <td className="ax-table__td">{row.block || 'â€”'}</td>
+                      <td className="ax-table__td">{row.panchayat || 'â€”'}</td>
+                      <td className="ax-table__td">{row.ward_no || 'â€”'}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)', fontWeight: 600 }}>
                         {row.pole_no}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.amc_date)}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center', fontSize: 11.5, fontFamily: 'monospace' }}>
-                        {row.amc_latitude || '—'}
+                        {row.amc_latitude || 'â€”'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center', fontSize: 11.5, fontFamily: 'monospace' }}>
-                        {row.amc_longitude || '—'}
+                        {row.amc_longitude || 'â€”'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaFileThumbnail
@@ -1198,7 +1198,7 @@ export function BiharSSLAMCVerrifyAMC() {
                         />
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.amc_remark || '—'}
+                        {row.amc_remark || 'â€”'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isApproved ? (
@@ -1274,7 +1274,7 @@ export function BiharSSLAMCVerrifyAMC() {
           </table>
         </div>
 
-        {/* ── Left Aligned Pagination in Footer ── */}
+        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1289,7 +1289,7 @@ export function BiharSSLAMCVerrifyAMC() {
         </div>
       </section>
 
-      {/* ── Verification Action Modal ── */}
+      {/* â”€â”€ Verification Action Modal â”€â”€ */}
       <Modal
         open={Boolean(verifyingItem)}
         onClose={() => {
@@ -1298,7 +1298,7 @@ export function BiharSSLAMCVerrifyAMC() {
         title="Verify SSL Streetlight AMC"
         subtitle={
           verifyingItem
-            ? `Pole #${verifyingItem.pole_no} (${verifyingItem.uid}) • ${verifyingItem.ward_no}, ${verifyingItem.panchayat}, ${verifyingItem.district}`
+            ? `Pole #${verifyingItem.pole_no} (${verifyingItem.uid}) â€¢ ${verifyingItem.ward_no}, ${verifyingItem.panchayat}, ${verifyingItem.district}`
             : ''
         }
         maxWidth={520}
@@ -1385,7 +1385,7 @@ export function BiharSSLAMCVerrifyAMC() {
         </form>
       </Modal>
 
-      {/* ── Photo Lightbox Preview Modal ── */}
+      {/* â”€â”€ Photo Lightbox Preview Modal â”€â”€ */}
       <Modal
         open={Boolean(previewImage)}
         onClose={() => setPreviewImage(null)}

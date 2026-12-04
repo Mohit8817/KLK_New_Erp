@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -172,7 +172,7 @@ export function StatusView() {
     });
   }, [rows, districtFilter, searchQuery]);
 
-  const pagination = usePagination(filteredRows, { initialPageSize: 50 });
+  const pagination = usePagination(filteredRows, { initialPageSize: 100 });
 
   // KPI metrics calculated from current dataset
   const metrics = useMemo(() => {
@@ -257,8 +257,8 @@ export function StatusView() {
         title="View Jammu SWP Installation"
         subtitle={
           mode && value
-            ? `${titleLabel} · Filtered by ${mode}: ${value}`
-            : `Jammu SWP Installation Status Register · ${titleLabel}`
+            ? `${titleLabel} Â· Filtered by ${mode}: ${value}`
+            : `Jammu SWP Installation Status Register Â· ${titleLabel}`
         }
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -278,7 +278,7 @@ export function StatusView() {
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/jammu/installation/swp/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              ← Back to Dashboard
+              â† Back to Dashboard
             </Link>
           </div>
         }
@@ -346,7 +346,7 @@ export function StatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} ×
+            Clear {mode}: {value} Ã—
           </button>
         )}
       </div>
@@ -357,7 +357,7 @@ export function StatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Jammu SWP Installation</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> pump site record(s) · {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> pump site record(s) Â· {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -405,7 +405,7 @@ export function StatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_Jammu_SWP_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_Jammu_SWP_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu SWP Installation — ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View Jammu SWP Installation â€” ${titleLabel}`)}
               />
             </div>
           </div>

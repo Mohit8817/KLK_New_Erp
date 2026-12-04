@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -175,7 +175,7 @@ export function UPKusumCViewPayment() {
     });
   }, [payments, searchQuery]);
 
-  const pagination = usePagination(filteredPayments, { initialPageSize: 50 });
+  const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
 
   const exportCols = useMemo<ExportColumn<UpKusumCPaymentRecord>[]>(
     () => [
@@ -375,7 +375,7 @@ export function UPKusumCViewPayment() {
                             cursor: 'pointer',
                           }}
                         >
-                          {(row.site_details || []).length} Site(s) ↗
+                          {(row.site_details || []).length} Site(s) â†—
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -456,7 +456,7 @@ export function UPKusumCViewPayment() {
         title="Record Kusum-C Installation Payment"
         subtitle={
           payRow
-            ? `Claim #${payRow.id} • ${payRow.vendor_name || ''} • Remaining Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
+            ? `Claim #${payRow.id} â€¢ ${payRow.vendor_name || ''} â€¢ Remaining Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
             : ''
         }
         maxWidth={480}
@@ -464,7 +464,7 @@ export function UPKusumCViewPayment() {
         <form onSubmit={handleUpdatePayment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-              Payment Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
+              Payment Amount (â‚¹) <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
               type="number"
@@ -517,8 +517,8 @@ export function UPKusumCViewPayment() {
       <Modal
         open={Boolean(historyRow)}
         onClose={() => setHistoryRow(null)}
-        title={`Claim #${historyRow?.id} — Payment Ledger & Sites`}
-        subtitle={historyRow ? `Vendor: ${historyRow.vendor_name || ''} • Claim Amount: ${fmtCurrency(historyRow.amount)}` : ''}
+        title={`Claim #${historyRow?.id} â€” Payment Ledger & Sites`}
+        subtitle={historyRow ? `Vendor: ${historyRow.vendor_name || ''} â€¢ Claim Amount: ${fmtCurrency(historyRow.amount)}` : ''}
         maxWidth={740}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setHistoryRow(null)}>
@@ -569,7 +569,7 @@ export function UPKusumCViewPayment() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {(historyRow.site_details || []).map((s) => (
                   <span key={s.id} style={{ padding: '4px 10px', borderRadius: 6, background: '#f1f5f9', fontSize: 12, fontWeight: 600 }}>
-                    #{s.id} — {s.f_farmer_name || DASH}
+                    #{s.id} â€” {s.f_farmer_name || DASH}
                   </span>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -71,7 +71,7 @@ type Row = BiharSRTInstallationItem;
 type TabType = 'pending' | 'verified';
 type VerifyState = 'approved' | 'rejected' | 'pending';
 
-const DASH = '—';
+const DASH = 'â€”';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 const vendorOf = (r: Row) => r.firm_name || r.vendor_name || r.vendor || r.inst_vendor || DASH;
@@ -93,7 +93,7 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ───────── Responsive page CSS (Exact Karnataka SWP / Assam SWP Reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP / Assam SWP Reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -206,7 +206,7 @@ const PAGE_CSS = `
   .solar-erp-page .kswp-thumb img { width: 100%; height: 100%; object-fit: cover; }
 `;
 
-/* ───────── Overlay CSS (Exact Karnataka SWP Modal) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (Exact Karnataka SWP Modal) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -250,7 +250,7 @@ const OVERLAY_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* ───────── Top KPI Card Component ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Top KPI Card Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -403,7 +403,7 @@ export function BiharSRTInstallationVerifySites() {
 
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(100);
 
   // Image lightbox preview
   const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
@@ -632,17 +632,17 @@ export function BiharSRTInstallationVerifySites() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
         </div>
       )}
       {successMsg && (
         <div className="ax-alert ax-alert--success" role="status" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{successMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>âœ•</button>
         </div>
       )}
 
-      {/* ── Top 5 KPI Cards Row (Exact Karnataka SWP Pattern) ── */}
+      {/* â”€â”€ Top 5 KPI Cards Row (Exact Karnataka SWP Pattern) â”€â”€ */}
       {loading ? (
         <KpiSkeleton count={5} />
       ) : (
@@ -685,7 +685,7 @@ export function BiharSRTInstallationVerifySites() {
         </div>
       )}
 
-      {/* ── Report Wise Bifurcation Pills (Exact Karnataka SWP Pattern) ── */}
+      {/* â”€â”€ Report Wise Bifurcation Pills (Exact Karnataka SWP Pattern) â”€â”€ */}
       <div className="asw-bifurcation-row">
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
         <button
@@ -716,7 +716,7 @@ export function BiharSRTInstallationVerifySites() {
         </button>
       </div>
 
-      {/* ── Main Table Card (Exact Karnataka SWP Pattern) ── */}
+      {/* â”€â”€ Main Table Card (Exact Karnataka SWP Pattern) â”€â”€ */}
       <section className="ax-card ax-col--12" role="region" aria-label="Installation verification">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -741,7 +741,7 @@ export function BiharSRTInstallationVerifySites() {
                   setSearch(val);
                   setCurrentPage(1);
                 }}
-                placeholder="Search vendor, site, district, CA no, meter no…"
+                placeholder="Search vendor, site, district, CA no, meter noâ€¦"
                 size="sm"
                 ariaLabel="Search installations"
               />
@@ -787,7 +787,7 @@ export function BiharSRTInstallationVerifySites() {
                 <tr>
                   <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                     <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                    Loading installation records from server…
+                    Loading installation records from serverâ€¦
                   </td>
                 </tr>
               )}
@@ -840,7 +840,7 @@ export function BiharSRTInstallationVerifySites() {
                             className="ax-btn ax-btn--secondary ax-btn--xs"
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontSize: 11 }}
                           >
-                            <span>📄</span>
+                            <span>ðŸ“„</span>
                             <span>Doc</span>
                           </a>
                         ) : (
@@ -966,14 +966,14 @@ export function BiharSRTInstallationVerifySites() {
         </div>
       </section>
 
-      {/* ── Comprehensive Site Details Modal ── */}
+      {/* â”€â”€ Comprehensive Site Details Modal â”€â”€ */}
       <Modal
         open={Boolean(selectedSiteForDetails)}
         onClose={() => setSelectedSiteForDetails(null)}
         title="Bihar SRT Installation Site Details"
         subtitle={
           selectedSiteForDetails
-            ? `Site ID: #${selectedSiteForDetails.id} • ${selectedSiteForDetails.site_name} • District: ${selectedSiteForDetails.district}`
+            ? `Site ID: #${selectedSiteForDetails.id} â€¢ ${selectedSiteForDetails.site_name} â€¢ District: ${selectedSiteForDetails.district}`
             : ''
         }
         maxWidth={860}
@@ -1043,7 +1043,7 @@ export function BiharSRTInstallationVerifySites() {
                 <div><span style={{ color: '#64748b' }}>Deadline:</span> <b>{fmtDate(selectedSiteForDetails.inst_deadline)}</b></div>
                 <div><span style={{ color: '#64748b' }}>Latitude:</span> <b>{txt(selectedSiteForDetails.inst_latitude)}</b></div>
                 <div><span style={{ color: '#64748b' }}>Longitude:</span> <b>{txt(selectedSiteForDetails.inst_longitude)}</b></div>
-                <div><span style={{ color: '#64748b' }}>Commissioning Doc (CR):</span> {selectedSiteForDetails.cr_doc ? <a href={resolveBiharMediaUrl(selectedSiteForDetails.cr_doc)} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontWeight: 600 }}>Download {selectedSiteForDetails.cr_doc.split('/').pop()} ↗</a> : DASH}</div>
+                <div><span style={{ color: '#64748b' }}>Commissioning Doc (CR):</span> {selectedSiteForDetails.cr_doc ? <a href={resolveBiharMediaUrl(selectedSiteForDetails.cr_doc)} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontWeight: 600 }}>Download {selectedSiteForDetails.cr_doc.split('/').pop()} â†—</a> : DASH}</div>
               </div>
             </div>
 
@@ -1096,7 +1096,7 @@ export function BiharSRTInstallationVerifySites() {
         )}
       </Modal>
 
-      {/* ── Action Popup Modal: Verify Status (Exact Karnataka SWP Design) ── */}
+      {/* â”€â”€ Action Popup Modal: Verify Status (Exact Karnataka SWP Design) â”€â”€ */}
       <Modal
         open={Boolean(selectedSiteForAction)}
         onClose={() => {
@@ -1105,7 +1105,7 @@ export function BiharSRTInstallationVerifySites() {
         title="Verify Installation Status"
         subtitle={
           selectedSiteForAction
-            ? `Site: ${selectedSiteForAction.site_name} • CA No: ${selectedSiteForAction.ca_no || '—'} • District: ${selectedSiteForAction.district} • ID: #${selectedSiteForAction.id}`
+            ? `Site: ${selectedSiteForAction.site_name} â€¢ CA No: ${selectedSiteForAction.ca_no || 'â€”'} â€¢ District: ${selectedSiteForAction.district} â€¢ ID: #${selectedSiteForAction.id}`
             : ''
         }
         maxWidth={520}
@@ -1161,7 +1161,7 @@ export function BiharSRTInstallationVerifySites() {
         </form>
       </Modal>
 
-      {/* ── Lightbox Preview Modal (Exact Karnataka SWP Design) ── */}
+      {/* â”€â”€ Lightbox Preview Modal (Exact Karnataka SWP Design) â”€â”€ */}
       <Modal
         open={Boolean(lightbox)}
         onClose={() => setLightbox(null)}
@@ -1178,7 +1178,7 @@ export function BiharSRTInstallationVerifySites() {
                 className="ax-btn ax-btn--secondary"
                 style={{ padding: '6px 14px', fontSize: 13, textDecoration: 'none' }}
               >
-                Open Full Resolution ↗
+                Open Full Resolution â†—
               </a>
             )}
             <button

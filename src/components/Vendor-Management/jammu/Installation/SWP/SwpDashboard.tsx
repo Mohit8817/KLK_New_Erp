@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -54,7 +54,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Solar ERP reference, all columns scrollable) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP reference, all columns scrollable) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -70,7 +70,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
+  /* â”€â”€â”€â”€â”€ Card header (desktop): prioritize title width, condense actions â”€â”€â”€â”€â”€ */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -157,7 +157,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* ───── Tablet (<=1100px) ───── */
+  /* â”€â”€â”€â”€â”€ Tablet (<=1100px) â”€â”€â”€â”€â”€ */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -179,7 +179,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* ───── Mobile (<=760px): Stack and full width ───── */
+  /* â”€â”€â”€â”€â”€ Mobile (<=760px): Stack and full width â”€â”€â”€â”€â”€ */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -248,7 +248,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
+  /* â”€â”€â”€â”€â”€ Small phones (<=490px) â”€â”€â”€â”€â”€ */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -262,7 +262,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── SVG Icons matching Solar ERP standard ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ SVG Icons matching Solar ERP standard â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -278,7 +278,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI card Component matching Solar ERP reference ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card Component matching Solar ERP reference â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -428,7 +428,7 @@ export function SwpDashboard() {
     [vendorMap]
   );
 
-  // ── Status Drill-down Navigation ──
+  // â”€â”€ Status Drill-down Navigation â”€â”€
   const openDrillDown = (statusKey: string, _label?: string, district?: string, vendor?: string | number) => {
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
     const params = new URLSearchParams();
@@ -601,7 +601,7 @@ export function SwpDashboard() {
     totalItems: totalVendorItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 10 });
+  } = usePagination({ data: tableVendors, initialPageSize: 100 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -754,7 +754,7 @@ export function SwpDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Water Pump (SWP) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1082,7 +1082,7 @@ export function SwpDashboard() {
           tone="violet"
           label="Claims Cleared"
           value={`${pctClaimsApproved}%`}
-          sub={`${num(swp.claim_approved)} approved · ${num(swp.claim_raised)} raised`}
+          sub={`${num(swp.claim_approved)} approved Â· ${num(swp.claim_raised)} raised`}
           spark={docClearedSpark}
           onClick={() => openDrillDown('claim-approved', 'Claims Cleared Sites')}
         />
@@ -1093,7 +1093,7 @@ export function SwpDashboard() {
           label="Payment Claims"
           value={num(swp.claim_raised || 0)}
           unit="Claims"
-          sub={`${num(swp.claim_approved || 0)} Approved · ${num(swp.verify_reject || 0)} Rejected`}
+          sub={`${num(swp.claim_approved || 0)} Approved Â· ${num(swp.verify_reject || 0)} Rejected`}
           badge="Invoices"
           onClick={() => openDrillDown('claim-raised', 'Raised Claims')}
         />
@@ -1114,11 +1114,11 @@ export function SwpDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu · Solar Water Pump (SWP) Operations</h3>
+              <h3 className="ax-card__title">Jammu Â· Solar Water Pump (SWP) Operations</h3>
               <p className="ax-card__subtitle">{num(swp.complete)} pumps installed across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/swp/view-installation" className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register →
+              View Installation Register â†’
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1152,7 +1152,7 @@ export function SwpDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(swp.site_assigned)} assigned ({num(swp.site_not_assigned)} unassigned) · {num(swp.verify_approved)} verified approved ({num(swp.verify_pending)} QA pending, {num(swp.verify_reject)} rejected) · {num(swp.claim_raised)} claims raised ({num(swp.claim_approved)} approved) · {num(swp.inst_pay_done)} payments settled ({num(swp.inst_pay_partially)} partial, {num(swp.inst_pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {num(swp.site_assigned)} assigned ({num(swp.site_not_assigned)} unassigned) Â· {num(swp.verify_approved)} verified approved ({num(swp.verify_pending)} QA pending, {num(swp.verify_reject)} rejected) Â· {num(swp.claim_raised)} claims raised ({num(swp.claim_approved)} approved) Â· {num(swp.inst_pay_done)} payments settled ({num(swp.inst_pay_partially)} partial, {num(swp.inst_pay_pending)} pending).
             </div>
           </div>
         </section>
@@ -1385,7 +1385,7 @@ export function SwpDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search districtâ€¦"
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1599,7 +1599,7 @@ export function SwpDashboard() {
                 <SearchInput
                   value={vendorQuery}
                   onChange={setVendorQuery}
-                  placeholder="Search vendor…"
+                  placeholder="Search vendorâ€¦"
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -1777,7 +1777,7 @@ export function SwpDashboard() {
                       );
                     });
                 })()}
-                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districts…' : 'No district data.'}</span>}
+                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districtsâ€¦' : 'No district data.'}</span>}
               </div>
             </div>
           </div>
@@ -1796,23 +1796,23 @@ export function SwpDashboard() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Link to="/vendor-management/jammu/installation/swp/assign-installation" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Assign New Solar Water Pumps</span>
-                <span>→</span>
+                <span>â†’</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/swp/view-assign" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>View Assigned Vendor Allocations</span>
-                <span>📋</span>
+                <span>ðŸ“‹</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/swp/view-installation" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Review Master Installation Registry</span>
-                <span>🔍</span>
+                <span>ðŸ”</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/swp/verify-claim" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Verify Installation Claims</span>
-                <span>📑</span>
+                <span>ðŸ“‘</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/swp/view-payment" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Submit & Disburse Payment Claim</span>
-                <span>₹</span>
+                <span>â‚¹</span>
               </Link>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -135,7 +135,7 @@ export function StatusView() {
 
   // Pagination
   const pagination = usePagination(filteredRecords, {
-    initialPageSize: 10,
+    initialPageSize: 100,
   });
 
   const pagedRecords = useMemo(() => {

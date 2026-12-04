@@ -5,7 +5,7 @@ export const BASE_URL = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`
 export const API_ROOT = BASE_URL;
 export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 export const ADMIN_BASE_URL = `${API_ROOT}/admin`;
-export const RAW_ADMIN_URL = `${ROOT_URL}/admin`;
+export const RAW_ADMIN_URL = `${API_ROOT}/admin`;
 
 /**
  * Build candidate URLs for UP Admin controller routes.

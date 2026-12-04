@@ -666,7 +666,6 @@ const COLUMN_HEADERS = [
   'Claim 1',
   'Claim 2',
   'Claim 3',
-  'Action',
 ];
 
 const panelsOf = (r: any): string[] => {
@@ -1150,9 +1149,6 @@ export function RescoStatusView() {
                       <td className="ax-table__td"><ClaimBadge status={r.inst_claim1_status} /></td>
                       <td className="ax-table__td"><ClaimBadge status={r.inst_claim2_status} /></td>
                       <td className="ax-table__td"><ClaimBadge status={r.inst_claim3_status} /></td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown items={[{ label: 'View Details', onClick: () => setDetailItem(r) }]} />
-                      </td>
                     </tr>
                   );
                 })}

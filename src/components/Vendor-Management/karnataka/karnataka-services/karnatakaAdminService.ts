@@ -1,4 +1,4 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+﻿import { API_BASE_URL, authService } from '../../../../services/authService';
 import {
   KARNATAKA_ADMIN_SWP_API,
   BASE_URL,
@@ -6,7 +6,7 @@ import {
   ROOT_URL,
 } from '../../Vendor_Management_APIS/Karnataka_Vendor_API';
 
-/* ── Backend & Media Base URLs ── */
+/* â”€â”€ Backend & Media Base URLs â”€â”€ */
 export const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
@@ -86,7 +86,7 @@ export function normalizeKarnatakaDashboardStatus(status?: string | null): strin
   return s;
 }
 
-/* ═══════════════════ Type Definitions ═══════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• Type Definitions â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 export interface VendorItem {
   id: number;
@@ -451,7 +451,7 @@ export interface AdminApiResponse<T = any> {
   [key: string]: any;
 }
 
-/* ═══════════════════ Service Class ═══════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• Service Class â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 class KarnatakaAdminService {
   private getHeaders(isMultipart = false): Record<string, string> {
@@ -483,7 +483,7 @@ class KarnatakaAdminService {
     }
   }
 
-  // ── 1. Assign Form Data ──
+  // â”€â”€ 1. Assign Form Data â”€â”€
   async getAssignFormData(): Promise<{ vendors: VendorItem[]; volumes: VolumeItem[] }> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.ASSIGN_FORM_DATA,
@@ -501,7 +501,7 @@ class KarnatakaAdminService {
     };
   }
 
-  // ── 2. Fetch Districts for Volume ──
+  // â”€â”€ 2. Fetch Districts for Volume â”€â”€
   async fetchDistricts(volume: string | number): Promise<DistrictItem[]> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.FETCH_DISTRICTS(volume),
@@ -517,7 +517,7 @@ class KarnatakaAdminService {
     return Array.isArray(list) ? list : [];
   }
 
-  // ── 3. Fetch Applicants ──
+  // â”€â”€ 3. Fetch Applicants â”€â”€
   async fetchApplicants(district: string, volume: string | number): Promise<ApplicantItem[]> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.FETCH_APPLICANTS(district, volume),
@@ -533,7 +533,7 @@ class KarnatakaAdminService {
     return Array.isArray(list) ? list : [];
   }
 
-  // ── 4. Store Assign (multipart/form-data) ──
+  // â”€â”€ 4. Store Assign (multipart/form-data) â”€â”€
   async storeAssign(formData: FormData): Promise<{ success: boolean; message: string }> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.STORE_ASSIGN,
@@ -547,7 +547,7 @@ class KarnatakaAdminService {
     return { success: true, message: json.message || 'Sites assigned successfully.' };
   }
 
-  // ── 5. Edit Assign ──
+  // â”€â”€ 5. Edit Assign â”€â”€
   async getEditAssign(id: string | number): Promise<{
     vendors: VendorItem[];
     assign: AssignRecord;
@@ -574,7 +574,7 @@ class KarnatakaAdminService {
     };
   }
 
-  // ── 6. Update Assign ──
+  // â”€â”€ 6. Update Assign â”€â”€
   async updateAssign(id: string | number, formData: FormData): Promise<{ success: boolean; message: string; data?: any }> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.UPDATE_ASSIGN(id),
@@ -588,7 +588,7 @@ class KarnatakaAdminService {
     return { success: true, message: json.message || 'Assigned Site Updated Successfully.', data: json.data };
   }
 
-  // ── 7. View Assign ──
+  // â”€â”€ 7. View Assign â”€â”€
   async getViewAssign(): Promise<{ assigns: AssignRecord[]; details: AssignDetailsSummary }> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.VIEW_ASSIGN,
@@ -613,7 +613,7 @@ class KarnatakaAdminService {
     return { assigns, details };
   }
 
-  // ── 8. Approve Assign ──
+  // â”€â”€ 8. Approve Assign â”€â”€
   async approveAssign(id: string | number): Promise<{ success: boolean; message: string }> {
     const candidateUrls = [
       KARNATAKA_ADMIN_SWP_API.APPROVE_ASSIGN(id),
@@ -621,9 +621,9 @@ class KarnatakaAdminService {
       (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_ADMIN?.(id) || `${BASE_URL}/karnataka/swp/installation/approvel-assign/${encodeURIComponent(id)}`,
       (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_APPROVAL?.(id) || `${API_ROOT}/karnataka/swp/installation/approval-assign/${encodeURIComponent(id)}`,
       KARNATAKA_ADMIN_SWP_API.APPROVE_ASSIGN_REST(id),
-      (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_DIRECT?.(id) || `${ROOT_URL}/karnataka/swp/installation/approvel-assign/${encodeURIComponent(id)}`,
-      (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_DIRECT_APPROVAL?.(id) || `${ROOT_URL}/karnataka/swp/installation/approval-assign/${encodeURIComponent(id)}`,
-      (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_DIRECT_ADMIN?.(id) || `${ROOT_URL}/admin/karnataka/swp/installation/approvel-assign/${encodeURIComponent(id)}`,
+      (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_DIRECT?.(id) || `${BASE_URL}/karnataka/swp/installation/approvel-assign/${encodeURIComponent(id)}`,
+      (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_DIRECT_APPROVAL?.(id) || `${BASE_URL}/karnataka/swp/installation/approval-assign/${encodeURIComponent(id)}`,
+      (KARNATAKA_ADMIN_SWP_API as any).APPROVE_ASSIGN_DIRECT_ADMIN?.(id) || `${BASE_URL}/karnataka/swp/installation/approvel-assign/${encodeURIComponent(id)}`,
     ].filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
 
     const postHeaders = this.getHeaders();
@@ -717,7 +717,7 @@ class KarnatakaAdminService {
     throw lastError || new Error(`Approval failed for assignment #${id}`);
   }
 
-  // ── 9. View Installation ──
+  // â”€â”€ 9. View Installation â”€â”€
   async getViewInstallation(): Promise<{
     details: AssignDetailsSummary;
     verification: SiteInstallationItem[];
@@ -757,7 +757,7 @@ class KarnatakaAdminService {
     };
   }
 
-  // ── 10. Verify Installation Status ──
+  // â”€â”€ 10. Verify Installation Status â”€â”€
   async verifyInstallationStatus(payload: {
     id: number;
     status: number; // 1 approve or 2 reject
@@ -784,7 +784,7 @@ class KarnatakaAdminService {
     return { success: true, message: json.message || 'Status Updated Successfully.', data: json.data };
   }
 
-  // ── 11. View Installation Document ──
+  // â”€â”€ 11. View Installation Document â”€â”€
   async getViewInstallationDocument(): Promise<{
     detail: any;
     verification: SiteInstallationItem[];
@@ -839,7 +839,7 @@ class KarnatakaAdminService {
     };
   }
 
-  // ── 12. Verify Installation Doc Status ──
+  // â”€â”€ 12. Verify Installation Doc Status â”€â”€
   async verifyInstallationDocStatus(payload: {
     id: number;
     status: number; // 2 approve or 3 reject
@@ -866,7 +866,7 @@ class KarnatakaAdminService {
     return { success: true, message: json.message || 'Status updated successfully.', data: json.data };
   }
 
-  // ── 13. View Claim ──
+  // â”€â”€ 13. View Claim â”€â”€
   async getViewClaim(): Promise<ClaimItem[]> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.VIEW_CLAIM,
@@ -881,7 +881,7 @@ class KarnatakaAdminService {
     return Array.isArray(data) ? data : [];
   }
 
-  // ── 14. Claim Status Update ──
+  // â”€â”€ 14. Claim Status Update â”€â”€
   async updateClaimStatus(payload: {
     id: number;
     status: number; // 2 approve or 3 reject
@@ -908,7 +908,7 @@ class KarnatakaAdminService {
     return { success: true, message: json.message || 'Claim status updated successfully.', data: json.data };
   }
 
-  // ── 15. Payment View ──
+  // â”€â”€ 15. Payment View â”€â”€
   async getPaymentView(params?: {
     from_date?: string;
     to_date?: string;
@@ -939,7 +939,7 @@ class KarnatakaAdminService {
     return { payments, payment_detail, vendors };
   }
 
-  // ── 16. Payment Update ──
+  // â”€â”€ 16. Payment Update â”€â”€
   async updatePayment(payload: {
     id: number;
     amount: number | string;
@@ -958,7 +958,7 @@ class KarnatakaAdminService {
     return { success: true, message: json.message || 'Payment Successfully!' };
   }
 
-  // ── 17. Dashboard ──
+  // â”€â”€ 17. Dashboard â”€â”€
   async getDashboard(): Promise<KarnatakaSwpDashboardResponse> {
     const res = await this.fetchWithFallback(
       KARNATAKA_ADMIN_SWP_API.DASHBOARD,
@@ -972,7 +972,7 @@ class KarnatakaAdminService {
     return json.data || json;
   }
 
-  // ── 18. View Dashboard Status Drilldown ──
+  // â”€â”€ 18. View Dashboard Status Drilldown â”€â”€
   async getViewDashboardData(status?: string): Promise<any[]> {
     const s = normalizeKarnatakaDashboardStatus(status);
     const res = await this.fetchWithFallback(
@@ -988,7 +988,7 @@ class KarnatakaAdminService {
     return Array.isArray(data?.swp) ? data.swp : Array.isArray(data) ? data : [];
   }
 
-  // ── 19. Vendor-wise Data ──
+  // â”€â”€ 19. Vendor-wise Data â”€â”€
   async getVendorWiseData(status: string, vendor: string | number): Promise<any[]> {
     const s = normalizeKarnatakaDashboardStatus(status);
     const res = await this.fetchWithFallback(
@@ -1004,7 +1004,7 @@ class KarnatakaAdminService {
     return Array.isArray(data?.swp) ? data.swp : Array.isArray(data) ? data : [];
   }
 
-  // ── 20. District-wise Data ──
+  // â”€â”€ 20. District-wise Data â”€â”€
   async getDistrictWiseData(status: string, district: string): Promise<any[]> {
     const s = normalizeKarnatakaDashboardStatus(status);
     const res = await this.fetchWithFallback(
@@ -1020,22 +1020,22 @@ class KarnatakaAdminService {
     return Array.isArray(data?.swp) ? data.swp : Array.isArray(data) ? data : [];
   }
 
-  // ── 21. View Material Dispatch ──
+  // â”€â”€ 21. View Material Dispatch â”€â”€
   async getViewMaterialDispatch(): Promise<DispatchMaterialRecord[]> {
     const candidateUrls = [
       KARNATAKA_ADMIN_SWP_API.VIEW_MATERIAL_DISPATCH,
       KARNATAKA_ADMIN_SWP_API.VIEW_MATERIAL_DISPATCH_ALT,
       KARNATAKA_ADMIN_SWP_API.VIEW_MATERIAL_DISPATCH_SCOPE,
       KARNATAKA_ADMIN_SWP_API.VIEW_MATERIAL_DISPATCH_SCOPE_ALT,
-      `${ROOT_URL}/karnataka/swp/installation/view-material-dispatch`,
-      `${ROOT_URL}/admin/karnataka/swp/installation/view-material-dispatch`,
+      `${BASE_URL}/karnataka/swp/installation/view-material-dispatch`,
+      `${BASE_URL}/karnataka/swp/installation/view-material-dispatch`,
       `${BASE_URL}/karnataka/swp/installation/material-dispatch`,
       `${API_ROOT}/karnataka/swp/installation/material-dispatch`,
       `${BASE_URL}/karnataka/swp/installation/view-dispatch-material`,
       `${API_ROOT}/karnataka/swp/installation/view-dispatch-material`,
       `${BASE_URL}/view-material-dispatch`,
       `${API_ROOT}/view-material-dispatch`,
-      `${ROOT_URL}/view-material-dispatch`,
+      `${BASE_URL}/view-material-dispatch`,
     ].filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
 
     let lastError: any = null;
@@ -1080,7 +1080,7 @@ class KarnatakaAdminService {
     return [];
   }
 
-  // ── 22. Material Dispatch Initial Form Data ──
+  // â”€â”€ 22. Material Dispatch Initial Form Data â”€â”€
   async getMaterialDispatchFormData(): Promise<{
     warehouse: WarehouseItem[];
     products: ProductItem[];
@@ -1089,8 +1089,8 @@ class KarnatakaAdminService {
     const candidateUrls = [
       KARNATAKA_ADMIN_SWP_API.MATERIAL_DISPATCH_FORM,
       KARNATAKA_ADMIN_SWP_API.MATERIAL_DISPATCH_FORM_ALT,
-      `${ROOT_URL}/karnataka/swp/installation/material-dispatch`,
-      `${ROOT_URL}/admin/karnataka/swp/installation/material-dispatch`,
+      `${BASE_URL}/karnataka/swp/installation/material-dispatch`,
+      `${BASE_URL}/karnataka/swp/installation/material-dispatch`,
       `${BASE_URL}/material-dispatch`,
       `${API_ROOT}/material-dispatch`,
     ].filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
@@ -1128,15 +1128,15 @@ class KarnatakaAdminService {
     return { warehouse: [], products: [], vendors: [] };
   }
 
-  // ── 23. Material Dispatch Store ──
+  // â”€â”€ 23. Material Dispatch Store â”€â”€
   async storeMaterialDispatch(payload: FormData | Record<string, any>): Promise<{ success: boolean; message: string }> {
     const isMultipart = payload instanceof FormData;
     const body = isMultipart ? payload : JSON.stringify(payload);
     const candidateUrls = [
       KARNATAKA_ADMIN_SWP_API.MATERIAL_DISPATCH_STORE,
       KARNATAKA_ADMIN_SWP_API.MATERIAL_DISPATCH_STORE_ALT,
-      `${ROOT_URL}/karnataka/swp/installation/material-dispatch-store`,
-      `${ROOT_URL}/admin/karnataka/swp/installation/material-dispatch-store`,
+      `${BASE_URL}/karnataka/swp/installation/material-dispatch-store`,
+      `${BASE_URL}/karnataka/swp/installation/material-dispatch-store`,
       `${BASE_URL}/material-dispatch-store`,
       `${API_ROOT}/material-dispatch-store`,
     ].filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
@@ -1173,7 +1173,7 @@ class KarnatakaAdminService {
     return { success: true, message: 'Material Dispatch Successfully!!!' };
   }
 
-  // ── 24. Update Material Dispatch Get ──
+  // â”€â”€ 24. Update Material Dispatch Get â”€â”€
   async getUpdateMaterialDispatch(id: string | number): Promise<{
     vendors: VendorItem[];
     warehouse: WarehouseItem[];
@@ -1184,8 +1184,8 @@ class KarnatakaAdminService {
     const candidateUrls = [
       KARNATAKA_ADMIN_SWP_API.UPDATE_MATERIAL_DISPATCH_GET(id),
       KARNATAKA_ADMIN_SWP_API.UPDATE_MATERIAL_DISPATCH_GET_ALT(id),
-      `${ROOT_URL}/karnataka/swp/installation/update-material-dispatch/${encodeURIComponent(id)}`,
-      `${ROOT_URL}/admin/karnataka/swp/installation/update-material-dispatch/${encodeURIComponent(id)}`,
+      `${BASE_URL}/karnataka/swp/installation/update-material-dispatch/${encodeURIComponent(id)}`,
+      `${BASE_URL}/karnataka/swp/installation/update-material-dispatch/${encodeURIComponent(id)}`,
       `${BASE_URL}/update-material-dispatch/${encodeURIComponent(id)}`,
       `${API_ROOT}/update-material-dispatch/${encodeURIComponent(id)}`,
     ].filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);
@@ -1225,15 +1225,15 @@ class KarnatakaAdminService {
     return { vendors: [], warehouse: [], products: [], dispatchmaterial: {}, dispatches: [] };
   }
 
-  // ── 25. Update Material Dispatch Store ──
+  // â”€â”€ 25. Update Material Dispatch Store â”€â”€
   async updateMaterialDispatch(id: string | number, payload: FormData | Record<string, any>): Promise<{ success: boolean; message: string }> {
     const isMultipart = payload instanceof FormData;
     const body = isMultipart ? payload : JSON.stringify(payload);
     const candidateUrls = [
       KARNATAKA_ADMIN_SWP_API.UPDATE_MATERIAL_DISPATCH_STORE(id),
       KARNATAKA_ADMIN_SWP_API.UPDATE_MATERIAL_DISPATCH_STORE_ALT(id),
-      `${ROOT_URL}/karnataka/swp/installation/update-material-dispatch-store/${encodeURIComponent(id)}`,
-      `${ROOT_URL}/admin/karnataka/swp/installation/update-material-dispatch-store/${encodeURIComponent(id)}`,
+      `${BASE_URL}/karnataka/swp/installation/update-material-dispatch-store/${encodeURIComponent(id)}`,
+      `${BASE_URL}/karnataka/swp/installation/update-material-dispatch-store/${encodeURIComponent(id)}`,
       `${BASE_URL}/update-material-dispatch-store/${encodeURIComponent(id)}`,
       `${API_ROOT}/update-material-dispatch-store/${encodeURIComponent(id)}`,
     ].filter((u, i, arr): u is string => Boolean(u) && arr.indexOf(u) === i);

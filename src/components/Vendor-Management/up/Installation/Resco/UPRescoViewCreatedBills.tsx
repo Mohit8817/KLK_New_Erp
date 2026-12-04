@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -33,7 +33,7 @@ import {
   exportRowsPDF,
 } from '../upInstallationShared';
 
-/* ───────── Responsive page CSS matching Payment table design ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS matching Payment table design â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -189,7 +189,7 @@ export function UPRescoViewCreatedBills() {
     });
   }, [bills, searchQuery, statusFilter]);
 
-  const pagination = usePagination(filteredBills, { initialPageSize: 50 });
+  const pagination = usePagination(filteredBills, { initialPageSize: 100 });
 
   const handleOpenReviewModal = async (billId: number) => {
     setReviewModalBillId(billId);
@@ -319,7 +319,7 @@ export function UPRescoViewCreatedBills() {
           </div>
         </div>
 
-        {/* ── Responsive Horizontal Scroll Table matching Payment Table Design ── */}
+        {/* â”€â”€ Responsive Horizontal Scroll Table matching Payment Table Design â”€â”€ */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1200 }}>
             <thead className="ax-table__head">

@@ -579,7 +579,7 @@ export function ViewRescoBills() {
     });
   }, [bills, searchQuery, statusFilter, districtFilter]);
 
-  const pagination = usePagination(filteredBills, { initialPageSize: 50 });
+  const pagination = usePagination(filteredBills, { initialPageSize: 100 });
 
   // Export Columns definition
   const exportColumns: ExportColumn[] = useMemo(

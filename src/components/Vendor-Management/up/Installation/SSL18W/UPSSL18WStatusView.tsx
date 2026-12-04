@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -105,7 +105,7 @@ function getRowLightFile(row: UpSsl18wSiteRow): string | null {
     (row as any).installation_image;
   if (!val || typeof val !== 'string') return null;
   const s = val.trim();
-  if (!s || s === '—' || s.toUpperCase() === 'NULL' || s.toLowerCase() === 'null') return null;
+  if (!s || s === 'â€”' || s.toUpperCase() === 'NULL' || s.toLowerCase() === 'null') return null;
   return s;
 }
 
@@ -199,7 +199,7 @@ export function UPSSL18WStatusView() {
     });
   }, [rows, districtFilter, searchQuery]);
 
-  const pagination = usePagination(filteredRows, { initialPageSize: 50 });
+  const pagination = usePagination(filteredRows, { initialPageSize: 100 });
 
   const metrics = useMemo(() => {
     let installed = 0;
@@ -289,8 +289,8 @@ export function UPSSL18WStatusView() {
         title="View UP SSL-18W Installation"
         subtitle={
           mode && value
-            ? `${titleLabel} · Filtered by ${mode}: ${value}`
-            : `UP SSL-18W Installation Status Register · ${titleLabel}`
+            ? `${titleLabel} Â· Filtered by ${mode}: ${value}`
+            : `UP SSL-18W Installation Status Register Â· ${titleLabel}`
         }
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -310,7 +310,7 @@ export function UPSSL18WStatusView() {
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to="/vendor-management/up/ssl18w/installation/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              ← Back to Dashboard
+              â† Back to Dashboard
             </Link>
           </div>
         }
@@ -378,7 +378,7 @@ export function UPSSL18WStatusView() {
             onClick={clearDrillMode}
             style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
           >
-            Clear {mode}: {value} ×
+            Clear {mode}: {value} Ã—
           </button>
         )}
       </div>
@@ -389,7 +389,7 @@ export function UPSSL18WStatusView() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View UP SSL-18W Installation</h2>
             <p className="ax-card__subtitle">
-              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> SSL-18W light record(s) · {titleLabel}
+              Showing <span className="ax-num">{filteredRows.length}</span> of <span className="ax-num">{rows.length}</span> SSL-18W light record(s) Â· {titleLabel}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -437,7 +437,7 @@ export function UPSSL18WStatusView() {
                 onCopy={() => copyRowsToClipboard(filteredRows, exportCols)}
                 onExportCSV={() => exportRowsCSV(filteredRows, exportCols, `View_UP_SSL18W_Installation_${status}_${stamp}`)}
                 onExportExcel={() => exportRowsExcel(filteredRows, exportCols, `View_UP_SSL18W_Installation_${status}_${stamp}`)}
-                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View UP SSL-18W Installation — ${titleLabel}`)}
+                onExportPDF={() => exportRowsPDF(filteredRows, exportCols, `View UP SSL-18W Installation â€” ${titleLabel}`)}
               />
             </div>
           </div>

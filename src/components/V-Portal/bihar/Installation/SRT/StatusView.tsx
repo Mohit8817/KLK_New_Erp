@@ -602,7 +602,6 @@ const COLUMN_HEADERS = [
   'Doc Status',
   'Claim Status',
   'Payment Status',
-  'Action',
 ];
 
 export function Bihar_Installation_SRT_StatusView() {
@@ -1025,13 +1024,7 @@ export function Bihar_Installation_SRT_StatusView() {
                       <td className="ax-table__td"><ClaimBadge status={Number(row.inst_claim_status ?? row.claim_status ?? 0)} /></td>
                       <td className="ax-table__td"><PaymentBadge row={row} /></td>
 
-                      {/* Action */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown
-                          onView={() => setDetailItem(row)}
-                          onPhoto={img ? () => openPreview(img, `Site ${label} - Photo`) : undefined}
-                        />
-                      </td>
+
                     </tr>
                   );
                 })}

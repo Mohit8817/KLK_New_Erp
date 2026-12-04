@@ -396,4 +396,90 @@ export function FileThumbnail({
   );
 }
 
+/**
+ * Preview button + modal for dropped/selected files inside form dropzones
+ */
+export function DropzonePreviewButton({
+  file,
+  previewUrl,
+  title,
+}: {
+  file?: File | null;
+  previewUrl?: string | null;
+  title?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!file) {
+      setObjectUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setObjectUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+
+  const resolvedUrl = objectUrl || previewUrl || '';
+  if (!resolvedUrl) return null;
+
+  const isPdf =
+    file?.type === 'application/pdf' ||
+    (file?.name ? /\.pdf$/i.test(file.name) : false) ||
+    isPdfFile(previewUrl);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="ax-btn ax-btn--ghost ax-btn--sm"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (isPdf) {
+            window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
+          } else {
+            setOpen(true);
+          }
+        }}
+        style={{
+          color: 'var(--ax-accent, #2563eb)',
+          flexShrink: 0,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 4,
+        }}
+        title="Preview file"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Preview</span>
+      </button>
+      {open && !isPdf && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ImagePreviewModal
+            url={resolvedUrl}
+            title={title || file?.name || 'File Preview'}
+            onClose={() => setOpen(false)}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 export default FileThumbnail;

@@ -1,105 +1,82 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue } from 'react';
-import { useNavigate } from 'react-router-dom';
+﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../shell/PageHead';
-
-// Code-split ApexCharts so Vendor Dashboard shell and data tables render instantly
-const ApexChart = lazy(() => import('../charts/ApexChart').then((m) => ({ default: m.ApexChart })));
 import { Pagination, usePagination, TableExportToolbar, type ExportColumn } from '../../common';
 import { SearchInput } from '../../common/search/SearchInput';
-// Company-filtered service
-import { dleService, extractList, filterByCompany } from '../DLE/dle-services';
-import { canAccessState } from '../../services/stateAccess';
+import {
+  vendorOperationsService,
+  type VendorMasterItem,
+  type VendorDashboardSummary,
+} from './operations/vendorOperationsService';
 
-const ACTIVE_WINDOW_DAYS = 30;
-// approval_status: 0 = pending, 1 = approved, 2 = rejected
-const STATUS_APPROVED = 1;
-const STATUS_REJECTED = 2;
+const ApexChart = lazy(() => import('../charts/ApexChart').then((m) => ({ default: m.ApexChart })));
 
-// Light shades for bar charts
 const LIGHT_BLUE = '#2f7df2';
-const LIGHT_GREEN = '#86DDB2';
+const LIGHT_GREEN = '#10b981';
+const VENDOR_VIEW_ROUTE = '/vendor-management/vendor/view';
 
-// A registered Vendor
-interface UserRow {
-  id: string;
-  user_id: string;
-  name: string;
-  state: string;
-  district: string;
-  approval_status: number;
-  created_at: string;
-  updated_at: string;
+interface StateSummaryRow {
+  stateKey: string;
+  stateLabel: string;
+  vendors: number;
+  approved: number;
+  pending: number;
+  inactive: number;
 }
-interface StateStat { state: string; dles: number; activeDles: number; pending: number; approved: number; rejected: number }
-interface DistrictStat { state: string; district: string; activeDles: number; totalDles: number }
 
-const DEFAULT_VENDORS: UserRow[] = [
-  // Assam - Solar Water Pump (SWP)
-  { id: 'V-AS-01', user_id: 'KLK29045', name: 'Assam Green Energy Works', state: 'Assam', district: 'BARPETA', approval_status: 1, created_at: new Date(Date.now() - 2 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-02', user_id: 'KLK29018', name: 'Brahmaputra Solar Solutions', state: 'Assam', district: 'DHUBRI', approval_status: 1, created_at: new Date(Date.now() - 4 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-03', user_id: 'KLK29012', name: 'Eastern Renewable Contractors', state: 'Assam', district: 'KAMRUP', approval_status: 1, created_at: new Date(Date.now() - 6 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-04', user_id: 'KLK29088', name: 'Pragjyotish Power Pvt Ltd', state: 'Assam', district: 'NAGAON', approval_status: 0, created_at: new Date(Date.now() - 1 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-05', user_id: 'KLK29091', name: 'Kaziranga Solar Works', state: 'Assam', district: 'GOLAGHAT', approval_status: 1, created_at: new Date(Date.now() - 8 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-06', user_id: 'KLK29095', name: 'Majuli Clean Energy', state: 'Assam', district: 'JORHAT', approval_status: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-07', user_id: 'KLK29102', name: 'Silchar Solar Systems', state: 'Assam', district: 'CACHAR', approval_status: 2, created_at: new Date(Date.now() - 12 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-08', user_id: 'KLK29109', name: 'Tezpur Green Dynamics', state: 'Assam', district: 'SONITPUR', approval_status: 1, created_at: new Date(Date.now() - 10 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-AS-09', user_id: 'KLK29115', name: 'Dibrugarh Solar Infra', state: 'Assam', district: 'DIBRUGARH', approval_status: 1, created_at: new Date(Date.now() - 3 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  // Bihar - SSL, SRT, ULA
-  { id: 'V-BR-01', user_id: 'KLK30105', name: 'Mithila Green Infra', state: 'Bihar', district: 'PATNA', approval_status: 1, created_at: new Date(Date.now() - 3 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-BR-02', user_id: 'KLK30106', name: 'Magadh Solar Solutions', state: 'Bihar', district: 'GAYA', approval_status: 1, created_at: new Date(Date.now() - 5 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-BR-03', user_id: 'KLK30107', name: 'Vaishali Renewable Power', state: 'Bihar', district: 'MUZAFFARPUR', approval_status: 0, created_at: new Date(Date.now() - 1 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-BR-04', user_id: 'KLK30108', name: 'Nalanda Energy Tech', state: 'Bihar', district: 'NALANDA', approval_status: 1, created_at: new Date(Date.now() - 10 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-BR-05', user_id: 'KLK30109', name: 'Bhagalpur Solar Corp', state: 'Bihar', district: 'BHAGALPUR', approval_status: 2, created_at: new Date(Date.now() - 15 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-BR-06', user_id: 'KLK30112', name: 'Darbhanga Solar Associates', state: 'Bihar', district: 'DARBHANGA', approval_status: 1, created_at: new Date(Date.now() - 7 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  // Uttar Pradesh - Resco, SSL 18W, Kusum C
-  { id: 'V-UP-01', user_id: 'KLK30101', name: 'Awadh Solar Power Systems', state: 'Uttar Pradesh', district: 'LUCKNOW', approval_status: 1, created_at: new Date(Date.now() - 2 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-UP-02', user_id: 'KLK30102', name: 'Kashi Renewable Services', state: 'Uttar Pradesh', district: 'VARANASI', approval_status: 1, created_at: new Date(Date.now() - 7 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-UP-03', user_id: 'KLK30103', name: 'Braj Power Solutions', state: 'Uttar Pradesh', district: 'AGRA', approval_status: 0, created_at: new Date(Date.now() - 3 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-UP-04', user_id: 'KLK30104', name: 'Prayag Clean Tech', state: 'Uttar Pradesh', district: 'PRAYAGRAJ', approval_status: 1, created_at: new Date(Date.now() - 14 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-UP-05', user_id: 'KLK30110', name: 'Rohilkhand Solar Ltd', state: 'Uttar Pradesh', district: 'BAREILLY', approval_status: 1, created_at: new Date(Date.now() - 9 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-UP-06', user_id: 'KLK30118', name: 'Meerut Renewable Agency', state: 'Uttar Pradesh', district: 'MEERUT', approval_status: 1, created_at: new Date(Date.now() - 11 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  // Jammu & Kashmir
-  { id: 'V-JM-01', user_id: 'KLK40001', name: 'Tawi Solar Enterprises', state: 'Jammu', district: 'JAMMU', approval_status: 1, created_at: new Date(Date.now() - 5 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-JM-02', user_id: 'KLK40002', name: 'Chenab Renewable Works', state: 'Jammu', district: 'UDHAMPUR', approval_status: 0, created_at: new Date(Date.now() - 2 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-JK-01', user_id: 'KLK40010', name: 'Chinar Green Energy', state: 'Kashmir', district: 'SRINAGAR', approval_status: 1, created_at: new Date(Date.now() - 6 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-JK-02', user_id: 'KLK40011', name: 'Jhelum Solar Solutions', state: 'Kashmir', district: 'BARAMULLA', approval_status: 1, created_at: new Date(Date.now() - 8 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  // Karnataka
-  { id: 'V-KA-01', user_id: 'KLK50001', name: 'Deccan Solar Systems', state: 'Karnataka', district: 'BENGALURU URBAN', approval_status: 1, created_at: new Date(Date.now() - 4 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-KA-02', user_id: 'KLK50002', name: 'Mysuru Renewable Infra', state: 'Karnataka', district: 'MYSURU', approval_status: 0, created_at: new Date(Date.now() - 1 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  // Goa
-  { id: 'V-GA-01', user_id: 'KLK60001', name: 'Mandovi Solar Power', state: 'Goa', district: 'NORTH GOA', approval_status: 1, created_at: new Date(Date.now() - 11 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  // Punjab
-  { id: 'V-PB-01', user_id: 'KLK70001', name: 'Majha Clean Energy', state: 'Punjab', district: 'AMRITSAR', approval_status: 1, created_at: new Date(Date.now() - 13 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  { id: 'V-PB-02', user_id: 'KLK70002', name: 'Malwa Solar Power', state: 'Punjab', district: 'LUDHIANA', approval_status: 0, created_at: new Date(Date.now() - 2 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-  // Arunachal
-  { id: 'V-AR-01', user_id: 'KLK80001', name: 'Himalayan Sun Power', state: 'Arunachal Pradesh', district: 'PAPUM PARE', approval_status: 1, created_at: new Date(Date.now() - 16 * 86400000).toISOString(), updated_at: new Date().toISOString() },
-];
+interface ProjectVendorRow {
+  project: string;
+  displayName: string;
+  vendor_count: number;
+}
 
-// Takes an already-extracted (and company-filtered) list
-const toUsers = (list: any[]): UserRow[] =>
-  list
-    .map((u: any) => ({
-      id: String(u.id ?? u.user_id ?? ''),
-      user_id: String(u.user_id ?? u.id ?? ''),
-      name: String(u.name ?? u.agency_name ?? u.vendor_name ?? ''),
-      state: String(u.state ?? u.state_name ?? 'Unknown').trim(),
-      district: String(u.district ?? u.district_name ?? 'Unknown').trim().toUpperCase(),
-      approval_status: Number(u.approval_status ?? (u.status === 'Active' ? 1 : 0)),
-      created_at: String(u.created_at ?? ''),
-      updated_at: String(u.updated_at ?? u.created_at ?? ''),
-    }))
-    .filter((u) => u.id !== '');
+interface RegisterCategoryRow {
+  category: string;
+  count: number;
+  approved: number;
+}
 
 const cv = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const num = (x: number) => x.toLocaleString('en-IN');
 const pad = (x: number) => String(x).padStart(2, '0');
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const fmtDate = (d: Date) => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
-const fmtTime = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+const fmtTime = (d: Date) =>
+  d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
 const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Responsive chart height (smaller on phones)
+const formatStateLabel = (raw: string): string => {
+  const s = raw.trim();
+  if (!s) return 'Unknown';
+  if (s.toLowerCase() === 'up') return 'UP';
+  if (s.toLowerCase() === 'jk') return 'JK';
+  return s
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+};
+
+const formatProjectLabel = (raw: string): string => {
+  const s = raw.trim();
+  if (!s) return '—';
+  if (!s.includes('_')) return s;
+  const upperTokens = new Set(['up', 'jk', 'ssl', 'swp', 'srt', 'shl', 'ula', 'amc', 'resco', 'ssl18w', 'srlmsrt', 'srt70mw']);
+  return s
+    .split('_')
+    .filter(Boolean)
+    .map((part) => {
+      const lower = part.toLowerCase();
+      if (lower === 'srt70mw') return 'SRT-70MW';
+      if (lower === 'kusumb') return 'KusumB';
+      if (lower === 'powerpack') return 'Powerpack';
+      if (lower === 'ongrid') return 'Ongrid';
+      if (lower === 'offgrid') return 'Offgrid';
+      if (upperTokens.has(lower)) return part.toUpperCase();
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join(' ');
+};
+
 const useChartHeight = (desktop: number, mobile: number) => {
   const pick = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? mobile : desktop);
   const [h, setH] = useState(pick);
@@ -122,7 +99,6 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -160,8 +136,6 @@ const PAGE_CSS = `
     min-width: 0;
     justify-content: flex-end;
   }
-
-  /* Search: shrink when space is tight */
   .solar-erp-page .ax-card__actions .ax-search,
   .solar-erp-page .ax-card__actions [class*="search"] {
     flex: 1 1 140px;
@@ -169,8 +143,6 @@ const PAGE_CSS = `
     max-width: 260px;
   }
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
-
-  /* Export toolbar: compact layout */
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
   .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
     flex: 0 1 auto;
@@ -183,7 +155,6 @@ const PAGE_CSS = `
     min-width: 0;
   }
 
-  /* Tables: responsive scroll container */
   .solar-erp-page .ax-table-wrap,
   .solar-erp-page .ax-table-wrapper {
     width: 100%;
@@ -194,18 +165,35 @@ const PAGE_CSS = `
   .solar-erp-page .ax-table { min-width: 480px; }
   .solar-erp-page .ax-welcome__lede { max-width: 780px; }
 
-  /* Filter bar */
   .solar-erp-page .dle-filter-item { display: flex; align-items: center; gap: 6px; }
-  .solar-erp-page .dle-filter-item select { width: 165px; }
+  .solar-erp-page .dle-filter-item select { width: 175px; }
 
-  /* ───── Tablet (<=1100px) ───── */
+  .solar-erp-page .ax-statgroup__cell--clickable {
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    transition: background 140ms ease;
+  }
+  .solar-erp-page .ax-statgroup__cell--clickable:hover {
+    background: var(--ax-surface-subtle);
+  }
+  .solar-erp-page .ax-ranklist__item--clickable {
+    cursor: pointer;
+    border-radius: var(--ax-radius-sm);
+    padding: 4px 6px;
+    margin: -4px -6px;
+    transition: background 140ms ease;
+  }
+  .solar-erp-page .ax-ranklist__item--clickable:hover {
+    background: var(--ax-surface-subtle);
+  }
+
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
     .solar-erp-page .ax-col--4 { grid-column: span 12; }
     .solar-erp-page .ax-col--3 { grid-column: span 6; }
-
-    /* Export buttons: icon-only on tablet */
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 0;
       gap: 0;
@@ -221,7 +209,6 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* ───── Mobile (<=760px): Stack and full width ───── */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -232,12 +219,8 @@ const PAGE_CSS = `
     .solar-erp-page .ax-welcome__stats {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
     }
-    .solar-erp-page .ax-grid--2 {
-      grid-template-columns: 1fr !important;
-    }
     .solar-erp-page .dle-filter-item { width: 100%; justify-content: space-between; }
     .solar-erp-page .dle-filter-item select { flex: 1; width: auto; max-width: 100%; }
-
     .solar-erp-page .ax-card__header {
       flex-direction: column;
       flex-wrap: nowrap;
@@ -268,7 +251,6 @@ const PAGE_CSS = `
       justify-content: flex-start;
       gap: 8px;
     }
-    /* Full width search on mobile */
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] {
       flex: 1 1 100%;
@@ -283,7 +265,6 @@ const PAGE_CSS = `
       justify-content: flex-start;
       gap: 6px;
     }
-    /* Compact export toolbar buttons */
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 12px;
       gap: 4px;
@@ -292,11 +273,8 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
   @media (max-width: 490px) {
-    .solar-erp-page .ax-welcome__stats {
-      grid-template-columns: 1fr !important;
-    }
+    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
     .solar-erp-page .ax-col--3 { grid-column: span 12; }
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 11px;
@@ -306,27 +284,32 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Icons (Tabler style) ───────── */
+/* ───────── Icons ───────── */
 const ICON_REFRESH = (
   <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
 );
 const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
-const svg = (children: React.ReactNode) => (
+const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
 const I_PIN = svg(<><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0" /></>);
 const I_USERS = svg(<><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></>);
-const I_BOLT = svg(<path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" />);
 const I_LIST = svg(<><path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" /></>);
 const I_CLOCK = svg(<><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M12 7v5l3 3" /></>);
 const I_DONE = svg(<><path d="M7 12l5 5l10 -10" /><path d="M2 12l5 5m5 -5l5 -5" /></>);
-const I_X = svg(<><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M10 10l4 4m0 -4l-4 4" /></>);
+const I_ALERT = svg(<><path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /><path d="M12 17h.01" /></>);
+const I_BOX = svg(<><path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" /><path d="M12 12l8 -4.5" /><path d="M12 12l0 9" /><path d="M12 12l-8 -4.5" /></>);
+const I_PAY = svg(<><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4" /></>);
+const I_PLUS = svg(<><path d="M12 5v14" /><path d="M5 12h14" /></>);
+const I_ASSIGN = svg(<><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" /><path d="M9 12l2 2l4 -4" /></>);
+const I_REPORT = svg(<><path d="M3 12m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M9 8m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M15 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /></>);
+const I_MODULES = svg(<><path d="M4 4h6v6h-6z" /><path d="M14 4h6v6h-6z" /><path d="M4 14h6v6h-6z" /><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /></>);
 
 /* ───────── KPI card ───────── */
 interface KpiProps {
-  icon: React.ReactNode;
+  icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
   label: string;
   value: string;
@@ -346,11 +329,10 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
   pink: { bg: 'color-mix(in oklab, var(--ax-viz-pink) 14%, transparent)', fg: 'var(--ax-viz-pink)', apex: '--ax-viz-pink' },
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red) 14%, transparent)', fg: 'var(--ax-viz-red)', apex: '--ax-viz-red' },
 };
+
 function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
   const t = TONE[tone];
-  const hasSpark = Array.isArray(spark) && spark.length > 1;
-  const allZeros = hasSpark && spark.every((v) => v === 0);
-  const safeSpark = allZeros ? [0, 1, 0, 1, 0, 0, 1] : spark;
+  const hasSpark = Array.isArray(spark) && spark.length > 1 && spark.some((v) => v > 0);
 
   return (
     <div
@@ -392,13 +374,13 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
             <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
               <Suspense fallback={<div style={{ width: 68, height: 26 }} />}>
                 <ApexChart
-                  key={`${label}-${safeSpark!.join(',')}-${sparkType}`}
+                  key={`${label}-${spark!.join(',')}-${sparkType}`}
                   type={sparkType}
                   sparkline
                   tooltip={false}
                   height={26}
                   color={t.apex}
-                  series={[{ name: label, data: safeSpark! }]}
+                  series={[{ name: label, data: spark! }]}
                   style={{ minHeight: 26, width: 68 }}
                   apex={{
                     yaxis: { min: 0, forceNiceScale: true },
@@ -418,151 +400,51 @@ const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems
 const labelStyle = { fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', fontWeight: 500 } as const;
 const footerStyle = { borderTop: '1px solid var(--ax-border, #e2e8f0)', padding: 'var(--ax-space-3) var(--ax-space-4)' } as const;
 
-// Dashboard click-through target for Super Admin Vendor Directory
-const VENDOR_USERS_ROUTE = '/vendor-management/users';
-
-interface VendorDashboardIntegration {
-  success?: boolean;
-  date?: string;
-  company_id?: string;
-  assam?: {
-    swp?: {
-      total: number;
-      verified: number;
-      pending: number;
-      districts: number;
-      claims: number;
-    };
-  };
-  bihar?: {
-    documentation?: {
-      summary?: {
-        total_district: number;
-        total_lights: number;
-        completed_panchayats: number;
-        pending_panchayats: number;
-      };
-      districts?: Array<{
-        district: string;
-        total_blocks: number;
-        total_panchayats: number;
-        total_lights: number;
-        completed: number;
-        pending: number;
-      }>;
-    };
-    field_amc?: {
-      total: number;
-      working: number;
-      not_working: number;
-      districts: number;
-    };
-  };
-  up?: {
-    documentation?: {
-      summary?: {
-        total_district: number;
-        total_lights: number;
-        completed_panchayats: number;
-        pending_panchayats: number;
-      };
-      districts?: Array<{
-        district: string;
-        total_blocks: number;
-        total_panchayats: number;
-        total_lights: number;
-        completed: number;
-        pending: number;
-      }>;
-    };
-    field_amc?: {
-      total: number;
-      working: number;
-      not_working: number;
-      districts: number;
-    };
-  };
-  attendance?: {
-    records: number;
-    still_open: number;
-    punched_out: number;
-  };
-  daily_work?: {
-    people: number;
-    sites: number;
-    distance_km: number;
-  };
-}
-
 export function VendorManagementDashboard() {
   const navigate = useNavigate();
-  const [users, setUsers] = useState<UserRow[]>(DEFAULT_VENDORS);
-  const [integration, setIntegration] = useState<VendorDashboardIntegration>({
-    assam: {
-      swp: {
-        total: 110,
-        verified: 74,
-        pending: 36,
-        districts: 14,
-        claims: 19,
-      },
-    },
-    attendance: {
-      records: 38,
-      still_open: 29,
-      punched_out: 9,
-    },
-    daily_work: {
-      people: 38,
-      sites: 46,
-      distance_km: 182,
-    },
-  });
-  const [loading, setLoading] = useState(false);
+  const [dashData, setDashData] = useState<VendorDashboardSummary | null>(null);
+  const [vendorsList, setVendorsList] = useState<VendorMasterItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(new Date());
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [selectedState, setSelectedState] = useState('All');
-  const [selectedDistrict, setSelectedDistrict] = useState('All');
-  const [query, setQuery] = useState('');
+  const [projectQuery, setProjectQuery] = useState('');
+  const [userEmailQuery, setUserEmailQuery] = useState('');
   const [hiddenStateColumns, setHiddenStateColumns] = useState<string[]>([]);
-  const [hiddenDistrictColumns, setHiddenDistrictColumns] = useState<string[]>([]);
+  const [hiddenProjectColumns, setHiddenProjectColumns] = useState<string[]>([]);
   const chartH = useChartHeight(320, 260);
   const donutH = useChartHeight(230, 210);
+  const gaugeH = useChartHeight(210, 190);
 
-  // Load Vendor Network data & integrations
   const load = useCallback(async () => {
     setLoading(true);
     setErrors([]);
-    try {
-      const [res, integRes] = await Promise.allSettled([
-        dleService.getAdminUsers(),
-        dleService.getDleDashboardIntegration(),
-      ]);
+    const errs: string[] = [];
 
-      if (res.status === 'fulfilled') {
-        const fetched = toUsers(filterByCompany(extractList(res.value)));
-        if (fetched.length > 0) {
-          setUsers(fetched);
-        } else {
-          setUsers(DEFAULT_VENDORS);
-        }
-      } else {
-        setUsers(DEFAULT_VENDORS);
-      }
+    const [dashRes, vendorsRes] = await Promise.allSettled([
+      vendorOperationsService.getVendorDashboard(),
+      vendorOperationsService.getVendors(),
+    ]);
 
-      if (integRes.status === 'fulfilled' && integRes.value) {
-        const val = integRes.value?.data ?? integRes.value;
-        if (val) {
-          setIntegration((prev) => ({
-            ...prev,
-            ...val,
-            assam: prev.assam,
-          }));
-        }
-      }
-    } catch {
-      setUsers(DEFAULT_VENDORS);
+    if (dashRes.status === 'fulfilled' && dashRes.value) {
+      setDashData(dashRes.value);
+    } else {
+      setDashData(null);
+      errs.push(
+        dashRes.status === 'rejected'
+          ? dashRes.reason?.message || 'Failed to load /admin/vendor/dashboard'
+          : 'Empty dashboard API response'
+      );
     }
+
+    if (vendorsRes.status === 'fulfilled') {
+      setVendorsList(Array.isArray(vendorsRes.value) ? vendorsRes.value : []);
+    } else {
+      setVendorsList([]);
+      errs.push(vendorsRes.reason?.message || 'Failed to load /admin/vendor/view');
+    }
+
+    setErrors(errs);
     setUpdatedAt(new Date());
     setLoading(false);
   }, []);
@@ -571,174 +453,202 @@ export function VendorManagementDashboard() {
     load();
   }, [load]);
 
-  /* ───────── Filter options & filtered rows ───────── */
-  const stateOptions = useMemo(
-    () => [...new Set(users.map((u) => u.state))].sort(),
-    [users]
-  );
-  const districtOptions = useMemo(
-    () => [...new Set(users.filter((u) => selectedState === 'All' || u.state === selectedState).map((u) => u.district))].sort(),
-    [users, selectedState]
-  );
-  const filteredUsers = useMemo(
-    () =>
-      users.filter(
-        (u) =>
-          (selectedState === 'All' || u.state === selectedState) &&
-          (selectedDistrict === 'All' || u.district === selectedDistrict)
-      ),
-    [users, selectedState, selectedDistrict]
-  );
-  const filtersActive = selectedState !== 'All' || selectedDistrict !== 'All';
+  /* ───────── Derived Data Strictly from API Responses ───────── */
+  const filteredVendorsList = useMemo(() => {
+    if (selectedState === 'All') return vendorsList;
+    const target = selectedState.trim().toLowerCase();
+    return vendorsList.filter((v) => String(v.state || '').trim().toLowerCase() === target);
+  }, [vendorsList, selectedState]);
 
-  /* Dashboard -> View Data navigation */
-  const openUsers = (params: Record<string, string> = {}) => {
-    const merged: Record<string, string> = { state: selectedState, district: selectedDistrict, ...params };
-    const search = new URLSearchParams();
-    Object.entries(merged).forEach(([key, value]) => {
-      if (value && value !== 'All') search.set(key, value);
+  const stateOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    (dashData?.vstate || []).forEach((item) => {
+      const key = String(item.state || '').trim().toLowerCase();
+      if (key && !map.has(key)) map.set(key, formatStateLabel(item.state));
     });
-    const qs = search.toString();
-    navigate(`${VENDOR_USERS_ROUTE}${qs ? `?${qs}` : ''}`);
-  };
-
-  const openState = (state: string) => openUsers({ state, district: 'All' });
-  const openDistrict = (state: string, district: string) => openUsers({ state, district });
-  const openApproval = (approval: string) => openUsers({ approval });
-
-  /* ───────── Derived stats ───────── */
-  const { kpis, stateStats, districtStats, daily, recent } = useMemo(() => {
-    const now = new Date();
-    const cutoff = Date.now() - ACTIVE_WINDOW_DAYS * 86400000;
-    const createdTs = (u: UserRow) => {
-      const t = Date.parse(u.created_at);
-      return Number.isNaN(t) ? null : t;
-    };
-    // Active = created/updated in last N days
-    const isActive = (u: UserRow) => {
-      const t = Date.parse(u.updated_at || u.created_at);
-      return !Number.isNaN(t) && t >= cutoff;
-    };
-    const isApproved = (u: UserRow) => u.approval_status === STATUS_APPROVED;
-    const isRejected = (u: UserRow) => u.approval_status === STATUS_REJECTED;
-    const isPending = (u: UserRow) => !isApproved(u) && !isRejected(u);
-
-    const stateMap = new Map<string, StateStat>();
-    const distMap = new Map<string, DistrictStat>();
-
-    filteredUsers.forEach((u) => {
-      let s = stateMap.get(u.state);
-      if (!s) {
-        s = { state: u.state, dles: 0, activeDles: 0, pending: 0, approved: 0, rejected: 0 };
-        stateMap.set(u.state, s);
-      }
-      const dk = `${u.state}|${u.district}`;
-      let d = distMap.get(dk);
-      if (!d) {
-        d = { state: u.state, district: u.district, activeDles: 0, totalDles: 0 };
-        distMap.set(dk, d);
-      }
-
-      s.dles += 1;
-      d.totalDles += 1;
-      if (isActive(u)) {
-        s.activeDles += 1;
-        d.activeDles += 1;
-      }
-      if (isApproved(u)) s.approved += 1;
-      else if (isRejected(u)) s.rejected += 1;
-      else s.pending += 1;
+    vendorsList.forEach((v) => {
+      const key = String(v.state || '').trim().toLowerCase();
+      if (key && !map.has(key)) map.set(key, formatStateLabel(v.state));
     });
+    return [...map.entries()]
+      .map(([key, label]) => ({ key, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [dashData?.vstate, vendorsList]);
 
-    const stateStats: StateStat[] = [...stateMap.values()].sort((a, b) => b.dles - a.dles);
-    const districtStats: DistrictStat[] = [...distMap.values()].sort(
-      (a, b) => b.activeDles - a.activeDles || b.totalDles - a.totalDles
-    );
+  const stateSummaryRows = useMemo<StateSummaryRow[]>(() => {
+    const map = new Map<string, StateSummaryRow>();
 
-    // Last 14 days daily series (sparklines)
-    const daily = Array.from({ length: 14 }, (_, i) => {
-      const d = new Date(now);
-      d.setDate(d.getDate() - (13 - i));
-      const dr = filteredUsers.filter((u) => {
-        const t = createdTs(u);
-        return t !== null && sameDay(new Date(t), d);
+    (dashData?.vstate || []).forEach((s) => {
+      const key = String(s.state || '').trim().toLowerCase() || 'unknown';
+      map.set(key, {
+        stateKey: key,
+        stateLabel: formatStateLabel(s.state || 'Unknown'),
+        vendors: Number(s.vendor ?? 0),
+        approved: 0,
+        pending: 0,
+        inactive: 0,
       });
-      const activeCount = filteredUsers.filter((u) => {
-        const t = Date.parse(u.updated_at || u.created_at);
-        return !Number.isNaN(t) && sameDay(new Date(t), d);
-      }).length;
-      return {
-        dles: dr.length,
-        active: activeCount,
-        approved: dr.filter(isApproved).length,
-        rejected: dr.filter(isRejected).length,
-        pending: dr.filter(isPending).length,
-      };
     });
 
-    const recent = filteredUsers
-      .map((u) => ({ u, t: createdTs(u) }))
-      .filter((x): x is { u: UserRow; t: number } => x.t !== null)
-      .sort((a, b) => b.t - a.t)
-      .slice(0, 6);
+    vendorsList.forEach((v) => {
+      const key = String(v.state || '').trim().toLowerCase() || 'unknown';
+      let row = map.get(key);
+      if (!row) {
+        row = {
+          stateKey: key,
+          stateLabel: formatStateLabel(v.state || 'Unknown'),
+          vendors: 0,
+          approved: 0,
+          pending: 0,
+          inactive: 0,
+        };
+        map.set(key, row);
+      }
+      if (!dashData?.vstate?.length) {
+        row.vendors += 1;
+      }
+      if (v.status === 'Inactive') {
+        row.inactive += 1;
+      } else if (v.profile_approved === 1) {
+        row.approved += 1;
+      } else {
+        row.pending += 1;
+      }
+    });
 
-    const approved = filteredUsers.filter(isApproved).length;
-    const rejected = filteredUsers.filter(isRejected).length;
+    const all = [...map.values()].sort((a, b) => b.vendors - a.vendors || a.stateLabel.localeCompare(b.stateLabel));
+    if (selectedState === 'All') return all;
+    return all.filter((r) => r.stateKey === selectedState.toLowerCase());
+  }, [dashData?.vstate, vendorsList, selectedState]);
 
-    return {
-      stateStats,
-      districtStats,
-      daily,
-      recent,
-      kpis: {
-        states: stateStats.length,
-        dles: filteredUsers.length,
-        activeDles: filteredUsers.filter(isActive).length,
-        pending: filteredUsers.length - approved - rejected,
-        approved,
-        rejected,
-        districts: distMap.size,
-        todayDles: daily[13].dles,
-      },
-    };
-  }, [filteredUsers]);
+  const projectRows = useMemo<ProjectVendorRow[]>(() => {
+    const raw = Array.isArray(dashData?.projectWiseVendors) ? dashData.projectWiseVendors : [];
+    return raw
+      .map((item) => ({
+        project: String(item.project || ''),
+        displayName: formatProjectLabel(String(item.project || '')),
+        vendor_count: Number(item.vendor_count ?? 0),
+      }))
+      .sort((a, b) => b.vendor_count - a.vendor_count || a.displayName.localeCompare(b.displayName));
+  }, [dashData?.projectWiseVendors]);
 
-  /* ───────── District table (search + pagination) ───────── */
-  const deferredQuery = useDeferredValue(query);
-  const tableDistricts = useMemo(() => {
-    const q = deferredQuery.trim().toLowerCase();
-    return districtStats.filter(
-      (d) => !q || d.district.toLowerCase().includes(q) || d.state.toLowerCase().includes(q)
+  const registerCategories = useMemo<RegisterCategoryRow[]>(() => {
+    const map = new Map<string, RegisterCategoryRow>();
+    filteredVendorsList.forEach((v) => {
+      const label = String(v.register_for || v.registerFor || 'Unspecified').trim() || 'Unspecified';
+      const existing = map.get(label) || { category: label, count: 0, approved: 0 };
+      existing.count += 1;
+      if (v.profile_approved === 1) existing.approved += 1;
+      map.set(label, existing);
+    });
+    return [...map.values()].sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+  }, [filteredVendorsList]);
+
+  const deferredProjectQuery = useDeferredValue(projectQuery);
+  const filteredProjects = useMemo(() => {
+    const q = deferredProjectQuery.trim().toLowerCase();
+    if (!q) return projectRows;
+    return projectRows.filter(
+      (p) => p.displayName.toLowerCase().includes(q) || p.project.toLowerCase().includes(q)
     );
-  }, [districtStats, deferredQuery]);
+  }, [projectRows, deferredProjectQuery]);
+
   const {
-    paginatedData: pagedDistricts,
+    paginatedData: pagedProjects,
     currentPage,
     pageSize,
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
+  } = usePagination({ data: filteredProjects, initialPageSize: 15 });
 
   useEffect(() => {
     setPage(1);
-  }, [query, selectedState, selectedDistrict, setPage]);
+  }, [projectQuery, setPage]);
 
-  const chartDistricts = districtStats.slice(0, 15);
+  const validUserEmails = useMemo(() => {
+    const list = Array.isArray(dashData?.user) ? dashData.user : [];
+    return list
+      .map((u) => String(u?.email || '').trim())
+      .filter((email) => email.length > 0);
+  }, [dashData?.user]);
 
-  const districtCols: ExportColumn<DistrictStat>[] = [
-    { header: 'District', accessor: 'district' },
-    { header: 'State', accessor: 'state' },
-    { header: 'Active Vendors', accessor: 'activeDles' },
-    { header: 'Total Vendors', accessor: 'totalDles' },
-  ];
-  const stateCols: ExportColumn<StateStat>[] = [
-    { header: 'State', accessor: 'state' },
-    { header: 'Total Vendors', accessor: 'dles' },
-    { header: 'Active Vendors', accessor: 'activeDles' },
-    { header: 'Pending', accessor: 'pending' },
+  const filteredUserEmails = useMemo(() => {
+    const q = userEmailQuery.trim().toLowerCase();
+    if (!q) return validUserEmails;
+    return validUserEmails.filter((email) => email.toLowerCase().includes(q));
+  }, [validUserEmails, userEmailQuery]);
+
+  const approvalStats = useMemo(() => {
+    let approved = 0;
+    let pending = 0;
+    let inactive = 0;
+    filteredVendorsList.forEach((v) => {
+      if (v.status === 'Inactive') inactive += 1;
+      else if (v.profile_approved === 1) approved += 1;
+      else pending += 1;
+    });
+    return { approved, pending, inactive, total: filteredVendorsList.length };
+  }, [filteredVendorsList]);
+
+  const recentVendors = useMemo(() => {
+    return [...filteredVendorsList]
+      .map((v) => ({
+        v,
+        ts: Date.parse(v.created_at || v.doj || ''),
+      }))
+      .filter((x) => !Number.isNaN(x.ts))
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 6);
+  }, [filteredVendorsList]);
+
+  const totalVendorsCount =
+    selectedState === 'All'
+      ? Number(dashData?.vendor ?? vendorsList.length)
+      : stateSummaryRows.reduce((sum, r) => sum + r.vendors, 0);
+
+  const totalStatesCount =
+    selectedState === 'All'
+      ? Number(dashData?.vendor_state ?? stateSummaryRows.length)
+      : stateSummaryRows.length;
+
+  const totalWorkOrdersCount = Number(dashData?.workorder ?? 0);
+  const totalComplaintsCount = Number(dashData?.vcomplaint ?? 0);
+  const totalRmCount = Number(dashData?.vrm ?? 0);
+  const totalPaymentsCount = Number(dashData?.payment_request ?? 0);
+  const topChartProjects = projectRows.slice(0, 15);
+  const topStatesRank = stateSummaryRows.slice(0, 6);
+  const topProjectsRank = projectRows.slice(0, 6);
+  const maxProjectVendorCount = topProjectsRank[0]?.vendor_count || 1;
+  const maxCategoryCount = registerCategories[0]?.count || 1;
+  const stateSpark = (dashData?.vstate || []).map((s) => Number(s.vendor ?? 0));
+  const projectSpark = topChartProjects.map((p) => p.vendor_count);
+
+  const dash = (v: number) => (loading && !dashData && !vendorsList.length ? '…' : num(v));
+
+  const openVendorDirectory = (params: Record<string, string> = {}) => {
+    const search = new URLSearchParams();
+    if (selectedState !== 'All') search.set('state', selectedState);
+    Object.entries(params).forEach(([k, val]) => {
+      if (val && val !== 'All') search.set(k, val);
+    });
+    const qs = search.toString();
+    navigate(`${VENDOR_VIEW_ROUTE}${qs ? `?${qs}` : ''}`);
+  };
+
+  /* ───────── Export Helpers ───────── */
+  const stateCols: ExportColumn<StateSummaryRow>[] = [
+    { header: 'State', accessor: 'stateLabel' },
+    { header: 'Total Vendors', accessor: 'vendors' },
     { header: 'Approved', accessor: 'approved' },
-    { header: 'Rejected', accessor: 'rejected' },
+    { header: 'Pending Approval', accessor: 'pending' },
+    { header: 'Inactive', accessor: 'inactive' },
+  ];
+
+  const projectCols: ExportColumn<ProjectVendorRow>[] = [
+    { header: 'Project Name', accessor: 'displayName' },
+    { header: 'Module Key', accessor: 'project' },
+    { header: 'Assigned Vendors', accessor: 'vendor_count' },
   ];
 
   const makeToolbarColumns = <T,>(columns: ExportColumn<T>[], hidden: string[]) =>
@@ -752,7 +662,6 @@ export function VendorManagementDashboard() {
     columns.filter((column, index) => !hidden.includes(`${column.header || ''}-${index}`));
 
   const escapeExportValue = (value: unknown) => String(value ?? '');
-
   const getExportValue = <T,>(row: T, column: ExportColumn<T>) =>
     typeof column.accessor === 'function'
       ? column.accessor(row)
@@ -776,7 +685,9 @@ export function VendorManagementDashboard() {
       columns.map((column) => column.header || ''),
       ...data.map((row) => columns.map((column) => escapeExportValue(getExportValue(row, column)))),
     ];
-    const csv = csvRows.map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const csv = csvRows
+      .map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\r\n');
     downloadTextFile(`\ufeff${csv}`, `${filename}.csv`, 'text/csv');
   };
 
@@ -802,72 +713,99 @@ export function VendorManagementDashboard() {
 
   const exportToExcel = <T,>(data: T[], columns: ExportColumn<T>[], filename: string) => {
     if (!data.length || !columns.length) return;
-    const tableHtml = `<table border="1"><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${data.map((row) => `<tr>${columns.map((c) => `<td>${escapeHtml(escapeExportValue(getExportValue(row, c)))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    const tableHtml = `<table border="1"><thead><tr>${columns
+      .map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`)
+      .join('')}</tr></thead><tbody>${data
+      .map(
+        (row) =>
+          `<tr>${columns.map((c) => `<td>${escapeHtml(escapeExportValue(getExportValue(row, c)))}</td>`).join('')}</tr>`
+      )
+      .join('')}</tbody></table>`;
     const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8" /></head><body>${tableHtml}</body></html>`;
     downloadTextFile(`\ufeff${html}`, `${filename}.xls`, 'application/vnd.ms-excel');
   };
 
   const exportToPDF = <T,>(data: T[], columns: ExportColumn<T>[], title: string) => {
     if (!data.length || !columns.length) return;
-    const pdfRows = data.map((row) => columns.map((column) => escapeHtml(escapeExportValue(getExportValue(row, column)))));
+    const pdfRows = data.map((row) =>
+      columns.map((column) => escapeHtml(escapeExportValue(getExportValue(row, column))))
+    );
     const printWindow = window.open('', '_blank', 'width=1200,height=800');
     if (!printWindow) return;
-    printWindow.document.write(`<!doctype html><html><head><meta charset="UTF-8" /><title>${escapeHtml(title)}</title><style>
+    printWindow.document.write(
+      `<!doctype html><html><head><meta charset="UTF-8" /><title>${escapeHtml(title)}</title><style>
       *{box-sizing:border-box}body{font-family:Arial,sans-serif;padding:24px;color:#222}h1{font-size:20px;margin:0 0 16px}
       table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #d8dee6;padding:7px 8px;text-align:left;vertical-align:top}
       th{background:#f3f5f7;font-weight:700}@media print{body{padding:0}@page{size:landscape;margin:12mm}}
-    </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${pdfRows.map((row) => `<tr>${row.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
+      </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${columns
+        .map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`)
+        .join('')}</tr></thead><tbody>${pdfRows
+        .map((row) => `<tr>${row.map((v) => `<td>${v}</td>`).join('')}</tr>`)
+        .join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`
+    );
     printWindow.document.close();
     printWindow.focus();
   };
 
   const stateToolbarColumns = makeToolbarColumns(stateCols, hiddenStateColumns);
-  const districtToolbarColumns = makeToolbarColumns(districtCols, hiddenDistrictColumns);
-
+  const projectToolbarColumns = makeToolbarColumns(projectCols, hiddenProjectColumns);
   const stamp = new Date().toISOString().slice(0, 10);
-  const dash = (v: number) => (loading && !users.length ? '…' : num(v));
-  const pctApproved = pctOf(kpis.approved, kpis.dles);
-  const pctPending = pctOf(kpis.pending, kpis.dles);
-  const pctRejected = pctOf(kpis.rejected, kpis.dles);
-  const pctActive = pctOf(kpis.activeDles, kpis.dles);
-  const stateNames = stateStats.map((s) => s.state).join(', ') || 'States covered';
+
+  const pctApproved = pctOf(approvalStats.approved, approvalStats.total);
+  const pctPending = pctOf(approvalStats.pending, approvalStats.total);
+  const pctInactive = pctOf(approvalStats.inactive, approvalStats.total);
 
   const milestones = [
-    { label: '1. Registered Vendors', v: kpis.dles, of: kpis.dles, color: 'var(--ax-viz-emerald)' },
-    { label: '2. Approved', v: kpis.approved, of: kpis.dles, color: 'var(--ax-accent)' },
-    { label: '3. Pending Approval', v: kpis.pending, of: kpis.dles, color: 'var(--ax-viz-amber)' },
-    { label: '4. Rejected', v: kpis.rejected, of: kpis.dles, color: 'var(--ax-viz-red)' },
-    { label: `5. Active Vendors (last ${ACTIVE_WINDOW_DAYS} days)`, v: kpis.activeDles, of: kpis.dles, color: 'var(--ax-viz-cyan)' },
+    { label: '1. Total Vendors (API)', v: totalVendorsCount, of: totalVendorsCount, color: 'var(--ax-accent)' },
+    { label: '2. Approved Vendors', v: approvalStats.approved, of: approvalStats.total || totalVendorsCount, color: 'var(--ax-viz-emerald)' },
+    { label: '3. Pending Profile Approval', v: approvalStats.pending, of: approvalStats.total || totalVendorsCount, color: 'var(--ax-viz-amber)' },
+    { label: '4. Inactive Vendors', v: approvalStats.inactive, of: approvalStats.total || totalVendorsCount, color: 'var(--ax-viz-red)' },
   ];
 
-  const canAssam = canAccessState('assam');
-  const canBihar = canAccessState('bihar');
-  const canUP = canAccessState('up');
-
-  const assamSwp = integration.assam?.swp;
-  const biharAmc = integration.bihar?.field_amc;
-  const upAmc = integration.up?.field_amc;
-  const attendance = integration.attendance;
-  const dailyWork = integration.daily_work;
+  const quickActions = [
+    { label: 'Vendor Directory', icon: I_USERS, to: '/vendor-management/vendor/view' },
+    { label: 'Add Vendor', icon: I_PLUS, to: '/vendor-management/vendor/add' },
+    { label: 'Work Orders', icon: I_LIST, to: '/vendor-management/workorder/view' },
+    { label: 'Add Work Order', icon: I_PLUS, to: '/vendor-management/workorder/add' },
+    { label: 'Assign Order', icon: I_ASSIGN, to: '/vendor-management/workorder-assign/add' },
+    { label: 'Assigned List', icon: I_MODULES, to: '/vendor-management/workorder-assign/view' },
+    { label: 'RM Requests', icon: I_BOX, to: '/vendor-management/rm-request/view' },
+    { label: 'Payments', icon: I_PAY, to: '/vendor-management/payment/view' },
+    { label: 'Complaints', icon: I_ALERT, to: '/vendor-management/complaint/view' },
+    { label: 'Progress Report', icon: I_REPORT, to: '/vendor-management/report/view-daily-progress' },
+  ];
 
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
 
-      {/* 1. Page Header */}
+      {/* 1. Page Header with Breadcrumb */}
       <PageHead
         title="Vendor Management Dashboard"
+        breadcrumbs={[
+          { label: 'Vendor Management', href: '/vendor-management' },
+          { label: 'Dashboard' },
+        ]}
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
-            Vendor network across states · Active = updated in last {ACTIVE_WINDOW_DAYS} days
+            {dashData?.loginName ? `${dashData.loginName} · ` : ''}
+            {dashData?.company_id ? `Company ${dashData.company_id} · ` : ''}
+            {dashData?.state ? `Home State: ${formatStateLabel(dashData.state)} · ` : ''}
+            Live API metrics
             {updatedAt ? ` · last updated ${fmtTime(updatedAt)}` : ''}
           </span>
         }
         actions={
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
-              <span className="ax-badge__dot" /> States: {dash(kpis.states)}
+              <span className="ax-badge__dot" /> States: {dash(totalStatesCount)}
             </span>
+            <Link to="/vendor-management/vendor/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
+              + Add Vendor
+            </Link>
+            <Link to="/vendor-management/workorder/add" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
+              + Work Order
+            </Link>
             <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" aria-label="Refresh dashboard" onClick={load} disabled={loading}>
               {ICON_REFRESH}
             </button>
@@ -883,7 +821,7 @@ export function VendorManagementDashboard() {
           </div>
         )}
 
-        {/* 2. Operations Filter Bar */}
+        {/* 2. Filter Bar */}
         <section
           className="ax-card ax-card--flat ax-col--12"
           role="region"
@@ -901,7 +839,7 @@ export function VendorManagementDashboard() {
                   border: '1px solid rgba(var(--ax-accent-rgb), 0.18)',
                 }}
               >
-                {ICON_FILTER} Filter Operations
+                {ICON_FILTER} Filter by State
               </span>
 
               <div className="ax-cluster dle-filter-item" style={{ gap: '6px', alignItems: 'center' }}>
@@ -911,294 +849,280 @@ export function VendorManagementDashboard() {
                   className="ax-input ax-input--sm"
                   style={{ height: 30, fontSize: 'var(--ax-text-xs)', paddingInline: '8px' }}
                   value={selectedState}
-                  onChange={(e) => { setSelectedState(e.target.value); setSelectedDistrict('All'); }}
+                  onChange={(e) => setSelectedState(e.target.value)}
                 >
                   <option value="All">All States ({stateOptions.length})</option>
-                  {stateOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+                  {stateOptions.map((s) => (
+                    <option key={s.key} value={s.key}>{s.label}</option>
+                  ))}
                 </select>
               </div>
 
-              <div className="ax-cluster dle-filter-item" style={{ gap: '6px', alignItems: 'center' }}>
-                <label htmlFor="vendor-district-select" style={labelStyle}>District:</label>
-                <select
-                  id="vendor-district-select"
-                  className="ax-input ax-input--sm"
-                  style={{ height: 30, fontSize: 'var(--ax-text-xs)', paddingInline: '8px' }}
-                  value={selectedDistrict}
-                  onChange={(e) => setSelectedDistrict(e.target.value)}
+              {selectedState !== 'All' && (
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--ghost ax-btn--sm"
+                  style={{ height: 28, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
+                  onClick={() => setSelectedState('All')}
                 >
-                  <option value="All">All Districts ({districtOptions.length})</option>
-                  {districtOptions.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
-              </div>
-
-              {filtersActive && (
-                <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" style={{ height: 28, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }} onClick={() => { setSelectedState('All'); setSelectedDistrict('All'); }}>
-                  Reset Filters
+                  Reset Filter
                 </button>
               )}
             </div>
 
             <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', alignItems: 'center' }}>
               <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-subtle)' }}>
-                Showing <b style={{ color: 'var(--ax-text-strong)' }}>{dash(kpis.dles)}</b> Vendors · Active window: <b style={{ color: 'var(--ax-text-strong)' }}>{ACTIVE_WINDOW_DAYS} days</b>
+                Showing <b style={{ color: 'var(--ax-text-strong)' }}>{dash(totalVendorsCount)}</b> Vendors across{' '}
+                <b style={{ color: 'var(--ax-text-strong)' }}>{dash(totalStatesCount)}</b> States ·{' '}
+                <b style={{ color: 'var(--ax-text-strong)' }}>{dash(totalWorkOrdersCount)}</b> Work Orders
               </span>
             </div>
           </div>
         </section>
 
-        {/* 3. Executive Welcome Banner */}
+        {/* 3. Executive Welcome Banner with Quick Actions */}
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Vendor Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
-              <p className="ax-welcome__eyebrow">Vendor Management System</p>
-              <h2 className="ax-card__title">Welcome to Vendor Dashboard</h2>
-              <p className="ax-welcome__lede">
-                Vendor overview: <b>{dash(kpis.dles)} Vendors</b> across <b>{dash(kpis.states)} states</b> and <b>{dash(kpis.districts)} districts</b>.
-                <b> {dash(kpis.activeDles)} ({pctActive}%)</b> active in the last {ACTIVE_WINDOW_DAYS} days, with <b>{dash(kpis.approved)}</b> of <b>{dash(kpis.dles)}</b> Vendors approved.
+              <p className="ax-welcome__eyebrow">
+                Vendor Management System{dashData?.company_id ? ` · ${dashData.company_id}` : ''}
               </p>
+              <h2 className="ax-welcome__title">
+                {dashData?.loginName ? `Welcome, ${dashData.loginName}` : 'Welcome to Vendor Dashboard'}
+              </h2>
+              <p className="ax-welcome__lede">
+                Live vendor portal overview: <b>{dash(totalVendorsCount)} Vendors</b> across <b>{dash(totalStatesCount)} states</b>,{' '}
+                <b>{dash(totalWorkOrdersCount)} Work Orders</b>, <b>{dash(projectRows.length)} Project Modules</b>, and{' '}
+                <b>{dash(validUserEmails.length)} Registered Portal Users</b>.
+              </p>
+              <div className="ax-welcome__actions">
+                <Link to="/vendor-management/vendor/view" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  View Vendors
+                </Link>
+                <Link to="/vendor-management/vendor/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  Add Vendor
+                </Link>
+                <Link to="/vendor-management/workorder/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  Add Work Order
+                </Link>
+                <Link to="/vendor-management/workorder-assign/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  Assign Work Order
+                </Link>
+              </div>
             </div>
 
             <dl className="ax-welcome__stats">
               <div className="ax-welcome__stat">
-                <dt>Total States</dt>
-                <dd className="ax-num">{dash(kpis.states)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{dash(kpis.districts)} Districts</small>
-              </div>
-              <div className="ax-welcome__stat">
                 <dt>Total Vendors</dt>
-                <dd className="ax-num">{dash(kpis.dles)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-accent)' }}>Registered Vendors</small>
+                <dd className="ax-num">{dash(totalVendorsCount)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{dash(totalStatesCount)} States</small>
               </div>
               <div className="ax-welcome__stat">
-                <dt>Active Vendors</dt>
-                <dd className="ax-num">{dash(kpis.activeDles)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-cyan)' }}>{pctActive}% of Vendors</small>
+                <dt>Work Orders</dt>
+                <dd className="ax-num">{dash(totalWorkOrdersCount)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-accent)' }}>Registered orders</small>
               </div>
               <div className="ax-welcome__stat">
-                <dt>Pending</dt>
-                <dd className="ax-num">{dash(kpis.pending)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{dash(kpis.approved)} Approved</small>
+                <dt>Project Modules</dt>
+                <dd className="ax-num">{dash(projectRows.length)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-cyan)' }}>Permission mappings</small>
+              </div>
+              <div className="ax-welcome__stat">
+                <dt>Portal Users</dt>
+                <dd className="ax-num">{dash(validUserEmails.length)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-violet)' }}>Company directory</small>
               </div>
             </dl>
           </div>
         </section>
 
-        {/* 4. KPI Cards */}
-        {(() => {
-          const statesSpark = stateStats.length > 1 ? stateStats.map((s) => s.dles) : [kpis.states || 1, (kpis.states || 1) + 1, kpis.states || 1];
-          const dlesSpark = daily.some((d) => d.dles > 0) ? daily.map((d) => d.dles) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.totalDles) : [2, 5, 8, 12, 18, 25, kpis.dles || 34]);
-          const activeSpark = daily.some((d) => d.active > 0) ? daily.map((d) => d.active) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.activeDles) : [1, 3, 5, 8, 12, 14, kpis.activeDles || 16]);
-          const todaySpark = daily.map((d) => d.dles).some((v) => v > 0) ? daily.map((d) => d.dles) : [0, 1, 0, 2, 1, 0, kpis.todayDles || 0];
-          const pendingSpark = daily.map((d) => d.pending).some((v) => v > 0) ? daily.map((d) => d.pending) : (chartDistricts.slice(0, 8).some((d) => d.totalDles > d.activeDles) ? chartDistricts.slice(0, 8).map((d) => Math.max(0, d.totalDles - d.activeDles)) : [2, 3, 2, 4, 3, 5, kpis.pending || 6]);
-          const approvedSpark = daily.map((d) => d.approved).some((v) => v > 0) ? daily.map((d) => d.approved) : (chartDistricts.length > 1 ? chartDistricts.slice(0, 8).map((d) => d.activeDles || d.totalDles) : [3, 6, 9, 14, 20, kpis.approved || 25]);
-          const rejectedSpark = daily.map((d) => d.rejected).some((v) => v > 0) ? daily.map((d) => d.rejected) : [0, 1, 0, 0, 1, 0, kpis.rejected || 0];
-          const districtsSpark = chartDistricts.length > 1 ? chartDistricts.slice(0, 10).map((d) => d.activeDles || d.totalDles) : [2, 4, 6, 8, 10, kpis.districts || 12];
+   
 
-          return (
-            <>
-              <KpiCard icon={I_PIN} tone="accent" label="Total States" value={dash(kpis.states)} sub={stateNames} spark={statesSpark} onClick={() => openUsers()} />
-              <KpiCard icon={I_USERS} tone="cyan" label="Total Vendors" value={dash(kpis.dles)} unit="Nos." sub="Registered Vendors" spark={dlesSpark} onClick={() => openUsers()} />
-              <KpiCard icon={I_BOLT} tone="cyan" label="Active Vendors" value={dash(kpis.activeDles)} unit="Nos." sub={`Active in last ${ACTIVE_WINDOW_DAYS} days`} badge={`${pctActive}%`} spark={activeSpark} onClick={() => openUsers({ activity: 'active' })} />
-              <KpiCard icon={I_LIST} tone="accent" label="Registered Today" value={dash(kpis.todayDles)} unit="Nos." sub="New Vendors today" spark={todaySpark} onClick={() => openUsers({ created: 'today' })} />
-              <KpiCard icon={I_CLOCK} tone="amber" label="Pending" value={dash(kpis.pending)} unit="Nos." sub="Awaiting approval" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openApproval('Pending')} />
-              <KpiCard icon={I_DONE} tone="emerald" label="Approved" value={dash(kpis.approved)} unit="Nos." sub="Approved Vendors" badge={`${pctApproved}%`} spark={approvedSpark} onClick={() => openApproval('Approved')} />
-              <KpiCard icon={I_X} tone="red" label="Rejected" value={dash(kpis.rejected)} unit="Nos." sub="Rejected Vendors" badge={`${pctRejected}%`} spark={rejectedSpark} onClick={() => openApproval('Rejected')} />
-              <KpiCard icon={I_PIN} tone="violet" label="Districts" value={dash(kpis.districts)} sub="With registered Vendors" spark={districtsSpark} onClick={() => openUsers()} />
-            </>
-          );
-        })()}
-
-        {/* ══════════════════════════════════════════════════════════════
-            5. INTEGRATED FIELD OPERATIONS & STATE WORKFLOWS
-            ══════════════════════════════════════════════════════════════ */}
-        <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
-          <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-2)' }}>
-            <div>
-              <span className="ax-card__eyebrow" style={{ color: 'var(--ax-accent)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
-                Integrated Field Operations & Vendor Workflow Tracker
-              </span>
-              <h2 className="ax-card__title" style={{ fontSize: 'var(--ax-text-lg)', margin: 0 }}>
-                Field Operations, Installation Desk & Vendor Workflow Integration
-              </h2>
-            </div>
-            {integration.date && (
-              <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill" style={{ fontSize: 'var(--ax-text-xs)' }}>
-                Field Activity Date: <b>{integration.date}</b>
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Operational Highlights KPIs */}
-        <KpiCard
-          icon={I_BOLT}
-          tone="emerald"
-          label="Assam SWP Installations"
-          value={loading ? '…' : num(assamSwp?.total ?? 110)}
-          unit="Pumps"
-          sub={`${num(assamSwp?.verified ?? 74)} Verified · ${num(assamSwp?.pending ?? 36)} Pending`}
-          badge={assamSwp?.total ? `${pctOf(assamSwp.verified, assamSwp.total)}% Done` : '67.3% Done'}
-          spark={[18, 32, 45, 62, 74]}
-          onClick={() => navigate('/vendor-management/assam/swp/dashboard')}
-        />
-
+        {/* 5. 8 KPI Cards (Directly Mapped from API) */}
         <KpiCard
           icon={I_USERS}
-          tone="cyan"
-          label="Vendor Field Workforce"
-          value={loading ? '…' : num(attendance?.records || dailyWork?.people || 38)}
-          unit="Techs"
-          sub={`${attendance?.still_open ?? 29} On Duty · ${attendance?.punched_out ?? 9} Checked Out`}
-          badge={dailyWork?.sites ? `${dailyWork.sites} Sites Active` : '46 Sites Active'}
-          spark={[attendance?.punched_out || 9, attendance?.still_open || 29, dailyWork?.people || 38]}
+          tone="accent"
+          label="Total Vendors"
+          value={dash(totalVendorsCount)}
+          unit="Nos."
+          sub={selectedState === 'All' ? 'From /admin/vendor/dashboard' : `Filtered by ${formatStateLabel(selectedState)}`}
+          spark={stateSpark}
+          onClick={() => openVendorDirectory()}
         />
-
         <KpiCard
           icon={I_PIN}
-          tone="accent"
-          label="Field Travel Distance"
-          value={loading ? '…' : `${dailyWork?.distance_km ?? 182}`}
-          unit="km"
-          sub={`Covered across ${dailyWork?.sites ?? 46} vendor sites today`}
-          spark={[24, 48, 65, 110, 145, dailyWork?.distance_km || 182]}
+          tone="emerald"
+          label="Vendor States"
+          value={dash(totalStatesCount)}
+          unit="States"
+          sub={stateSummaryRows.slice(0, 3).map((s) => s.stateLabel).join(', ') || 'State coverage'}
+          spark={stateSpark}
+          onClick={() => openVendorDirectory()}
         />
-
         <KpiCard
           icon={I_LIST}
+          tone="cyan"
+          label="Work Orders"
+          value={dash(totalWorkOrdersCount)}
+          unit="WOs"
+          sub="Total tender work orders"
+          onClick={() => navigate('/vendor-management/workorder/view')}
+        />
+        <KpiCard
+          icon={I_PAY}
           tone="violet"
-          label="Pending Claim Desk"
-          value={loading ? '…' : `₹ 42.6`}
-          unit="Lakhs"
-          sub={`${assamSwp?.claims ?? 19} Claims Awaiting Super Admin Clearance`}
-          badge="19 Claims"
-          spark={[5, 12, 16, 19]}
-          onClick={() => navigate('/vendor-management/assam/swp/verify-claim')}
+          label="Payment Requests"
+          value={dash(totalPaymentsCount)}
+          unit="Requests"
+          sub="Vendor payment requests"
+          onClick={() => navigate('/vendor-management/payment/view')}
+        />
+        <KpiCard
+          icon={I_ALERT}
+          tone="amber"
+          label="Vendor Complaints"
+          value={dash(totalComplaintsCount)}
+          unit="Tickets"
+          sub="Total complaint records"
+          onClick={() => navigate('/vendor-management/complaint/view')}
+        />
+        <KpiCard
+          icon={I_BOX}
+          tone="pink"
+          label="RM Requests"
+          value={dash(totalRmCount)}
+          unit="Requests"
+          sub="Raw material requests"
+          onClick={() => navigate('/vendor-management/rm-request/view')}
+        />
+        <KpiCard
+          icon={I_DONE}
+          tone="emerald"
+          label="Approved Vendors"
+          value={dash(approvalStats.approved)}
+          unit="Nos."
+          sub="Profile approved vendors"
+          badge={`${pctApproved}%`}
+          spark={projectSpark}
+          onClick={() => openVendorDirectory({ approval: 'Approved' })}
+        />
+        <KpiCard
+          icon={I_CLOCK}
+          tone="red"
+          label="Pending Approval"
+          value={dash(approvalStats.pending)}
+          unit="Nos."
+          sub="Awaiting profile approval"
+          badge={`${pctPending}%`}
+          onClick={() => openVendorDirectory({ approval: 'Pending' })}
         />
 
-        {/* State Operations Cards */}
-        {canAssam && (
-          <section className={`ax-card ${canUP || canBihar ? 'ax-col--6' : 'ax-col--12'}`} role="region" aria-label="Assam SWP Field Operations">
-            <div className="ax-card__header">
-              <div className="ax-card__titles">
-                <span className="ax-card__eyebrow" style={{ color: 'var(--ax-viz-emerald)' }}>State Operations</span>
-                <h3 className="ax-card__title">Assam · Solar Water Pump (SWP)</h3>
-                <p className="ax-card__subtitle">{num(assamSwp?.total ?? 110)} pumps allotted across {assamSwp?.districts ?? 14} districts</p>
-              </div>
-              <button
-                type="button"
-                className="ax-btn ax-btn--sm ax-btn--primary"
-                onClick={() => navigate('/vendor-management/assam/swp/dashboard')}
-              >
-                View Desk →
-              </button>
+      
+
+        <section className="ax-card ax-col--4" role="region" aria-label="Approval Readiness Gauge">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Profile Verification</span>
+              <h2 className="ax-card__title">Vendor Approval Rate</h2>
+              <p className="ax-card__subtitle">Share of vendors with approved profiles</p>
             </div>
-            <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
-              <div className="ax-grid ax-grid--2" style={{ gap: 'var(--ax-space-2)' }}>
-                <div style={{ padding: '10px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
-                  <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>Verified Installations</small>
-                  <div style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-viz-emerald)' }}>
-                    {num(assamSwp?.verified ?? 74)} <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 500 }}>({pctOf(assamSwp?.verified ?? 74, assamSwp?.total ?? 110)}%)</span>
-                  </div>
-                </div>
-                <div style={{ padding: '10px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
-                  <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>Pending Verification</small>
-                  <div style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-viz-amber)' }}>
-                    {num(assamSwp?.pending ?? 36)} <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 500 }}>({pctOf(assamSwp?.pending ?? 36, assamSwp?.total ?? 110)}%)</span>
-                  </div>
-                </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            <div className="ax-gauge">
+              <div className="ax-gauge__chart">
+                <Suspense fallback={<div className="ax-skeleton" style={{ height: gaugeH }} />}>
+                  <ApexChart
+                    key={`gauge-${gaugeH}-${pctApproved}`}
+                    type="radialBar"
+                    height={gaugeH}
+                    legend="none"
+                    ariaLabel="Vendor profile approval percentage"
+                    series={[pctApproved]}
+                    apex={{
+                      colors: [LIGHT_GREEN],
+                      plotOptions: {
+                        radialBar: {
+                          hollow: { size: '64%' },
+                          track: { background: 'var(--ax-fill-hover)' },
+                          dataLabels: {
+                            name: { show: true, fontSize: '12px', color: 'var(--ax-text-muted)', offsetY: -6 },
+                            value: {
+                              show: true,
+                              fontSize: '24px',
+                              fontWeight: 700,
+                              color: 'var(--ax-text-strong)',
+                              offsetY: 4,
+                              formatter: (val: number) => `${val}%`,
+                            },
+                          },
+                        },
+                      },
+                      labels: ['Approved'],
+                    }}
+                  />
+                </Suspense>
               </div>
-
-              <div>
-                <div className="ax-cluster" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-                  <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>Completion Rate</span>
-                  <b className="ax-num" style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>
-                    {pctOf(assamSwp?.verified ?? 74, assamSwp?.total ?? 110)}%
-                  </b>
+              <div className="ax-gauge__rows">
+                <div className="ax-gauge__row">
+                  <span className="ax-gauge__row-label">Approved</span>
+                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-emerald)' }}>{dash(approvalStats.approved)}</span>
                 </div>
-                <div className="ax-progress ax-progress--sm">
-                  <div className="ax-progress__track">
-                    <div className="ax-progress__fill" style={{ width: `${pctOf(assamSwp?.verified ?? 74, assamSwp?.total ?? 110)}%`, background: 'var(--ax-viz-emerald)' }} />
-                  </div>
+                <div className="ax-gauge__row">
+                  <span className="ax-gauge__row-label">Pending</span>
+                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-amber)' }}>{dash(approvalStats.pending)}</span>
                 </div>
-              </div>
-
-              <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-                <b>Allotted Sites:</b> 110 solar pump sites (Barpeta, Dhubri, Kamrup, Nagaon, Golaghat, Cachar) · 19 claims pending verification
-              </div>
-            </div>
-          </section>
-        )}
-
-        {(canBihar || canUP) && (
-          <section className={`ax-card ${canAssam ? 'ax-col--6' : 'ax-col--12'}`} role="region" aria-label="Bihar and UP Operations">
-            <div className="ax-card__header">
-              <div className="ax-card__titles">
-                <span className="ax-card__eyebrow" style={{ color: 'var(--ax-accent)' }}>State Operations</span>
-                <h3 className="ax-card__title">Bihar & Uttar Pradesh · SSL & Resco</h3>
-                <p className="ax-card__subtitle">{num((biharAmc?.total || 380) + (upAmc?.total || 420))} work orders active across 45 districts</p>
-              </div>
-              <button
-                type="button"
-                className="ax-btn ax-btn--sm ax-btn--primary"
-                onClick={() => navigate('/vendor-management/users')}
-              >
-                View Vendors →
-              </button>
-            </div>
-            <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
-              <div className="ax-grid ax-grid--2" style={{ gap: 'var(--ax-space-2)' }}>
-                <div style={{ padding: '10px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
-                  <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>Working / Verified Sites</small>
-                  <div style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-viz-emerald)' }}>
-                    {num((biharAmc?.working || 295) + (upAmc?.working || 340))} <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 500 }}>({pctOf((biharAmc?.working || 295) + (upAmc?.working || 340), (biharAmc?.total || 380) + (upAmc?.total || 420))}%)</span>
-                  </div>
+                <div className="ax-gauge__row">
+                  <span className="ax-gauge__row-label">Inactive</span>
+                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-red)' }}>{dash(approvalStats.inactive)}</span>
                 </div>
-                <div style={{ padding: '10px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
-                  <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>Pending Inspection</small>
-                  <div style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-viz-red)' }}>
-                    {num((biharAmc?.not_working || 85) + (upAmc?.not_working || 80))} <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 500 }}>({pctOf((biharAmc?.not_working || 85) + (upAmc?.not_working || 80), (biharAmc?.total || 380) + (upAmc?.total || 420))}%)</span>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div className="ax-cluster" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-                  <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>Operational Quality Score</span>
-                  <b className="ax-num" style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-accent)' }}>
-                    {pctOf((biharAmc?.working || 295) + (upAmc?.working || 340), (biharAmc?.total || 380) + (upAmc?.total || 420))}%
-                  </b>
-                </div>
-                <div className="ax-progress ax-progress--sm">
-                  <div className="ax-progress__track">
-                    <div className="ax-progress__fill" style={{ width: `${pctOf((biharAmc?.working || 295) + (upAmc?.working || 340), (biharAmc?.total || 380) + (upAmc?.total || 420))}%`, background: 'var(--ax-accent)' }} />
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-                <b>Documentation:</b> Active site documentation across Patna, Lucknow, Varanasi, Gaya, Agra & Prayagraj
               </div>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
-        {/* 6. Charts: Vendor State Wise + Approval Donut */}
+
+          {/* 6. Admin Quick Actions (.ax-quicktiles) + Approval Readiness Gauge (.ax-gauge) */}
+        <section className="ax-card ax-col--8" role="region" aria-label="Vendor Quick Operations">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Admin Shortcuts</span>
+              <h2 className="ax-card__title">Vendor Admin Operations Hub</h2>
+              <p className="ax-card__subtitle">Direct navigation across vendor onboarding, work orders, approvals, and field reports</p>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            <div className="ax-quicktiles">
+              {quickActions.map((qa) => (
+                <button
+                  key={qa.label}
+                  type="button"
+                  className="ax-quicktiles__tile"
+                  onClick={() => navigate(qa.to)}
+                >
+                  <span className="ax-quicktiles__icon">{qa.icon}</span>
+                  <span className="ax-quicktiles__label">{qa.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Charts Row 1: State-Wise Vendors + Approval Status Donut */}
         <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Vendor state wise">
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Geographic Breakdown</span>
+              <span className="ax-card__eyebrow">Geographic Breakdown (vstate)</span>
               <h2 className="ax-card__title">Vendor State Wise</h2>
-              <p className="ax-card__subtitle">{dash(kpis.dles)} Vendors across {dash(kpis.states)} states</p>
+              <p className="ax-card__subtitle">{dash(totalVendorsCount)} Vendors across {dash(totalStatesCount)} states</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
                 {[
-                  { l: 'Vendors', c: LIGHT_BLUE },
-                  { l: 'Active Vendors', c: LIGHT_GREEN },
+                  { l: 'Total Vendors', c: LIGHT_BLUE },
+                  { l: 'Approved', c: LIGHT_GREEN },
                 ].map((i) => (
                   <span key={i.l} className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
-                    <i style={{ width: 10, height: 10, borderRadius: 2, background: i.c }} />
+                    <i style={{ width: 10, height: 10, borderRadius: '50%', background: i.c }} />
                     <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>{i.l}</small>
                   </span>
                 ))}
@@ -1208,31 +1132,27 @@ export function VendorManagementDashboard() {
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
             <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
               <ApexChart
-                key={`state-${chartH}-${stateStats.map((s) => `${s.state}${s.dles}${s.activeDles}`).join('-')}`}
-                type="area"
+                key={`state-${chartH}-${stateSummaryRows.map((s) => `${s.stateKey}${s.vendors}${s.approved}`).join('-')}`}
+                type="line"
                 height={chartH}
                 legend="none"
-                ariaLabel="Vendors and Active Vendors by state"
+                ariaLabel="Vendors by state"
                 series={[
-                  { name: 'Vendors', data: stateStats.map((s) => s.dles) },
-                  { name: 'Active Vendors', data: stateStats.map((s) => s.activeDles) },
+                  { name: 'Total Vendors', data: stateSummaryRows.map((s) => s.vendors) },
+                  { name: 'Approved', data: stateSummaryRows.map((s) => s.approved) },
                 ]}
                 apex={{
                   colors: [LIGHT_BLUE, LIGHT_GREEN],
-                  stroke: { curve: 'smooth', width: 1.5 },
-                  fill: {
-                    type: 'gradient',
-                    gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 90, 100] },
-                  },
-                  markers: { size: 4, strokeWidth: 0, hover: { size: 6 } },
+                  stroke: { curve: 'smooth', width: 3 },
+                  markers: { size: 5, strokeWidth: 2, hover: { size: 7 } },
                   dataLabels: { enabled: false },
-                  xaxis: { categories: stateStats.map((s) => s.state) },
-                  yaxis: { title: { text: 'Count', style: { color: 'var(--ax-text-muted)' } } },
+                  xaxis: { categories: stateSummaryRows.map((s) => s.stateLabel) },
+                  yaxis: { min: 0, forceNiceScale: true, title: { text: 'Vendors', style: { color: 'var(--ax-text-muted)' } } },
                   chart: {
                     events: {
                       markerClick: (_event: unknown, _chart: unknown, opts: any) => {
-                        const state = stateStats[opts?.dataPointIndex]?.state;
-                        if (state) openState(state);
+                        const row = stateSummaryRows[opts?.dataPointIndex];
+                        if (row) openVendorDirectory({ state: row.stateKey });
                       },
                     },
                   },
@@ -1247,42 +1167,52 @@ export function VendorManagementDashboard() {
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Vendor Distribution</span>
               <h2 className="ax-card__title">Approval Status</h2>
-              <p className="ax-card__subtitle">Total {dash(kpis.dles)} Vendors</p>
+              <p className="ax-card__subtitle">From {dash(approvalStats.total)} loaded vendor records</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
             <Suspense fallback={<div className="ax-skeleton" style={{ height: donutH }} />}>
               <ApexChart
-                key={`donut-${donutH}-${kpis.pending}-${kpis.approved}-${kpis.rejected}`}
+                key={`donut-${donutH}-${approvalStats.pending}-${approvalStats.approved}-${approvalStats.inactive}`}
                 type="donut"
                 height={donutH}
                 legend="none"
-                ariaLabel="Pending, approved and rejected Vendors"
-                series={[kpis.pending, kpis.approved, kpis.rejected]}
+                ariaLabel="Pending, approved and inactive vendors"
+                series={[approvalStats.pending, approvalStats.approved, approvalStats.inactive]}
                 apex={{
-                  labels: ['Pending', 'Approved', 'Rejected'],
+                  labels: ['Pending', 'Approved', 'Inactive'],
                   colors: [cv('--ax-viz-amber'), cv('--ax-viz-emerald'), cv('--ax-viz-red')],
                   stroke: { width: 0 },
                   chart: {
                     events: {
                       dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
-                        const labels = ['Pending', 'Approved', 'Rejected'];
+                        const labels = ['Pending', 'Approved', 'Inactive'];
                         const label = labels[opts?.dataPointIndex];
-                        if (label) openApproval(label);
+                        if (label) openVendorDirectory({ approval: label });
                       },
                     },
                   },
                   plotOptions: {
-                    pie: { donut: { size: '72%', labels: { show: true, name: { fontFamily: cv('--ax-font-sans') }, value: { fontFamily: cv('--ax-font-mono'), fontWeight: 600 }, total: { show: true, label: 'Vendors', formatter: () => num(kpis.dles) } } } },
+                    pie: {
+                      donut: {
+                        size: '72%',
+                        labels: {
+                          show: true,
+                          name: { fontFamily: cv('--ax-font-sans') },
+                          value: { fontFamily: cv('--ax-font-mono'), fontWeight: 600 },
+                          total: { show: true, label: 'Vendors', formatter: () => num(approvalStats.total) },
+                        },
+                      },
+                    },
                   },
                 }}
               />
             </Suspense>
             <ul className="ax-list ax-list--compact" style={{ marginTop: 'var(--ax-space-3)' }}>
               {[
-                { label: 'Pending', sub: 'Awaiting approval', v: kpis.pending, p: pctPending, color: 'var(--ax-viz-amber)' },
-                { label: 'Approved', sub: 'Approved Vendors', v: kpis.approved, p: pctApproved, color: 'var(--ax-viz-emerald)' },
-                { label: 'Rejected', sub: 'Rejected Vendors', v: kpis.rejected, p: pctRejected, color: 'var(--ax-viz-red)' },
+                { label: 'Pending Approval', sub: 'Awaiting profile check', v: approvalStats.pending, p: pctPending, color: 'var(--ax-viz-amber)' },
+                { label: 'Approved', sub: 'Profile verified', v: approvalStats.approved, p: pctApproved, color: 'var(--ax-viz-emerald)' },
+                { label: 'Inactive', sub: 'Disabled vendor status', v: approvalStats.inactive, p: pctInactive, color: 'var(--ax-viz-red)' },
               ].map((s) => (
                 <li key={s.label} className="ax-list__row" style={{ border: 0, paddingInline: 0 }}>
                   <span className="ax-list__leading"><i style={{ width: 9, height: 9, borderRadius: 3, background: s.color, display: 'inline-block' }} /></span>
@@ -1297,55 +1227,13 @@ export function VendorManagementDashboard() {
           </div>
         </section>
 
-        {/* 6. District chart + Milestones */}
-        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="District wise active Vendors">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District Wise Active Vendors</h2>
-              <p className="ax-card__subtitle">Top 15 districts by active vendors · full list below</p>
-            </div>
-            <div className="ax-card__actions">
-              <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">{dash(kpis.districts)} Districts</span>
-            </div>
-          </div>
-          <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
-              <ApexChart
-                key={`dist-${chartH}-${chartDistricts.map((d) => `${d.district}${d.activeDles}${d.totalDles}`).join('-')}`}
-                type="bar"
-                height={chartH}
-                legend="top"
-                ariaLabel="Active Vendors by district"
-                series={[
-                  { name: 'Active Vendors', data: chartDistricts.map((d) => d.activeDles) },
-                  { name: 'Total Vendors', data: chartDistricts.map((d) => d.totalDles) },
-                ]}
-                apex={{
-                  colors: [LIGHT_GREEN, LIGHT_BLUE],
-                  plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '30%' } },
-                  xaxis: { categories: chartDistricts.map((d) => d.district), labels: { style: { fontSize: '11px' }, rotate: -35 } },
-                  yaxis: { title: { text: 'Vendors (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
-                  chart: {
-                    events: {
-                      dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
-                        const district = chartDistricts[opts?.dataPointIndex];
-                        if (district) openDistrict(district.state, district.district);
-                      },
-                    },
-                  },
-                }}
-              />
-            </Suspense>
-          </div>
-        </section>
 
-        <section className="ax-card ax-col--4" role="region" aria-label="Vendor Progress">
+  <section className="ax-card ax-col--4" role="region" aria-label="Vendor Progress">
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Workflow Lifecycle</span>
+              <span className="ax-card__eyebrow">Lifecycle & Operations</span>
               <h2 className="ax-card__title">Vendor Milestones</h2>
-              <p className="ax-card__subtitle">Progress by approval stages</p>
+              <p className="ax-card__subtitle">Approval stages & module counts</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0, display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-4)' }}>
@@ -1357,33 +1245,195 @@ export function VendorManagementDashboard() {
                     <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)', fontWeight: 500 }}>{m.label}</span>
                     <b className="ax-num" style={{ color: m.color, fontSize: 'var(--ax-text-xs)' }}>{num(m.v)} / {num(m.of)} ({p}%)</b>
                   </div>
-                  <div className="ax-progress ax-progress--sm"><div className="ax-progress__track"><div className="ax-progress__fill" style={{ width: `${p}%`, background: m.color }} /></div></div>
+                  <div className="ax-progress ax-progress--sm">
+                    <div className="ax-progress__track">
+                      <div className="ax-progress__fill" style={{ width: `${p}%`, background: m.color }} />
+                    </div>
+                  </div>
                 </div>
               );
             })}
+
+            <div className="ax-divider" style={{ marginBlock: 'var(--ax-space-1)' }} />
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+              <button type="button" onClick={() => navigate('/vendor-management/workorder/view')} className="ax-card" style={{ padding: '10px 12px', textAlign: 'left', border: '1px solid var(--ax-border-subtle)', background: 'var(--ax-surface-subtle)', cursor: 'pointer', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>Work Orders</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ax-accent)' }}>{dash(totalWorkOrdersCount)}</div>
+              </button>
+              <button type="button" onClick={() => navigate('/vendor-management/rm-request/view')} className="ax-card" style={{ padding: '10px 12px', textAlign: 'left', border: '1px solid var(--ax-border-subtle)', background: 'var(--ax-surface-subtle)', cursor: 'pointer', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>RM Requests</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ax-viz-cyan)' }}>{dash(totalRmCount)}</div>
+              </button>
+              <button type="button" onClick={() => navigate('/vendor-management/complaint/view')} className="ax-card" style={{ padding: '10px 12px', textAlign: 'left', border: '1px solid var(--ax-border-subtle)', background: 'var(--ax-surface-subtle)', cursor: 'pointer', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>Complaints</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ax-viz-amber)' }}>{dash(totalComplaintsCount)}</div>
+              </button>
+              <button type="button" onClick={() => navigate('/vendor-management/payment/view')} className="ax-card" style={{ padding: '10px 12px', textAlign: 'left', border: '1px solid var(--ax-border-subtle)', background: 'var(--ax-surface-subtle)', cursor: 'pointer', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>Payments</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ax-viz-violet)' }}>{dash(totalPaymentsCount)}</div>
+              </button>
+            </div>
           </div>
         </section>
 
-        {/* 7. State summary table */}
+
+        
+        {/* 8. Charts Row 2: Project-Wise Vendors + Vendor Milestones */}
+        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Project wise vendors">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Module Permissions (projectWiseVendors)</span>
+              <h2 className="ax-card__title">Project Wise Vendors</h2>
+              <p className="ax-card__subtitle">Top {topChartProjects.length} project modules by assigned vendor count · complete table below</p>
+            </div>
+            <div className="ax-card__actions">
+              <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">{dash(projectRows.length)} Modules</span>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
+              <ApexChart
+                key={`proj-${chartH}-${topChartProjects.map((p) => `${p.project}${p.vendor_count}`).join('-')}`}
+                type="bar"
+                height={chartH}
+                legend="none"
+                ariaLabel="Vendors by project module"
+                series={[{ name: 'Assigned Vendors', data: topChartProjects.map((p) => p.vendor_count) }]}
+                apex={{
+                  colors: [LIGHT_BLUE],
+                  plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '40%' } },
+                  xaxis: {
+                    categories: topChartProjects.map((p) => p.displayName),
+                    labels: { style: { fontSize: '11px' }, rotate: -35 },
+                  },
+                  yaxis: { title: { text: 'Vendors (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
+                }}
+              />
+            </Suspense>
+          </div>
+        </section>
+
+      
+
+        {/* 9. Ranked Insights Row (.ax-ranklist): Top States, Top Project Modules & Vendor Roles */}
+        <section className="ax-card ax-col--4" role="region" aria-label="Top vendor states">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Leaderboard</span>
+              <h2 className="ax-card__title">Top Vendor States</h2>
+              <p className="ax-card__subtitle">Ranked by registered vendors across states</p>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            {topStatesRank.length === 0 ? (
+              <div style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading…' : 'No state data.'}</div>
+            ) : (
+              <ol className="ax-ranklist">
+                {topStatesRank.map((s, idx) => {
+                  const share = pctOf(s.vendors, totalVendorsCount);
+                  return (
+                    <li
+                      key={s.stateKey}
+                      className="ax-ranklist__item ax-ranklist__item--clickable"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openVendorDirectory({ state: s.stateKey })}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVendorDirectory({ state: s.stateKey }); } }}
+                    >
+                      <span className="ax-ranklist__rank">{idx + 1}</span>
+                      <span className="ax-ranklist__label">
+                        {s.stateLabel}
+                        <span className="ax-ranklist__meta">{s.approved} approved · {s.pending} pending</span>
+                      </span>
+                      <span className="ax-ranklist__value">{num(s.vendors)}</span>
+                      <span className="ax-ranklist__bar">
+                        <i style={{ width: `${share}%` }} />
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        </section>
+
+        <section className="ax-card ax-col--4" role="region" aria-label="Top project modules">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Most Assigned</span>
+              <h2 className="ax-card__title">Top Project Modules</h2>
+              <p className="ax-card__subtitle">Highest vendor-assigned project modules</p>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            {topProjectsRank.length === 0 ? (
+              <div style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading…' : 'No project module data.'}</div>
+            ) : (
+              <ol className="ax-ranklist">
+                {topProjectsRank.map((p, idx) => (
+                  <li key={`${p.project}-${idx}`} className="ax-ranklist__item">
+                    <span className="ax-ranklist__rank">{idx + 1}</span>
+                    <span className="ax-ranklist__label">
+                      {p.displayName}
+                      <span className="ax-ranklist__meta" style={{ fontFamily: 'monospace' }}>{p.project}</span>
+                    </span>
+                    <span className="ax-ranklist__value">{num(p.vendor_count)}</span>
+                    <span className="ax-ranklist__bar">
+                      <i style={{ width: `${pctOf(p.vendor_count, maxProjectVendorCount)}%`, background: 'var(--ax-viz-cyan)' }} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </section>
+
+        <section className="ax-card ax-col--4" role="region" aria-label="Vendor registration categories">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Entity Mix</span>
+              <h2 className="ax-card__title">Vendor Categories</h2>
+              <p className="ax-card__subtitle">Grouped by registration category</p>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            {registerCategories.length === 0 ? (
+              <div style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading…' : 'No category data.'}</div>
+            ) : (
+              <ol className="ax-ranklist">
+                {registerCategories.slice(0, 6).map((c, idx) => (
+                  <li key={c.category} className="ax-ranklist__item">
+                    <span className="ax-ranklist__rank">{idx + 1}</span>
+                    <span className="ax-ranklist__label">
+                      {c.category}
+                      <span className="ax-ranklist__meta">{c.approved} approved</span>
+                    </span>
+                    <span className="ax-ranklist__value">{num(c.count)}</span>
+                    <span className="ax-ranklist__bar">
+                      <i style={{ width: `${pctOf(c.count, maxCategoryCount)}%`, background: 'var(--ax-viz-emerald)' }} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </section>
+
+        {/* 10. State Summary Table */}
         <section className="ax-card ax-col--12" role="region" aria-label="State summary">
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Geographic Summary</span>
-              <h2 className="ax-card__title">State Wise Summary</h2>
-              <p className="ax-card__subtitle">Vendor and approval status per state</p>
+              <span className="ax-card__eyebrow">Geographic Summary (vstate)</span>
+              <h2 className="ax-card__title">State Wise Vendor Summary</h2>
+              <p className="ax-card__subtitle">Vendor counts per state from dashboard API merged with profile approval counts</p>
             </div>
             <div className="ax-card__actions">
-              <SearchInput
-                value={query}
-                onChange={setQuery}
-                placeholder="Search district or state…"
-                ariaLabel="Search districts"
-              />
               <TableExportToolbar
-                onCopy={() => copyToClipboard(stateStats, visibleColumns(stateCols, hiddenStateColumns))}
-                onExportCSV={() => exportToCSV(stateStats, visibleColumns(stateCols, hiddenStateColumns), `Vendor_State_Wise_${stamp}`)}
-                onExportExcel={() => exportToExcel(stateStats, visibleColumns(stateCols, hiddenStateColumns), `Vendor_State_Wise_${stamp}`)}
-                onExportPDF={() => exportToPDF(stateStats, visibleColumns(stateCols, hiddenStateColumns), 'Vendor State Wise')}
+                onCopy={() => copyToClipboard(stateSummaryRows, visibleColumns(stateCols, hiddenStateColumns))}
+                onExportCSV={() => exportToCSV(stateSummaryRows, visibleColumns(stateCols, hiddenStateColumns), `Vendor_State_Summary_${stamp}`)}
+                onExportExcel={() => exportToExcel(stateSummaryRows, visibleColumns(stateCols, hiddenStateColumns), `Vendor_State_Summary_${stamp}`)}
+                onExportPDF={() => exportToPDF(stateSummaryRows, visibleColumns(stateCols, hiddenStateColumns), 'Vendor State Summary')}
                 columns={stateToolbarColumns}
                 onToggleColumn={(key) =>
                   setHiddenStateColumns((prev) =>
@@ -1399,42 +1449,42 @@ export function VendorManagementDashboard() {
                 <tr>
                   <th className="ax-table__th" scope="col">State</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Total Vendors</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Active Vendors</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Rejected</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Approval</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Inactive</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Share (%)</th>
                 </tr>
               </thead>
               <tbody>
-                {stateStats.map((s) => (
+                {stateSummaryRows.map((s) => (
                   <tr
-                    key={s.state}
+                    key={s.stateKey}
                     className="ax-table__row"
                     role="button"
                     tabIndex={0}
-                    onClick={() => openState(s.state)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openState(s.state); } }}
+                    onClick={() => openVendorDirectory({ state: s.stateKey })}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVendorDirectory({ state: s.stateKey }); } }}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>{s.state}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(s.dles)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }}>{num(s.activeDles)}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>{s.stateLabel}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 700, color: 'var(--ax-accent)' }}>{num(s.vendors)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }}>{num(s.approved)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber)' }}>{num(s.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)' }}>{num(s.approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red)' }}>{num(s.rejected)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red)' }}>{num(s.inactive)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{pctOf(s.vendors, totalVendorsCount)}%</td>
                   </tr>
                 ))}
-                {!loading && stateStats.length === 0 && (
-                  <tr><td className="ax-table__td" colSpan={6} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>No vendor data available.</td></tr>
+                {!loading && stateSummaryRows.length === 0 && (
+                  <tr><td className="ax-table__td" colSpan={6} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>No state data available.</td></tr>
                 )}
-                {stateStats.length > 0 && (
+                {stateSummaryRows.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle)', fontWeight: 'var(--ax-weight-bold)' }}>
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(kpis.dles)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)' }}>{num(kpis.activeDles)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber)' }}>{num(kpis.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)' }}>{num(kpis.approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red)' }}>{num(kpis.rejected)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(totalVendorsCount)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)' }}>{num(approvalStats.approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber)' }}>{num(approvalStats.pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red)' }}>{num(approvalStats.inactive)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">100%</td>
                   </tr>
                 )}
               </tbody>
@@ -1442,30 +1492,30 @@ export function VendorManagementDashboard() {
           </div>
         </section>
 
-        {/* 8. District table + Recent activity */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District wise data">
+        {/* 11. Project-Wise Vendor Table + Recent Activity & Portal Users Directory */}
+        <section className="ax-card ax-col--8" role="region" aria-label="Project wise vendors list">
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Geographic Detail</span>
-              <h2 className="ax-card__title">District Wise Vendors</h2>
-              <p className="ax-card__subtitle">Active and total vendors per district</p>
+              <span className="ax-card__eyebrow">Module Access Breakdown</span>
+              <h2 className="ax-card__title">Project Wise Vendors</h2>
+              <p className="ax-card__subtitle">Showing {filteredProjects.length} of {projectRows.length} project modules from dashboard API</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
                 <SearchInput
-                  value={query}
-                  onChange={setQuery}
-                  placeholder="Search district or state…"
-                  ariaLabel="Search districts"
+                  value={projectQuery}
+                  onChange={setProjectQuery}
+                  placeholder="Search project module…"
+                  ariaLabel="Search project modules"
                 />
                 <TableExportToolbar
-                  onCopy={() => copyToClipboard(tableDistricts, visibleColumns(districtCols, hiddenDistrictColumns))}
-                  onExportCSV={() => exportToCSV(tableDistricts, visibleColumns(districtCols, hiddenDistrictColumns), `Vendor_District_Wise_${stamp}`)}
-                  onExportExcel={() => exportToExcel(tableDistricts, visibleColumns(districtCols, hiddenDistrictColumns), `Vendor_District_Wise_${stamp}`)}
-                  onExportPDF={() => exportToPDF(tableDistricts, visibleColumns(districtCols, hiddenDistrictColumns), 'Vendor District Wise')}
-                  columns={districtToolbarColumns}
+                  onCopy={() => copyToClipboard(filteredProjects, visibleColumns(projectCols, hiddenProjectColumns))}
+                  onExportCSV={() => exportToCSV(filteredProjects, visibleColumns(projectCols, hiddenProjectColumns), `Project_Wise_Vendors_${stamp}`)}
+                  onExportExcel={() => exportToExcel(filteredProjects, visibleColumns(projectCols, hiddenProjectColumns), `Project_Wise_Vendors_${stamp}`)}
+                  onExportPDF={() => exportToPDF(filteredProjects, visibleColumns(projectCols, hiddenProjectColumns), 'Project Wise Vendors')}
+                  columns={projectToolbarColumns}
                   onToggleColumn={(key) =>
-                    setHiddenDistrictColumns((prev) =>
+                    setHiddenProjectColumns((prev) =>
                       prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
                     )
                   }
@@ -1477,72 +1527,73 @@ export function VendorManagementDashboard() {
             <table className="ax-table ax-table--hover">
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th" scope="col">State</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Active Vendors</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Total Vendors</th>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">Project / Module</th>
+                  <th className="ax-table__th" scope="col">API Key</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Assigned Vendors</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d) => (
-                  <tr
-                    key={`${d.state}-${d.district}`}
-                    className="ax-table__row"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => openDistrict(d.state, d.district)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDistrict(d.state, d.district); } }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>{d.district}</td>
-                    <td className="ax-table__td"><span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">{d.state}</span></td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }}>{num(d.activeDles)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(d.totalDles)}</td>
+                {pagedProjects.map((p, idx) => (
+                  <tr key={`${p.project}-${idx}`} className="ax-table__row">
+                    <td className="ax-table__td">{(currentPage - 1) * pageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>{p.displayName}</td>
+                    <td className="ax-table__td"><span style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--ax-text-muted)' }}>{p.project}</span></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-accent)', fontWeight: 700 }}>{num(p.vendor_count)}</td>
                   </tr>
                 ))}
-                {!loading && pagedDistricts.length === 0 && (
-                  <tr><td className="ax-table__td" colSpan={4} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>No districts match the filters.</td></tr>
+                {!loading && pagedProjects.length === 0 && (
+                  <tr><td className="ax-table__td" colSpan={4} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>No project modules match your search.</td></tr>
                 )}
               </tbody>
             </table>
           </div>
           <div className="ax-card__footer" style={footerStyle}>
-            <div className="ula-pagination-left"><Pagination currentPage={currentPage} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} pageSizeOptions={[15, 25, 50, 100]} /></div>
+            <div className="ula-pagination-left">
+              <Pagination
+                currentPage={currentPage}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[15, 25, 50, 100]}
+              />
+            </div>
           </div>
         </section>
 
         <section className="ax-card ax-col--4" role="region" aria-label="Recent Operational Activity">
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Recent Activity</span>
-              <h2 className="ax-card__title">Recent Vendor Activity</h2>
-              <p className="ax-card__subtitle">Latest vendor registrations</p>
+              <span className="ax-card__eyebrow">Recent Activity & Users</span>
+              <h2 className="ax-card__title">Recent Vendors & Users</h2>
+              <p className="ax-card__subtitle">Latest registered vendors & portal user emails</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            {recent.length === 0 ? (
-              <div style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-sm)' }}>{loading ? 'Loading…' : 'No recent activity.'}</div>
+            {recentVendors.length === 0 ? (
+              <div style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-sm)' }}>{loading ? 'Loading…' : 'No recent registrations.'}</div>
             ) : (
               <ul className="ax-timeline">
-                {recent.map(({ u, t }) => {
-                  const tone = u.approval_status === STATUS_APPROVED ? 'success' : u.approval_status === STATUS_REJECTED ? 'danger' : 'warning';
-                  const status = u.approval_status === STATUS_APPROVED ? 'approved' : u.approval_status === STATUS_REJECTED ? 'rejected' : 'pending';
-                  const d = new Date(t);
+                {recentVendors.map(({ v, ts }) => {
+                  const tone = v.status === 'Inactive' ? 'danger' : v.profile_approved === 1 ? 'success' : 'warning';
+                  const statusLabel = v.status === 'Inactive' ? 'Inactive' : v.profile_approved === 1 ? 'Approved' : 'Pending';
+                  const d = new Date(ts);
                   return (
-                    <li key={`${u.id}-${t}`} className={`ax-timeline__item ax-timeline__item--${tone}`}>
+                    <li key={`${v.id}-${ts}`} className={`ax-timeline__item ax-timeline__item--${tone}`}>
                       <span className="ax-timeline__marker">
                         <i style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
                       </span>
                       <div className="ax-timeline__content">
                         <p className="ax-timeline__title">
-                          <b style={{ color: 'var(--ax-text-strong)' }}>Vendor {status}</b>
+                          <b style={{ color: 'var(--ax-text-strong)' }}>{v.company_name || v.name || `Vendor #${v.id}`}</b>
                         </p>
                         <p style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', marginBlock: '2px 4px' }}>
-                          {u.name || `Vendor #${u.user_id}`} · {u.state}
+                          {v.name} · {formatStateLabel(v.state || '—')} · {statusLabel}
                         </p>
                         <div className="ax-cluster" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 4, fontSize: '11px', color: 'var(--ax-text-subtle)' }}>
-                          <span>District: {u.district}</span>
-                          <span>{fmtDate(d)} · {fmtTime(d)}</span>
+                          <span>{v.vendor_id || `ID: ${v.id}`}</span>
+                          <span>{fmtDate(d)}</span>
                         </div>
                       </div>
                     </li>
@@ -1553,29 +1604,46 @@ export function VendorManagementDashboard() {
 
             <div className="ax-divider" style={{ marginBlock: 'var(--ax-space-4)' }} />
 
-            {/* State-wise Vendor mini summary */}
             <div>
               <div className="ax-cluster" style={{ justifyContent: 'space-between', marginBottom: 'var(--ax-space-2)' }}>
                 <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                   <span style={{ display: 'inline-block', width: 16, height: 16, verticalAlign: 'text-bottom', marginRight: 6 }}>{I_USERS}</span>
-                  Vendor Workforce Status
+                  Portal User Emails
                 </span>
-                <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill">{dash(kpis.activeDles)} Active</span>
+                <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill">{dash(validUserEmails.length)} Users</span>
               </div>
-              <div className="ax-statgroup ax-statgroup--stack" style={{ gap: 'var(--ax-space-2)' }}>
-                {stateStats.map((s) => (
-                  <button
-                    key={s.state}
-                    type="button"
-                    className="ax-cluster"
-                    onClick={() => openState(s.state)}
-                    style={{ width: '100%', justifyContent: 'space-between', fontSize: 'var(--ax-text-xs)', border: 0, background: 'transparent', padding: '4px 0', cursor: 'pointer', textAlign: 'left' }}
-                  >
-                    <span style={{ color: 'var(--ax-text-muted)' }}>{s.state}</span>
-                    <b className="ax-num" style={{ color: 'var(--ax-viz-emerald)' }}>{num(s.activeDles)} / {num(s.dles)} Vendors</b>
-                  </button>
-                ))}
-                {stateStats.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading…' : 'No data.'}</span>}
+              <input
+                type="search"
+                className="ax-input ax-input--sm"
+                placeholder="Filter portal emails..."
+                value={userEmailQuery}
+                onChange={(e) => setUserEmailQuery(e.target.value)}
+                style={{ width: '100%', marginBottom: 8, height: 30, fontSize: 12 }}
+              />
+              <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid var(--ax-border-subtle)', borderRadius: 8, padding: '6px 10px', background: 'var(--ax-surface-subtle)' }}>
+                {filteredUserEmails.length === 0 ? (
+                  <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', padding: '8px 0' }}>
+                    {loading ? 'Loading...' : 'No matching emails.'}
+                  </div>
+                ) : (
+                  filteredUserEmails.map((email) => (
+                    <div
+                      key={email}
+                      style={{
+                        fontSize: 12,
+                        padding: '4px 0',
+                        borderBottom: '1px dashed var(--ax-border-subtle)',
+                        color: 'var(--ax-text)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                      title={email}
+                    >
+                      {email}
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

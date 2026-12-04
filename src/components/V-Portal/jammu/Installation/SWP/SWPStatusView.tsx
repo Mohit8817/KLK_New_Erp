@@ -462,7 +462,6 @@ const COLUMN_HEADERS = [
   'Install Status',
   'Verify Status',
   'Claim Status',
-  'Action',
 ];
 
 export function SWPStatusView() {
@@ -808,9 +807,6 @@ export function SWPStatusView() {
             <tbody aria-busy={loading}>
               {loading && (
                 <tr>
-                  <td className="ax-table__td" colSpan={COLUMN_HEADERS.length} style={centerCell}>
-                    <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading Jammu SWP sites…
-                  </td>
                 </tr>
               )}
               {!loading && filteredRows.length === 0 && (

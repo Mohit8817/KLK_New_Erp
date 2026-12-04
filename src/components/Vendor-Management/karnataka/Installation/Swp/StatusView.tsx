@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -19,12 +19,29 @@ import {
   type ExportColumn,
 } from '../../../../../common';
 
-type Row = SiteInstallationItem;
+/* API response fields (as returned by backend) that this page reads */
+type Row = SiteInstallationItem & {
+  f_farmer_name?: string | null;
+  f_tehsil?: string | null;
+  f_village?: string | null;
+  inst_vendor?: number | string | null;
+  vendor_name?: string | null;
+};
 type VerifyFilter = 'all' | 'approved' | 'pending' | 'rejected';
 
-const DASH = '—';
-const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
-const applicantOf = (r: Row) => r.applicant_name || r.farmer_name || `Farmer #${r.id}`;
+const DASH = 'â€”';
+
+/* Backend sends "NA" / null / "" for missing values â†’ show as dash */
+const clean = (v: unknown): string => {
+  if (v === null || v === undefined) return '';
+  const s = String(v).trim();
+  if (!s || s.toUpperCase() === 'NA' || s.toUpperCase() === 'N/A' || s === 'null') return '';
+  return s;
+};
+const txt = (v: unknown) => clean(v) || DASH;
+
+const applicantOf = (r: Row) => clean(r.f_farmer_name);
+const vendorOf = (r: Row) => clean(r.vendor_name) || (clean(r.inst_vendor) ? `Vendor #${clean(r.inst_vendor)}` : '');
 const isInstalled = (r: Row) => Number(r.inst_status) === 1;
 const verifyState = (r: Row): 'approved' | 'rejected' | 'pending' => {
   const v = Number(r.inst_verify_status ?? 0);
@@ -33,7 +50,7 @@ const verifyState = (r: Row): 'approved' | 'rejected' | 'pending' => {
 const verifyLabel = (s: 'approved' | 'rejected' | 'pending') => (s === 'approved' ? 'Approved' : s === 'rejected' ? 'Rejected' : 'Pending');
 const verifyTone = (s: 'approved' | 'rejected' | 'pending') => (s === 'approved' ? 'success' : s === 'rejected' ? 'danger' : 'warning');
 
-/* ───────── Responsive page CSS (same as Arunachal SHL reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (same as Arunachal SHL reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -80,7 +97,7 @@ const PAGE_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* ───────── KPI card ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -123,7 +140,7 @@ export function StatusView() {
   const [verifyFilter, setVerifyFilter] = useState<VerifyFilter>('all');
   const [selectedDistrict, setSelectedDistrict] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(100);
 
   const normalizedStatus = normalizeKarnatakaDashboardStatus(statusParam);
 
@@ -160,7 +177,7 @@ export function StatusView() {
     loadData();
   }, [loadData]);
 
-  /* ── KPI summary (derived from real data) ── */
+  /* â”€â”€ KPI summary (derived from real data) â”€â”€ */
   const summary = useMemo(() => {
     const total = items.length;
     const installed = items.filter(isInstalled).length;
@@ -171,7 +188,10 @@ export function StatusView() {
 
   const uniqueDistricts = useMemo(() => {
     const set = new Set<string>();
-    items.forEach((r) => r.district && set.add(String(r.district).trim()));
+    items.forEach((r) => {
+      const d = clean(r.district);
+      if (d) set.add(d);
+    });
     return Array.from(set).sort();
   }, [items]);
 
@@ -179,9 +199,9 @@ export function StatusView() {
     const q = search.trim().toLowerCase();
     return items.filter((r) => {
       if (verifyFilter !== 'all' && verifyState(r) !== verifyFilter) return false;
-      if (selectedDistrict !== 'all' && String(r.district || '').trim().toLowerCase() !== selectedDistrict.toLowerCase()) return false;
+      if (selectedDistrict !== 'all' && clean(r.district).toLowerCase() !== selectedDistrict.toLowerCase()) return false;
       if (!q) return true;
-      return [applicantOf(r), r.vendor_name, r.district, r.application_no, r.tehsil, r.village, r.imei_no, r.controller_no]
+      return [applicantOf(r), vendorOf(r), r.district, r.application_no, r.f_tehsil, r.f_village, r.imei_no, r.controller_no]
         .some((v) => String(v ?? '').toLowerCase().includes(q));
     });
   }, [items, search, verifyFilter, selectedDistrict]);
@@ -202,15 +222,15 @@ export function StatusView() {
   const exportCols: ExportColumn<Row>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'State', accessor: (r) => r.state || 'Karnataka' },
-      { header: 'District', accessor: (r) => r.district || DASH },
-      { header: 'Tehsil', accessor: (r) => r.tehsil || DASH },
-      { header: 'Village', accessor: (r) => r.village || DASH },
-      { header: 'Applicant Name', accessor: (r) => applicantOf(r) },
-      { header: 'Application No.', accessor: (r) => r.application_no || DASH },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || DASH },
-      { header: 'IMEI No.', accessor: (r) => r.imei_no || DASH },
-      { header: 'Controller No.', accessor: (r) => r.controller_no || DASH },
+      { header: 'State', accessor: (r) => txt(r.state) },
+      { header: 'District', accessor: (r) => txt(r.district) },
+      { header: 'Tehsil', accessor: (r) => txt(r.f_tehsil) },
+      { header: 'Village', accessor: (r) => txt(r.f_village) },
+      { header: 'Applicant Name', accessor: (r) => applicantOf(r) || DASH },
+      { header: 'Application No.', accessor: (r) => txt(r.application_no) },
+      { header: 'Vendor Name', accessor: (r) => vendorOf(r) || DASH },
+      { header: 'IMEI No.', accessor: (r) => txt(r.imei_no) },
+      { header: 'Controller No.', accessor: (r) => txt(r.controller_no) },
       { header: 'Installation Status', accessor: (r) => (isInstalled(r) ? 'Installed' : 'Pending') },
       { header: 'Verify Status', accessor: (r) => verifyLabel(verifyState(r)) },
     ],
@@ -244,7 +264,7 @@ export function StatusView() {
               <span className="ax-btn__label">Refresh</span>
             </button>
             <Link to="/vendor-management/karnataka/swp/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">← Back to Dashboard</span>
+              <span className="ax-btn__label">â† Back to Dashboard</span>
             </Link>
           </div>
         }
@@ -253,12 +273,12 @@ export function StatusView() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* ── KPI Row ── */}
+        {/* â”€â”€ KPI Row â”€â”€ */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -267,7 +287,7 @@ export function StatusView() {
               tone="accent"
               label="Total Records"
               value={summary.total.toLocaleString('en-IN')}
-              sub={`${summary.installed} installed · ${summary.notInstalled} pending`}
+              sub={`${summary.installed} installed Â· ${summary.notInstalled} pending`}
               icon={svgIcon(
                 <>
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -292,7 +312,7 @@ export function StatusView() {
               tone="cyan"
               label="Verify Approved"
               value={summary.vApp.toLocaleString('en-IN')}
-              sub={`${summary.vPend} pending · ${summary.vRej} rejected`}
+              sub={`${summary.vPend} pending Â· ${summary.vRej} rejected`}
               icon={svgIcon(
                 <>
                   <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
@@ -315,14 +335,14 @@ export function StatusView() {
           </>
         )}
 
-        {/* ── Main Table Card ── */}
+        {/* â”€â”€ Main Table Card â”€â”€ */}
         <section className="ax-card ax-col--12" role="region" aria-label="Karnataka SWP status drilldown">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <h2 className="ax-card__title">Status Drilldown Records</h2>
               <p className="ax-card__subtitle">
                 <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{items.length}</span> sites
-                {' '}· Installed <b className="ax-num">{summary.installed}</b> · Verified <b className="ax-num">{summary.vApp}</b>
+                {' '}Â· Installed <b className="ax-num">{summary.installed}</b> Â· Verified <b className="ax-num">{summary.vApp}</b>
               </p>
             </div>
 
@@ -372,7 +392,7 @@ export function StatusView() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search applicant, app no, vendor…"
+                  placeholder="Search applicant, app no, vendorâ€¦"
                   size="sm"
                   ariaLabel="Search sites"
                 />
@@ -406,7 +426,7 @@ export function StatusView() {
                   <tr>
                     <td colSpan={12} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading drilldown records from server…
+                      Loading drilldown records from serverâ€¦
                     </td>
                   </tr>
                 )}
@@ -430,15 +450,15 @@ export function StatusView() {
                     return (
                       <tr key={row.id ?? idx} className="ax-table__row">
                         <td className="ax-table__td ax-num">{srNo}</td>
-                        <td className="ax-table__td">{row.state || 'Karnataka'}</td>
+                        <td className="ax-table__td" style={{ textTransform: 'capitalize' }}>{txt(row.state)}</td>
                         <td className="ax-table__td" style={{ fontWeight: 600 }}>{txt(row.district)}</td>
-                        <td className="ax-table__td">{txt(row.tehsil)}</td>
-                        <td className="ax-table__td">{txt(row.village)}</td>
-                        <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{applicantOf(row)}</td>
+                        <td className="ax-table__td">{txt(row.f_tehsil)}</td>
+                        <td className="ax-table__td">{txt(row.f_village)}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{applicantOf(row) || DASH}</td>
                         <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)', fontWeight: 600, color: 'var(--ax-accent)' }}>
-                          {row.application_no || `KA-${row.id}`}
+                          {txt(row.application_no)}
                         </td>
-                        <td className="ax-table__td">{txt(row.vendor_name)}</td>
+                        <td className="ax-table__td">{vendorOf(row) || DASH}</td>
                         <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 11 }}>{txt(row.imei_no)}</td>
                         <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 11 }}>{txt(row.controller_no)}</td>
                         <td className="ax-table__td">

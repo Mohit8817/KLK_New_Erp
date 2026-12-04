@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -143,7 +143,7 @@ export function UPSSLAMCClaimRequest() {
     });
   }, [claims, searchQuery, statusFilter]);
 
-  const pagination = usePagination(filteredClaims, { initialPageSize: 50 });
+  const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
 
   const exportCols = useMemo<ExportColumn<UpSslAmcClaimRecord>[]>(
     () => [
@@ -154,7 +154,7 @@ export function UPSSLAMCClaimRequest() {
         header: 'Lights / Sites',
         accessor: (r) => {
           const list = extractAmcLinkedSites(r).map((s) =>
-            [s.beneficiary_name, s.village || s.panchayat, s.district, s.month_year].filter(Boolean).join(' · ') ||
+            [s.beneficiary_name, s.village || s.panchayat, s.district, s.month_year].filter(Boolean).join(' Â· ') ||
             (s.id ? `${s.id}` : '')
           ).filter(Boolean);
           if (list.length > 0) return list.join(' | ');
@@ -329,10 +329,10 @@ export function UPSSLAMCClaimRequest() {
                           style={{ fontWeight: 600, color: '#2563eb', textAlign: 'left' }}
                           onClick={() => setSitesClaim(row)}
                         >
-                          <span>{siteCount} Light(s) ↗</span>
+                          <span>{siteCount} Light(s) â†—</span>
                           {firstSite && (firstSite.beneficiary_name || firstSite.village || firstSite.district) && (
                             <span style={{ display: 'block', fontSize: 11, color: '#64748b', fontWeight: 500 }}>
-                              {[firstSite.beneficiary_name, firstSite.district].filter(Boolean).join(' · ')}
+                              {[firstSite.beneficiary_name, firstSite.district].filter(Boolean).join(' Â· ')}
                             </span>
                           )}
                         </button>
@@ -432,7 +432,7 @@ export function UPSSLAMCClaimRequest() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify SSL AMC Claim Request"
-        subtitle={actionClaim ? `Claim ${actionClaim.id} • Amount: ${fmtCurrency(actionClaim.amount)} • Vendor: ${actionClaim.vendor_name || actionClaim.vendors?.name || DASH}` : ''}
+        subtitle={actionClaim ? `Claim ${actionClaim.id} â€¢ Amount: ${fmtCurrency(actionClaim.amount)} â€¢ Vendor: ${actionClaim.vendor_name || actionClaim.vendors?.name || DASH}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -481,7 +481,7 @@ export function UPSSLAMCClaimRequest() {
         open={Boolean(sitesClaim)}
         onClose={() => setSitesClaim(null)}
         title={`Lights / Sites in Claim ${sitesClaim?.id}`}
-        subtitle={`Amount: ${fmtCurrency(sitesClaim?.amount)} • Date: ${fmtDate(sitesClaim?.date || sitesClaim?.created_at)} • Vendor: ${sitesClaim?.vendor_name || sitesClaim?.vendors?.name || DASH}`}
+        subtitle={`Amount: ${fmtCurrency(sitesClaim?.amount)} â€¢ Date: ${fmtDate(sitesClaim?.date || sitesClaim?.created_at)} â€¢ Vendor: ${sitesClaim?.vendor_name || sitesClaim?.vendors?.name || DASH}`}
         maxWidth={780}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setSitesClaim(null)}>

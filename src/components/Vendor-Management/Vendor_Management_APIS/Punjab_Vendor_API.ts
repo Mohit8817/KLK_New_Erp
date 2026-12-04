@@ -3,7 +3,7 @@ import { API_BASE_URL } from '../../../services/authService';
 const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
 const API_ROOT = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
 
-export const BASE_URL = API_ROOT;
+export const BASE_URL = `${API_ROOT}/admin`;
 export const ADMIN_BASE_URL = `${API_ROOT}/admin`;
 export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 
@@ -11,28 +11,33 @@ export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
  * Build candidate URLs for a given route path (supporting both /api/admin/... and /admin/...)
  */
 export function buildCandidateUrls(path: string): string[] {
-  const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const candidates: string[] = [];
-
-  // 1. With /api/admin prefix (standard API route)
-  candidates.push(`${API_ROOT}${cleanPath}`);
-
-  // 2. Direct with ROOT_URL (web route or non-api prefixed backend route)
-  candidates.push(`${ROOT_URL}${cleanPath}`);
-
-  // 3. Without /admin prefix if path starts with /admin (e.g. /api/punjab/... and /punjab/...)
-  if (cleanPath.startsWith('/admin/')) {
-    const nonAdminPath = cleanPath.replace(/^\/admin/, '');
-    candidates.push(`${API_ROOT}${nonAdminPath}`);
-    candidates.push(`${ROOT_URL}${nonAdminPath}`);
+  let cleanPath = (path || '').trim();
+  let pathname = cleanPath;
+  let search = '';
+  const qIndex = cleanPath.indexOf('?');
+  if (qIndex !== -1) {
+    pathname = cleanPath.slice(0, qIndex);
+    search = cleanPath.slice(qIndex);
   }
 
-  // 4. Fallback with RAW_BASE
-  if (RAW_BASE !== API_ROOT && RAW_BASE !== ROOT_URL) {
-    candidates.push(`${RAW_BASE}${cleanPath}`);
+  let cleaned = pathname;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if (cleaned.startsWith('/api/admin/')) {
+      cleaned = cleaned.slice('/api/admin'.length);
+      changed = true;
+    } else if (cleaned.startsWith('/admin/')) {
+      cleaned = cleaned.slice('/admin'.length);
+      changed = true;
+    } else if (cleaned.startsWith('/api/')) {
+      cleaned = cleaned.slice('/api'.length);
+      changed = true;
+    }
   }
+  if (!cleaned.startsWith('/')) cleaned = `/${cleaned}`;
 
-  return Array.from(new Set(candidates));
+  return [`${ADMIN_BASE_URL}${cleaned}${search}`];
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, type FormEvent } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback, type FormEvent } from 'react';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -138,7 +138,7 @@ export function ViewSrtClaim() {
     });
   }, [claims, searchQuery, statusFilter]);
 
-  const pagination = usePagination(filteredClaims, { initialPageSize: 50 });
+  const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
 
   const exportCols = useMemo<ExportColumn<ClaimRequestItem>[]>(
     () => [
@@ -362,7 +362,7 @@ export function ViewSrtClaim() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify Jammu SRT 70MW Claim Request"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} • ${actionClaim.site_name || 'Rooftop Site'} • Amount: ${fmtCurrency(actionClaim.inst_claim_amount)}` : ''}
+        subtitle={actionClaim ? `Claim #${actionClaim.id} â€¢ ${actionClaim.site_name || 'Rooftop Site'} â€¢ Amount: ${fmtCurrency(actionClaim.inst_claim_amount)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

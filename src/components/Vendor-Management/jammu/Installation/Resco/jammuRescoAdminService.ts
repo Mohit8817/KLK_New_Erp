@@ -1798,11 +1798,8 @@ class JammuRescoAdminService {
   async storeSurvey(formData: FormData): Promise<{ success: boolean; message: string; data?: any }> {
     const candidateUrls = [
       JAMMU_VENDOR_API.ADMIN_RESCO_STORE_SURVEY,
-      'https://klkerp.com/api/jk/resco/installation/store',
-      'https://klkerp.com/api/jk/resco-survey-store',
       'https://klkerp.com/api/admin/jk/resco/survey/store',
       'https://klkerp.com/api/admin/jammu/resco/installation/store',
-      'https://klkerp.com/api/jammu/resco/installation/store',
     ];
 
     let lastRes: any = null;

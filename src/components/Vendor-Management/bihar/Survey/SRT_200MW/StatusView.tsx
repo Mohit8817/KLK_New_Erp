@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -65,7 +65,7 @@ type Row = Srt200mwStatusRecord;
 type VerifyFilter = 'all' | 'approved' | 'pending' | 'rejected';
 type FeasibleFilter = 'all' | 'feasible' | 'not_feasible';
 
-const DASH = '—';
+const DASH = 'â€”';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 const siteNameOf = (r: Row) => r.site_name || `Rooftop Site #${r.id}`;
@@ -97,7 +97,7 @@ const verifyTone = (s: 'approved' | 'rejected' | 'pending') => {
   return 'warning';
 };
 
-/* ───────── Responsive page CSS (Exact Karnataka SWP Standard) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Karnataka SWP Standard) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -216,7 +216,7 @@ export function BiharSRT200MWSurveyStatusView() {
   const [feasibleFilter, setFeasibleFilter] = useState<FeasibleFilter>('all');
   const [selectedDistrict, setSelectedDistrict] = useState(districtParam || 'all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(100);
   const [selectedRecord, setSelectedRecord] = useState<Row | null>(null);
 
   const pageTitle = useMemo(() => {
@@ -291,7 +291,7 @@ export function BiharSRT200MWSurveyStatusView() {
     loadData();
   }, [loadData]);
 
-  /* ── KPI summary derived from actual data ── */
+  /* â”€â”€ KPI summary derived from actual data â”€â”€ */
   const summary = useMemo(() => {
     const total = items.length;
     const feasibleCount = items.filter(isFeasible).length;
@@ -388,7 +388,7 @@ export function BiharSRT200MWSurveyStatusView() {
               <span className="ax-btn__label">Refresh</span>
             </button>
             <Link to="/vendor-management/bihar/srt200mw/survey/dashboard" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">← Back to Dashboard</span>
+              <span className="ax-btn__label">â† Back to Dashboard</span>
             </Link>
           </div>
         }
@@ -397,12 +397,12 @@ export function BiharSRT200MWSurveyStatusView() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* ── KPI Row ── */}
+        {/* â”€â”€ KPI Row â”€â”€ */}
         {loading ? (
           <KpiSkeleton count={4} />
         ) : (
@@ -411,7 +411,7 @@ export function BiharSRT200MWSurveyStatusView() {
               tone="accent"
               label="Total Records"
               value={summary.total.toLocaleString('en-IN')}
-              sub={`${summary.feasibleCount} feasible · ${summary.vApp} approved`}
+              sub={`${summary.feasibleCount} feasible Â· ${summary.vApp} approved`}
               icon={svgIcon(
                 <>
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -459,14 +459,14 @@ export function BiharSRT200MWSurveyStatusView() {
           </>
         )}
 
-        {/* ── Main Table Card ── */}
+        {/* â”€â”€ Main Table Card â”€â”€ */}
         <section className="ax-card ax-col--12" role="region" aria-label="Bihar SRT 200MW status records table">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <h2 className="ax-card__title">Bihar SRT 200MW Status Records</h2>
               <p className="ax-card__subtitle">
                 <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{items.length}</span> surveys
-                {' '}· Feasible <b className="ax-num">{summary.feasibleCount}</b> · Verified <b className="ax-num">{summary.vApp}</b> · In Audit <b className="ax-num">{summary.vPend}</b>
+                {' '}Â· Feasible <b className="ax-num">{summary.feasibleCount}</b> Â· Verified <b className="ax-num">{summary.vApp}</b> Â· In Audit <b className="ax-num">{summary.vPend}</b>
               </p>
             </div>
 
@@ -531,7 +531,7 @@ export function BiharSRT200MWSurveyStatusView() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search site, CA no, vendor…"
+                  placeholder="Search site, CA no, vendorâ€¦"
                   size="sm"
                   ariaLabel="Search SRT sites"
                 />
@@ -555,7 +555,6 @@ export function BiharSRT200MWSurveyStatusView() {
                   <th className="ax-table__th" scope="col">Roof Condition</th>
                   <th className="ax-table__th" scope="col">Feasibility</th>
                   <th className="ax-table__th" scope="col">Verify Status</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
                 </tr>
               </thead>
               <tbody aria-busy={loading}>
@@ -563,7 +562,7 @@ export function BiharSRT200MWSurveyStatusView() {
                   <tr>
                     <td colSpan={10} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading Bihar SRT 200MW status records from server…
+                      Loading Bihar SRT 200MW status records from serverâ€¦
                     </td>
                   </tr>
                 )}
@@ -618,15 +617,6 @@ export function BiharSRT200MWSurveyStatusView() {
                             {verifyLabel(vs)}
                           </span>
                         </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            onClick={() => setSelectedRecord(row)}
-                          >
-                            View Audit
-                          </button>
-                        </td>
                       </tr>
                     );
                   })}
@@ -649,7 +639,7 @@ export function BiharSRT200MWSurveyStatusView() {
         </section>
       </div>
 
-      {/* ── Detail Modal for Site Technical Audit ── */}
+      {/* â”€â”€ Detail Modal for Site Technical Audit â”€â”€ */}
       {selectedRecord && (
         <div className="ax-modal" role="dialog" aria-modal="true">
           <div className="ax-modal__backdrop" onClick={() => setSelectedRecord(null)} />
@@ -660,7 +650,7 @@ export function BiharSRT200MWSurveyStatusView() {
                   {siteNameOf(selectedRecord)}
                 </h3>
                 <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
-                  CA: {selectedRecord.ca_no || selectedRecord.uid || 'N/A'} · District: {selectedRecord.district || 'Bihar'} · Division: {selectedRecord.division || '—'}
+                  CA: {selectedRecord.ca_no || selectedRecord.uid || 'N/A'} Â· District: {selectedRecord.district || 'Bihar'} Â· Division: {selectedRecord.division || 'â€”'}
                 </span>
               </div>
               <button
@@ -669,7 +659,7 @@ export function BiharSRT200MWSurveyStatusView() {
                 onClick={() => setSelectedRecord(null)}
                 aria-label="Close"
               >
-                ✕
+                âœ•
               </button>
             </div>
             <div className="ax-modal__body">
@@ -758,7 +748,7 @@ export function BiharSRT200MWSurveyStatusView() {
                   rel="noopener noreferrer"
                   className="ax-btn ax-btn--secondary ax-btn--sm"
                 >
-                  View Survey PDF Document ↗
+                  View Survey PDF Document â†—
                 </a>
               ) : <span />}
               <button

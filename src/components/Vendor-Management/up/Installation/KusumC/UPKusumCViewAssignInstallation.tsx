@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -209,7 +209,7 @@ export function UPKusumCViewAssignInstallation() {
     });
   }, [assigns, searchQuery, statusFilter]);
 
-  const pagination = usePagination(filteredAssigns, { initialPageSize: 50 });
+  const pagination = usePagination(filteredAssigns, { initialPageSize: 100 });
 
   const exportCols = useMemo<ExportColumn<UpKusumCAssignRecord>[]>(
     () => [
@@ -267,7 +267,7 @@ export function UPKusumCViewAssignInstallation() {
           tone="accent"
           label="Total / Assign / Accept / Not Assigned"
           value={`${fmtNum(detail?.total)} / ${fmtNum(detail?.ourside_assigned)} / ${fmtNum(detail?.assigned)} / ${fmtNum(detail?.not_assigned)}`}
-          sub="Total · Assign · Accept · Not Assigned"
+          sub="Total Â· Assign Â· Accept Â· Not Assigned"
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
@@ -288,7 +288,7 @@ export function UPKusumCViewAssignInstallation() {
           tone="violet"
           label="Assignment Batches"
           value={fmtNum(assigns.length)}
-          sub={`Pending: ${assigns.filter((a) => Number(a.status) === 0).length} · Approved: ${assigns.filter((a) => Number(a.status) === 1).length} · Accepted: ${assigns.filter((a) => Number(a.status) === 2).length}`}
+          sub={`Pending: ${assigns.filter((a) => Number(a.status) === 0).length} Â· Approved: ${assigns.filter((a) => Number(a.status) === 1).length} Â· Accepted: ${assigns.filter((a) => Number(a.status) === 2).length}`}
         />
       </div>
 
@@ -413,7 +413,7 @@ export function UPKusumCViewAssignInstallation() {
                                     {s.f_farmer_name} {s.f_father_name ? `(${s.f_father_name})` : ''}
                                   </div>
                                   <div style={{ fontSize: 10.5, color: '#64748b' }}>
-                                    Deadline: {fmtDate(s.inst_deadline || row.deadline_date)} · BOS: <b>{normalizeMaterialYesNo(s.mt_bos) || 'No'}</b> · VFD: <b>{normalizeMaterialYesNo(s.vfd_status) || 'No'}</b> · Inv: <b>{normalizeMaterialYesNo(s.mt_inverter) || 'No'}</b> · Str: <b>{normalizeMaterialYesNo(s.mt_structure) || 'No'}</b>
+                                    Deadline: {fmtDate(s.inst_deadline || row.deadline_date)} Â· BOS: <b>{normalizeMaterialYesNo(s.mt_bos) || 'No'}</b> Â· VFD: <b>{normalizeMaterialYesNo(s.vfd_status) || 'No'}</b> Â· Inv: <b>{normalizeMaterialYesNo(s.mt_inverter) || 'No'}</b> Â· Str: <b>{normalizeMaterialYesNo(s.mt_structure) || 'No'}</b>
                                   </div>
                                 </div>
                                 <button
@@ -441,7 +441,7 @@ export function UPKusumCViewAssignInstallation() {
                                   padding: 0,
                                 }}
                               >
-                                +{sites.length - 2} more farmer(s) — View all & Material Status ↗
+                                +{sites.length - 2} more farmer(s) â€” View all & Material Status â†—
                               </button>
                             )}
                           </div>
@@ -467,7 +467,7 @@ export function UPKusumCViewAssignInstallation() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {count} Site{count === 1 ? '' : 's'} ↗
+                          {count} Site{count === 1 ? '' : 's'} â†—
                         </button>
                       </td>
                       <td className="ax-table__td">
@@ -586,7 +586,7 @@ export function UPKusumCViewAssignInstallation() {
         open={Boolean(selectedAssign)}
         onClose={() => setSelectedAssign(null)}
         title={`Assigned Farmers: ${selectedAssign?.vendor_name || selectedAssign?.vendors?.name || ''}`}
-        subtitle={`Batch #${selectedAssign?.id} • District: ${selectedAssign?.district} • Volume: ${selectedAssign?.volume ?? DASH}`}
+        subtitle={`Batch #${selectedAssign?.id} â€¢ District: ${selectedAssign?.district} â€¢ Volume: ${selectedAssign?.volume ?? DASH}`}
         maxWidth={880}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setSelectedAssign(null)}>
@@ -617,7 +617,7 @@ export function UPKusumCViewAssignInstallation() {
                       <td className="ax-table__td">
                         <div style={{ fontWeight: 600 }}>{site.f_farmer_name}</div>
                         <div style={{ fontSize: 11, color: '#64748b' }}>
-                          {site.f_father_name ? `S/o ${site.f_father_name} • ` : ''}ID #{site.id}
+                          {site.f_father_name ? `S/o ${site.f_father_name} â€¢ ` : ''}ID #{site.id}
                         </div>
                       </td>
                       <td className="ax-table__td">{fmtDate(site.inst_deadline || selectedAssign.deadline_date)}</td>

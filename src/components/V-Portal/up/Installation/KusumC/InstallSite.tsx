@@ -14,6 +14,8 @@ import {
   scrollToFirstError,
 } from '../../../common-services/vPortalFormUtils';
 
+import { DropzonePreviewButton } from '../../../../../common';
+
 const DASH = '—';
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1109,7 +1111,9 @@ function FloatingFileInput({ id, label, required, accept, file, existingUrl, onC
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -1118,6 +1122,7 @@ function FloatingFileInput({ id, label, required, accept, file, existingUrl, onC
             >
               Remove
             </button>
+            </div>
           </div>
         ) : existingName ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 }}>

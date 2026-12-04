@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, useRef, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -27,7 +27,7 @@ const escapeHtml = (s: string) =>
     .replace(/"/g, '&quot;');
 
 const fmtDate = (val?: string | null): string => {
-  if (!val) return '—';
+  if (!val) return 'â€”';
   try {
     const d = new Date(val);
     if (!isNaN(d.getTime())) {
@@ -37,7 +37,7 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ───────── Responsive page CSS (Exact Solar ERP standard) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP standard) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2559bf;
@@ -177,7 +177,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -296,7 +296,7 @@ function Modal({
   );
 }
 
-/* ── Top KPI Card Component ── */
+/* â”€â”€ Top KPI Card Component â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'rose';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -363,7 +363,7 @@ function FilePreviewButton({
   label: string;
   onPreview: (url: string) => void;
 }) {
-  if (!file) return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
+  if (!file) return <span style={{ color: 'var(--ax-text-muted)' }}>â€”</span>;
   const url = resolveJammuSslMediaUrl(file);
   const isImg = /\.(jpe?g|png|webp|gif|svg)$/i.test(file);
 
@@ -551,7 +551,7 @@ export function ViewAssignSslLights() {
     });
   }, [filteredByTab, searchQuery]);
 
-  const pagination = usePagination(filteredList, { initialPageSize: 50 });
+  const pagination = usePagination(filteredList, { initialPageSize: 100 });
 
   // Export Columns definition
   const exportCols: ExportColumn<AdminAssignLightItem>[] = useMemo(
@@ -559,22 +559,22 @@ export function ViewAssignSslLights() {
       { header: 'Sr. No.', accessor: (_r: AdminAssignLightItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'Vendor', accessor: (r: AdminAssignLightItem) => r.vendor_name || `Vendor ${r.vendor}` },
       { header: 'State', accessor: (r: AdminAssignLightItem) => r.state?.toUpperCase() || 'JAMMU' },
-      { header: 'District', accessor: (r: AdminAssignLightItem) => r.district || '—' },
-      { header: 'Block', accessor: (r: AdminAssignLightItem) => r.block || '—' },
+      { header: 'District', accessor: (r: AdminAssignLightItem) => r.district || 'â€”' },
+      { header: 'Block', accessor: (r: AdminAssignLightItem) => r.block || 'â€”' },
       {
         header: 'Village',
         accessor: (r: AdminAssignLightItem) =>
-          Array.isArray(r.panchayat) ? r.panchayat.join(', ') : String(r.panchayat || r.village || '—'),
+          Array.isArray(r.panchayat) ? r.panchayat.join(', ') : String(r.panchayat || r.village || 'â€”'),
       },
       { header: 'Assign Date', accessor: (r: AdminAssignLightItem) => fmtDate(r.assign_date || r.created_at) },
       { header: 'Deadline Date', accessor: (r: AdminAssignLightItem) => fmtDate(r.ldate) },
       { header: 'Site Count', accessor: (r: AdminAssignLightItem) => r.sitecount ?? r.count ?? 0 },
-      { header: 'Unique ID File', accessor: (r: AdminAssignLightItem) => r.uid_file || r.file || '—' },
-      { header: 'Battery File', accessor: (r: AdminAssignLightItem) => r.battery_file || '—' },
-      { header: 'Sim File', accessor: (r: AdminAssignLightItem) => r.sim_file || '—' },
-      { header: 'Panel File', accessor: (r: AdminAssignLightItem) => r.panel_file || '—' },
-      { header: 'IMEI File', accessor: (r: AdminAssignLightItem) => r.imei_file || '—' },
-      { header: 'Remarks', accessor: (r: AdminAssignLightItem) => r.remarks || r.remark || '—' },
+      { header: 'Unique ID File', accessor: (r: AdminAssignLightItem) => r.uid_file || r.file || 'â€”' },
+      { header: 'Battery File', accessor: (r: AdminAssignLightItem) => r.battery_file || 'â€”' },
+      { header: 'Sim File', accessor: (r: AdminAssignLightItem) => r.sim_file || 'â€”' },
+      { header: 'Panel File', accessor: (r: AdminAssignLightItem) => r.panel_file || 'â€”' },
+      { header: 'IMEI File', accessor: (r: AdminAssignLightItem) => r.imei_file || 'â€”' },
+      { header: 'Remarks', accessor: (r: AdminAssignLightItem) => r.remarks || r.remark || 'â€”' },
       { header: 'Status', accessor: (r: AdminAssignLightItem) => (r.status === 1 || r.status === 2 ? 'Approved' : 'Pending') },
     ],
     []
@@ -699,7 +699,7 @@ export function ViewAssignSslLights() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* ── Page Head ── */}
+      {/* â”€â”€ Page Head â”€â”€ */}
       <PageHead
         title="Jammu SSL View Assigned Lights"
         subtitle="Master register of solar street light batch allocations, panchayat work orders, and contracted EPC agencies"
@@ -732,7 +732,7 @@ export function ViewAssignSslLights() {
         }
       />
 
-      {/* ── Status Feedback Banners ── */}
+      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
       {errorMsg && (
         <div
           style={{
@@ -748,13 +748,13 @@ export function ViewAssignSslLights() {
             justifyContent: 'space-between',
           }}
         >
-          <span>✕ {errorMsg}</span>
+          <span>âœ• {errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg('')}
             style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
           >
-            ×
+            Ã—
           </button>
         </div>
       )}
@@ -774,18 +774,18 @@ export function ViewAssignSslLights() {
             justifyContent: 'space-between',
           }}
         >
-          <span>✓ {successMsg}</span>
+          <span>âœ“ {successMsg}</span>
           <button
             type="button"
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
           >
-            ×
+            Ã—
           </button>
         </div>
       )}
 
-      {/* ── Top 8 KPI Metric Cards matching Backend Counters ── */}
+      {/* â”€â”€ Top 8 KPI Metric Cards matching Backend Counters â”€â”€ */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -888,7 +888,7 @@ export function ViewAssignSslLights() {
         />
       </div>
 
-      {/* ── Bifurcation Pills ── */}
+      {/* â”€â”€ Bifurcation Pills â”€â”€ */}
       <div className="asw-bifurcation-row">
         <button
           type="button"
@@ -922,7 +922,7 @@ export function ViewAssignSslLights() {
         </button>
       </div>
 
-      {/* ── Main Data Card ── */}
+      {/* â”€â”€ Main Data Card â”€â”€ */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -964,7 +964,7 @@ export function ViewAssignSslLights() {
           </div>
         </div>
 
-        {/* ── Table with Exact Columns Requested ── */}
+        {/* â”€â”€ Table with Exact Columns Requested â”€â”€ */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1750 }}>
             <thead className="ax-table__head">
@@ -1013,7 +1013,7 @@ export function ViewAssignSslLights() {
                   const isApproved = row.status === 1 || row.status === 2;
                   const villagesStr = Array.isArray(row.panchayat)
                     ? row.panchayat.join(', ')
-                    : String(row.panchayat || row.village || '—');
+                    : String(row.panchayat || row.village || 'â€”');
 
                   return (
                     <tr key={row.id}>
@@ -1022,8 +1022,8 @@ export function ViewAssignSslLights() {
                         {row.vendor_name || `Vendor #${row.vendor}`}
                       </td>
                       <td className="ax-table__td">JAMMU</td>
-                      <td className="ax-table__td">{row.district || '—'}</td>
-                      <td className="ax-table__td">{row.block || '—'}</td>
+                      <td className="ax-table__td">{row.district || 'â€”'}</td>
+                      <td className="ax-table__td">{row.block || 'â€”'}</td>
                       <td className="ax-table__td" style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
                         <span
                           title={villagesStr}
@@ -1093,7 +1093,7 @@ export function ViewAssignSslLights() {
                           title={row.remarks || row.remark || ''}
                           style={{ display: 'inline-block', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                         >
-                          {row.remarks || row.remark || '—'}
+                          {row.remarks || row.remark || 'â€”'}
                         </span>
                       </td>
 
@@ -1225,7 +1225,7 @@ export function ViewAssignSslLights() {
           </table>
         </div>
 
-        {/* ── Left Aligned Pagination in Footer ── */}
+        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -1240,7 +1240,7 @@ export function ViewAssignSslLights() {
         </div>
       </section>
 
-      {/* ── Excel Import Modal ── */}
+      {/* â”€â”€ Excel Import Modal â”€â”€ */}
       <Modal
         open={Boolean(importTarget)}
         onClose={() => {
@@ -1249,7 +1249,7 @@ export function ViewAssignSslLights() {
         title="Import Excel Asset Data"
         subtitle={
           importTarget
-            ? `Assignment ID: #${importTarget.id} • Vendor: ${importTarget.vendor_name || 'Vendor ' + importTarget.vendor} • District: ${importTarget.district}`
+            ? `Assignment ID: #${importTarget.id} â€¢ Vendor: ${importTarget.vendor_name || 'Vendor ' + importTarget.vendor} â€¢ District: ${importTarget.district}`
             : ''
         }
         maxWidth={500}
@@ -1343,14 +1343,14 @@ export function ViewAssignSslLights() {
         </form>
       </Modal>
 
-      {/* ── Comprehensive Work Order Details Modal ── */}
+      {/* â”€â”€ Comprehensive Work Order Details Modal â”€â”€ */}
       <Modal
         open={Boolean(selectedDetails)}
         onClose={() => setSelectedDetails(null)}
         title="Assigned Solar Street Light Batch Details"
         subtitle={
           selectedDetails
-            ? `ID: #${selectedDetails.id} • Vendor: ${selectedDetails.vendor_name || 'Vendor ' + selectedDetails.vendor}`
+            ? `ID: #${selectedDetails.id} â€¢ Vendor: ${selectedDetails.vendor_name || 'Vendor ' + selectedDetails.vendor}`
             : ''
         }
         maxWidth={780}
@@ -1411,17 +1411,17 @@ export function ViewAssignSslLights() {
                 <span>{selectedDetails.block}</span>
 
                 <span style={{ color: '#64748b' }}>Panchayat / Village:</span>
-                <div>{Array.isArray(selectedDetails.panchayat) ? selectedDetails.panchayat.join(', ') : selectedDetails.panchayat || selectedDetails.village || '—'}</div>
+                <div>{Array.isArray(selectedDetails.panchayat) ? selectedDetails.panchayat.join(', ') : selectedDetails.panchayat || selectedDetails.village || 'â€”'}</div>
 
                 <span style={{ color: '#64748b' }}>Remarks:</span>
-                <span>{selectedDetails.remarks || selectedDetails.remark || '—'}</span>
+                <span>{selectedDetails.remarks || selectedDetails.remark || 'â€”'}</span>
               </div>
             </div>
           </div>
         )}
       </Modal>
 
-      {/* ── Lightbox Modal for Photo / Document Preview ── */}
+      {/* â”€â”€ Lightbox Modal for Photo / Document Preview â”€â”€ */}
       <Modal
         open={Boolean(lightboxUrl)}
         onClose={() => setLightboxUrl(null)}
@@ -1438,7 +1438,7 @@ export function ViewAssignSslLights() {
                 className="ax-button ax-button--secondary"
                 style={{ padding: '6px 14px', fontSize: 13, textDecoration: 'none' }}
               >
-                Open / Download ↗
+                Open / Download â†—
               </a>
             )}
             <button

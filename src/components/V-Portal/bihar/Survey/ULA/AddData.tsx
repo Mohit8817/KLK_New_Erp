@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { biharUlaSurveyService } from '../../bihar-services';
 
+import { DropzonePreviewButton } from '../../../../../common';
+
 // CSS for Unified Single-Card Layout with Floating Labels & Section Dividers (same as Jammu form)
 const SINGLE_CARD_FORM_CSS = `
 .ula-single-card-form .ax-card {
@@ -1422,7 +1424,9 @@ function FloatingFileInput({ id, label, required, accept, file, existing, onChan
                 </div>
               </div>
             </div>
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
@@ -1431,6 +1435,7 @@ function FloatingFileInput({ id, label, required, accept, file, existing, onChan
             >
               Remove
             </button>
+            </div>
           </div>
         ) : existingName ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 }}>

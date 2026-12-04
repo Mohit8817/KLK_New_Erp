@@ -754,7 +754,7 @@ export function StatusView() {
 
   const exportToExcel = <T,>(list: T[], columns: ExportColumn<T>[], filename: string) => {
     if (!list.length || !columns.length) return;
-    const tableHtml = `<table border="1"><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${list.map((row, idx) => `<tr>${columns.map((c) => `<td>${escapeHtml(escapeExportValue(getExportValue(row, c, idx)))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    const tableHtml = `<table border="1"><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${list.map((row, idx) => `<tr>${columns.map((c) => ``).join('')}</tr>`).join('')}</tbody></table>`;
     const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8" /></head><body>${tableHtml}</body></html>`;
     downloadTextFile(`\ufeff${html}`, `${filename}.xls`, 'application/vnd.ms-excel');
   };
@@ -991,7 +991,6 @@ export function StatusView() {
                 <th className="ax-table__th" style={{ minWidth: 140 }}>Remarks</th>
                 <th className="ax-table__th">Verify Status</th>
                 <th className="ax-table__th">Claim Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center', width: 90 }}>Action</th>
               </tr>
             </thead>
             <tbody>

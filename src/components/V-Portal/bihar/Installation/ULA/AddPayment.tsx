@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback, useRef, useId, type FormEven
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { biharUlaInstallationService } from '../../bihar-services';
-import { TableEmptyState, Pagination } from '../../../../../common';
+import { TableEmptyState, Pagination, DropzonePreviewButton } from '../../../../../common';
 
 // CSS for Unified Single-Card Layout with Floating Labels & Section Dividers
 // Matching Jammu SRT 70MW (AddJammuSRT70MWSingleCard.tsx)
@@ -627,7 +627,9 @@ function FloatingFileInput({
             </span>
           </div>
           {file ? (
-            <button
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--icon ax-btn--xs"
               onClick={handleClear}
@@ -635,6 +637,7 @@ function FloatingFileInput({
             >
               ✕
             </button>
+            </div>
           ) : (
             <span className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontSize: 11, padding: '2px 8px' }}>
               Browse

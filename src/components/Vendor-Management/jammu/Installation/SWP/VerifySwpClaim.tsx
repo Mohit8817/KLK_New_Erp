@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, useRef, type FormEvent, type ReactNode } from 'react';
+﻿import { useEffect, useMemo, useState, useCallback, useRef, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -15,7 +15,7 @@ import {
   resolveJammuSwpMediaUrl,
 } from './jammuSwpAdminService';
 
-/* ───────── Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (Exact Solar ERP / Jammu SRT 70MW reference) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2559bf;
@@ -118,7 +118,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -179,7 +179,7 @@ const X_ICON = (
   </svg>
 );
 
-/* ── Top KPI Card Component ── */
+/* â”€â”€ Top KPI Card Component â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'red';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -236,7 +236,7 @@ function KpiCard({
   );
 }
 
-/* ───────── Modal Dialog Component ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function Modal({
   open,
   onClose,
@@ -289,7 +289,7 @@ function Modal({
   );
 }
 
-/* ───────── Lightbox Modal ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Lightbox Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function LightboxModal({
   open,
   onClose,
@@ -330,7 +330,7 @@ function LightboxModal({
               className="ax-btn ax-btn--ghost ax-btn--sm"
               style={{ fontSize: 12 }}
             >
-              Open Original ↗
+              Open Original â†—
             </a>
             <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close">
               {X_ICON}
@@ -364,7 +364,7 @@ export interface JammuSwpClaimRecord {
 }
 
 const fmtCurrency = (val: number | string | undefined | null) =>
-  `₹${Number(val || 0).toLocaleString('en-IN')}`;
+  `â‚¹${Number(val || 0).toLocaleString('en-IN')}`;
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -394,13 +394,13 @@ export function VerifySwpClaim() {
       const mapped: JammuSwpClaimRecord[] = rawList.map((c: any) => ({
         id: c.id,
         vendorId: c.vendor_id || c.vendor?.id,
-        vendorName: c.vendor_name || c.vendor?.name || c.vendor || (c.vendor_id ? `Vendor #${c.vendor_id}` : '—'),
-        date: c.date || c.claim_date || c.created_at || '—',
+        vendorName: c.vendor_name || c.vendor?.name || c.vendor || (c.vendor_id ? `Vendor #${c.vendor_id}` : 'â€”'),
+        date: c.date || c.claim_date || c.created_at || 'â€”',
         sites: Array.isArray(c.sites) ? c.sites : [],
         invoice: c.invoice || c.file || c.claim_invoice ? resolveJammuSwpMediaUrl(c.invoice || c.file || c.claim_invoice) : undefined,
         amount: c.amount || c.claim_amount || 0,
-        remarks: c.remarks || c.claim_remarks || '—',
-        verifyRemarks: c.approved_remarks || c.verify_remarks || c.inst_verify_remarks || '—',
+        remarks: c.remarks || c.claim_remarks || 'â€”',
+        verifyRemarks: c.approved_remarks || c.verify_remarks || c.inst_verify_remarks || 'â€”',
         claimStatus: Number(c.claim_status ?? c.status ?? 1),
       }));
       setClaims(mapped);
@@ -478,7 +478,7 @@ export function VerifySwpClaim() {
     });
   }, [claims, searchQuery, statusFilter]);
 
-  const pagination = usePagination(filteredClaims, { initialPageSize: 50 });
+  const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
 
   useEffect(() => {
     pagination.setPage(1);
@@ -501,7 +501,7 @@ export function VerifySwpClaim() {
     { header: 'Date', accessor: 'date' },
     { header: 'Sites Count', accessor: 'sitesCount' },
     { header: 'Invoice', accessor: 'invoice' },
-    { header: 'Amount (₹)', accessor: 'amount' },
+    { header: 'Amount (â‚¹)', accessor: 'amount' },
     { header: 'Remarks', accessor: 'remarks' },
     { header: 'Verify Remarks', accessor: 'verifyRemarks' },
     { header: 'Status', accessor: 'status' },
@@ -513,7 +513,7 @@ export function VerifySwpClaim() {
       vendorName: c.vendorName,
       date: c.date,
       sitesCount: c.sites.length,
-      invoice: c.invoice || '—',
+      invoice: c.invoice || 'â€”',
       amount: c.amount,
       remarks: c.remarks,
       verifyRemarks: c.verifyRemarks,
@@ -592,7 +592,7 @@ export function VerifySwpClaim() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* ── Page Header ── */}
+      {/* â”€â”€ Page Header â”€â”€ */}
       <PageHead
         title="Jammu SWP Installation - View Claim"
         subtitle="Verification and audit desk for solar water pump milestone claims, vendor submission invoices, and settlement requests across Jammu"
@@ -611,7 +611,7 @@ export function VerifySwpClaim() {
         </div>
       )}
 
-      {/* ── 4 KPI Cards matching user specification ── */}
+      {/* â”€â”€ 4 KPI Cards matching user specification â”€â”€ */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -663,7 +663,7 @@ export function VerifySwpClaim() {
         />
       </div>
 
-      {/* ── Main Data Card ── */}
+      {/* â”€â”€ Main Data Card â”€â”€ */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -710,7 +710,7 @@ export function VerifySwpClaim() {
           </div>
         </div>
 
-        {/* ── Horizontally Scrollable Table with Exact Columns ── */}
+        {/* â”€â”€ Horizontally Scrollable Table with Exact Columns â”€â”€ */}
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1200 }}>
             <thead className="ax-table__head">
@@ -780,10 +780,10 @@ export function VerifySwpClaim() {
                             }}
                             title="Click to view associated sites"
                           >
-                            {row.sites.length} Site{row.sites.length === 1 ? '' : 's'} ↗
+                            {row.sites.length} Site{row.sites.length === 1 ? '' : 's'} â†—
                           </button>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
+                          <span style={{ color: '#94a3b8' }}>â€”</span>
                         )}
                       </td>
 
@@ -840,7 +840,7 @@ export function VerifySwpClaim() {
                             )}
                           </div>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
+                          <span style={{ color: '#94a3b8' }}>â€”</span>
                         )}
                       </td>
 
@@ -894,7 +894,7 @@ export function VerifySwpClaim() {
                             onClick={() => {
                               setActionClaim(row);
                               setClaimStatus('2');
-                              setClaimRemarks(row.verifyRemarks !== '—' ? row.verifyRemarks : '');
+                              setClaimRemarks(row.verifyRemarks !== 'â€”' ? row.verifyRemarks : '');
                             }}
                             style={{
                               padding: '5px 12px',
@@ -921,7 +921,7 @@ export function VerifySwpClaim() {
           </table>
         </div>
 
-        {/* ── Table Footer with Pagination ── */}
+        {/* â”€â”€ Table Footer with Pagination â”€â”€ */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
@@ -936,7 +936,7 @@ export function VerifySwpClaim() {
         </div>
       </section>
 
-      {/* ── Verify Claim Modal (#14) ── */}
+      {/* â”€â”€ Verify Claim Modal (#14) â”€â”€ */}
       <Modal
         open={Boolean(actionClaim)}
         onClose={() => {
@@ -947,7 +947,7 @@ export function VerifySwpClaim() {
           }
         }}
         title="Verify Claim Status"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} · ${actionClaim.vendorName} · ${fmtCurrency(actionClaim.amount)}` : undefined}
+        subtitle={actionClaim ? `Claim #${actionClaim.id} Â· ${actionClaim.vendorName} Â· ${fmtCurrency(actionClaim.amount)}` : undefined}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
@@ -1030,12 +1030,12 @@ export function VerifySwpClaim() {
         </form>
       </Modal>
 
-      {/* ── Associated Sites Modal ── */}
+      {/* â”€â”€ Associated Sites Modal â”€â”€ */}
       <Modal
         open={Boolean(viewSitesClaim)}
         onClose={() => setViewSitesClaim(null)}
         title={`Claim #${viewSitesClaim?.id} Associated Sites`}
-        subtitle={`Vendor: ${viewSitesClaim?.vendorName} · ${viewSitesClaim?.sites.length || 0} Sites`}
+        subtitle={`Vendor: ${viewSitesClaim?.vendorName} Â· ${viewSitesClaim?.sites.length || 0} Sites`}
         maxWidth={620}
       >
         <div style={{ maxHeight: 350, overflowY: 'auto' }}>
@@ -1060,7 +1060,7 @@ export function VerifySwpClaim() {
         </div>
       </Modal>
 
-      {/* ── Lightbox Modal ── */}
+      {/* â”€â”€ Lightbox Modal â”€â”€ */}
       {lightbox && (
         <LightboxModal
           open={Boolean(lightbox)}

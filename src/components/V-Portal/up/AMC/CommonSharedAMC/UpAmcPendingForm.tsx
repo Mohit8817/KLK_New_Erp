@@ -7,6 +7,8 @@ import {
   scrollToFirstError,
 } from '../../../common-services/vPortalFormUtils';
 
+import { DropzonePreviewButton } from '../../../../../common';
+
 // CSS: Unified Single-Card Layout with Floating Labels & Section Dividers (same as UP Resco Install Site)
 export const SINGLE_CARD_FORM_CSS = `
 .up-single-card-form .ax-card { border: 1px solid var(--ax-border); border-radius: var(--ax-radius-xl); background: var(--ax-surface-solid); box-shadow: var(--ax-shadow-sm); overflow: hidden; }
@@ -1660,9 +1662,12 @@ function FloatingFileInput({ id, label, required, accept, capture, file, existin
                 </div>
               </div>
             </div>
-            <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={handleClear} style={{ color: '#ef4444', flexShrink: 0 }} title="Remove file">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <DropzonePreviewButton file={file} />
+              <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={handleClear} style={{ color: '#ef4444', flexShrink: 0 }} title="Remove file">
               Remove
             </button>
+            </div>
           </div>
         ) : existingName ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10, padding: '0 4px' }}>

@@ -13,6 +13,7 @@ import {
 } from '../../../../../common';
 import {
   arunachalAdminService,
+  resolveArunachalMediaUrl,
   type AssignLightRecord,
   type AssignSummaryCounts,
 } from '../../arunachal-services';
@@ -395,6 +396,92 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
+/* ── In-Row Media File Thumbnail Component ── */
+function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
+  if (!file || file === '—') {
+    return <span style={{ color: 'var(--ax-text-muted, #64748b)', fontSize: 12 }}>—</span>;
+  }
+
+  const url = resolveArunachalMediaUrl(file);
+  const isPdf = /\.pdf($|\?)/i.test(file);
+  const isHeic = /\.heic($|\?)/i.test(file);
+  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
+
+  return (
+    <div
+      onClick={() => onClick(url)}
+      title="Click to preview file"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 44,
+        height: 44,
+        borderRadius: 8,
+        border: '1px solid #cbd5e1',
+        background: '#f8fafc',
+        cursor: 'pointer',
+        overflow: 'hidden',
+        position: 'relative',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+        transition: 'all 0.15s ease',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'scale(1.06)';
+        e.currentTarget.style.borderColor = '#2563eb';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'scale(1)';
+        e.currentTarget.style.borderColor = '#cbd5e1';
+      }}
+    >
+      {isImage ? (
+        <img
+          src={url}
+          alt="Thumbnail"
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={(e) => {
+            (e.currentTarget as HTMLElement).style.display = 'none';
+            if (e.currentTarget.parentElement) {
+              const span = document.createElement('span');
+              span.innerText = 'IMG';
+              span.style.fontSize = '10px';
+              span.style.fontWeight = '700';
+              span.style.color = '#2563eb';
+              e.currentTarget.parentElement.appendChild(span);
+            }
+          }}
+        />
+      ) : isPdf ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth={2} style={{ width: 18, height: 18 }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#ef4444', lineHeight: 1 }}>PDF</span>
+        </div>
+      ) : isHeic ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth={2} style={{ width: 18, height: 18 }}>
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#8b5cf6', lineHeight: 1 }}>HEIC</span>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth={2} style={{ width: 18, height: 18 }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#2563eb', lineHeight: 1 }}>DOC</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const DEFAULT_ARUNACHAL_SUMMARY: AssignSummaryCounts = {
   claimedapplicable: 0,
   approvedsite: 0,
@@ -416,6 +503,7 @@ export function ViewAssignLights() {
   const [assigns, setAssigns] = useState<AssignLightRecord[]>([]);
   const [counts, setCounts] = useState<AssignSummaryCounts>(DEFAULT_ARUNACHAL_SUMMARY);
   const [approvingId, setApprovingId] = useState<number | null>(null);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [vendorMap, setVendorMap] = useState<Record<string, string>>({});
 
   // Filter & Search
@@ -550,6 +638,7 @@ export function ViewAssignLights() {
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date || r.sdate || r.created_at) },
       { header: 'Deadline Date', accessor: (r) => fmtDate(r.ldate || r.deadline_date) },
       { header: 'Site Count', accessor: (r) => r.sitecount ?? r.site_count ?? formatPanchayats(r.panchayat).length },
+      { header: 'File', accessor: (r) => r.file || r.document || r.uid_file || r.battery_no_file || r.panel_no_file || '—' },
       { header: 'Remarks', accessor: (r) => r.remark || r.remarks || '—' },
       {
         header: 'Status',
@@ -648,11 +737,12 @@ export function ViewAssignLights() {
       {/* Page Head */}
       <PageHead
         title="View Assign Arunachal SHL Installation Data"
-        subtitle="Manage assigned vendor work orders, view panchayat allocations, and authorize dispatches"
+        subtitle="Manage assigned Solar Home Light vendor work orders, view panchayat allocations, and authorize dispatches"
         breadcrumbs={[
-          { label: 'Home', href: '/' },
-          { label: 'Vendor Management', href: '/vendor-management' },
-          { label: 'Arunachal SHL', href: '/vendor-management/arunachal/shl/dashboard' },
+          { label: 'Home', href: '/vendor-management' },
+          { label: 'Arunachal Pradesh' },
+          { label: 'Installation' },
+          { label: 'SHL (Solar Home Light)', href: '/vendor-management/arunachal/shl/dashboard' },
           { label: 'View Assign Installation' },
         ]}
       />
@@ -870,6 +960,7 @@ export function ViewAssignLights() {
                 <th className="ax-table__th">Assign Date</th>
                 <th className="ax-table__th">Deadline Date</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Site Count</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>File</th>
                 <th className="ax-table__th" style={{ minWidth: 140 }}>Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center', width: 120 }}>Action</th>
@@ -878,7 +969,7 @@ export function ViewAssignLights() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={13} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading assigned installations...</span>
@@ -887,7 +978,7 @@ export function ViewAssignLights() {
                 </tr>
               ) : pagination.paginatedData.length === 0 ? (
                 <tr>
-                  <td colSpan={13} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <TableEmptyState
                       title="No assignments found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No installation batches have been assigned yet'}
@@ -953,6 +1044,9 @@ export function ViewAssignLights() {
                         >
                           {count} Site{count === 1 ? '' : 's'} ↗
                         </button>
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <MediaFileThumbnail file={fileUrl} onClick={setLightboxUrl} />
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ax-text-muted, #64748b)' }}>
                         {row.remark || row.remarks || '—'}
@@ -1274,7 +1368,137 @@ export function ViewAssignLights() {
         )}
       </Modal>
 
-
+      {/* ── Document / File Lightbox Preview Modal ── */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: 12,
+              maxWidth: '90vw',
+              maxHeight: '90vh',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 16px',
+                borderBottom: '1px solid #e2e8f0',
+                background: '#f8fafc',
+              }}
+            >
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
+                Assignment Document Preview
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <a
+                  href={lightboxUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 12,
+                    color: '#2563eb',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    border: '1px solid #bfdbfe',
+                    background: '#eff6ff',
+                  }}
+                >
+                  Open Original ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(null)}
+                  style={{
+                    border: 'none',
+                    background: 'none',
+                    cursor: 'pointer',
+                    fontSize: 18,
+                    color: '#64748b',
+                    lineHeight: 1,
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div
+              style={{
+                padding: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#0f172a',
+                minWidth: 320,
+                minHeight: 240,
+                maxHeight: '80vh',
+                overflow: 'auto',
+              }}
+            >
+              {/\.(pdf)($|\?)/i.test(lightboxUrl) ? (
+                <iframe
+                  src={lightboxUrl}
+                  title="PDF Preview"
+                  style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }}
+                />
+              ) : /\.(heic|docx?|xlsx?)($|\?)/i.test(lightboxUrl) ? (
+                <div style={{ textAlign: 'center', color: '#fff', padding: 24 }}>
+                  <p style={{ fontSize: 14, marginBottom: 12 }}>
+                    Direct preview not supported for this file format in browser.
+                  </p>
+                  <a
+                    href={lightboxUrl}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ax-btn ax-btn--primary"
+                    style={{
+                      display: 'inline-block',
+                      padding: '8px 16px',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Download / Open File
+                  </a>
+                </div>
+              ) : (
+                <img
+                  src={lightboxUrl}
+                  alt="Document Preview"
+                  style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 6 }}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -486,98 +486,6 @@ export function fmtSiteName(sn: any): string {
   return String(sn);
 }
 
-const INITIAL_FALLBACK_ASSIGNMENTS: BiharSRTAssignRecord[] = [
-  {
-    id: 401,
-    vendor: 'ETS Networks Pvt Ltd',
-    vendor_code: 'KLK-V-142',
-    assign_date: '2026-11-04 11:30:00',
-    deadline_date: '2026-11-20',
-    state: 'Bihar',
-    district: 'Patna',
-    site_name: 'Patna Collectorate Solar Plant',
-    site_count: 5,
-    file: 'uploads/bihar/survey/srt200mw/assign/wo_patna_401.pdf',
-    remarks: 'Priority rooftop survey assigned for Collectorate campus',
-    status: 1,
-    ca_no: 'CA-PAT-2024-01',
-    department: 'Revenue & Land Reforms',
-    sanction_load: '50 kW',
-    survey_completed: true,
-  },
-  {
-    id: 402,
-    vendor: 'Shakti Solar Solutions',
-    vendor_code: 'KLK-V-148',
-    assign_date: '2026-11-05 14:15:00',
-    deadline_date: '2026-11-22',
-    state: 'Bihar',
-    district: 'Gaya',
-    site_name: 'Gaya District Hospital Rooftop',
-    site_count: 3,
-    file: 'uploads/bihar/survey/srt200mw/assign/wo_gaya_402.pdf',
-    remarks: 'Hospital main block and OPD rooftop feasibility audit',
-    status: 2,
-    ca_no: 'CA-GAY-2024-03',
-    department: 'Health Department',
-    sanction_load: '35 kW',
-    survey_completed: false,
-  },
-  {
-    id: 403,
-    vendor: 'Tata Power Solar Systems',
-    vendor_code: 'KLK-V-155',
-    assign_date: '2026-11-06 10:00:00',
-    deadline_date: '2026-11-25',
-    state: 'Bihar',
-    district: 'Nalanda',
-    site_name: 'Nalanda Police Line Solar Installation',
-    site_count: 4,
-    file: 'uploads/bihar/survey/srt200mw/assign/wo_nalanda_403.pdf',
-    remarks: 'Barracks and administrative building site audit',
-    status: 0,
-    ca_no: 'CA-NAL-2024-04',
-    department: 'Police Department',
-    sanction_load: '25 kW',
-    survey_completed: false,
-  },
-  {
-    id: 404,
-    vendor: 'ETS Networks Pvt Ltd',
-    vendor_code: 'KLK-V-142',
-    assign_date: '2026-11-08 16:45:00',
-    deadline_date: '2026-11-26',
-    state: 'Bihar',
-    district: 'Muzaffarpur',
-    site_name: 'Muzaffarpur Civil Court Complex',
-    site_count: 2,
-    file: 'uploads/bihar/survey/srt200mw/assign/wo_muz_404.pdf',
-    remarks: 'Court premises rooftop space verification',
-    status: 1,
-    ca_no: 'CA-MUZ-2024-05',
-    department: 'Law & Justice',
-    sanction_load: '40 kW',
-    survey_completed: true,
-  },
-  {
-    id: 405,
-    vendor: 'Vikram Solar Limited',
-    vendor_code: 'KLK-V-160',
-    assign_date: '2026-11-09 09:20:00',
-    deadline_date: '2026-11-28',
-    state: 'Bihar',
-    district: 'Bhagalpur',
-    site_name: 'Bhagalpur Engineering College',
-    site_count: 6,
-    file: 'uploads/bihar/survey/srt200mw/assign/wo_bhag_405.pdf',
-    remarks: 'Academic blocks and hostel rooftops structural assessment',
-    status: 0,
-    ca_no: 'CA-BHAG-2024-06',
-    department: 'Science & Technology',
-    sanction_load: '60 kW',
-    survey_completed: false,
-  },
-];
 
 export function ViewAssignBiharSRT200MWSurvey() {
   const [records, setRecords] = useState<BiharSRTAssignRecord[]>([]);
@@ -668,7 +576,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
 
     // 3. Fallback: If network failed completely and no local records, use fallback
     if (!apiCallSucceeded && list.length === 0) {
-      list = INITIAL_FALLBACK_ASSIGNMENTS;
+      list = [];
     }
 
     // Map and sanitize records safely

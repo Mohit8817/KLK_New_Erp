@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -16,7 +16,7 @@ import {
 } from '../../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
-/* ───────── Responsive page CSS (same as ULA Installation Claim) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS (same as ULA Installation Claim) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page { --asw-primary: #2563eb; --asw-primary-rgb: 37, 99, 235; }
   .solar-erp-page .ax-card { min-width: 0; }
@@ -80,7 +80,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Overlay CSS (modals) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65);
@@ -155,7 +155,7 @@ export interface BiharSRTClaimItem {
 }
 
 const fmtDate = (v: any) => {
-  if (!v) return '—';
+  if (!v) return 'â€”';
   const d = new Date(String(v).replace(' ', 'T'));
   if (isNaN(d.getTime())) return String(v);
   return d.toLocaleString('en-GB', {
@@ -167,7 +167,91 @@ const fmtDate = (v: any) => {
   });
 };
 
-/* ───────── Modal Dialog Component (same as ULA) ───────── */
+/* API may send null / "" / "null" for missing files â€” normalise to '' */
+const cleanFile = (v: unknown): string => {
+  if (v === null || v === undefined) return '';
+  const s = String(v).trim();
+  if (!s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
+  return s;
+};
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ In-row media thumbnail (same look as ULA) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function MediaFileThumbnail({
+  file,
+  alt,
+  onClick,
+}: {
+  file?: string | null;
+  alt: string;
+  onClick: (url: string) => void;
+}) {
+  const [imgError, setImgError] = useState(false);
+  const clean = cleanFile(file);
+
+  if (!clean) {
+    return <span style={{ color: 'var(--ax-text-muted, #94a3b8)', fontSize: 12 }}>â€”</span>;
+  }
+
+  const resolved = resolveBiharMediaUrl(clean);
+  const ext = clean.split('?')[0].split('.').pop()?.toLowerCase() || '';
+  const isDirectImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'bmp'].includes(ext);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onClick(resolved)}
+      title={`Click to preview: ${clean.split('/').pop()}`}
+      style={{
+        border: '1px solid #cbd5e1',
+        borderRadius: 6,
+        padding: 2,
+        background: '#ffffff',
+        cursor: 'pointer',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 44,
+        height: 44,
+        overflow: 'hidden',
+        position: 'relative',
+        transition: 'all 0.15s ease',
+      }}
+    >
+      {!imgError && isDirectImage ? (
+        <img
+          src={resolved}
+          alt={alt}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }}
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '100%',
+            height: '100%',
+            background: '#f1f5f9',
+            borderRadius: 4,
+            padding: 2,
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth={2}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#2563eb', textTransform: 'uppercase', marginTop: 1 }}>
+            {ext === 'pdf' ? 'PDF' : isDirectImage ? 'IMG' : ext || 'DOC'}
+          </span>
+        </div>
+      )}
+    </button>
+  );
+}
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Modal Dialog Component (same as ULA) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function Modal({
   open,
   onClose,
@@ -224,7 +308,7 @@ function Modal({
   );
 }
 
-/* ───────── KPI Card (same as ULA) ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI Card (same as ULA) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -264,7 +348,9 @@ export function BiharSRTInstallationViewClaim() {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [search, setSearch] = useState('');
-  const [previewModal, setPreviewModal] = useState<{ title: string; url: string } | null>(null);
+
+  // Lightbox preview for invoice / generation image / logger image
+  const [lightbox, setLightbox] = useState<{ title: string; url: string } | null>(null);
 
   // Verify Claim action modal
   const [actionItem, setActionItem] = useState<BiharSRTClaimItem | null>(null);
@@ -307,26 +393,26 @@ export function BiharSRTInstallationViewClaim() {
           ? String(item.inst_claim_update_by) === loginId && loginName
             ? loginName
             : `User #${item.inst_claim_update_by}`
-          : '—';
+          : 'â€”';
 
         return {
           id: item.id ?? idx + 1,
-          state: item.state || '—',
-          district: item.district || '—',
-          site_name: item.site_name || '—',
+          state: item.state || 'â€”',
+          district: item.district || 'â€”',
+          site_name: item.site_name || 'â€”',
           claim_raised_date: fmtDate(item.inst_claim_date),
-          claim_invoice: item.inst_claim_invoice || '—',
+          claim_invoice: cleanFile(item.inst_claim_invoice),
           claim_amount:
             item.inst_claim_amount !== null && item.inst_claim_amount !== undefined && item.inst_claim_amount !== ''
-              ? `₹ ${item.inst_claim_amount}`
-              : '—',
+              ? `â‚¹ ${item.inst_claim_amount}`
+              : 'â€”',
           claim_update_date: fmtDate(item.inst_claim_update_date),
           claim_update_by: updateBy,
           claim_status: statusVal,
           installation_inspection: inspCode === 1 ? 'Verified' : inspCode === 2 ? 'Completed' : 'Pending',
           document_status: docCode === 1 ? 'Verified' : docCode === 2 ? 'Rejected' : 'Pending',
-          generation_image: item.inst_gen_image || '',
-          loger_image: item.inst_rms_loger_image || '',
+          generation_image: cleanFile(item.inst_gen_image),
+          loger_image: cleanFile(item.inst_rms_loger_image),
           payment3_verification_status:
             pay3Status === 1 ? 'Verified' : pay3Status === 2 ? 'Rejected' : pay3Raised === 1 ? 'Pending Scrutiny' : 'Not Raised',
         };
@@ -354,8 +440,8 @@ export function BiharSRTInstallationViewClaim() {
       setErrorMsg('');
       setSuccessMsg('');
       const isApprove = claimStatusChoice === '1';
-      // NOTE: Reject par 1 (Pending) ja raha hai. Backend confirm ho to 3 kar dena: isApprove ? 2 : 3
-      const statusToSend = isApprove ? 2 : 1;
+      // Backend payload code: Approved = 2, Rejected = 3
+      const statusToSend = isApprove ? 2 : 3;
       await biharAdminService.updateSrtClaimStatus({
         id: Number(actionItem.id),
         status: statusToSend,
@@ -383,7 +469,7 @@ export function BiharSRTInstallationViewClaim() {
     );
   }, [claims, search]);
 
-  const pagination = usePagination(filtered, { initialPageSize: 10 });
+  const pagination = usePagination(filtered, { initialPageSize: 100 });
 
   const exportCols: ExportColumn<BiharSRTClaimItem>[] = useMemo(
     () => [
@@ -392,13 +478,15 @@ export function BiharSRTInstallationViewClaim() {
       { header: 'District', accessor: (r) => r.district },
       { header: 'Site Name', accessor: (r) => r.site_name },
       { header: 'Claim Raised Date', accessor: (r) => r.claim_raised_date },
-      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice },
+      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || 'â€”' },
       { header: 'Claim Amount', accessor: (r) => r.claim_amount },
       { header: 'Claim Update Date', accessor: (r) => r.claim_update_date },
       { header: 'Claim Update by', accessor: (r) => r.claim_update_by },
       { header: 'Claim Status', accessor: (r) => r.claim_status },
       { header: 'Installation Inspection', accessor: (r) => r.installation_inspection },
       { header: 'Document Status', accessor: (r) => r.document_status },
+      { header: 'Generation Image', accessor: (r) => r.generation_image || 'â€”' },
+      { header: 'Loger Image', accessor: (r) => r.loger_image || 'â€”' },
       { header: 'Payment 3 verification Status', accessor: (r) => r.payment3_verification_status },
     ],
     []
@@ -415,18 +503,6 @@ export function BiharSRTInstallationViewClaim() {
   const rejectedClaims = claims.filter((c) => c.claim_status === 'Rejected').length;
   const pendingClaims = claims.filter((c) => c.claim_status === 'Pending').length;
 
-  const iconBtn = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    border: '1px solid #cbd5e1',
-    background: '#f8fafc',
-    cursor: 'pointer',
-  } as const;
-
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
@@ -434,7 +510,7 @@ export function BiharSRTInstallationViewClaim() {
 
       <PageHead
         title="Bihar SRT Claim Request"
-        subtitle="Manage assigned vendor work orders, view farmer allocations, and authorize dispatches"
+        subtitle="Review vendor payment claim submissions, verify invoices, and approve for disbursement"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
@@ -443,21 +519,21 @@ export function BiharSRTInstallationViewClaim() {
         ]}
       />
 
-      {/* ── Status Feedback Banners ── */}
+      {/* â”€â”€ Status Feedback Banners â”€â”€ */}
       {errorMsg && (
         <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>✕ {errorMsg}</span>
-          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
+          <span>âœ• {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>Ã—</button>
         </div>
       )}
       {successMsg && (
         <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>✓ {successMsg}</span>
-          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>×</button>
+          <span>âœ“ {successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>Ã—</button>
         </div>
       )}
 
-      {/* ── KPI Cards ── */}
+      {/* â”€â”€ KPI Cards â”€â”€ */}
       <div className="asw-cards-row">
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>}
@@ -477,7 +553,7 @@ export function BiharSRTInstallationViewClaim() {
         />
       </div>
 
-      {/* ── Main Data Card ── */}
+      {/* â”€â”€ Main Data Card â”€â”€ */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
@@ -512,7 +588,7 @@ export function BiharSRTInstallationViewClaim() {
         </div>
 
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1600, fontSize: 12.5 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1600 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
@@ -520,8 +596,8 @@ export function BiharSRTInstallationViewClaim() {
                 <th className="ax-table__th">District</th>
                 <th className="ax-table__th">Site Name</th>
                 <th className="ax-table__th">Claim Raised Date</th>
-                <th className="ax-table__th">Claim Invoice</th>
-                <th className="ax-table__th">Claim Amount</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Claim Invoice</th>
+                <th className="ax-table__th" style={{ textAlign: 'right' }}>Claim Amount</th>
                 <th className="ax-table__th">Claim Update Date</th>
                 <th className="ax-table__th">Claim Update by</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Claim Status</th>
@@ -543,7 +619,7 @@ export function BiharSRTInstallationViewClaim() {
                     </div>
                   </td>
                 </tr>
-              ) : filtered.length === 0 ? (
+              ) : pagination.paged.length === 0 ? (
                 <tr>
                   <td colSpan={16} style={{ padding: 0 }}>
                     <TableEmptyState
@@ -555,9 +631,12 @@ export function BiharSRTInstallationViewClaim() {
                   </td>
                 </tr>
               ) : (
-                (pagination.paged ?? []).map((r, idx) => {
-                  const globalIdx = (pagination.page - 1) * pagination.pageSize + idx + 1;
-                  const isLocked = r.claim_status === 'Approved' || r.claim_status === 'Rejected';
+                pagination.paged.map((r: BiharSRTClaimItem, idx: number) => {
+                  const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
+                  const isApproved = r.claim_status === 'Approved';
+                  const isRejected = r.claim_status === 'Rejected';
+                  const isLocked = isApproved || isRejected;
+
                   return (
                     <tr key={r.id} className="ax-table__row">
                       <td className="ax-table__td ax-num" style={{ fontWeight: 600 }}>{globalIdx}</td>
@@ -565,50 +644,46 @@ export function BiharSRTInstallationViewClaim() {
                       <td className="ax-table__td">{r.district}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{r.site_name}</td>
                       <td className="ax-table__td ax-num">{r.claim_raised_date}</td>
-                      <td className="ax-table__td">
-                        {r.claim_invoice && r.claim_invoice !== '—' ? (
-                          <span
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#2563eb', fontWeight: 600, cursor: 'pointer', fontSize: 12 }}
-                            onClick={() => setPreviewModal({ title: `Invoice: ${r.claim_invoice.split('/').pop()}`, url: resolveBiharMediaUrl(r.claim_invoice) })}
-                          >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 14, height: 14 }}>
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                              <polyline points="14 2 14 8 20 8" />
-                            </svg>
-                            {r.claim_invoice.split('/').pop()}
-                          </span>
-                        ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
-                        )}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <MediaFileThumbnail
+                          file={r.claim_invoice}
+                          alt="Claim Invoice"
+                          onClick={(url) => setLightbox({ title: `Claim Invoice â€” ${r.site_name}`, url })}
+                        />
                       </td>
-                      <td className="ax-table__td" style={{ fontWeight: 700, color: '#0f766e' }}>{r.claim_amount}</td>
+                      <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e' }}>{r.claim_amount}</td>
                       <td className="ax-table__td ax-num">{r.claim_update_date}</td>
                       <td className="ax-table__td">{r.claim_update_by}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <span
-                          className={`ax-badge ax-badge--soft ${
-                            r.claim_status === 'Approved' ? 'ax-badge--success' : r.claim_status === 'Pending' ? 'ax-badge--warning' : 'ax-badge--danger'
-                          }`}
-                          style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}
-                        >
-                          {r.claim_status}
-                        </span>
+                        {isApproved ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Approved
+                          </span>
+                        ) : isRejected ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Rejected
+                          </span>
+                        ) : (
+                          <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Pending
+                          </span>
+                        )}
                       </td>
                       <td className="ax-table__td">{r.installation_inspection}</td>
                       <td className="ax-table__td">{r.document_status}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {r.generation_image ? (
-                          <button type="button" style={iconBtn} onClick={() => setPreviewModal({ title: `${r.site_name} - Generation Image`, url: resolveBiharMediaUrl(r.generation_image) })}>🖼️</button>
-                        ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
-                        )}
+                        <MediaFileThumbnail
+                          file={r.generation_image}
+                          alt="Generation Image"
+                          onClick={(url) => setLightbox({ title: `Generation Image â€” ${r.site_name}`, url })}
+                        />
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {r.loger_image ? (
-                          <button type="button" style={iconBtn} onClick={() => setPreviewModal({ title: `${r.site_name} - Logger Image`, url: resolveBiharMediaUrl(r.loger_image) })}>📊</button>
-                        ) : (
-                          <span style={{ color: '#94a3b8' }}>—</span>
-                        )}
+                        <MediaFileThumbnail
+                          file={r.loger_image}
+                          alt="Loger Image"
+                          onClick={(url) => setLightbox({ title: `Loger Image â€” ${r.site_name}`, url })}
+                        />
                       </td>
                       <td className="ax-table__td">{r.payment3_verification_status}</td>
 
@@ -655,28 +730,29 @@ export function BiharSRTInstallationViewClaim() {
           </table>
         </div>
 
+        {/* â”€â”€ Left Aligned Pagination in Footer â”€â”€ */}
         <div className="ax-card__footer" style={footerStyle}>
           <div className="ula-pagination-left">
             <Pagination
-              currentPage={pagination.page}
-              totalPages={pagination.totalPages}
+              currentPage={pagination.curPage}
+              totalItems={pagination.totalItems}
               pageSize={pagination.pageSize}
-              totalItems={filtered.length}
               onPageChange={pagination.setPage}
               onPageSizeChange={pagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
             />
           </div>
         </div>
       </section>
 
-      {/* ── Verify Claim Modal (same design as ULA) ── */}
+      {/* â”€â”€ Verify Claim Modal (same design as ULA) â”€â”€ */}
       <Modal
         open={Boolean(actionItem)}
         onClose={() => {
           if (!submitting) setActionItem(null);
         }}
         title="Verify SRT Claim"
-        subtitle={actionItem ? `Claim ID: #${actionItem.id} • Site: ${actionItem.site_name} • District: ${actionItem.district}` : ''}
+        subtitle={actionItem ? `Claim ID: #${actionItem.id} â€¢ Site: ${actionItem.site_name} â€¢ District: ${actionItem.district}` : ''}
         maxWidth={520}
         footer={
           <>
@@ -726,44 +802,132 @@ export function BiharSRTInstallationViewClaim() {
         </form>
       </Modal>
 
-      {/* ── Preview Modal for Images / Invoices ── */}
-      <Modal
-        open={Boolean(previewModal)}
-        onClose={() => setPreviewModal(null)}
-        title={previewModal?.title || ''}
-        maxWidth={720}
-        footer={
-          previewModal ? (
-            <>
-              <a
-                href={previewModal.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none', padding: '6px 12px', borderRadius: 6, border: '1px solid #bfdbfe', background: '#eff6ff' }}
-              >
-                Open Original ↗
-              </a>
-              <button
-                type="button"
-                onClick={() => setPreviewModal(null)}
-                style={{ padding: '6px 16px', fontSize: 13, borderRadius: 6, background: '#2563eb', color: '#ffffff', border: 'none', fontWeight: 600, cursor: 'pointer' }}
-              >
-                Close
-              </button>
-            </>
-          ) : undefined
-        }
-      >
-        {previewModal && (
-          <div style={{ textAlign: 'center' }}>
-            {/\.pdf($|\?)/i.test(previewModal.url) ? (
-              <iframe src={previewModal.url} title={previewModal.title} style={{ width: '100%', height: 450, border: 'none', borderRadius: 8 }} />
-            ) : (
-              <img src={previewModal.url} alt={previewModal.title} style={{ maxWidth: '100%', maxHeight: 450, borderRadius: 8, objectFit: 'contain' }} />
-            )}
+      {/* â”€â”€ Document / Image Lightbox Preview Modal (same as ULA) â”€â”€ */}
+      {lightbox && (
+        <div
+          onClick={() => setLightbox(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: 12,
+              maxWidth: '90vw',
+              maxHeight: '90vh',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 16,
+                padding: '12px 16px',
+                borderBottom: '1px solid #e2e8f0',
+                background: '#f8fafc',
+              }}
+            >
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{lightbox.title}</span>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <a
+                  href={lightbox.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 12,
+                    color: '#2563eb',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    border: '1px solid #bfdbfe',
+                    background: '#eff6ff',
+                  }}
+                >
+                  Open Original â†—
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  aria-label="Close preview"
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}
+                >
+                  âœ•
+                </button>
+              </div>
+            </div>
+            <div
+              style={{
+                padding: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#0f172a',
+                minWidth: 320,
+                minHeight: 240,
+                maxHeight: '80vh',
+                overflow: 'auto',
+              }}
+            >
+              {/\.(pdf)($|\?)/i.test(lightbox.url) ? (
+                <iframe
+                  src={lightbox.url}
+                  title="PDF Preview"
+                  style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }}
+                />
+              ) : /\.(heic|docx?|xlsx?)($|\?)/i.test(lightbox.url) ? (
+                <div style={{ textAlign: 'center', color: '#fff', padding: 24 }}>
+                  <p style={{ fontSize: 14, marginBottom: 12 }}>
+                    Direct preview not supported for this file format in browser.
+                  </p>
+                  <a
+                    href={lightbox.url}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-block',
+                      padding: '8px 16px',
+                      borderRadius: 6,
+                      background: '#2563eb',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Download / Open File
+                  </a>
+                </div>
+              ) : (
+                <img
+                  src={lightbox.url}
+                  alt={lightbox.title}
+                  style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 6 }}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
+              )}
+            </div>
           </div>
-        )}
-      </Modal>
+        </div>
+      )}
     </div>
   );
 }

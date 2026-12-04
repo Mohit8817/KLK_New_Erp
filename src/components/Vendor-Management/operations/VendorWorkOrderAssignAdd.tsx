@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
 import {
   vendorOperationsService,
-  type VendorMasterItem,
-  type WorkOrderItem,
+  type WorkOrderAssignFormData,
 } from './vendorOperationsService';
 
 /* ───────── Responsive page CSS (Exact Solar ERP Design Standard) ───────── */
@@ -212,12 +211,11 @@ function FloatingInput({ label, name, value, onChange, required, disabled, type 
 export function VendorWorkOrderAssignAdd() {
   const navigate = useNavigate();
 
-  const [vendors, setVendors] = useState<VendorMasterItem[]>([]);
-  const [workorders, setWorkorders] = useState<WorkOrderItem[]>([]);
+  const [vendors, setVendors] = useState<WorkOrderAssignFormData['vendor']>([]);
+  const [workorders, setWorkorders] = useState<WorkOrderAssignFormData['wo']>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   const [formData, setFormData] = useState({
-    vendor: '',
     vendor_id: '',
     workorder: '',
     state: '',
@@ -246,14 +244,12 @@ export function VendorWorkOrderAssignAdd() {
     async function loadDropdowns() {
       try {
         setLoadingData(true);
-        const [vList, wList] = await Promise.all([
-          vendorOperationsService.getVendors(),
-          vendorOperationsService.getWorkOrders(),
-        ]);
-        setVendors(vList.filter((v) => v.status === 'Active'));
-        setWorkorders(wList);
-      } catch (err) {
+        const data = await vendorOperationsService.getAddWorkOrderAssignData();
+        setVendors(data.vendor || []);
+        setWorkorders(data.wo || []);
+      } catch (err: any) {
         console.error('Failed to load vendors/workorders:', err);
+        setErrorMsg(err?.message || 'Failed to load vendors and work orders.');
       } finally {
         setLoadingData(false);
       }
@@ -263,13 +259,19 @@ export function VendorWorkOrderAssignAdd() {
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    if (name === 'vendor') {
-      const selected = vendors.find((v) => v.company_name === value || v.name === value);
+    if (name === 'vendor_id') {
+      const selectedVendor = vendors.find((v) => String(v.id) === String(value));
       setFormData((prev) => ({
         ...prev,
-        vendor: value,
-        vendor_id: selected ? String(selected.id) : '',
-        state: selected?.state || prev.state,
+        vendor_id: value,
+        state: selectedVendor?.state || prev.state,
+      }));
+    } else if (name === 'workorder') {
+      const selectedWo = workorders.find((w) => w.work_order === value);
+      setFormData((prev) => ({
+        ...prev,
+        workorder: value,
+        state: selectedWo?.state || prev.state,
       }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
@@ -281,7 +283,7 @@ export function VendorWorkOrderAssignAdd() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (!formData.vendor) {
+    if (!formData.vendor_id) {
       setErrorMsg('Please select a Vendor.');
       return;
     }
@@ -302,7 +304,7 @@ export function VendorWorkOrderAssignAdd() {
       return;
     }
     if (!formData.quantity || Number(formData.quantity) <= 0) {
-      setErrorMsg('Please enter a valid Work Order Quantity.');
+      setErrorMsg('Please enter a valid Work Order Quantity (minimum 1).');
       return;
     }
     if (!formData.start_date) {
@@ -313,29 +315,41 @@ export function VendorWorkOrderAssignAdd() {
       setErrorMsg('Deadline / End Date is required.');
       return;
     }
+    if (formData.end_date < formData.start_date) {
+      setErrorMsg('Deadline Date must be after or equal to Start Date.');
+      return;
+    }
+    if (!formData.remarks.trim()) {
+      setErrorMsg('Remarks is required.');
+      return;
+    }
 
     try {
       setSubmitting(true);
-      await vendorOperationsService.createAssignment({
+      const res = await vendorOperationsService.createAssignment({
+        vendor: Number(formData.vendor_id),
         workorder: formData.workorder,
-        vendor: formData.vendor,
-        vendor_id: formData.vendor_id || undefined,
         state: formData.state,
-        district: formData.district,
-        block: formData.block,
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-        quantity: Number(formData.quantity),
-        remarks: formData.remarks,
+        s_date: formData.start_date,
+        d_date: formData.end_date,
+        district: formData.district.trim(),
+        block: formData.block.trim(),
+        order_qty: Number(formData.quantity),
+        remarks: formData.remarks.trim(),
       });
 
-      setSuccessMsg('Work order assigned to vendor successfully! Redirecting...');
+      setSuccessMsg(res.message || 'Work order assigned to vendor successfully! Redirecting...');
       setTimeout(() => {
         navigate('/vendor-management/workorder-assign/view');
       }, 1200);
     } catch (err: any) {
       console.error(err);
-      setErrorMsg(err.message || 'Failed to assign work order.');
+      if (err?.errors && typeof err.errors === 'object') {
+        const firstErr = Object.values(err.errors).flat()[0];
+        setErrorMsg(firstErr ? String(firstErr) : err?.message || 'Failed to assign work order.');
+      } else {
+        setErrorMsg(err?.message || 'Failed to assign work order.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -485,17 +499,17 @@ export function VendorWorkOrderAssignAdd() {
               <div className="ax-float">
                 <select
                   id="vendor_select"
-                  name="vendor"
+                  name="vendor_id"
                   className="ax-float__input"
-                  value={formData.vendor}
+                  value={formData.vendor_id}
                   onChange={handleChange}
                   required
                   disabled={loadingData || submitting}
                 >
                   <option value="">{loadingData ? 'Loading vendors...' : 'Select Vendor...'}</option>
                   {vendors.map((v) => (
-                    <option key={v.id} value={v.company_name || v.name}>
-                      {v.company_name} ({v.name}) — {v.state}
+                    <option key={v.id} value={String(v.id)}>
+                      {v.company_name ? `${v.company_name} (${v.name})` : v.name}
                     </option>
                   ))}
                 </select>
@@ -516,9 +530,9 @@ export function VendorWorkOrderAssignAdd() {
                   disabled={loadingData || submitting}
                 >
                   <option value="">{loadingData ? 'Loading work orders...' : 'Select Work Order...'}</option>
-                  {workorders.map((w) => (
-                    <option key={w.id} value={w.workorder}>
-                      {w.workorder} ({w.workorder_number}) — {w.state}
+                  {workorders.map((w, idx) => (
+                    <option key={w.id ?? `${w.work_order}-${idx}`} value={w.work_order}>
+                      {w.work_order}{w.wo_number ? ` (${w.wo_number})` : ''}{w.state ? ` — ${w.state}` : ''}
                     </option>
                   ))}
                 </select>
@@ -639,15 +653,16 @@ export function VendorWorkOrderAssignAdd() {
               />
             </div>
 
-            {/* Remarks */}
+            {/* Remarks * */}
             <div style={{ maxWidth: '640px' }}>
               <FloatingInput
                 label="Remarks"
                 name="remarks"
                 value={formData.remarks}
                 onChange={handleChange}
+                required
                 disabled={submitting}
-                placeholder="Optional assignment instructions or notes"
+                placeholder="Assignment instructions or deadline notes (required)"
               />
             </div>
           </div>

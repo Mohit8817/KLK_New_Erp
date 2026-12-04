@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -31,13 +31,13 @@ export interface BiharSRTInstAssignRecord {
 
 type FilterKey = 'all' | 'pending' | 'approved' | 'accepted';
 
-const DASH = '—';
+const DASH = 'â€”';
 
 const statusKey = (s: number): Exclude<FilterKey, 'all'> => (s === 2 ? 'accepted' : s === 1 ? 'approved' : 'pending');
 const statusLabel = (s: number) => (s === 2 ? 'Accepted' : s === 1 ? 'Approved' : 'Pending');
 const statusTone = (s: number): 'info' | 'success' | 'warning' => (s === 2 ? 'info' : s === 1 ? 'success' : 'warning');
 
-/* ───────── Responsive page CSS ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ Responsive page CSS â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -119,7 +119,7 @@ const PAGE_CSS = `
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 
-/* ───────── KPI card ───────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber';
 
 const TONE: Record<KpiTone, { bg: string; fg: string }> = {
@@ -173,7 +173,7 @@ const TABS: { key: FilterKey; label: string }[] = [
   { key: 'accepted', label: 'Accepted' },
 ];
 
-const extractText = (val: unknown, fallback = '—'): string => {
+const extractText = (val: unknown, fallback = 'â€”'): string => {
   if (val === null || val === undefined || val === '') return fallback;
   if (typeof val === 'string') return val.trim() || fallback;
   if (typeof val === 'number' || typeof val === 'boolean') return String(val);
@@ -308,7 +308,7 @@ export function BiharSRTInstallationViewAssignSites() {
   const [districtFilter, setDistrictFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<FilterKey>('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(100);
 
   // Summary counts
   const [summaryData, setSummaryData] = useState<any>(null);
@@ -439,7 +439,7 @@ export function BiharSRTInstallationViewAssignSites() {
   const districtOptions = useMemo(() => {
     const set = new Set<string>();
     records.forEach((r) => {
-      if (r.district && r.district !== '—') set.add(r.district);
+      if (r.district && r.district !== 'â€”') set.add(r.district);
     });
     return Array.from(set).sort();
   }, [records]);
@@ -550,18 +550,18 @@ export function BiharSRTInstallationViewAssignSites() {
       {errorMsg && !loading && (
         <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{errorMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setErrorMsg('')}>âœ•</button>
         </div>
       )}
       {successMsg && (
         <div className="ax-alert ax-alert--success" role="status" style={{ marginBottom: 16 }}>
           <div className="ax-alert__content">{successMsg}</div>
-          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>✕</button>
+          <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setSuccessMsg('')}>âœ•</button>
         </div>
       )}
 
       <div className="ax-dash-grid">
-        {/* ── KPI Row ── */}
+        {/* â”€â”€ KPI Row â”€â”€ */}
         {loading ? (
           <KpiSkeleton count={11} />
         ) : (
@@ -570,7 +570,7 @@ export function BiharSRTInstallationViewAssignSites() {
           ))
         )}
 
-        {/* ── Filter Tabs ── */}
+        {/* â”€â”€ Filter Tabs â”€â”€ */}
         <div className="ax-col--12">
           <div className="ax-cluster" role="tablist" aria-label="Assignment status tabs" style={{ gap: 'var(--ax-space-2)' }}>
             {TABS.map((t) => {
@@ -587,14 +587,14 @@ export function BiharSRTInstallationViewAssignSites() {
                     setCurrentPage(1);
                   }}
                 >
-                  <span className="ax-btn__label">{t.label} ({loading ? '…' : tabCount(t.key)})</span>
+                  <span className="ax-btn__label">{t.label} ({loading ? 'â€¦' : tabCount(t.key)})</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* ── Main Table Card ── */}
+        {/* â”€â”€ Main Table Card â”€â”€ */}
         <section className="ax-card ax-col--12" role="region" aria-label="Assigned sites">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -632,7 +632,7 @@ export function BiharSRTInstallationViewAssignSites() {
                     setSearch(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search vendor, site, district…"
+                  placeholder="Search vendor, site, districtâ€¦"
                   size="sm"
                   ariaLabel="Search sites"
                 />
@@ -664,7 +664,7 @@ export function BiharSRTInstallationViewAssignSites() {
                   <tr>
                     <td colSpan={colCount} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
-                      Loading site allocations from server…
+                      Loading site allocations from serverâ€¦
                     </td>
                   </tr>
                 )}
@@ -715,10 +715,10 @@ export function BiharSRTInstallationViewAssignSites() {
                               disabled={approvingId === r.id}
                               title="Approve Site Assignment"
                             >
-                              {approvingId === r.id ? 'Approving…' : 'Approve'}
+                              {approvingId === r.id ? 'Approvingâ€¦' : 'Approve'}
                             </button>
                           ) : (
-                            <span style={{ color: 'var(--ax-viz-emerald)', fontSize: 12, fontWeight: 600 }}>✓ Active</span>
+                            <span style={{ color: 'var(--ax-viz-emerald)', fontSize: 12, fontWeight: 600 }}>âœ“ Active</span>
                           )}
                         </td>
                       </tr>

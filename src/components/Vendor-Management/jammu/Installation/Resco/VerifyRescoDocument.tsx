@@ -659,7 +659,7 @@ export function VerifyRescoDocument() {
     return result;
   }, [items, activeTab, districtFilter, search]);
 
-  const pagination = usePagination(filteredItems, { initialPageSize: 50 });
+  const pagination = usePagination(filteredItems, { initialPageSize: 100 });
 
   useEffect(() => {
     pagination.setPage(1);

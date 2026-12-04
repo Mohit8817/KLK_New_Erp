@@ -567,7 +567,6 @@ const COLUMN_HEADERS = [
   'Verify Status',
   'Claim Status',
   'Payment Status',
-  'Action',
 ];
 
 export function Bihar_Installation_SSL_StatusView() {
@@ -971,13 +970,7 @@ export function Bihar_Installation_SSL_StatusView() {
                       <td className="ax-table__td"><ClaimBadge status={claimOf(row)} /></td>
                       <td className="ax-table__td"><PaymentBadge status={payOf(row)} /></td>
 
-                      {/* Action */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown
-                          onView={() => setDetailItem(row)}
-                          onPhoto={img ? () => openPreview(img, `Light ${label} - Photo`) : undefined}
-                        />
-                      </td>
+
                     </tr>
                   );
                 })}
