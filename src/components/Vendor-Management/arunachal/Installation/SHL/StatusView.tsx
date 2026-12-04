@@ -58,7 +58,7 @@ export interface StatusMeta {
 }
 
 export const ARUNACHAL_STATUS_LIST: StatusMeta[] = [
-  { key: 'total', label: 'All Allocated Lights', tone: 'accent', desc: 'All solar street lights allocated across Arunachal Pradesh' },
+  { key: 'total', label: 'All Allocated Lights', tone: 'accent', desc: 'All solar home lights allocated across Arunachal Pradesh' },
   { key: 'complete', label: 'Installed Lights', tone: 'emerald', desc: 'Lights where installation is completed on site with evidence' },
   { key: 'pending', label: 'Pending Installation', tone: 'amber', desc: 'Assigned lights awaiting field installation execution' },
   { key: 'verify-pending', label: 'Verification Pending', tone: 'amber', desc: 'Installed lights awaiting departmental or QA audit' },
@@ -855,12 +855,10 @@ export function ArunachalStatusView() {
         title={`Arunachal SHL: ${currentStatusMeta.label}`}
         subtitle={`${currentStatusMeta.desc} · Showing records for ${activeDistrict ? `District: ${activeDistrict}` : activeVendor ? `Vendor: ${resolveVendorLabel(activeVendor)}` : 'All Arunachal Districts'}`}
         breadcrumbs={[
-          { label: 'ERP Dashboard', href: '/' },
-          { label: 'Vendor Management', href: '/vendor-management' },
-          { label: 'Arunachal' },
+          { label: 'Home', href: '/vendor-management' },
+          { label: 'Arunachal Pradesh' },
           { label: 'Installation' },
-          { label: 'SHL' },
-          { label: 'Dashboard', href: '/vendor-management/arunachal/shl/dashboard' },
+          { label: 'SHL (Solar Home Light)', href: '/vendor-management/arunachal/shl/dashboard' },
           { label: currentStatusMeta.label },
         ]}
         actions={
@@ -868,8 +866,8 @@ export function ArunachalStatusView() {
             <Link to="/vendor-management/arunachal/shl/dashboard" className="ax-btn ax-btn--secondary ax-btn--sm">
               <span className="ax-btn__label">← Back to Dashboard</span>
             </Link>
-            <Link to="/vendor-management/arunachal/shl/verify" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">Verify Lights Register →</span>
+            <Link to="/vendor-management/arunachal/shl/verify-installation" className="ax-btn ax-btn--primary ax-btn--sm">
+              <span className="ax-btn__label">Verify Home Lights Register →</span>
             </Link>
           </div>
         }

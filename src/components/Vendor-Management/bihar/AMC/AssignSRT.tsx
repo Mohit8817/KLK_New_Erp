@@ -396,6 +396,27 @@ interface SrtSiteOption {
   location: string;
 }
 
+/* Build a readable message from a Laravel-style validation / error response */
+const buildApiErrorMessage = (res: any, fallback: string): string => {
+  const details: string[] = [];
+  if (res?.errors && typeof res.errors === 'object') {
+    Object.values(res.errors)
+      .flat()
+      .forEach((v) => {
+        if (typeof v === 'string' && v.trim()) details.push(v);
+      });
+  }
+  if (details.length > 0) return details.join(' | ');
+  return res?.message || res?.error || fallback;
+};
+
+const isApiFailure = (res: any): boolean =>
+  Boolean(res) &&
+  ((res.errors && typeof res.errors === 'object' && Object.keys(res.errors).length > 0) ||
+    res.success === false ||
+    res.status === false ||
+    res.status === 'error');
+
 export function BiharSRTAMCAssignSRT() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -404,10 +425,10 @@ export function BiharSRTAMCAssignSRT() {
 
   // Form State
   const [stateName, setStateName] = useState('Bihar');
-  const [amcType, setAmcType] = useState('AMC 1');
-  const [vendor, setVendor] = useState('');
+  const [amcNo, setAmcNo] = useState('1'); // API field `amc` (1..5)
+  const [vendor, setVendor] = useState(''); // vendor ID (integer)
   const [district, setDistrict] = useState('');
-  const [selectedSiteNames, setSelectedSiteNames] = useState<string[]>([]);
+  const [selectedSiteIds, setSelectedSiteIds] = useState<string[]>([]); // site IDs (integer)
   const [deadlineDate, setDeadlineDate] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | undefined>(undefined);
@@ -418,24 +439,9 @@ export function BiharSRTAMCAssignSRT() {
   const [isAcceptedLocked] = useState<boolean>(false);
   const [recordStatus] = useState<number | null>(null);
 
-  // Dropdown Lists
-  const [vendorList, setVendorList] = useState<{ id: string | number; name: string }[]>([
-    { id: '1', name: 'ETS Networks Pvt Ltd' },
-    { id: '2', name: 'Shakti Solar Solutions' },
-    { id: '3', name: 'Tata Power Solar Systems' },
-    { id: '4', name: 'CleanMax Solar Ltd' },
-  ]);
-
-  const [districtList, setDistrictList] = useState<string[]>([
-    'Patna',
-    'Gaya',
-    'Nalanda',
-    'Muzaffarpur',
-    'Bhagalpur',
-    'Rohtas',
-    'Vaishali',
-  ]);
-
+  // Dropdown Lists (real API data only)
+  const [vendorList, setVendorList] = useState<{ id: string | number; name: string }[]>([]);
+  const [districtList, setDistrictList] = useState<string[]>([]);
   const [siteList, setSiteList] = useState<SrtSiteOption[]>([]);
   const [siteFilterQuery, setSiteFilterQuery] = useState('');
 
@@ -469,26 +475,30 @@ export function BiharSRTAMCAssignSRT() {
 
         if (!active) return;
 
-        if (vRes.status === 'fulfilled' && vRes.value?.data) {
-          const rawV = Array.isArray(vRes.value.data) ? vRes.value.data : vRes.value.data.vendors;
-          if (Array.isArray(rawV) && rawV.length > 0) {
-            setVendorList(
-              rawV.map((v: any) => ({
-                id: v.id || v.vendor_id,
-                name: v.name || v.vendor_name || v.firm_name,
+        if (vRes.status === 'fulfilled') {
+          const d = vRes.value?.data ?? vRes.value;
+          const rawV = Array.isArray(d) ? d : Array.isArray(d?.vendors) ? d.vendors : [];
+          setVendorList(
+            rawV
+              .map((v: any) => ({
+                id: v.id ?? v.vendor_id,
+                name: v.name || v.vendor_name || v.firm_name || v.company || `Vendor #${v.id ?? v.vendor_id}`,
               }))
-            );
-          }
+              .filter((v: any) => v.id !== undefined && v.id !== null)
+          );
         }
 
-        if (dRes.status === 'fulfilled' && dRes.value?.data) {
-          const rawD = Array.isArray(dRes.value.data) ? dRes.value.data : dRes.value.data.districts;
-          if (Array.isArray(rawD) && rawD.length > 0) {
-            setDistrictList(rawD.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)));
-          }
+        if (dRes.status === 'fulfilled') {
+          const d = dRes.value?.data ?? dRes.value;
+          const rawD = Array.isArray(d) ? d : Array.isArray(d?.districts) ? d.districts : [];
+          setDistrictList(
+            rawD
+              .map((x: any) => (typeof x === 'string' ? x : x.district || x.name))
+              .filter(Boolean)
+          );
         }
       } catch (err) {
-        console.warn('[AssignSRT] Master load fallback active:', err);
+        console.warn('[AssignSRT] Master load failed:', err);
       } finally {
         if (active) setDistrictsLoading(false);
       }
@@ -503,101 +513,60 @@ export function BiharSRTAMCAssignSRT() {
   // 2. When district changes, load rooftop sites
   const handleDistrictChange = async (dist: string) => {
     setDistrict(dist);
-    setSelectedSiteNames([]);
+    setSelectedSiteIds([]);
     setSiteList([]);
+    setSiteFilterQuery('');
 
     if (!dist) return;
 
     setSitesLoading(true);
     try {
       const res = await biharAdminService.getSrtAmcSites(dist);
-      let items: SrtSiteOption[] = [];
-      if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        items = res.data.map((s: any, idx: number) => ({
-          id: s.id || idx + 1,
-          name: typeof s === 'string' ? s : s.site_name || s.name,
-          dept: s.dept_name || s.department || 'Government Administrative Dept',
-          caNo: s.ca_no || `CA-${dist.substring(0, 3).toUpperCase()}-2024-0${idx + 1}`,
-          capacity: s.sanction_load ? `${s.sanction_load} kW` : '50.0 kW',
-          location: s.location || `${dist}, Bihar`,
+      const d = res?.data ?? res;
+      const raw: any[] = Array.isArray(d)
+        ? d
+        : Array.isArray(d?.sites)
+        ? d.sites
+        : Array.isArray(d?.data)
+        ? d.data
+        : (Object.values(d || {}).find(Array.isArray) as any[]) || [];
+
+      const items: SrtSiteOption[] = raw
+        .filter((s: any) => s && s.id !== undefined && s.id !== null)
+        .map((s: any) => ({
+          id: s.id,
+          name: s.site_name || s.name || `Site #${s.id}`,
+          dept: s.dept_name || s.department || '—',
+          caNo: s.ca_no || '—',
+          capacity: s.sanction_load ? `${s.sanction_load} kW` : '—',
+          location: s.location || '—',
         }));
-      } else {
-        items = [
-          {
-            id: 1,
-            name: `${dist} Collectorate Solar Rooftop`,
-            dept: 'Revenue & Land Reforms',
-            caNo: `CA-${dist.substring(0, 3).toUpperCase()}-2024-01`,
-            capacity: '50.0 kW',
-            location: `Civil Lines, ${dist}`,
-          },
-          {
-            id: 2,
-            name: `${dist} District Hospital Rooftop Plant`,
-            dept: 'Health Department',
-            caNo: `CA-${dist.substring(0, 3).toUpperCase()}-2024-02`,
-            capacity: '40.0 kW',
-            location: `Hospital Road, ${dist}`,
-          },
-          {
-            id: 3,
-            name: `${dist} Vikas Bhawan Solar Installation`,
-            dept: 'General Administration',
-            caNo: `CA-${dist.substring(0, 3).toUpperCase()}-2024-03`,
-            capacity: '35.0 kW',
-            location: `Kachahari Road, ${dist}`,
-          },
-          {
-            id: 4,
-            name: `${dist} Police Line Rooftop System`,
-            dept: 'Home Department',
-            caNo: `CA-${dist.substring(0, 3).toUpperCase()}-2024-04`,
-            capacity: '25.0 kW',
-            location: `Police Lines, ${dist}`,
-          },
-        ];
-      }
       setSiteList(items);
     } catch (err) {
-      console.warn('[AssignSRT] Sites fetch fallback:', err);
-      setSiteList([
-        {
-          id: 1,
-          name: `${dist} Collectorate Solar Rooftop`,
-          dept: 'Revenue & Land Reforms',
-          caNo: `CA-${dist.substring(0, 3).toUpperCase()}-2024-01`,
-          capacity: '50.0 kW',
-          location: `Civil Lines, ${dist}`,
-        },
-        {
-          id: 2,
-          name: `${dist} District Hospital Rooftop Plant`,
-          dept: 'Health Department',
-          caNo: `CA-${dist.substring(0, 3).toUpperCase()}-2024-02`,
-          capacity: '40.0 kW',
-          location: `Hospital Road, ${dist}`,
-        },
-      ]);
+      console.warn('[AssignSRT] Sites fetch failed:', err);
+      setSiteList([]);
     } finally {
       setSitesLoading(false);
     }
   };
 
-  // Toggle single site selection
-  const handleToggleSite = (siteName: string) => {
+  const siteName = (id: string) => siteList.find((s) => String(s.id) === id)?.name || `Site #${id}`;
+
+  // Toggle single site selection (by ID)
+  const handleToggleSite = (siteId: string) => {
     if (isAcceptedLocked) return;
-    setSelectedSiteNames((prev) =>
-      prev.includes(siteName) ? prev.filter((s) => s !== siteName) : [...prev, siteName]
+    setSelectedSiteIds((prev) =>
+      prev.includes(siteId) ? prev.filter((s) => s !== siteId) : [...prev, siteId]
     );
   };
 
   // Select all or deselect all
   const handleSelectAllSites = () => {
     if (isAcceptedLocked) return;
-    if (selectedSiteNames.length === siteList.length) {
-      setSelectedSiteNames([]);
+    if (selectedSiteIds.length === siteList.length) {
+      setSelectedSiteIds([]);
     } else {
-      setSelectedSiteNames(siteList.map((s) => s.name));
+      setSelectedSiteIds(siteList.map((s) => String(s.id)));
     }
   };
 
@@ -627,18 +596,17 @@ export function BiharSRTAMCAssignSRT() {
 
     if (!vendor) return setErrorMsg('Vendor Name is required.');
     if (!district) return setErrorMsg('District is required.');
-    if (selectedSiteNames.length === 0) return setErrorMsg('Please select at least one solar rooftop site.');
+    if (selectedSiteIds.length === 0) return setErrorMsg('Please select at least one solar rooftop site.');
 
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append('state', stateName);
-      formData.append('amc_type', amcType);
+      formData.append('state', stateName.toLowerCase());
+      formData.append('amc', amcNo);
       formData.append('vendor', vendor);
       formData.append('district', district);
-      selectedSiteNames.forEach((name) => {
-        formData.append('site_name[]', name);
-        formData.append('site[]', name);
+      selectedSiteIds.forEach((id) => {
+        formData.append('site_name[]', id);
       });
       if (deadlineDate) {
         formData.append('deadline_date', deadlineDate);
@@ -650,7 +618,12 @@ export function BiharSRTAMCAssignSRT() {
         formData.append('remarks', remarks.trim());
       }
 
-      await biharAdminService.assignSrtAmc(formData);
+      const res = await biharAdminService.assignSrtAmc(formData);
+
+      // fetchWithCandidateUrls returns the JSON body on 422, so check it here
+      if (isApiFailure(res)) {
+        throw new Error(buildApiErrorMessage(res, 'Failed to assign SRT AMC site.'));
+      }
 
       setSuccessMsg(isEditMode ? 'Bihar SRT AMC sites updated successfully!' : 'Bihar SRT AMC sites assigned successfully!');
       setTimeout(() => {
@@ -837,9 +810,9 @@ export function BiharSRTAMCAssignSRT() {
                   Status: {recordStatus === 2 ? 'Accepted' : recordStatus === 1 ? 'Approved' : 'Pending'}
                 </span>
               )}
-              {selectedSiteNames.length > 0 && (
+              {selectedSiteIds.length > 0 && (
                 <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontWeight: 600, padding: '4px 12px', fontSize: 12 }}>
-                  {selectedSiteNames.length} Site(s) Selected
+                  {selectedSiteIds.length} Site(s) Selected
                 </span>
               )}
               {district && (
@@ -897,21 +870,21 @@ export function BiharSRTAMCAssignSRT() {
                 </label>
               </div>
 
-              {/* AMC Type */}
+              {/* AMC Type (sent as `amc` = 1..5) */}
               <div className="ax-float">
                 <select
                   id="amc_type_select"
                   className="ax-float__input"
-                  value={amcType}
-                  onChange={(e) => setAmcType(e.target.value)}
+                  value={amcNo}
+                  onChange={(e) => setAmcNo(e.target.value)}
                   disabled={submitting || isAcceptedLocked}
                   required
                 >
-                  <option value="AMC 1">AMC 1 (Quarter 1)</option>
-                  <option value="AMC 2">AMC 2 (Quarter 2)</option>
-                  <option value="AMC 3">AMC 3 (Quarter 3)</option>
-                  <option value="AMC 4">AMC 4 (Quarter 4)</option>
-                  <option value="Annual">Annual AMC Comprehensive</option>
+                  <option value="1">AMC 1</option>
+                  <option value="2">AMC 2</option>
+                  <option value="3">AMC 3</option>
+                  <option value="4">AMC 4</option>
+                  <option value="5">AMC 5</option>
                 </select>
                 <label htmlFor="amc_type_select" className="ax-float__label floating">
                   Amc Type <span style={{ color: '#ef4444' }}>*</span>
@@ -934,19 +907,19 @@ export function BiharSRTAMCAssignSRT() {
             </div>
 
             <div style={{ maxWidth: '480px' }}>
-              {/* Vendor */}
+              {/* Vendor (value = vendor ID) */}
               <div className="ax-float">
                 <select
                   id="vendor_select"
                   className="ax-float__input"
                   value={vendor}
                   onChange={(e) => setVendor(e.target.value)}
-                  disabled={submitting || isAcceptedLocked}
+                  disabled={submitting || isAcceptedLocked || districtsLoading}
                   required
                 >
-                  <option value="">-- Select Vendor --</option>
+                  <option value="">{districtsLoading ? 'Loading Vendors...' : '-- Select Vendor --'}</option>
                   {vendorList.map((v) => (
-                    <option key={v.id} value={v.name}>
+                    <option key={v.id} value={String(v.id)}>
                       {v.name}
                     </option>
                   ))}
@@ -974,7 +947,7 @@ export function BiharSRTAMCAssignSRT() {
               {siteList.length > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span style={{ fontSize: 12, fontWeight: 600, color: '#2563eb' }}>
-                    {selectedSiteNames.length} of {siteList.length} Selected
+                    {selectedSiteIds.length} of {siteList.length} Selected
                   </span>
                   <button
                     type="button"
@@ -983,7 +956,7 @@ export function BiharSRTAMCAssignSRT() {
                     className="ax-btn ax-btn--secondary ax-btn--sm"
                     style={{ fontSize: 11, padding: '3px 10px', opacity: isAcceptedLocked ? 0.6 : 1 }}
                   >
-                    {selectedSiteNames.length === siteList.length ? 'Deselect All' : 'Select All'}
+                    {selectedSiteIds.length === siteList.length ? 'Deselect All' : 'Select All'}
                   </button>
                 </div>
               )}
@@ -1015,7 +988,7 @@ export function BiharSRTAMCAssignSRT() {
               </div>
             </div>
 
-            {/* Quick Select Sites Dropdown */}
+            {/* Quick Select Sites Dropdown (value = site ID) */}
             <div className="ax-float" style={{ marginBottom: 16, maxWidth: '640px' }}>
               <select
                 id="site_quick_select"
@@ -1023,8 +996,8 @@ export function BiharSRTAMCAssignSRT() {
                 value=""
                 onChange={(e) => {
                   const chosen = e.target.value;
-                  if (chosen && !selectedSiteNames.includes(chosen)) {
-                    setSelectedSiteNames((prev) => [...prev, chosen]);
+                  if (chosen && !selectedSiteIds.includes(chosen)) {
+                    setSelectedSiteIds((prev) => [...prev, chosen]);
                   }
                 }}
                 disabled={!district || sitesLoading || siteList.length === 0 || submitting || isAcceptedLocked}
@@ -1039,7 +1012,7 @@ export function BiharSRTAMCAssignSRT() {
                     : '-- Select Site Name --'}
                 </option>
                 {siteList.map((s) => (
-                  <option key={s.id} value={s.name}>
+                  <option key={s.id} value={String(s.id)}>
                     #{s.id} — {s.name} ({s.capacity}) — {s.dept}
                   </option>
                 ))}
@@ -1048,6 +1021,31 @@ export function BiharSRTAMCAssignSRT() {
                 Select Sites <span style={{ color: '#ef4444' }}>*</span>
               </label>
             </div>
+
+            {/* Selected sites chips */}
+            {selectedSiteIds.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                {selectedSiteIds.map((id) => (
+                  <span
+                    key={id}
+                    className="ax-badge ax-badge--soft ax-badge--info"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 10px', fontSize: 11, fontWeight: 600 }}
+                  >
+                    {siteName(id)}
+                    {!isAcceptedLocked && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSite(id)}
+                        aria-label={`Remove ${siteName(id)}`}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, lineHeight: 1, color: 'inherit', padding: 0 }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
 
             {/* Site Cards Container matching Karnataka SWP exact pattern */}
             {!district ? (
@@ -1100,13 +1098,14 @@ export function BiharSRTAMCAssignSRT() {
                 <div style={{ maxHeight: 260, overflowY: 'auto', padding: 10 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 10 }}>
                     {filteredSites.map((s) => {
-                      const isSelected = selectedSiteNames.includes(s.name);
+                      const sid = String(s.id);
+                      const isSelected = selectedSiteIds.includes(sid);
                       return (
                         <div
                           key={s.id}
                           onClick={() => {
                             if (isAcceptedLocked) return;
-                            handleToggleSite(s.name);
+                            handleToggleSite(sid);
                           }}
                           style={{
                             padding: '8px 12px',
@@ -1126,7 +1125,7 @@ export function BiharSRTAMCAssignSRT() {
                             type="checkbox"
                             checked={isSelected}
                             disabled={isAcceptedLocked}
-                            onChange={() => handleToggleSite(s.name)}
+                            onChange={() => handleToggleSite(sid)}
                             onClick={(e) => e.stopPropagation()}
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -1237,7 +1236,7 @@ export function BiharSRTAMCAssignSRT() {
             <button
               type="submit"
               className="ax-btn ax-btn--primary"
-              disabled={submitting || selectedSiteNames.length === 0 || isAcceptedLocked}
+              disabled={submitting || selectedSiteIds.length === 0 || isAcceptedLocked}
               style={{
                 minWidth: 180,
                 fontWeight: 700,

@@ -1,20 +1,1344 @@
-import { UPModulePlaceholder } from '../../common/UPModulePlaceholder';
+import { useEffect, useMemo, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { PageHead } from '../../../../shell/PageHead';
+import {
+  Pagination,
+  usePagination,
+  SearchInput,
+  TableExportToolbar,
+  TableEmptyState,
+  type ExportColumn,
+} from '../../../../../common';
+import {
+  upKusumBAmcAdminService,
+  resolveUpAmcMediaUrl,
+  getUpAmcMediaCandidates,
+  downloadUpAmcMediaFile,
+  formatUpAmcStatusLabel,
+  type UpKusumBAmcReportRecord,
+} from '../../up-services';
+import {
+  TABLE_PAGE_CSS,
+  OVERLAY_CSS,
+  actionsRowStyle,
+  footerStyle,
+  centerCell,
+  Modal,
+  KpiCard,
+  MediaFileThumbnail,
+  MediaLightbox,
+  StatusFeedbackBanners,
+  fmtDate,
+  DASH,
+  copyRowsToClipboard,
+  exportRowsCSV,
+  exportRowsExcel,
+  exportRowsPDF,
+} from '../../Installation/upInstallationShared';
+
+/* ── Safe Date Parser (supports DD-MM-YYYY, YYYY-MM-DD, and ISO/SQL datetime) ── */
+function fmtKusumDate(val?: string | null): string {
+  if (!val) return DASH;
+  const trimmed = String(val).trim();
+  if (!trimmed || trimmed.toLowerCase() === 'null') return DASH;
+
+  const dmy = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
+  if (dmy) {
+    const [, dd, mm, yyyy] = dmy;
+    const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+  }
+  return fmtDate(trimmed);
+}
+
+/* ── Normalized Field Accessors for Kusum-B Live Response ── */
+const cleanVal = (v: unknown): string => {
+  if (v === undefined || v === null) return '';
+  const s = String(v).trim();
+  return !s || s.toLowerCase() === 'null' ? '' : s;
+};
+
+const getFarmerName = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.site_details?.beneficiary) || cleanVal(r.site_name) || cleanVal(r.farmer_name) || cleanVal(r.beneficiary_name) || DASH;
+
+const getFatherName = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.site_details?.father_name) || cleanVal(r.father_name) || DASH;
+
+const getFarmerMobile = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.site_details?.mobile) || cleanVal(r.farmer_mobile) || DASH;
+
+const getBeneficiaryName = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.beneficiary_name) || DASH;
+
+const getBeneficiaryContact = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.beneficiary_contact) || DASH;
+
+const getVillage = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.site_details?.installation_village) || cleanVal(r.village) || DASH;
+
+const getLocation = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.site_details?.location) || cleanVal(r.location) || DASH;
+
+const getPumpCapacity = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.site_details?.pump_capacity) || cleanVal(r.pump_capacity) || DASH;
+
+const getPhase = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.site_details?.phase) || cleanVal(r.phase) || DASH;
+
+const getMonthYear = (r: UpKusumBAmcReportRecord): string => {
+  const m = cleanVal(r.report_month ?? r.month);
+  const y = cleanVal(r.report_year ?? r.year);
+  if (!m && !y) return DASH;
+  const paddedM = m ? m.padStart(2, '0') : '';
+  if (paddedM && y) return `${paddedM}-${y}`;
+  return paddedM || y;
+};
+
+const getVendorName = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.vendors?.name) || cleanVal(r.vendor_name) || (r.vendor_id || r.vendor ? `Vendor ${r.vendor_id || r.vendor}` : DASH);
+
+const getVendorRemarks = (r: UpKusumBAmcReportRecord): string =>
+  cleanVal(r.remark) || cleanVal(r.remarks) || DASH;
+
+const getAmcTypeLabel = (r: UpKusumBAmcReportRecord): string =>
+  formatUpAmcStatusLabel(r.amc_type, DASH);
+
+const getAmcStatusLabel = (r: UpKusumBAmcReportRecord): string =>
+  formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, DASH);
+
+const getImageSlots = (r: UpKusumBAmcReportRecord): Array<{ label: string; raw: string | null | undefined }> => [
+  { label: 'AMC Photo 1 (Pump System)', raw: r.image1 || r.amc_image_1 },
+  { label: 'AMC Photo 2 (Controller / Panel)', raw: r.image2 || r.amc_image_2 },
+  { label: 'AMC Photo 3 (Water Discharge)', raw: r.image3 || r.amc_image_3 },
+  { label: 'AMC Photo 4 (Site Overview)', raw: r.image4 || r.amc_image_4 },
+];
 
 export function UPKusumBAMCVerifySite() {
+  const [pendingReports, setPendingReports] = useState<UpKusumBAmcReportRecord[]>([]);
+  const [verifiedReports, setVerifiedReports] = useState<UpKusumBAmcReportRecord[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [errorMsg, setErrorMsg] = useState<string>('');
+  const [successMsg, setSuccessMsg] = useState<string>('');
+
+  // Report Wise Bifurcation tabs: 'pending' vs 'approved_rejected'
+  const [activeTab, setActiveTab] = useState<'pending' | 'approved_rejected'>('pending');
+
+  // Filters & Search
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [districtFilter, setDistrictFilter] = useState<string>('all');
+  const [amcTypeFilter, setAmcTypeFilter] = useState<string>('all');
+
+  // Action Popup State
+  const [selectedSiteForAction, setSelectedSiteForAction] = useState<UpKusumBAmcReportRecord | null>(null);
+  const [actionStatus, setActionStatus] = useState<string>('1');
+  const [actionRemarks, setActionRemarks] = useState<string>('');
+  const [submittingAction, setSubmittingAction] = useState<boolean>(false);
+
+  // Full Details View Modal State
+  const [selectedSiteForDetails, setSelectedSiteForDetails] = useState<UpKusumBAmcReportRecord | null>(null);
+
+  // Lightbox Photo preview
+  const [lightbox, setLightbox] = useState<{ url: string; title?: string; candidates?: string[] } | null>(null);
+
+  // Fetch API: GET /up/kusumb/amc/view-installation
+  const fetchInstallations = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await upKusumBAmcAdminService.getViewInstallation();
+      setPendingReports(res.pending || []);
+      setVerifiedReports(res.verified || []);
+    } catch (err: any) {
+      console.error('Failed to load UP Kusum B AMC verification records:', err);
+      setErrorMsg(err?.message || 'Failed to fetch Kusum B AMC verification records.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchInstallations();
+  }, [fetchInstallations]);
+
+  // Submit Action Popup
+  const handleActionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSiteForAction) return;
+    if (actionStatus === '') {
+      return setErrorMsg('Please select a valid status.');
+    }
+
+    setSubmittingAction(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const statusNum = parseInt(actionStatus, 10);
+      const res = await upKusumBAmcAdminService.verifyStatus(
+        selectedSiteForAction.id,
+        statusNum,
+        actionRemarks.trim() || undefined
+      );
+
+      const updatedSite: UpKusumBAmcReportRecord = {
+        ...selectedSiteForAction,
+        verify_status: statusNum,
+        verify_remarks: actionRemarks.trim(),
+        verify_date: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      };
+
+      if (statusNum === 1 || statusNum === 2) {
+        setPendingReports((prev) => prev.filter((s) => s.id !== selectedSiteForAction.id));
+        setVerifiedReports((prev) => [updatedSite, ...prev.filter((s) => s.id !== selectedSiteForAction.id)]);
+      } else {
+        setVerifiedReports((prev) => prev.filter((s) => s.id !== selectedSiteForAction.id));
+        setPendingReports((prev) => [updatedSite, ...prev.filter((s) => s.id !== selectedSiteForAction.id)]);
+      }
+
+      if (selectedSiteForDetails && selectedSiteForDetails.id === selectedSiteForAction.id) {
+        setSelectedSiteForDetails(updatedSite);
+      }
+
+      setSuccessMsg(res?.message || 'Status Updated Successfully');
+      setSelectedSiteForAction(null);
+      setActionStatus('1');
+      setActionRemarks('');
+    } catch (err: any) {
+      console.error('Action submit error:', err);
+      setErrorMsg(err?.message || 'Failed to update AMC verification status.');
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  // Distinct districts
+  const districtList = useMemo(() => {
+    const set = new Set<string>();
+    [...pendingReports, ...verifiedReports].forEach((r) => {
+      const d = (r.district || '').trim();
+      if (d) set.add(d);
+    });
+    return Array.from(set).sort();
+  }, [pendingReports, verifiedReports]);
+
+  const currentList = activeTab === 'pending' ? pendingReports : verifiedReports;
+
+  const filteredList = useMemo(() => {
+    let list = currentList;
+    if (districtFilter !== 'all') {
+      list = list.filter((s) => (s.district || '').trim().toLowerCase() === districtFilter.toLowerCase());
+    }
+    if (amcTypeFilter !== 'all') {
+      list = list.filter((s) => getAmcTypeLabel(s).toLowerCase() === amcTypeFilter);
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((r) => {
+      const haystack = [
+        String(r.id),
+        String(r.assignment_id || ''),
+        String(r.complaint_id || ''),
+        String(r.site_id || ''),
+        getFarmerName(r),
+        getFatherName(r),
+        getFarmerMobile(r),
+        getBeneficiaryName(r),
+        getBeneficiaryContact(r),
+        r.district || '',
+        getVillage(r),
+        getLocation(r),
+        getPumpCapacity(r),
+        getVendorName(r),
+        getVendorRemarks(r),
+        r.verify_remarks || '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [currentList, searchQuery, districtFilter, amcTypeFilter]);
+
+  const pagination = usePagination(filteredList, { initialPageSize: 100 });
+
+  // Export Columns
+  const exportCols: ExportColumn<UpKusumBAmcReportRecord>[] = useMemo(() => {
+    const base: ExportColumn<UpKusumBAmcReportRecord>[] = [
+      { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
+      { header: 'ID', accessor: (r) => r.id },
+      { header: 'Assignment ID', accessor: (r) => r.assignment_id ?? DASH },
+      { header: 'Complaint ID', accessor: (r) => r.complaint_id ?? DASH },
+      { header: 'AMC Type', accessor: (r) => getAmcTypeLabel(r) },
+      { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
+      { header: 'District', accessor: (r) => r.district || DASH },
+      { header: 'Village', accessor: (r) => getVillage(r) },
+      { header: 'Location', accessor: (r) => getLocation(r) },
+      { header: 'Farmer Name', accessor: (r) => getFarmerName(r) },
+      { header: 'Father Name', accessor: (r) => getFatherName(r) },
+      { header: 'Farmer Mobile', accessor: (r) => getFarmerMobile(r) },
+      { header: 'Beneficiary Name', accessor: (r) => getBeneficiaryName(r) },
+      { header: 'Beneficiary Contact', accessor: (r) => getBeneficiaryContact(r) },
+      { header: 'Pump Capacity', accessor: (r) => getPumpCapacity(r) },
+      { header: 'Phase', accessor: (r) => getPhase(r) },
+      { header: 'Month-Year', accessor: (r) => getMonthYear(r) },
+      { header: 'AMC Date', accessor: (r) => fmtKusumDate(r.amc_date) },
+      { header: 'Latitude', accessor: (r) => cleanVal(r.latitude) || DASH },
+      { header: 'Longitude', accessor: (r) => cleanVal(r.longitude) || DASH },
+      {
+        header: 'AMC Photo 1',
+        accessor: (r) => {
+          const p = r.image1 || r.amc_image_1;
+          return p ? resolveUpAmcMediaUrl(p, 'kusumb') : DASH;
+        },
+      },
+      {
+        header: 'AMC Photo 2',
+        accessor: (r) => {
+          const p = r.image2 || r.amc_image_2;
+          return p ? resolveUpAmcMediaUrl(p, 'kusumb') : DASH;
+        },
+      },
+      {
+        header: 'AMC Photo 3',
+        accessor: (r) => {
+          const p = r.image3 || r.amc_image_3;
+          return p ? resolveUpAmcMediaUrl(p, 'kusumb') : DASH;
+        },
+      },
+      {
+        header: 'AMC Photo 4',
+        accessor: (r) => {
+          const p = r.image4 || r.amc_image_4;
+          return p ? resolveUpAmcMediaUrl(p, 'kusumb') : DASH;
+        },
+      },
+      { header: 'Vendor Remarks', accessor: (r) => getVendorRemarks(r) },
+      { header: 'Vendor Name', accessor: (r) => getVendorName(r) },
+      { header: 'AMC Status', accessor: (r) => getAmcStatusLabel(r) },
+      {
+        header: 'Verify Status',
+        accessor: (r) => {
+          const st = Number(r.verify_status);
+          return st === 1 ? 'Approved' : st === 2 ? 'Rejected' : 'Pending';
+        },
+      },
+    ];
+
+    if (activeTab === 'approved_rejected') {
+      base.push(
+        { header: 'Verify By', accessor: (r) => r.verify_by ?? DASH },
+        { header: 'Verify Date', accessor: (r) => fmtKusumDate(r.verify_date) },
+        { header: 'Verify Remarks', accessor: (r) => cleanVal(r.verify_remarks) || DASH }
+      );
+    }
+
+    return base;
+  }, [activeTab]);
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  const fileBase = `UP_KusumB_AMC_Verify_${activeTab}`;
+  const fileTitle = `UP Kusum-B AMC Verification (${activeTab === 'pending' ? 'Pending' : 'Approved/Rejected'})`;
+
+  const renderPhotoCell = (imgSrc?: string | null, label = 'AMC Photo', recordId?: number | string) => {
+    const clean = cleanVal(imgSrc);
+    if (!clean) {
+      return <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>;
+    }
+    const candidates = getUpAmcMediaCandidates(clean, 'kusumb');
+    const url = candidates[0] || resolveUpAmcMediaUrl(clean, 'kusumb');
+    return (
+      <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+        <MediaFileThumbnail
+          url={url || null}
+          candidates={candidates}
+          alt={recordId ? `${recordId} ${label}` : label}
+          onClick={(u, t, cands) => setLightbox({ url: u, title: t, candidates: cands })}
+        />
+      </div>
+    );
+  };
+
+  // KPI metrics
+  const totalSiteCount = pendingReports.length + verifiedReports.length;
+  const pendingCount = pendingReports.length;
+  const approvedCount = verifiedReports.filter((s) => Number(s.verify_status) === 1).length;
+  const rejectedCount = verifiedReports.filter((s) => Number(s.verify_status) === 2).length;
+
+  const colCount = activeTab === 'approved_rejected' ? 30 : 27;
+
   return (
-    <UPModulePlaceholder
-      title="Verify AMC (Kusum B)"
-      category="AMC"
-      subCategory="Kusum B"
-      description="Super Admin verification of field service visits, pump discharge, inverter health, and farmer satisfaction for UP Kusum B."
-      icon="amc"
-      metrics={[
-        { label: 'Visits Audited', value: '0', sub: 'Reports Received', color: '#0284c7' },
-        { label: 'Verified & Cleared', value: '0', sub: 'Passed Inspection', color: '#10b981' },
-        { label: 'Pending Verification', value: '0', sub: 'Action Required', color: '#f59e0b' },
-        { label: 'Defects / Issues', value: '0', sub: 'Needs Re-visit', color: '#ef4444' },
-      ]}
-    />
+    <div className="solar-erp-page">
+      <style>{TABLE_PAGE_CSS}</style>
+      <style>{OVERLAY_CSS}</style>
+
+      <PageHead
+        title="UP Kusum-B Completed AMC Sites"
+        subtitle="View Completed UP Kusum-B Solar Pump AMC Sites · Report Wise Bifurcation & Quality Audit Verification"
+        breadcrumbs={[
+          { label: 'Home', href: '/' },
+          { label: 'Vendor Management', href: '/vendor-management' },
+          { label: 'Uttar Pradesh', href: '/vendor-management/up' },
+          { label: 'Kusum B AMC', href: '/vendor-management/up/kusumb/amc/view-assign-site' },
+          { label: 'Verify Site' },
+        ]}
+        actions={
+          <div className="ax-cluster" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              onClick={fetchInstallations}
+              disabled={loading}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                height: 32,
+                padding: '0 12px',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <path d="M23 4v6h-6" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              Refresh
+            </button>
+            <Link
+              to="/vendor-management/up/kusumb/amc/view-assign-site"
+              className="ax-btn ax-btn--primary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                height: 32,
+                padding: '0 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              View Assign Sites
+            </Link>
+          </div>
+        }
+      />
+
+      <StatusFeedbackBanners
+        errorMsg={errorMsg}
+        onClearError={() => setErrorMsg('')}
+        successMsg={successMsg}
+        onClearSuccess={() => setSuccessMsg('')}
+      />
+
+      {/* ── Top 5 KPI Metric Cards ── */}
+      <div className="asw-cards-row asw-cards-row--5">
+        <KpiCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+          }
+          tone="accent"
+          label="Total AMC Sites"
+          value={totalSiteCount}
+          sub="PM-KUSUM Component-B Pumps"
+        />
+        <KpiCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg>
+          }
+          tone="cyan"
+          label="Completed Submissions"
+          value={totalSiteCount}
+          sub="Vendor AMC reports uploaded"
+        />
+        <KpiCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          }
+          tone="amber"
+          label="Verify Pending"
+          value={pendingCount}
+          sub="Awaiting admin QA review"
+          onClick={() => {
+            setActiveTab('pending');
+            pagination.setPage(1);
+          }}
+        />
+        <KpiCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          }
+          tone="emerald"
+          label="Verified Approved"
+          value={approvedCount}
+          sub="QA verified & approved"
+          onClick={() => {
+            setActiveTab('approved_rejected');
+            pagination.setPage(1);
+          }}
+        />
+        <KpiCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          }
+          tone="violet"
+          label="Verified Rejected"
+          value={rejectedCount}
+          sub="Requires rework / re-inspection"
+          onClick={() => {
+            setActiveTab('approved_rejected');
+            pagination.setPage(1);
+          }}
+        />
+      </div>
+
+      {/* ── Report Wise Bifurcation Section ── */}
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)', marginBottom: 8 }}>
+          Report Wise Bifurcation:
+        </div>
+        <div className="asw-bifurcation-row" style={{ marginBottom: 0 }}>
+          <button
+            type="button"
+            className={`asw-pill-btn ${activeTab === 'pending' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('pending');
+              pagination.setPage(1);
+            }}
+          >
+            Pending
+            <span
+              style={{
+                padding: '1px 7px',
+                borderRadius: 10,
+                background: activeTab === 'pending' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
+                fontSize: 11,
+              }}
+            >
+              {pendingReports.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`asw-pill-btn ${activeTab === 'approved_rejected' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('approved_rejected');
+              pagination.setPage(1);
+            }}
+          >
+            Approved / Rejected
+            <span
+              style={{
+                padding: '1px 7px',
+                borderRadius: 10,
+                background: activeTab === 'approved_rejected' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
+                fontSize: 11,
+              }}
+            >
+              {verifiedReports.length}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Main Data Card ── */}
+      <section className="ax-card ax-col--12">
+        <div className="ax-card__header">
+          <div className="ax-card__titles">
+            <h2 className="ax-card__title">
+              {activeTab === 'pending'
+                ? 'UP Kusum-B Solar Pump AMC Pending Verification'
+                : 'UP Kusum-B Solar Pump AMC Verified List (Approved / Rejected)'}
+            </h2>
+            <p className="ax-card__subtitle">
+              Showing {filteredList.length} of {currentList.length} site{currentList.length === 1 ? '' : 's'} with farmer &amp; pump details and photo evidence
+            </p>
+          </div>
+          <div className="ax-card__actions">
+            <div className="ax-cluster" style={actionsRowStyle}>
+              <select
+                id="kusumb_verify_amc_type_filter"
+                className="ax-input ax-input--sm"
+                style={{ width: 130, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                value={amcTypeFilter}
+                onChange={(e) => {
+                  setAmcTypeFilter(e.target.value);
+                  pagination.setPage(1);
+                }}
+                aria-label="Filter by AMC type"
+              >
+                <option value="all">All AMC Types</option>
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+
+              {districtList.length > 0 && (
+                <select
+                  id="kusumb_verify_district_filter"
+                  className="ax-input ax-input--sm"
+                  style={{ width: 150, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                  value={districtFilter}
+                  onChange={(e) => {
+                    setDistrictFilter(e.target.value);
+                    pagination.setPage(1);
+                  }}
+                  aria-label="Filter by district"
+                >
+                  <option value="all">All Districts</option>
+                  {districtList.map((dist) => (
+                    <option key={dist} value={dist}>
+                      {dist}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {(searchQuery.trim() !== '' || districtFilter !== 'all' || amcTypeFilter !== 'all') && (
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--ghost ax-btn--sm"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setDistrictFilter('all');
+                    setAmcTypeFilter('all');
+                    pagination.setPage(1);
+                  }}
+                  style={{ height: 30, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
+                >
+                  Reset
+                </button>
+              )}
+
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search farmer, beneficiary, mobile, district..."
+                size="sm"
+              />
+              <TableExportToolbar
+                onCopy={() => copyRowsToClipboard(filteredList, exportCols)}
+                onExportCSV={() => exportRowsCSV(filteredList, exportCols, `${fileBase}_${stamp}`)}
+                onExportExcel={() => exportRowsExcel(filteredList, exportCols, `${fileBase}_${stamp}`)}
+                onExportPDF={() => exportRowsPDF(filteredList, exportCols, fileTitle)}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* ── Responsive Horizontal Scroll Table ── */}
+        <div className="ax-table-wrap">
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 2550 }}>
+            <thead className="ax-table__head">
+              <tr>
+                <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>Sr. No.</th>
+                <th className="ax-table__th">Report / Ref ID</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Type</th>
+                <th className="ax-table__th">State</th>
+                <th className="ax-table__th">District</th>
+                <th className="ax-table__th">Village</th>
+                <th className="ax-table__th">Location</th>
+                <th className="ax-table__th">Farmer / Site Name</th>
+                <th className="ax-table__th">Father Name</th>
+                <th className="ax-table__th">Farmer Mobile</th>
+                <th className="ax-table__th">Beneficiary Name</th>
+                <th className="ax-table__th">Beneficiary Contact</th>
+                <th className="ax-table__th">Pump Capacity</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Phase</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Month-Year</th>
+                <th className="ax-table__th">AMC Date</th>
+                <th className="ax-table__th">Latitude</th>
+                <th className="ax-table__th">Longitude</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Photo 1</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Photo 2</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Photo 3</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Photo 4</th>
+                <th className="ax-table__th">Vendor Remarks</th>
+                <th className="ax-table__th">Vendor Name</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Status</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Verify Status</th>
+                {activeTab === 'approved_rejected' && (
+                  <>
+                    <th className="ax-table__th">Verify By</th>
+                    <th className="ax-table__th">Verify Date</th>
+                    <th className="ax-table__th">Verify Remarks</th>
+                  </>
+                )}
+                <th className="ax-table__th" style={{ textAlign: 'center', width: 150 }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={colCount} style={centerCell}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                      <span className="ax-spinner" aria-hidden="true" />
+                      <span>Loading Kusum B AMC verification records...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : pagination.paged.length === 0 ? (
+                <tr>
+                  <td colSpan={colCount} style={centerCell}>
+                    <TableEmptyState
+                      title="No verification records found"
+                      description={searchQuery ? 'Try adjusting your search criteria' : 'No records match this bifurcation view'}
+                    />
+                  </td>
+                </tr>
+              ) : (
+                pagination.paged.map((row: UpKusumBAmcReportRecord, idx: number) => {
+                  const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
+                  const verifyStatus = Number(row.verify_status);
+                  const lat = cleanVal(row.latitude);
+                  const lng = cleanVal(row.longitude);
+                  const hasGps = Boolean(lat && lng && lat !== '0.0' && lng !== '0.0');
+                  const farmerName = getFarmerName(row);
+                  const fatherName = getFatherName(row);
+                  const farmerMobile = getFarmerMobile(row);
+                  const benName = getBeneficiaryName(row);
+                  const benContact = getBeneficiaryContact(row);
+                  const village = getVillage(row);
+                  const location = getLocation(row);
+                  const pumpCap = getPumpCapacity(row);
+                  const phase = getPhase(row);
+                  const monthYear = getMonthYear(row);
+                  const vendorName = getVendorName(row);
+                  const remarks = getVendorRemarks(row);
+                  const amcTypeLabel = getAmcTypeLabel(row);
+                  const amcStatusLabel = getAmcStatusLabel(row);
+
+                  return (
+                    <tr key={row.id}>
+                      {/* 1. Sr. No. */}
+                      <td className="ax-table__td" style={{ fontWeight: 600, textAlign: 'center' }}>
+                        {globalIdx}
+                      </td>
+
+                      {/* 2. Report / Ref ID */}
+                      <td className="ax-table__td">
+                        <div style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--ax-text-strong)' }}>
+                          {row.id}
+                        </div>
+                        {(row.assignment_id || row.complaint_id) && (
+                          <div style={{ fontSize: 10.5, color: 'var(--ax-text-muted)' }}>
+                            {row.assignment_id ? `Assign ${row.assignment_id}` : ''}
+                            {row.assignment_id && row.complaint_id ? ' · ' : ''}
+                            {row.complaint_id ? `Comp ${row.complaint_id}` : ''}
+                          </div>
+                        )}
+                      </td>
+
+                      {/* 3. AMC Type */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <span className="ax-badge ax-badge--soft ax-badge--accent" style={{ fontSize: 11, fontWeight: 700 }}>
+                          {amcTypeLabel}
+                        </span>
+                      </td>
+
+                      {/* 4. State */}
+                      <td className="ax-table__td" style={{ textTransform: 'uppercase', fontWeight: 600 }}>
+                        {cleanVal(row.state) || 'UP'}
+                      </td>
+
+                      {/* 5. District */}
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>
+                        {cleanVal(row.district) || DASH}
+                      </td>
+
+                      {/* 6. Village */}
+                      <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={village}>
+                        {village}
+                      </td>
+
+                      {/* 7. Location */}
+                      <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={location}>
+                        {location}
+                      </td>
+
+                      {/* 8. Farmer / Site Name */}
+                      <td className="ax-table__td">
+                        <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{farmerName}</div>
+                        {row.site_id && (
+                          <div style={{ fontSize: 10.5, color: 'var(--ax-text-muted)' }}>Site {row.site_id}</div>
+                        )}
+                      </td>
+
+                      {/* 9. Father Name */}
+                      <td className="ax-table__td">{fatherName}</td>
+
+                      {/* 10. Farmer Mobile */}
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', color: '#0284c7' }}>
+                        {farmerMobile}
+                      </td>
+
+                      {/* 11. Beneficiary Name */}
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>
+                        {benName}
+                      </td>
+
+                      {/* 12. Beneficiary Contact */}
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
+                        {benContact}
+                      </td>
+
+                      {/* 13. Pump Capacity */}
+                      <td className="ax-table__td">{pumpCap}</td>
+
+                      {/* 14. Phase */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>{phase}</td>
+
+                      {/* 15. Month-Year */}
+                      <td className="ax-table__td" style={{ textAlign: 'center', fontFamily: 'monospace' }}>
+                        {monthYear}
+                      </td>
+
+                      {/* 16. AMC Date */}
+                      <td className="ax-table__td">{fmtKusumDate(row.amc_date)}</td>
+
+                      {/* 17. Latitude */}
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                        {lat || DASH}
+                      </td>
+
+                      {/* 18. Longitude */}
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                        {lng ? (
+                          hasGps ? (
+                            <a
+                              href={`https://www.google.com/maps?q=${lat},${lng}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 3,
+                                color: '#2563eb',
+                                textDecoration: 'none',
+                                fontWeight: 600,
+                              }}
+                              title={`GPS: ${lat}, ${lng} (Click to open map)`}
+                            >
+                              <span>{lng}</span>
+                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                <polyline points="15 3 21 3 21 9" />
+                                <line x1="10" y1="14" x2="21" y2="3" />
+                              </svg>
+                            </a>
+                          ) : (
+                            lng
+                          )
+                        ) : (
+                          DASH
+                        )}
+                      </td>
+
+                      {/* 19-22. AMC Photos 1..4 */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderPhotoCell(row.image1 || row.amc_image_1, 'AMC Photo 1', row.id)}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderPhotoCell(row.image2 || row.amc_image_2, 'AMC Photo 2', row.id)}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderPhotoCell(row.image3 || row.amc_image_3, 'AMC Photo 3', row.id)}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderPhotoCell(row.image4 || row.amc_image_4, 'AMC Photo 4', row.id)}
+                      </td>
+
+                      {/* 23. Vendor Remarks */}
+                      <td className="ax-table__td" style={{ maxWidth: 190, whiteSpace: 'normal', fontSize: 11.5, lineHeight: 1.35 }}>
+                        {remarks}
+                      </td>
+
+                      {/* 24. Vendor Name */}
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>
+                        {vendorName}
+                      </td>
+
+                      {/* 25. AMC Status (1 -> Monthly, 3 -> Quarterly, 12 -> Yearly) */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                          {amcStatusLabel}
+                        </span>
+                      </td>
+
+                      {/* 26. Verify Status */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {verifyStatus === 1 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Approved
+                          </span>
+                        ) : verifyStatus === 2 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Rejected
+                          </span>
+                        ) : (
+                          <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Pending
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Approved / Rejected columns */}
+                      {activeTab === 'approved_rejected' && (
+                        <>
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            {row.verify_by ?? DASH}
+                          </td>
+                          <td className="ax-table__td">
+                            {fmtKusumDate(row.verify_date)}
+                          </td>
+                          <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: 11.5, color: row.verify_remarks ? '#b45309' : undefined }}>
+                            {cleanVal(row.verify_remarks) || DASH}
+                          </td>
+                        </>
+                      )}
+
+                      {/* Action */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSiteForDetails(row)}
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            style={{
+                              padding: '4px 8px',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 3,
+                            }}
+                            title="View full site details"
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            Details
+                          </button>
+                          {activeTab === 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSiteForAction(row);
+                                setActionStatus(row.verify_status === 2 ? '2' : '1');
+                                setActionRemarks(row.verify_remarks || '');
+                              }}
+                              className="ax-btn ax-btn--primary ax-btn--sm"
+                              style={{
+                                padding: '4px 10px',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Verify
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* ── Left Aligned Pagination in Footer ── */}
+        <div className="ax-card__footer" style={footerStyle}>
+          <div className="ula-pagination-left">
+            <Pagination
+              currentPage={pagination.curPage}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Comprehensive Site Details Modal ── */}
+      <Modal
+        open={Boolean(selectedSiteForDetails)}
+        onClose={() => setSelectedSiteForDetails(null)}
+        title="UP Kusum-B Solar Pump AMC Site Details"
+        subtitle={
+          selectedSiteForDetails
+            ? `Report ID: ${selectedSiteForDetails.id} · Farmer: ${getFarmerName(selectedSiteForDetails)} · District: ${selectedSiteForDetails.district || DASH}`
+            : ''
+        }
+        maxWidth={900}
+        footer={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <div>
+              {selectedSiteForDetails && activeTab === 'pending' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const site = selectedSiteForDetails;
+                    setSelectedSiteForDetails(null);
+                    setSelectedSiteForAction(site);
+                    setActionStatus(site.verify_status === 2 ? '2' : '1');
+                    setActionRemarks(site.verify_remarks || '');
+                  }}
+                  className="ax-btn ax-btn--primary"
+                  style={{
+                    padding: '6px 14px',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                  Verify This AMC Site
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              onClick={() => setSelectedSiteForDetails(null)}
+              style={{ padding: '6px 16px', fontSize: 13 }}
+            >
+              Close
+            </button>
+          </div>
+        }
+      >
+        {selectedSiteForDetails && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {/* Top Status & Overview Bar */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 16px',
+                background: '#f8fafc',
+                borderRadius: 8,
+                border: '1px solid #e2e8f0',
+                flexWrap: 'wrap',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12 }}>
+                <span>
+                  Farmer / Site: <strong>{getFarmerName(selectedSiteForDetails)}</strong>
+                </span>
+                <span>
+                  AMC Type: <strong>{getAmcTypeLabel(selectedSiteForDetails)}</strong>
+                </span>
+                <span>
+                  Capacity: <strong>{getPumpCapacity(selectedSiteForDetails)}</strong>
+                </span>
+                <span>
+                  Phase: <strong>{getPhase(selectedSiteForDetails)}</strong>
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
+                  AMC: {getAmcStatusLabel(selectedSiteForDetails)}
+                </span>
+                {Number(selectedSiteForDetails.verify_status) === 1 ? (
+                  <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
+                    Approved
+                  </span>
+                ) : Number(selectedSiteForDetails.verify_status) === 2 ? (
+                  <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
+                    Rejected
+                  </span>
+                ) : (
+                  <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
+                    Pending Review
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Grid 1: Farmer & Location Details */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
+                  Farmer &amp; Beneficiary Contact Details
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', rowGap: 6, fontSize: 12 }}>
+                  <span style={{ color: '#64748b' }}>Farmer / Site Name:</span>
+                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{getFarmerName(selectedSiteForDetails)}</span>
+
+                  <span style={{ color: '#64748b' }}>Father's Name:</span>
+                  <span>{getFatherName(selectedSiteForDetails)}</span>
+
+                  <span style={{ color: '#64748b' }}>Farmer Mobile:</span>
+                  <span style={{ fontFamily: 'monospace', color: '#0284c7' }}>{getFarmerMobile(selectedSiteForDetails)}</span>
+
+                  <span style={{ color: '#64748b' }}>Beneficiary Name:</span>
+                  <span style={{ fontWeight: 600 }}>{getBeneficiaryName(selectedSiteForDetails)}</span>
+
+                  <span style={{ color: '#64748b' }}>Beneficiary Contact:</span>
+                  <span style={{ fontFamily: 'monospace' }}>{getBeneficiaryContact(selectedSiteForDetails)}</span>
+
+                  <span style={{ color: '#64748b' }}>Assigned Vendor:</span>
+                  <span style={{ fontWeight: 600 }}>{getVendorName(selectedSiteForDetails)}</span>
+                </div>
+              </div>
+
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
+                  Installation Location &amp; References
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', rowGap: 6, fontSize: 12 }}>
+                  <span style={{ color: '#64748b' }}>State:</span>
+                  <span style={{ fontWeight: 600, textTransform: 'uppercase' }}>{cleanVal(selectedSiteForDetails.state) || 'UP'}</span>
+
+                  <span style={{ color: '#64748b' }}>District:</span>
+                  <span>{selectedSiteForDetails.district || DASH}</span>
+
+                  <span style={{ color: '#64748b' }}>Village:</span>
+                  <span>{getVillage(selectedSiteForDetails)}</span>
+
+                  <span style={{ color: '#64748b' }}>Location:</span>
+                  <span>{getLocation(selectedSiteForDetails)}</span>
+
+                  <span style={{ color: '#64748b' }}>Ref IDs:</span>
+                  <span style={{ fontFamily: 'monospace' }}>
+                    Site {selectedSiteForDetails.site_id ?? DASH} · Assign {selectedSiteForDetails.assignment_id ?? DASH} · Comp {selectedSiteForDetails.complaint_id ?? DASH}
+                  </span>
+
+                  <span style={{ color: '#64748b' }}>GPS Coords:</span>
+                  <div>
+                    {cleanVal(selectedSiteForDetails.latitude) && cleanVal(selectedSiteForDetails.longitude) && selectedSiteForDetails.latitude !== '0.0' ? (
+                      <a
+                        href={`https://www.google.com/maps?q=${selectedSiteForDetails.latitude},${selectedSiteForDetails.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      >
+                        {selectedSiteForDetails.latitude}, {selectedSiteForDetails.longitude} ↗
+                      </a>
+                    ) : (
+                      <span style={{ color: '#94a3b8' }}>Not Recorded</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Grid 2: Solar Pump Equipment & Schedule */}
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
+                Solar Pump Equipment &amp; Schedule
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, fontSize: 12 }}>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: 11 }}>Pump Capacity</div>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{getPumpCapacity(selectedSiteForDetails)}</div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: 11 }}>Electrical Phase</div>
+                  <div style={{ fontWeight: 600 }}>{getPhase(selectedSiteForDetails)}</div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: 11 }}>AMC Date</div>
+                  <div style={{ fontWeight: 600 }}>{fmtKusumDate(selectedSiteForDetails.amc_date)}</div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: 11 }}>Report Month-Year</div>
+                  <div style={{ fontWeight: 600 }}>{getMonthYear(selectedSiteForDetails)}</div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: 11 }}>AMC Cycle / Status</div>
+                  <div style={{ fontWeight: 600 }}>{getAmcTypeLabel(selectedSiteForDetails)} / {getAmcStatusLabel(selectedSiteForDetails)}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Grid 3: Photographic Evidence (4 Photos) */}
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 12, letterSpacing: '0.04em' }}>
+                Photographic Proof of Service
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+                {getImageSlots(selectedSiteForDetails).map((slot, slotIdx) => {
+                  const clean = cleanVal(slot.raw);
+                  const candidates = clean ? getUpAmcMediaCandidates(clean, 'kusumb') : [];
+                  const url = candidates[0] || (clean ? resolveUpAmcMediaUrl(clean, 'kusumb') : '');
+                  return (
+                    <div key={slotIdx} style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center' }}>
+                      <div style={{ padding: '6px 8px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
+                        {slot.label}
+                      </div>
+                      {clean && url ? (
+                        <div style={{ padding: 10, background: '#f1f5f9', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                          <MediaFileThumbnail
+                            url={url}
+                            candidates={candidates}
+                            alt={`${selectedSiteForDetails.id} ${slot.label}`}
+                            onClick={(u, t, cands) => setLightbox({ url: u, title: t, candidates: cands })}
+                          />
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--secondary ax-btn--xs"
+                              onClick={() => setLightbox({ url, title: slot.label, candidates })}
+                              style={{ fontSize: 11, padding: '3px 8px' }}
+                            >
+                              Preview
+                            </button>
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--secondary ax-btn--xs"
+                              onClick={() => downloadUpAmcMediaFile(url, `kusumb_amc_${selectedSiteForDetails.id}_photo${slotIdx + 1}`)}
+                              style={{ fontSize: 11, padding: '3px 8px' }}
+                            >
+                              Download
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ padding: 26, color: '#94a3b8', fontSize: 12 }}>No Image Available</div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Grid 4: Remarks & Audit Log */}
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
+                Remarks &amp; Audit Log
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
+                <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
+                <span style={{ color: '#0f172a' }}>{getVendorRemarks(selectedSiteForDetails)}</span>
+
+                <span style={{ color: '#64748b' }}>QA Verified By:</span>
+                <span>{selectedSiteForDetails.verify_by ?? DASH}</span>
+
+                <span style={{ color: '#64748b' }}>QA Verified Date:</span>
+                <span>{fmtKusumDate(selectedSiteForDetails.verify_date)}</span>
+
+                <span style={{ color: '#64748b' }}>QA Review Remarks:</span>
+                <span style={{ fontWeight: 600, color: selectedSiteForDetails.verify_remarks ? '#b45309' : '#64748b' }}>
+                  {cleanVal(selectedSiteForDetails.verify_remarks) || DASH}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ── Action Popup Modal: Verify Status ── */}
+      <Modal
+        open={Boolean(selectedSiteForAction)}
+        onClose={() => {
+          if (!submittingAction) setSelectedSiteForAction(null);
+        }}
+        title="Verify Kusum-B AMC Site"
+        subtitle={
+          selectedSiteForAction
+            ? `Farmer: ${getFarmerName(selectedSiteForAction)} · District: ${selectedSiteForAction.district || DASH} · ID: ${selectedSiteForAction.id}`
+            : ''
+        }
+        maxWidth={520}
+        footer={
+          <>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              onClick={() => setSelectedSiteForAction(null)}
+              disabled={submittingAction}
+              style={{ padding: '6px 14px', fontSize: 13 }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="ax-btn ax-btn--primary"
+              onClick={handleActionSubmit}
+              disabled={submittingAction}
+              style={{ padding: '6px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+              Submit Status
+            </button>
+          </>
+        }
+      >
+        <form onSubmit={handleActionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+              Verification Status <span style={{ color: '#ef4444' }}>*</span>
+            </label>
+            <select
+              value={actionStatus}
+              onChange={(e) => setActionStatus(e.target.value)}
+              required
+              className="ax-select"
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            >
+              <option value="">-- Select Status --</option>
+              <option value="1">Approved</option>
+              <option value="2">Rejected</option>
+              <option value="0">Pending</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+              Verification Remarks
+            </label>
+            <textarea
+              rows={3}
+              value={actionRemarks}
+              onChange={(e) => setActionRemarks(e.target.value)}
+              placeholder="Enter audit remarks or rejection reasons..."
+              className="ax-textarea"
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            />
+          </div>
+        </form>
+      </Modal>
+
+      {/* ── Shared Multi-Candidate Lightbox Modal ── */}
+      <MediaLightbox
+        url={lightbox?.url || null}
+        title={lightbox?.title}
+        candidates={lightbox?.candidates}
+        onClose={() => setLightbox(null)}
+      />
+    </div>
   );
 }
 

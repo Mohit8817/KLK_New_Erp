@@ -371,16 +371,19 @@ function KpiCard({
 export function VendorWorkOrderAssignView() {
   const [assignments, setAssignments] = useState<WorkOrderAssignItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAssignForView, setSelectedAssignForView] = useState<WorkOrderAssignItem | null>(null);
 
   const fetchAssignments = useCallback(async () => {
     try {
       setLoading(true);
+      setErrorMsg('');
       const data = await vendorOperationsService.getAssignments();
       setAssignments(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch assignments:', err);
+      setErrorMsg(err?.message || 'Failed to fetch work order assignments.');
     } finally {
       setLoading(false);
     }
@@ -542,6 +545,43 @@ export function VendorWorkOrderAssignView() {
           </Link>
         }
       />
+
+      {/* ── API Error Alert ── */}
+      {errorMsg && (
+        <div
+          style={{
+            padding: '10px 14px',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#b91c1c',
+            borderRadius: 8,
+            marginBottom: 14,
+            fontSize: 13,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <span>✕ {errorMsg}</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              onClick={fetchAssignments}
+              className="ax-btn ax-btn--ghost ax-btn--sm"
+              style={{ color: '#b91c1c', border: '1px solid #fca5a5', padding: '2px 8px', fontSize: 12 }}
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => setErrorMsg('')}
+              style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">

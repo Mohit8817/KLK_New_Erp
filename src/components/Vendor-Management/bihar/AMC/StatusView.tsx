@@ -323,78 +323,6 @@ export function normalizeSslAmcStatus(raw?: string | null): SslAmcStatusKey {
   return 'total';
 }
 
-/* ───────── Realistic Fallback Bihar SSL AMC Dataset ───────── */
-const BIHAR_DISTRICTS_MOCK = [
-  { district: 'Patna', blocks: ['Danapur', 'Phulwari Sharif', 'Fatuha', 'Bikram'] },
-  { district: 'Gaya', blocks: ['Bodh Gaya', 'Sherghati', 'Tekari', 'Wazirganj'] },
-  { district: 'Muzaffarpur', blocks: ['Kanti', 'Motipur', 'Sakra', 'Kurhani'] },
-  { district: 'Bhagalpur', blocks: ['Nathnagar', 'Sultanganj', 'Kahalgaon', 'Sabour'] },
-  { district: 'Nalanda', blocks: ['Bihar Sharif', 'Rajgir', 'Hilsa', 'Islampur'] },
-  { district: 'Darbhanga', blocks: ['Benipur', 'Keoti', 'Baheri', 'Biraul'] },
-  { district: 'Saran', blocks: ['Chapra Sadar', 'Marhaura', 'Garkha', 'Dighwara'] },
-  { district: 'Begusarai', blocks: ['Barauni', 'Teghra', 'Bakhri', 'Ballia'] },
-  { district: 'Purnia', blocks: ['Purnia East', 'Kasba', 'Dhamdaha', 'Banmankhi'] },
-  { district: 'Rohtas', blocks: ['Sasaram', 'Dehri', 'Kargahar', 'Nokha'] },
-  { district: 'Vaishali', blocks: ['Hajipur', 'Mahnar', 'Lalganj', 'Mahua'] },
-];
-
-const MOCK_VENDORS = [
-  { id: 1, name: 'Apex Solar Services Pvt Ltd' },
-  { id: 2, name: 'SunPower Tech Bihar' },
-  { id: 3, name: 'EcoEnergy Infrastructure' },
-  { id: 4, name: 'Bihar Urja Solutions' },
-  { id: 5, name: 'BrightLight Maintenance Agency' },
-];
-
-function generateFallbackSites(): BiharSslAmcSite[] {
-  const sites: BiharSslAmcSite[] = [];
-  let idCounter = 1;
-
-  BIHAR_DISTRICTS_MOCK.forEach((dInfo, dIdx) => {
-    dInfo.blocks.forEach((blk, bIdx) => {
-      // Create 3 sites per block
-      for (let s = 1; s <= 3; s++) {
-        const id = idCounter++;
-        const isAssigned = (id % 5 !== 0); // 80% assigned, 20% not assigned
-        const vendor = isAssigned ? MOCK_VENDORS[(id + dIdx) % MOCK_VENDORS.length] : null;
-        const isComplete = isAssigned && (id % 3 !== 0); // 66% of assigned complete
-        const isToday = isComplete && (id % 7 === 1);
-        const vCode = isComplete ? (id % 8 === 0 ? 2 : id % 4 === 0 ? 0 : 1) : 0;
-        const vText = vCode === 1 ? 'Approved' : vCode === 2 ? 'Rejected' : 'Pending';
-
-        sites.push({
-          id,
-          pole_no: `PL-${dInfo.district.slice(0, 3).toUpperCase()}-${String(id).padStart(3, '0')}`,
-          uid: `SSL-${dInfo.district.slice(0, 3).toUpperCase()}-${String(bIdx * 10 + s).padStart(3, '0')}`,
-          state: 'Bihar',
-          phase: 'Phase 1',
-          district: dInfo.district,
-          block: blk,
-          panchayat: `Gram Panchayat ${blk} ${s}`,
-          ward_no: `Ward No. ${String((id % 15) + 1).padStart(2, '0')}`,
-          vendor_id: vendor ? vendor.id : undefined,
-          vendor_name: vendor ? vendor.name : 'Unassigned',
-          assign_status: isAssigned ? 'Assigned' : 'Not Assigned',
-          amc_status: isComplete ? 'Complete' : 'Pending',
-          is_today: isToday,
-          verify_status: vText,
-          verify_status_code: vCode,
-          assign_date: isAssigned ? '2024-10-15' : undefined,
-          amc_date: isComplete ? (isToday ? new Date().toISOString().slice(0, 10) : '2024-11-02') : undefined,
-          amc_latitude: `25.${5000 + (id * 27) % 4000}`,
-          amc_longitude: `85.${1000 + (id * 33) % 4000}`,
-          amc_image_1: isComplete ? 'uploads/bihar/ssl/amc/lamp_sample.jpg' : undefined,
-          amc_image_2: isComplete ? 'uploads/bihar/ssl/amc/panel_sample.jpg' : undefined,
-          amc_remark: isComplete ? 'Street light battery checked, luminaire cleaned, luminary functioning normal.' : '',
-          verify_remarks: vCode === 1 ? 'Inspection audit verified with geo-coordinates.' : vCode === 2 ? 'Pole luminaire angle misaligned, re-visit requested.' : '',
-        });
-      }
-    });
-  });
-
-  return sites;
-}
-
 /* ───────── Icons ───────── */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -862,12 +790,11 @@ export function BiharSSLAMCStatusView() {
         });
         setAllSites(mapped);
       } else {
-        // Fallback realistic Bihar SSL dataset
-        setAllSites(generateFallbackSites());
+        setAllSites([]);
       }
     } catch (err: any) {
-      console.warn('[BiharSSLAMCStatusView] Using fallback dataset:', err);
-      setAllSites(generateFallbackSites());
+      console.error('[BiharSSLAMCStatusView] Failed to fetch status view:', err);
+      setAllSites([]);
     } finally {
       setLoading(false);
     }

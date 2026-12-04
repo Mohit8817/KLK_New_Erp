@@ -618,4 +618,624 @@ export const UP_ADMIN_RESCO_SURVEY_API = {
     buildUpSurveyCandidateUrls(`/up/resco/survey/update-site-name/${encodeURIComponent(String(id))}`),
 };
 
+/**
+ * Build candidate URLs for UP AMC controller routes.
+ * All Super Admin controllers on klkerp.com are mounted under /api/admin/...
+ * Do NOT fall back to /api/up/... (V-Portal vendor guard), /admin/..., or root /up/... (web routes),
+ * because doing so triggers bogus 404 cascades when an endpoint returns 422 or business 404.
+ */
+export function buildUpAmcCandidateUrls(rawPath: string): string[] {
+  let path = (rawPath || '').trim();
+  let pathname = path;
+  let search = '';
+  const qIndex = path.indexOf('?');
+  if (qIndex !== -1) {
+    pathname = path.slice(0, qIndex);
+    search = path.slice(qIndex);
+  }
+
+  let cleaned = pathname;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if (cleaned.startsWith('/api/admin/')) {
+      cleaned = cleaned.slice('/api/admin'.length);
+      changed = true;
+    } else if (cleaned.startsWith('/admin/')) {
+      cleaned = cleaned.slice('/admin'.length);
+      changed = true;
+    } else if (cleaned.startsWith('/api/')) {
+      cleaned = cleaned.slice('/api'.length);
+      changed = true;
+    }
+  }
+
+  if (!cleaned.startsWith('/')) {
+    cleaned = `/${cleaned}`;
+  }
+
+  const routePath = `${cleaned}${search}`;
+  return [`${ADMIN_BASE_URL}${routePath}`];
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP RESCO AMC — SUPER ADMIN APIS (10 ENDPOINTS)
+ * Controller: App\Http\Controllers\admin\up\UpRescoAmcController
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_RESCO_AMC_API = {
+  // 1. Get AMC Assignment Data — GET /up/resco/amc/assign
+  ASSIGN: `${ADMIN_BASE_URL}/up/resco/amc/assign`,
+  ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/resco/amc/assign'),
+
+  // 2. Get Site Names by District — GET /up/resco/amc/get-site-name?district=...
+  GET_SITE_NAME: (district: string) =>
+    `${ADMIN_BASE_URL}/up/resco/amc/get-site-name?district=${encodeURIComponent(district)}`,
+  GET_SITE_NAME_CANDIDATES: (district: string) =>
+    buildUpAmcCandidateUrls(`/up/resco/amc/get-site-name?district=${encodeURIComponent(district)}`),
+
+  // 3. Assign AMC Sites — POST /up/resco/amc/store-assign
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/resco/amc/store-assign`,
+  STORE_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/resco/amc/store-assign'),
+
+  // 4. View Assigned AMC Sites — GET /up/resco/amc/view-assign
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/resco/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/resco/amc/view-assign'),
+
+  // 5. View AMC Installation / Reports — GET /up/resco/amc/view-installation
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/resco/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => buildUpAmcCandidateUrls('/up/resco/amc/view-installation'),
+
+  // 6. Verify AMC Report — POST /up/resco/amc/verify-status
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/resco/amc/verify-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return buildUpAmcCandidateUrls(
+        `/up/resco/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+      );
+    }
+    return buildUpAmcCandidateUrls('/up/resco/amc/verify-status');
+  },
+
+  // 7. View AMC Claims — GET /up/resco/amc/view-claim
+  VIEW_CLAIM: `${ADMIN_BASE_URL}/up/resco/amc/view-claim`,
+  VIEW_CLAIM_CANDIDATES: () => buildUpAmcCandidateUrls('/up/resco/amc/view-claim'),
+
+  // 8. Approve / Reject AMC Claim — POST /up/resco/amc/update-claim-status
+  UPDATE_CLAIM_STATUS: `${ADMIN_BASE_URL}/up/resco/amc/update-claim-status`,
+  UPDATE_CLAIM_STATUS_CANDIDATES: () => buildUpAmcCandidateUrls('/up/resco/amc/update-claim-status'),
+
+  // 9. View AMC Payments — GET /up/resco/amc/view-payment
+  VIEW_PAYMENT: `${ADMIN_BASE_URL}/up/resco/amc/view-payment`,
+  VIEW_PAYMENT_CANDIDATES: (params?: {
+    from_date?: string;
+    to_date?: string;
+    vendor?: string | number;
+    status?: string | number;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params?.from_date) sp.set('from_date', params.from_date);
+    if (params?.to_date) sp.set('to_date', params.to_date);
+    if (params?.vendor !== undefined && params.vendor !== '') sp.set('vendor', String(params.vendor));
+    if (params?.status !== undefined && params.status !== '') sp.set('status', String(params.status));
+    const qs = sp.toString() ? `?${sp.toString()}` : '';
+    return buildUpAmcCandidateUrls(`/up/resco/amc/view-payment${qs}`);
+  },
+
+  // 10. Record AMC Payment — POST /up/resco/amc/update-payment-status
+  UPDATE_PAYMENT_STATUS: `${ADMIN_BASE_URL}/up/resco/amc/update-payment-status`,
+  UPDATE_PAYMENT_STATUS_CANDIDATES: () => buildUpAmcCandidateUrls('/up/resco/amc/update-payment-status'),
+};
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP KUSUMB AMC — SUPER ADMIN APIS (7 ENDPOINTS)
+ * Controller: App\Http\Controllers\admin\up\UpKusumbAmcController
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_KUSUMB_AMC_API = {
+  // 1. Get AMC Assignment Data — GET /up/kusumb/amc/assign
+  ASSIGN: `${ADMIN_BASE_URL}/up/kusumb/amc/assign`,
+  ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumb/amc/assign'),
+
+  // 2. Get Districts by Volume — GET /up/kusumb/amc/get-district?volume=...
+  GET_DISTRICT: (volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/kusumb/amc/get-district?volume=${encodeURIComponent(String(volume))}`,
+  GET_DISTRICT_CANDIDATES: (volume: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/kusumb/amc/get-district?volume=${encodeURIComponent(String(volume))}`),
+    ...buildUpAmcCandidateUrls(`/up/kusumb/amc/getdistricts?volume=${encodeURIComponent(String(volume))}`),
+  ],
+
+  // 3. Fetch Applicants — GET /up/kusumb/amc/fetch-applicant?district=...&volume=...
+  FETCH_APPLICANT: (district: string, volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/kusumb/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`,
+  FETCH_APPLICANT_CANDIDATES: (district: string, volume: string | number) =>
+    buildUpAmcCandidateUrls(
+      `/up/kusumb/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`
+    ),
+
+  // 4. Assign AMC to Applicants — POST /up/kusumb/amc/store-assign (multipart/form-data)
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/kusumb/amc/store-assign`,
+  STORE_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumb/amc/store-assign'),
+
+  // 5. View AMC Assignments — GET /up/kusumb/amc/view-assign
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/kusumb/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumb/amc/view-assign'),
+
+  // 6. View AMC Installation Reports — GET /up/kusumb/amc/view-installation
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/kusumb/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumb/amc/view-installation'),
+
+  // 7. Verify KUSUMB AMC Report — POST /up/kusumb/amc/verify-status
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/kusumb/amc/verify-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return buildUpAmcCandidateUrls(
+        `/up/kusumb/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+      );
+    }
+    return buildUpAmcCandidateUrls('/up/kusumb/amc/verify-status');
+  },
+};
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP KUSUMC AMC — SUPER ADMIN APIS (7 ENDPOINTS)
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_KUSUMC_AMC_API = {
+  // 1. Assignment dropdown data — GET /up/kusumc/amc/assign
+  ASSIGN: `${ADMIN_BASE_URL}/up/kusumc/amc/assign`,
+  ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumc/amc/assign'),
+
+  // 2. Get districts — GET /up/kusumc/amc/get-district?volume=...
+  GET_DISTRICT: (volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/kusumc/amc/get-district?volume=${encodeURIComponent(String(volume))}`,
+  GET_DISTRICT_CANDIDATES: (volume: string | number) =>
+    buildUpAmcCandidateUrls(`/up/kusumc/amc/get-district?volume=${encodeURIComponent(String(volume))}`),
+
+  // 3. Fetch applicants — GET /up/kusumc/amc/fetch-applicant?district=...&volume=...
+  FETCH_APPLICANT: (district: string, volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/kusumc/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`,
+  FETCH_APPLICANT_CANDIDATES: (district: string, volume: string | number) =>
+    buildUpAmcCandidateUrls(
+      `/up/kusumc/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`
+    ),
+
+  // 4. Store AMC assignment — POST /up/kusumc/amc/store-assign (multipart/form-data)
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/kusumc/amc/store-assign`,
+  STORE_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumc/amc/store-assign'),
+
+  // 5. View AMC assignments — GET /up/kusumc/amc/view-assign
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/kusumc/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumc/amc/view-assign'),
+
+  // 6. View AMC installation reports — GET /up/kusumc/amc/view-installation
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/kusumc/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => buildUpAmcCandidateUrls('/up/kusumc/amc/view-installation'),
+
+  // 7. Verify AMC installation report — POST /up/kusumc/amc/verify-status
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/kusumc/amc/verify-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return buildUpAmcCandidateUrls(
+        `/up/kusumc/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+      );
+    }
+    return buildUpAmcCandidateUrls('/up/kusumc/amc/verify-status');
+  },
+};
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP ONGRID AMC — SUPER ADMIN APIS (7 ENDPOINTS)
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_ONGRID_AMC_API = {
+  // 1. Assignment dropdown data — GET /up/ongrid/amc/assign
+  ASSIGN: `${ADMIN_BASE_URL}/up/ongrid/amc/assign`,
+  ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/ongrid/amc/assign'),
+
+  // 2. Get districts — GET /up/ongrid/amc/get-district?volume=...
+  GET_DISTRICT: (volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/ongrid/amc/get-district?volume=${encodeURIComponent(String(volume))}`,
+  GET_DISTRICT_CANDIDATES: (volume: string | number) =>
+    buildUpAmcCandidateUrls(`/up/ongrid/amc/get-district?volume=${encodeURIComponent(String(volume))}`),
+
+  // 3. Fetch applicants — GET /up/ongrid/amc/fetch-applicant?district=...&volume=...
+  FETCH_APPLICANT: (district: string, volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/ongrid/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`,
+  FETCH_APPLICANT_CANDIDATES: (district: string, volume: string | number) =>
+    buildUpAmcCandidateUrls(
+      `/up/ongrid/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`
+    ),
+
+  // 4. Store AMC assignment — POST /up/ongrid/amc/store-assign (multipart/form-data)
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/ongrid/amc/store-assign`,
+  STORE_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/ongrid/amc/store-assign'),
+
+  // 5. View AMC assignments — GET /up/ongrid/amc/view-assign
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/ongrid/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/ongrid/amc/view-assign'),
+
+  // 6. View AMC installation reports — GET /up/ongrid/amc/view-installation
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/ongrid/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => buildUpAmcCandidateUrls('/up/ongrid/amc/view-installation'),
+
+  // 7. Verify AMC installation report — POST /up/ongrid/amc/verify-status
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/ongrid/amc/verify-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return buildUpAmcCandidateUrls(
+        `/up/ongrid/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+      );
+    }
+    return buildUpAmcCandidateUrls('/up/ongrid/amc/verify-status');
+  },
+};
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP OFFGRID AMC — SUPER ADMIN APIS (7 ENDPOINTS)
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_OFFGRID_AMC_API = {
+  // 1. Assignment dropdown data — GET /up/offgrid/amc/assign
+  ASSIGN: `${ADMIN_BASE_URL}/up/offgrid/amc/assign`,
+  ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/offgrid/amc/assign'),
+
+  // 2. Get districts — GET /up/offgrid/amc/get-district?volume=...
+  GET_DISTRICT: (volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/offgrid/amc/get-district?volume=${encodeURIComponent(String(volume))}`,
+  GET_DISTRICT_CANDIDATES: (volume: string | number) =>
+    buildUpAmcCandidateUrls(`/up/offgrid/amc/get-district?volume=${encodeURIComponent(String(volume))}`),
+
+  // 3. Fetch applicants — GET /up/offgrid/amc/fetch-applicant?district=...&volume=...
+  FETCH_APPLICANT: (district: string, volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/offgrid/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`,
+  FETCH_APPLICANT_CANDIDATES: (district: string, volume: string | number) =>
+    buildUpAmcCandidateUrls(
+      `/up/offgrid/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`
+    ),
+
+  // 4. Store AMC assignment — POST /up/offgrid/amc/store-assign (multipart/form-data)
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/offgrid/amc/store-assign`,
+  STORE_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/offgrid/amc/store-assign'),
+
+  // 5. View AMC assignments — GET /up/offgrid/amc/view-assign
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/offgrid/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/offgrid/amc/view-assign'),
+
+  // 6. View AMC installation reports — GET /up/offgrid/amc/view-installation
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/offgrid/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => buildUpAmcCandidateUrls('/up/offgrid/amc/view-installation'),
+
+  // 7. Verify AMC installation report — POST /up/offgrid/amc/verify-status
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/offgrid/amc/verify-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return buildUpAmcCandidateUrls(
+        `/up/offgrid/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+      );
+    }
+    return buildUpAmcCandidateUrls('/up/offgrid/amc/verify-status');
+  },
+};
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP POWER PACK AMC — SUPER ADMIN APIS
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_POWERPACK_AMC_API = {
+  ASSIGN: `${ADMIN_BASE_URL}/up/powerpack/amc/assign`,
+  ASSIGN_CANDIDATES: () => buildUpAmcCandidateUrls('/up/powerpack/amc/assign'),
+
+  GET_DISTRICT: (volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/powerpack/amc/get-district?volume=${encodeURIComponent(String(volume))}`,
+  GET_DISTRICT_CANDIDATES: (volume: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/powerpack/amc/get-district?volume=${encodeURIComponent(String(volume))}`),
+    ...buildUpAmcCandidateUrls(`/up/powerpack/amc/getdistricts?volume=${encodeURIComponent(String(volume))}`),
+  ],
+
+  FETCH_APPLICANT: (district: string, volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/powerpack/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`,
+  FETCH_APPLICANT_CANDIDATES: (district: string, volume: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/powerpack/amc/fetch-applicant?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`),
+    ...buildUpAmcCandidateUrls(`/up/powerpack/amc/fetch-site-name?district=${encodeURIComponent(district)}&volume=${encodeURIComponent(String(volume))}`),
+  ],
+
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/powerpack/amc/store-assign`,
+  STORE_ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/powerpack/amc/store-assign'),
+    ...buildUpAmcCandidateUrls('/up/powerpack/amc/update-site'),
+  ],
+
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/powerpack/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/powerpack/amc/view-assign'),
+    ...buildUpAmcCandidateUrls('/up/powerpack/amc/amc/fetch-view-assign-site'),
+  ],
+
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/powerpack/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/powerpack/amc/view-installation'),
+    ...buildUpAmcCandidateUrls('/up/powerpack/amc/completed-details'),
+  ],
+
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/powerpack/amc/verify-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return buildUpAmcCandidateUrls(
+        `/up/powerpack/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+      );
+    }
+    return buildUpAmcCandidateUrls('/up/powerpack/amc/verify-status');
+  },
+};
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP SSL AMC — SUPER ADMIN APIS
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_SSL_AMC_API = {
+  // 1. Assignment form data — GET /up/ssl/amc/assign
+  ASSIGN: `${ADMIN_BASE_URL}/up/ssl/amc/assign`,
+  ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/assign'),
+    ...buildUpAmcCandidateUrls('/user/dle/up/ssl/amc/volume'),
+  ],
+
+  // 2. View assigned lights — GET /up/ssl/amc/view-assign
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/ssl/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/view-assign'),
+    ...buildUpAmcCandidateUrls('/user/dle/up/ssl/amc/assign-details'),
+  ],
+
+  // 3. View assign details by ID — GET /up/ssl/amc/view-assign-details/{id}
+  VIEW_ASSIGN_DETAILS_CANDIDATES: (id: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/ssl/amc/view-assign-details/${encodeURIComponent(String(id))}`),
+    ...buildUpAmcCandidateUrls(`/up/ssl/amc/view-assign/${encodeURIComponent(String(id))}`),
+  ],
+
+  // 4. View completed AMC installation reports — GET /up/ssl/amc/view-installation
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/ssl/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/view-installation'),
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/completed-details'),
+  ],
+
+  // 5. Verify / Update installation status — POST /up/ssl/amc/verify-update-status
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/ssl/amc/verify-update-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return [
+        ...buildUpAmcCandidateUrls(
+          `/up/ssl/amc/verify-update-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+        ),
+        ...buildUpAmcCandidateUrls(
+          `/up/ssl/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+        ),
+      ];
+    }
+    return [
+      ...buildUpAmcCandidateUrls('/up/ssl/amc/verify-update-status'),
+      ...buildUpAmcCandidateUrls('/up/ssl/amc/verify-status'),
+    ];
+  },
+
+  // 6. Fetch district by volume — GET /up/ssl/amc/fetch-district?volume={volume}
+  GET_DISTRICT: (volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/ssl/amc/fetch-district?volume=${encodeURIComponent(String(volume))}`,
+  GET_DISTRICT_CANDIDATES: (volume: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/ssl/amc/fetch-district?volume=${encodeURIComponent(String(volume))}`),
+    ...buildUpAmcCandidateUrls(`/up/ssl/amc/get-district?volume=${encodeURIComponent(String(volume))}`),
+    ...buildUpAmcCandidateUrls(`/user/dle/up/ssl/amc/districts?volume=${encodeURIComponent(String(volume))}`),
+  ],
+
+  // 7. Fetch blocks by district & volume — GET /up/ssl/amc/fetch-block?district={district}&volume={volume}
+  GET_BLOCKS: (district: string, volume?: string | number) =>
+    `${ADMIN_BASE_URL}/up/ssl/amc/fetch-block?district=${encodeURIComponent(district)}${volume ? `&volume=${encodeURIComponent(String(volume))}` : ''}`,
+  GET_BLOCKS_CANDIDATES: (district: string, volume?: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/ssl/amc/fetch-block?district=${encodeURIComponent(district)}${volume ? `&volume=${encodeURIComponent(String(volume))}` : ''}`),
+    ...buildUpAmcCandidateUrls(`/up/ssl/amc/get-blocks?district=${encodeURIComponent(district)}`),
+    ...buildUpAmcCandidateUrls(`/user/dle/up/ssl/amc/blocks?district=${encodeURIComponent(district)}${volume ? `&volume=${encodeURIComponent(String(volume))}` : ''}`),
+  ],
+
+  // 8. Fetch panchayats/villages — GET /up/ssl/amc/fetch-panchayat?volume={volume}&district={district}&block={block}
+  GET_VILLAGES: (block: string, district?: string, volume?: string | number) => {
+    const q = new URLSearchParams();
+    if (block) q.set('block', block);
+    if (district) q.set('district', district);
+    if (volume) q.set('volume', String(volume));
+    return `${ADMIN_BASE_URL}/up/ssl/amc/fetch-panchayat?${q.toString()}`;
+  },
+  GET_VILLAGES_CANDIDATES: (block: string, district?: string, volume?: string | number) => {
+    const q = new URLSearchParams();
+    if (block) q.set('block', block);
+    if (district) q.set('district', district);
+    if (volume) q.set('volume', String(volume));
+    const qs = q.toString();
+    return [
+      ...buildUpAmcCandidateUrls(`/up/ssl/amc/fetch-panchayat?${qs}`),
+      ...buildUpAmcCandidateUrls(`/up/ssl/amc/get-villages?block=${encodeURIComponent(block)}`),
+      ...buildUpAmcCandidateUrls(`/user/dle/up/ssl/amc/panchayats?block=${encodeURIComponent(block)}${district ? `&district=${encodeURIComponent(district)}` : ''}`),
+    ];
+  },
+
+  // 9. Store AMC light assignment — POST /up/ssl/amc/assign-store-light (multipart/form-data)
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/ssl/amc/assign-store-light`,
+  STORE_ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/assign-store-light'),
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/store-assign'),
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/assign-light'),
+    ...buildUpAmcCandidateUrls('/user/dle/up/ssl/amc/assign'),
+  ],
+
+  // 10. View AMC claims — GET /up/ssl/amc/view-claim
+  VIEW_CLAIM: `${ADMIN_BASE_URL}/up/ssl/amc/view-claim`,
+  VIEW_CLAIM_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/view-claim'),
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/claims'),
+  ],
+
+  // 11. Update claim status — POST /up/ssl/amc/update-claim-status
+  VERIFY_CLAIM_STATUS: `${ADMIN_BASE_URL}/up/ssl/amc/update-claim-status`,
+  VERIFY_CLAIM_STATUS_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/update-claim-status'),
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/verify-claim-status'),
+  ],
+
+  // 12. View payments — ANY /up/ssl/amc/view-payment
+  VIEW_PAYMENT: `${ADMIN_BASE_URL}/up/ssl/amc/view-payment`,
+  VIEW_PAYMENT_CANDIDATES: (params?: {
+    from_date?: string;
+    to_date?: string;
+    vendor?: string | number;
+    status?: string | number;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.from_date) q.set('from_date', params.from_date);
+    if (params?.to_date) q.set('to_date', params.to_date);
+    if (params?.vendor !== undefined && params.vendor !== '' && params.vendor !== 'All') {
+      q.set('vendor', String(params.vendor));
+    }
+    if (params?.status !== undefined && params.status !== '' && params.status !== 'All') {
+      q.set('status', String(params.status));
+    }
+    const qs = q.toString();
+    return buildUpAmcCandidateUrls(`/up/ssl/amc/view-payment${qs ? `?${qs}` : ''}`);
+  },
+
+  // 13. Update payment status — POST /up/ssl/amc/payment-status-update
+  UPDATE_PAYMENT: `${ADMIN_BASE_URL}/up/ssl/amc/payment-status-update`,
+  UPDATE_PAYMENT_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/payment-status-update'),
+    ...buildUpAmcCandidateUrls('/up/ssl/amc/update-payment'),
+  ],
+};
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * UP SSL 18W AMC — SUPER ADMIN APIS
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+export const UP_ADMIN_SSL18W_AMC_API = {
+  // 1. Assignment form data — GET /up/ssl18w/amc/assign
+  ASSIGN: `${ADMIN_BASE_URL}/up/ssl18w/amc/assign`,
+  ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/assign'),
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/assign-light'),
+  ],
+
+  // 2. Fetch district by volume — GET /up/ssl18w/amc/fetch-district?volume={volume}
+  GET_DISTRICT: (volume: string | number) =>
+    `${ADMIN_BASE_URL}/up/ssl18w/amc/fetch-district?volume=${encodeURIComponent(String(volume))}`,
+  GET_DISTRICT_CANDIDATES: (volume: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/ssl18w/amc/fetch-district?volume=${encodeURIComponent(String(volume))}`),
+    ...buildUpAmcCandidateUrls(`/up/ssl18w/amc/get-district?volume=${encodeURIComponent(String(volume))}`),
+    ...buildUpAmcCandidateUrls(`/up/ssl18w/amc/districts?volume=${encodeURIComponent(String(volume))}`),
+  ],
+
+  // 3. Fetch blocks by district & volume — GET /up/ssl18w/amc/fetch-block?district={district}&volume={volume}
+  GET_BLOCKS: (district: string, volume?: string | number) =>
+    `${ADMIN_BASE_URL}/up/ssl18w/amc/fetch-block?district=${encodeURIComponent(district)}${volume ? `&volume=${encodeURIComponent(String(volume))}` : ''}`,
+  GET_BLOCKS_CANDIDATES: (district: string, volume?: string | number) => [
+    ...buildUpAmcCandidateUrls(`/up/ssl18w/amc/fetch-block?district=${encodeURIComponent(district)}${volume ? `&volume=${encodeURIComponent(String(volume))}` : ''}`),
+    ...buildUpAmcCandidateUrls(`/up/ssl18w/amc/get-blocks?district=${encodeURIComponent(district)}`),
+  ],
+
+  // 4. Fetch panchayats/villages — GET /up/ssl18w/amc/fetch-panchayat?volume={volume}&district={district}&block={block}
+  GET_VILLAGES: (block: string, district?: string, volume?: string | number) => {
+    const q = new URLSearchParams();
+    if (block) q.set('block', block);
+    if (district) q.set('district', district);
+    if (volume) q.set('volume', String(volume));
+    return `${ADMIN_BASE_URL}/up/ssl18w/amc/fetch-panchayat?${q.toString()}`;
+  },
+  GET_VILLAGES_CANDIDATES: (block: string, district?: string, volume?: string | number) => {
+    const q = new URLSearchParams();
+    if (block) q.set('block', block);
+    if (district) q.set('district', district);
+    if (volume) q.set('volume', String(volume));
+    const qs = q.toString();
+    return [
+      ...buildUpAmcCandidateUrls(`/up/ssl18w/amc/fetch-panchayat?${qs}`),
+      ...buildUpAmcCandidateUrls(`/up/ssl18w/amc/get-villages?block=${encodeURIComponent(block)}`),
+    ];
+  },
+
+  // 5. Store AMC light assignment — POST /up/ssl18w/amc/store-assign (multipart/form-data)
+  STORE_ASSIGN: `${ADMIN_BASE_URL}/up/ssl18w/amc/store-assign`,
+  STORE_ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/store-assign'),
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/assign-light'),
+  ],
+
+  // 6. View AMC assignments — GET /up/ssl18w/amc/view-assign
+  VIEW_ASSIGN: `${ADMIN_BASE_URL}/up/ssl18w/amc/view-assign`,
+  VIEW_ASSIGN_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/view-assign'),
+  ],
+
+  // 7. View completed AMC installation reports — GET /up/ssl18w/amc/view-installation
+  VIEW_INSTALLATION: `${ADMIN_BASE_URL}/up/ssl18w/amc/view-installation`,
+  VIEW_INSTALLATION_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/view-installation'),
+  ],
+
+  // 8. Verify installation status — POST /up/ssl18w/amc/verify-status
+  VERIFY_STATUS: `${ADMIN_BASE_URL}/up/ssl18w/amc/verify-status`,
+  VERIFY_STATUS_CANDIDATES: (params?: { id: number | string; status: number }) => {
+    if (params) {
+      return buildUpAmcCandidateUrls(
+        `/up/ssl18w/amc/verify-status?id=${encodeURIComponent(String(params.id))}&status=${encodeURIComponent(String(params.status))}`
+      );
+    }
+    return buildUpAmcCandidateUrls('/up/ssl18w/amc/verify-status');
+  },
+
+  // 9. View AMC claims — GET /up/ssl18w/amc/view-claim
+  VIEW_CLAIM: `${ADMIN_BASE_URL}/up/ssl18w/amc/view-claim`,
+  VIEW_CLAIM_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/view-claim'),
+  ],
+
+  // 10. Verify claim status — POST /up/ssl18w/amc/verify-claim-status
+  VERIFY_CLAIM_STATUS: `${ADMIN_BASE_URL}/up/ssl18w/amc/verify-claim-status`,
+  VERIFY_CLAIM_STATUS_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/verify-claim-status'),
+  ],
+
+  // 11. View payments — ANY /up/ssl18w/amc/view-payment
+  VIEW_PAYMENT: `${ADMIN_BASE_URL}/up/ssl18w/amc/view-payment`,
+  VIEW_PAYMENT_CANDIDATES: (params?: {
+    from_date?: string;
+    to_date?: string;
+    vendor?: string | number;
+    status?: string | number;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.from_date) q.set('from_date', params.from_date);
+    if (params?.to_date) q.set('to_date', params.to_date);
+    if (params?.vendor !== undefined && params.vendor !== '' && params.vendor !== 'All') {
+      q.set('vendor', String(params.vendor));
+    }
+    if (params?.status !== undefined && params.status !== '' && params.status !== 'All') {
+      q.set('status', String(params.status));
+    }
+    const qs = q.toString();
+    return buildUpAmcCandidateUrls(`/up/ssl18w/amc/view-payment${qs ? `?${qs}` : ''}`);
+  },
+
+  // 12. Update payment status — POST /up/ssl18w/amc/update-payment
+  UPDATE_PAYMENT: `${ADMIN_BASE_URL}/up/ssl18w/amc/update-payment`,
+  UPDATE_PAYMENT_CANDIDATES: () => [
+    ...buildUpAmcCandidateUrls('/up/ssl18w/amc/update-payment'),
+  ],
+};
+
 export default UP_VENDOR_API;

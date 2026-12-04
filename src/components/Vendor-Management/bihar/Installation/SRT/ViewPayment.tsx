@@ -12,7 +12,7 @@ import {
 } from '../../../../../common';
 import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
-/* ───────── Responsive page CSS (Exact Assam SWP Installation Payment Reference) ───────── */
+/* ───────── Responsive page CSS ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -193,113 +193,50 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* ───────── Overlay CSS (Payment Modal) ───────── */
 const OVERLAY_CSS = `
-  .ax-modal {
+  .srt-pay-modal {
     position: fixed; inset: 0; z-index: 9999;
     background: rgba(15, 23, 42, 0.65);
     backdrop-filter: blur(6px);
     display: flex; align-items: center; justify-content: center;
     padding: 20px;
   }
-  .ax-modal__backdrop {
+  .srt-pay-modal__backdrop {
     position: fixed; inset: 0; background: transparent;
   }
-  .ax-modal__dialog {
+  .srt-pay-modal__dialog {
     position: relative; z-index: 1; background: #ffffff;
     border-radius: 16px; border: 1px solid var(--ax-border, #e2e8f0);
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    overflow: hidden; width: 100%;
+    overflow: hidden; width: 100%; max-width: 500px;
+    max-height: 90vh; display: flex; flex-direction: column;
   }
-  .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
+  .srt-pay-modal__header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
     padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
   }
-  .ax-modal__close {
+  .srt-pay-modal__close {
     width: 32px; height: 32px; padding: 0; border-radius: 50%;
     border: none; background: transparent; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
-    transition: all 0.15s ease;
+    color: var(--ax-text-muted, #64748b); font-size: 20px; font-weight: 600; line-height: 1;
+    transition: all 0.15s ease; flex-shrink: 0;
   }
-  .ax-modal__close:hover {
+  .srt-pay-modal__close:hover:not(:disabled) {
     background: var(--ax-surface-hover, #e2e8f0);
     color: var(--ax-text-strong, #0f172a);
   }
-  .ax-modal__body { padding: 24px; overflow-y: auto; max-height: calc(85vh - 120px); }
-  .ax-modal__footer {
+  .srt-pay-modal__body {
+    padding: 20px 24px; overflow-y: auto;
+  }
+  .srt-pay-modal__footer {
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
   }
 `;
-
-const X_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 18, height: 18 }}>
-    <path d="M18 6l-12 12" />
-    <path d="M6 6l12 12" />
-  </svg>
-);
-
-/* ───────── Modal Dialog Component ───────── */
-function Modal({
-  open,
-  onClose,
-  title,
-  subtitle,
-  children,
-  footer,
-  maxWidth = 540,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  maxWidth?: number;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  return createPortal(
-    <div className="ax-modal" role="dialog" aria-modal="true">
-      <div className="ax-modal__backdrop" onClick={onClose} />
-      <div
-        ref={dialogRef}
-        className="ax-modal__dialog"
-        style={{ maxWidth, width: '92%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
-      >
-        <div className="ax-modal__header">
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong)' }}>{title}</h3>
-            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted)' }}>{subtitle}</p>}
-          </div>
-          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
-            {X_ICON}
-          </button>
-        </div>
-        <div className="ax-modal__body">
-          {children}
-        </div>
-        {footer && <div className="ax-modal__footer">{footer}</div>}
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 /* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
@@ -409,158 +346,159 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
   );
 }
 
-/* ───────── Bihar SRT Payment Item Interface ───────── */
+/* ───────── Types & helpers ───────── */
+type BadgeTone = 'success' | 'warning' | 'info' | 'danger';
+interface StatusMeta {
+  label: string;
+  tone: BadgeTone;
+}
+
+// ⚠️ Mapping guess hai (inst_pay*_status) — backend ke hisaab se confirm kar lena
+const PAY_STATUS: Record<number, StatusMeta> = {
+  0: { label: 'Pending', tone: 'warning' },
+  1: { label: 'Complete', tone: 'success' },
+};
+
+const num = (v: unknown) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const rupee = (n: number) => `₹ ${n.toLocaleString('en-IN')}`;
+
+function StatusBadge({ map, value }: { map: Record<number, StatusMeta>; value: number }) {
+  const m = map[value] ?? map[0];
+  return <span className={`ax-badge ax-badge--soft ax-badge--${m.tone}`}>{m.label}</span>;
+}
+
 export type PaymentMilestoneTab = '70' | '15_1' | '15_2';
+
+const MILESTONES: { key: PaymentMilestoneTab; label: string; modalTitle: string }[] = [
+  { key: '70', label: '1st Payment 70%', modalTitle: 'Payment 70%' },
+  { key: '15_1', label: '2nd Payment 15%', modalTitle: '2nd Payment 15%' },
+  { key: '15_2', label: '3rd Payment 15%', modalTitle: '3rd Payment 15%' },
+];
 
 export interface BiharSRTPaymentItem {
   id: number;
-  created_at: string;
-  vendor: string;
-  vendor_id?: number;
+  vendor_id: string;
+  vendor_name: string;
   state: string;
   district: string;
   site_name: string;
-  site_count?: number;
   claim_raised_date: string;
   claim_invoice: string;
-  file?: string;
-  amount: number;
-  claim_amount?: string;
+  claim_amount: number;
   claim_approved_date: string;
   claim_approved_by: string;
-  remarks: string;
-  pay_amount: number;
-  payment_amount?: string;
   pay_date: string;
-  payment_date?: string;
-  payment_by?: string;
-  pay_remarks: string;
-  status: 'Pending' | 'Partially' | 'Complete';
-  pay_status: number; // 2: Complete, 1: Partially, 0: Pending
+  pay_amount: number;
+  remarks: string;
+  pay_status: number;
   milestone: PaymentMilestoneTab;
 }
 
 export function BiharSRTInstallationViewPayment() {
   const [payments, setPayments] = useState<BiharSRTPaymentItem[]>([]);
-  const [vendorList, setVendorList] = useState<string[]>([]);
+  const [vendorOptions, setVendorOptions] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-
-  // Active Milestone Tab
   const [activeMilestone, setActiveMilestone] = useState<PaymentMilestoneTab>('70');
 
-  // Filter Form State
+  // Filters
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [selectedVendor, setSelectedVendor] = useState('');
-  const [selectedPayStatus, setSelectedPayStatus] = useState<string>('All');
-  const [appliedFilters, setAppliedFilters] = useState<{
-    fromDate: string;
-    toDate: string;
-    vendor: string;
-    payStatus: string;
-  }>({ fromDate: '', toDate: '', vendor: '', payStatus: 'All' });
+  const [selectedPayStatus, setSelectedPayStatus] = useState('All');
+  const [appliedFilters, setAppliedFilters] = useState({
+    fromDate: '',
+    toDate: '',
+    vendor: '',
+    payStatus: 'All',
+  });
 
   // Search & Lightbox
   const [searchQuery, setSearchQuery] = useState('');
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  // Disburse Modal State
-  const [disbursePayment, setDisbursePayment] = useState<BiharSRTPaymentItem | null>(null);
-  const [disburseAmount, setDisburseAmount] = useState('');
-  const [disburseDate, setDisburseDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [disburseRemarks, setDisburseRemarks] = useState('');
-  const [submittingDisburse, setSubmittingDisburse] = useState(false);
+  // Payment Update Modal State
+  const [paymentTarget, setPaymentTarget] = useState<BiharSRTPaymentItem | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentDate, setPaymentDate] = useState('');
+  const [paymentRemarks, setPaymentRemarks] = useState('');
+  const [modalError, setModalError] = useState('');
+  const [submittingPayment, setSubmittingPayment] = useState(false);
+  const modalDialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalDialogRef, Boolean(paymentTarget));
 
-  // Load Payments from API
+  useEffect(() => {
+    if (!paymentTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submittingPayment) setPaymentTarget(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [paymentTarget, submittingPayment]);
+
+  // Load payments from API
   const loadPayments = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMsg('');
 
+      // vendor server ko nahi bhej rahe (client-side filter by id)
       const res = await biharAdminService.getViewSrtPayments({
         from: appliedFilters.fromDate || undefined,
         to: appliedFilters.toDate || undefined,
-        vendor: appliedFilters.vendor || undefined,
       });
 
       const d = res?.data || res || {};
-      const p1 = Array.isArray(d.payments1) ? d.payments1.map((p: any) => ({ ...p, milestone: '70' })) : [];
-      const p2 = Array.isArray(d.payments2) ? d.payments2.map((p: any) => ({ ...p, milestone: '15_1' })) : [];
-      const p3 = Array.isArray(d.payments3) ? d.payments3.map((p: any) => ({ ...p, milestone: '15_2' })) : [];
-      const combinedPayments = [...p1, ...p2, ...p3];
 
-      const rawList = combinedPayments.length > 0
-        ? combinedPayments
-        : Array.isArray(d.paymentrequests)
-        ? d.paymentrequests
-        : Array.isArray(d.payments)
-        ? d.payments
-        : Array.isArray(d.data)
-        ? d.data
-        : Array.isArray(d)
-        ? d
-        : [];
-
-      const mapped: BiharSRTPaymentItem[] = rawList.map((item: any, idx: number) => {
-        const rawStatus = String(item.status ?? item.pay_status ?? '').toLowerCase();
-        const pStatus: 'Pending' | 'Partially' | 'Complete' =
-          rawStatus.includes('complete') || rawStatus === '2'
-            ? 'Complete'
-            : rawStatus.includes('part') || rawStatus === '1'
-            ? 'Partially'
-            : 'Pending';
-        const pStatusNum = pStatus === 'Complete' ? 2 : pStatus === 'Partially' ? 1 : 0;
-
-        let mStone: PaymentMilestoneTab = '70';
-        const mStr = String(item.milestone || item.payment_type || item.phase || '').toLowerCase();
-        if (mStr.includes('15_2') || mStr.includes('third') || mStr.includes('3rd')) {
-          mStone = '15_2';
-        } else if (mStr.includes('15') || mStr.includes('second') || mStr.includes('2nd')) {
-          mStone = '15_1';
-        }
-
-        const amt = Number(item.amount || item.claim_amount || 0);
-        const pAmt = Number(item.pay_amount || item.payment_amount || 0);
-
-        return {
-          id: item.id ?? idx + 1,
-          created_at: item.created_at || item.claim_raised_date || item.date || '—',
-          vendor: item.vendor || item.vendor_name || item.agency_name || '—',
-          vendor_id: item.vendor_id,
-          state: item.state || 'Bihar',
-          district: item.district || '—',
-          site_name: item.site_name || item.name || '—',
-          site_count: Number(item.site_count || 1),
-          claim_raised_date: item.claim_raised_date || item.created_at || '—',
-          claim_invoice: item.claim_invoice || item.invoice || '—',
-          file: item.file || item.invoice || '',
-          amount: amt,
-          claim_amount: `₹ ${amt.toLocaleString('en-IN')}`,
-          claim_approved_date: item.claim_approved_date || item.approved_date || '—',
-          claim_approved_by: item.claim_approved_by || item.approved_by || '—',
-          remarks: item.remarks || item.remark || '—',
-          pay_amount: pAmt,
-          payment_amount: `₹ ${pAmt.toLocaleString('en-IN')}`,
-          pay_date: item.pay_date || item.payment_date || '—',
-          payment_date: item.payment_date || item.pay_date || '—',
-          payment_by: item.payment_by || 'Finance Accounts Officer',
-          pay_remarks: item.pay_remarks || item.payment_remark || '—',
-          status: pStatus,
-          pay_status: pStatusNum,
-          milestone: mStone,
-        };
+      // vendor id -> name
+      const vMap = new Map<string, string>();
+      (Array.isArray(d.vendor) ? d.vendor : []).forEach((v: any) => {
+        if (v?.id !== undefined && v?.id !== null) vMap.set(String(v.id), v.name || String(v.id));
       });
+      setVendorOptions(Array.from(vMap, ([id, name]) => ({ id, name })));
+
+      const loginId = str(d.loginId);
+
+      // payments1 = 70%, payments2 = 15% (1st), payments3 = 15% (2nd)
+      const build = (list: any, m: PaymentMilestoneTab): BiharSRTPaymentItem[] => {
+        const k = m === '70' ? '1' : m === '15_1' ? '2' : '3';
+        return (Array.isArray(list) ? list : []).map((item: any, idx: number) => {
+          const vId = str(item.inst_vendor ?? item.vendor);
+          const apprBy = str(item.inst_claim_update_by);
+          return {
+            id: item.id ?? idx + 1,
+            vendor_id: vId,
+            vendor_name: vMap.get(vId) || vId || '—',
+            state: item.state || '—',
+            district: item.district || '—',
+            site_name: item.site_name || '—',
+            claim_raised_date: item.inst_claim_date || '',
+            claim_invoice: item.inst_claim_invoice || '',
+            claim_amount: num(item.inst_claim_amount),
+            claim_approved_date: item.inst_claim_update_date || '',
+            // API sirf ID deti hai; login user ki ID match ho to naam dikhao
+            claim_approved_by: apprBy ? (apprBy === loginId ? d.loginName || apprBy : apprBy) : '',
+            pay_date: item[`inst_pay${k}_date`] || '',
+            pay_amount: num(item[`inst_pay${k}`]),
+            remarks: item[`inst_pay${k}_remark`] || '',
+            pay_status: num(item[`inst_pay${k}_status`]),
+            milestone: m,
+          };
+        });
+      };
+
+      const mapped: BiharSRTPaymentItem[] = [
+        ...build(d.payments1, '70'),
+        ...build(d.payments2, '15_1'),
+        ...build(d.payments3, '15_2'),
+      ];
 
       setPayments(mapped);
-
-      // Extract unique vendors for filter dropdown
-      const vSet = new Set<string>();
-      mapped.forEach((p) => {
-        if (p.vendor && p.vendor !== '—') vSet.add(p.vendor);
-      });
-      setVendorList(Array.from(vSet).sort());
     } catch (err: any) {
       console.error('Failed to load Bihar SRT payments:', err);
       setErrorMsg(err?.message || 'Failed to load SRT payments from server.');
@@ -568,43 +506,12 @@ export function BiharSRTInstallationViewPayment() {
     } finally {
       setLoading(false);
     }
-  }, [appliedFilters]);
+  }, [appliedFilters.fromDate, appliedFilters.toDate]);
 
   useEffect(() => {
     loadPayments();
   }, [loadPayments]);
 
-  // Milestone counts
-  const milestoneCounts = useMemo(() => {
-    return {
-      '70': payments.filter((p) => p.milestone === '70').length,
-      '15_1': payments.filter((p) => p.milestone === '15_1').length,
-      '15_2': payments.filter((p) => p.milestone === '15_2').length,
-    };
-  }, [payments]);
-
-  // Current Milestone Dataset
-  const milestonePayments = useMemo(() => {
-    return payments.filter((p) => p.milestone === activeMilestone);
-  }, [payments, activeMilestone]);
-
-  // Overall KPI Summary across current milestone (or total)
-  const paymentDetail = useMemo(() => {
-    const total = milestonePayments.length;
-    const complete = milestonePayments.filter((p) => p.pay_status === 2).length;
-    const partially = milestonePayments.filter((p) => p.pay_status === 1).length;
-    const pending = milestonePayments.filter((p) => p.pay_status === 0 || p.pay_status === undefined).length;
-    return { total, complete, partially, pending };
-  }, [milestonePayments]);
-
-  const tabLabel =
-    activeMilestone === '70'
-      ? '1st Payment 70%'
-      : activeMilestone === '15_1'
-      ? '2nd Payment 15%'
-      : '3rd Payment 15%';
-
-  // Apply filters
   const handleFilterSubmit = (e: FormEvent) => {
     e.preventDefault();
     setAppliedFilters({
@@ -623,144 +530,72 @@ export function BiharSRTInstallationViewPayment() {
     setAppliedFilters({ fromDate: '', toDate: '', vendor: '', payStatus: 'All' });
   };
 
-  // Filtered Payments List
+  const tabLabel = MILESTONES.find((m) => m.key === activeMilestone)?.label ?? '';
+  const milestoneCounts = useMemo(
+    () => ({
+      '70': payments.filter((p) => p.milestone === '70').length,
+      '15_1': payments.filter((p) => p.milestone === '15_1').length,
+      '15_2': payments.filter((p) => p.milestone === '15_2').length,
+    }),
+    [payments]
+  );
+
+  // Filtered list
   const filteredPayments = useMemo(() => {
-    return milestonePayments.filter((item) => {
-      // Date filter
-      if (appliedFilters.fromDate) {
-        const itemDate = (item.created_at || item.claim_approved_date || '').slice(0, 10);
-        if (itemDate && itemDate < appliedFilters.fromDate) return false;
-      }
-      if (appliedFilters.toDate) {
-        const itemDate = (item.created_at || item.claim_approved_date || '').slice(0, 10);
-        if (itemDate && itemDate > appliedFilters.toDate) return false;
-      }
-
-      // Vendor filter
-      if (appliedFilters.vendor && item.vendor !== appliedFilters.vendor) {
-        return false;
-      }
-
-      // Pay status filter
-      if (appliedFilters.payStatus !== 'All') {
-        const stNum = Number(appliedFilters.payStatus);
-        if (item.pay_status !== stNum) return false;
-      }
-
-      // Search Query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const vendor = (item.vendor || '').toLowerCase();
-        const site = (item.site_name || '').toLowerCase();
-        const invoice = (item.claim_invoice || '').toLowerCase();
-        const district = (item.district || '').toLowerCase();
-        const remarks = (item.remarks || '').toLowerCase();
-        const amtStr = String(item.amount || '');
-
+    const q = searchQuery.trim().toLowerCase();
+    return payments.filter((item) => {
+      if (item.milestone !== activeMilestone) return false;
+      const day = (item.claim_raised_date || '').slice(0, 10);
+      if (appliedFilters.fromDate && day && day < appliedFilters.fromDate) return false;
+      if (appliedFilters.toDate && day && day > appliedFilters.toDate) return false;
+      if (appliedFilters.vendor && item.vendor_id !== appliedFilters.vendor) return false;
+      if (appliedFilters.payStatus !== 'All' && item.pay_status !== Number(appliedFilters.payStatus)) return false;
+      if (q) {
         return (
-          vendor.includes(q) ||
-          site.includes(q) ||
-          invoice.includes(q) ||
-          district.includes(q) ||
-          remarks.includes(q) ||
-          amtStr.includes(q)
+          item.vendor_name.toLowerCase().includes(q) ||
+          item.site_name.toLowerCase().includes(q) ||
+          item.district.toLowerCase().includes(q) ||
+          item.state.toLowerCase().includes(q) ||
+          item.claim_approved_by.toLowerCase().includes(q) ||
+          item.remarks.toLowerCase().includes(q) ||
+          item.claim_invoice.toLowerCase().includes(q) ||
+          String(item.claim_amount).includes(q)
         );
       }
-
       return true;
     });
-  }, [milestonePayments, appliedFilters, searchQuery]);
+  }, [payments, appliedFilters, searchQuery, activeMilestone]);
 
   const pagination = usePagination(filteredPayments, { initialPageSize: 10 });
 
-  // Disburse submit handler calling API
-  const handleDisburseSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!disbursePayment) return;
-
-    const amt = parseFloat(disburseAmount);
-    if (isNaN(amt) || amt <= 0) {
-      alert('Please enter a valid disbursement amount greater than 0.');
-      return;
-    }
-
-    setSubmittingDisburse(true);
-    try {
-      const totalAmount = Number(disbursePayment.amount || 0);
-      const currentPaid = Number(disbursePayment.pay_amount || 0);
-      const newPaid = currentPaid + amt;
-      const newStatusNum = newPaid >= totalAmount ? 2 : 1;
-
-      const m = disbursePayment.milestone;
-      const remarkText = disburseRemarks || `Disbursed ₹ ${amt.toLocaleString('en-IN')}`;
-      let payload: Record<string, any> = {
-        id: disbursePayment.id,
-        status: newStatusNum,
-        pay_amount: newPaid,
-        payment_date: disburseDate,
-        payment_remark: remarkText,
-      };
-
-      if (m === '15_1') {
-        payload = {
-          ...payload,
-          pay2_id: disbursePayment.id,
-          inst_pay2: amt,
-          inst_pay2_date: disburseDate,
-          inst_pay2_remark: remarkText,
-        };
-      } else if (m === '15_2') {
-        payload = {
-          ...payload,
-          pay3_id: disbursePayment.id,
-          inst_pay3: amt,
-          inst_pay3_date: disburseDate,
-          inst_pay3_remark: remarkText,
-        };
-      } else {
-        payload = {
-          ...payload,
-          pay1_id: disbursePayment.id,
-          inst_pay1: amt,
-          inst_pay1_date: disburseDate,
-          inst_pay1_remark: remarkText,
-        };
-      }
-
-      await biharAdminService.updateSrtPaymentStatus(payload);
-
-      setSuccessMsg(`Payment of ₹ ${amt.toLocaleString('en-IN')} recorded successfully for Claim #${disbursePayment.id}!`);
-      setDisbursePayment(null);
-      setDisburseAmount('');
-      setDisburseRemarks('');
-      await loadPayments();
-      setTimeout(() => setSuccessMsg(''), 4000);
-    } catch (err: any) {
-      setErrorMsg(`Failed to record disbursement payment: ${err?.message || 'Server error'}`);
-    } finally {
-      setSubmittingDisburse(false);
-    }
-  };
+  // KPI summary
+  const kpi = useMemo(
+    () => ({
+      total: filteredPayments.length,
+      complete: filteredPayments.filter((p) => p.pay_status === 1).length,
+      pending: filteredPayments.filter((p) => p.pay_status !== 1).length,
+      paidAmount: filteredPayments.reduce((s, p) => s + (p.pay_status === 1 ? p.pay_amount : 0), 0),
+    }),
+    [filteredPayments]
+  );
 
   // Export columns
   const exportCols: ExportColumn<BiharSRTPaymentItem>[] = useMemo(
     () => [
-      { header: 'S.No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'Date', accessor: (r) => fmtDate(r.created_at || r.claim_approved_date) },
-      { header: 'Vendor', accessor: (r) => r.vendor },
+      { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
+      { header: 'Vendor', accessor: (r) => r.vendor_name },
       { header: 'State', accessor: (r) => r.state },
       { header: 'District', accessor: (r) => r.district },
       { header: 'Site Name', accessor: (r) => r.site_name },
-      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice },
-      { header: 'Claim Amount (₹)', accessor: (r) => r.amount },
+      { header: 'Claim Raised Date', accessor: (r) => fmtDate(r.claim_raised_date) },
+      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || '—' },
+      { header: 'Claim Amount (₹)', accessor: (r) => r.claim_amount },
       { header: 'Claim Approved Date', accessor: (r) => fmtDate(r.claim_approved_date) },
-      { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by },
-      { header: `${tabLabel} Paid (₹)`, accessor: (r) => r.pay_amount },
-      { header: 'Balance (₹)', accessor: (r) => Math.max(0, Number(r.amount || 0) - Number(r.pay_amount || 0)) },
-      { header: 'Pay Date', accessor: (r) => fmtDate(r.pay_date) },
+      { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by || '—' },
+      { header: `${tabLabel} Date`, accessor: (r) => fmtDate(r.pay_date) },
+      { header: `${tabLabel} Amount (₹)`, accessor: (r) => r.pay_amount },
       { header: 'Remarks', accessor: (r) => r.remarks || '—' },
-      { header: 'Pay Remarks', accessor: (r) => r.pay_remarks || '—' },
-      { header: 'Status', accessor: (r) => r.status },
+      { header: `${tabLabel} Status`, accessor: (r) => (PAY_STATUS[r.pay_status] ?? PAY_STATUS[0]).label },
     ],
     [tabLabel]
   );
@@ -840,7 +675,104 @@ export function BiharSRTInstallationViewPayment() {
   };
 
   const fileBase = `Bihar_SRT_Payment_${activeMilestone}`;
-  const fileTitle = `Bihar SRT Payment - ${tabLabel}`;
+  const fileTitle = `Bihar SRT Payment Request - ${tabLabel}`;
+
+  const openMedia = (file: string) => setLightboxUrl(resolveBiharMediaUrl(file));
+
+  const openPaymentModal = (row: BiharSRTPaymentItem) => {
+    setPaymentTarget(row);
+    setPaymentAmount(row.pay_amount > 0 ? String(row.pay_amount) : '');
+    setPaymentDate(row.pay_date ? row.pay_date.slice(0, 10) : '');
+    setPaymentRemarks(row.remarks || '');
+    setModalError('');
+  };
+
+  const closePaymentModal = () => {
+    if (submittingPayment) return;
+    setPaymentTarget(null);
+    setModalError('');
+  };
+
+  const handlePaymentSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!paymentTarget) return;
+
+    const amt = parseFloat(paymentAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setModalError('Please enter a valid payment amount greater than 0.');
+      return;
+    }
+    if (!paymentDate) {
+      setModalError('Payment date is required.');
+      return;
+    }
+
+    const k = paymentTarget.milestone === '70' ? '1' : paymentTarget.milestone === '15_1' ? '2' : '3';
+    const trimmedRemarks = paymentRemarks.trim();
+    const payload: Record<string, any> = {
+      id: paymentTarget.id,
+      update_id: paymentTarget.id,
+      [`pay${k}_id`]: paymentTarget.id,
+      [`inst_pay${k}`]: amt,
+      [`inst_pay${k}_date`]: paymentDate,
+      [`inst_pay${k}_remark`]: trimmedRemarks || undefined,
+      [`inst_pay${k}_status`]: 1,
+      payment_amount: amt,
+      pay_amount: amt,
+      amount: amt,
+      payment_date: paymentDate,
+      pay_date: paymentDate,
+      date: paymentDate,
+      remarks: trimmedRemarks || undefined,
+      payment_remark: trimmedRemarks || undefined,
+      payment_remarks: trimmedRemarks || undefined,
+      status: 1,
+    };
+
+    try {
+      setSubmittingPayment(true);
+      setModalError('');
+      setErrorMsg('');
+
+      const res = await biharAdminService.updateSrtPaymentStatus(payload);
+      const isError =
+        res?.status === false ||
+        res?.status === 'error' ||
+        res?.success === false ||
+        (typeof res?.error === 'string' && res.error.trim().length > 0) ||
+        (res?.errors && typeof res.errors === 'object' && Object.keys(res.errors).length > 0);
+
+      if (isError) {
+        let msg = res?.message || res?.error || 'Failed to update payment status.';
+        if (res?.errors && typeof res.errors === 'object') {
+          const details = Object.values(res.errors)
+            .flat()
+            .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+          if (details.length > 0) {
+            msg = res?.message && !details.includes(res.message) ? `${res.message}: ${details.join(', ')}` : details.join(', ');
+          }
+        }
+        throw new Error(msg);
+      }
+
+      const milestoneMeta = MILESTONES.find((m) => m.key === paymentTarget.milestone);
+      setSuccessMsg(
+        res?.message || `${milestoneMeta?.modalTitle || 'Payment'} of ${rupee(amt)} updated successfully for ${paymentTarget.site_name}!`
+      );
+      setPaymentTarget(null);
+      setPaymentAmount('');
+      setPaymentDate('');
+      setPaymentRemarks('');
+      await loadPayments();
+    } catch (err: any) {
+      setModalError(err?.message || 'Failed to update payment status.');
+    } finally {
+      setSubmittingPayment(false);
+    }
+  };
+
+  const activeModalTitle =
+    MILESTONES.find((m) => m.key === paymentTarget?.milestone)?.modalTitle ?? 'Payment';
 
   return (
     <div className="solar-erp-page" style={{ maxWidth: '100%', margin: '0 auto', paddingBottom: 40 }}>
@@ -849,7 +781,7 @@ export function BiharSRTInstallationViewPayment() {
 
       <PageHead
         title="Bihar SRT Payment Request"
-        subtitle="Disburse vendor claim payments, manage milestone releases, and track outstanding balances"
+        subtitle="Track vendor claims and payment milestones (70% / 15% / 15%)"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
@@ -858,7 +790,7 @@ export function BiharSRTInstallationViewPayment() {
         ]}
       />
 
-      {/* ── Status Feedback Banners ── */}
+      {/* ── Error Banner ── */}
       {errorMsg && (
         <div
           style={{
@@ -885,6 +817,7 @@ export function BiharSRTInstallationViewPayment() {
         </div>
       )}
 
+      {/* ── Success Banner ── */}
       {successMsg && (
         <div
           style={{
@@ -911,7 +844,7 @@ export function BiharSRTInstallationViewPayment() {
         </div>
       )}
 
-      {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
+      {/* ── KPI Cards ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -921,9 +854,9 @@ export function BiharSRTInstallationViewPayment() {
             </svg>
           }
           tone="accent"
-          label="Total Payment Request"
-          value={loading ? '—' : paymentDetail.total}
-          sub={`${tabLabel} vouchers`}
+          label="Total Requests"
+          value={loading ? '—' : kpi.total}
+          sub={`${tabLabel} claims`}
         />
         <KpiCard
           icon={
@@ -933,9 +866,9 @@ export function BiharSRTInstallationViewPayment() {
             </svg>
           }
           tone="emerald"
-          label="Complete"
-          value={loading ? '—' : paymentDetail.complete}
-          sub="Fully settled milestones"
+          label="Payment Complete"
+          value={loading ? '—' : kpi.complete}
+          sub={`${tabLabel} released`}
         />
         <KpiCard
           icon={
@@ -944,10 +877,10 @@ export function BiharSRTInstallationViewPayment() {
               <polyline points="12 6 12 12 16 14" />
             </svg>
           }
-          tone="cyan"
-          label="Partially Paid"
-          value={loading ? '—' : paymentDetail.partially}
-          sub="Partial balance pending release"
+          tone="amber"
+          label="Payment Pending"
+          value={loading ? '—' : kpi.pending}
+          sub="Awaiting release"
         />
         <KpiCard
           icon={
@@ -956,25 +889,21 @@ export function BiharSRTInstallationViewPayment() {
               <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
             </svg>
           }
-          tone="amber"
-          label="Pending Payments"
-          value={loading ? '—' : paymentDetail.pending}
-          sub="Awaiting finance payment order"
+          tone="cyan"
+          label="Amount Paid"
+          value={loading ? '—' : rupee(kpi.paidAmount)}
+          sub={`Total ${tabLabel} released`}
         />
       </div>
 
-      {/* ── Filter By Date & Status Card ── */}
+      {/* ── Filters ── */}
       <div className="asw-filter-card">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-            Filter By Date & Status
-          </h4>
-        </div>
+        <h4 style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
+          Filter By Date, Vendor & Payment Status
+        </h4>
         <form onSubmit={handleFilterSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
           <div style={{ flex: '1 1 150px', minWidth: 140 }}>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>
-              From Date
-            </label>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>From Date</label>
             <input
               type="date"
               value={fromDate}
@@ -983,11 +912,8 @@ export function BiharSRTInstallationViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             />
           </div>
-
           <div style={{ flex: '1 1 150px', minWidth: 140 }}>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>
-              To Date
-            </label>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>To Date</label>
             <input
               type="date"
               value={toDate}
@@ -996,11 +922,8 @@ export function BiharSRTInstallationViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             />
           </div>
-
           <div style={{ flex: '1 1 170px', minWidth: 150 }}>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>
-              Vendor
-            </label>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>Vendor</label>
             <select
               value={selectedVendor}
               onChange={(e) => setSelectedVendor(e.target.value)}
@@ -1008,18 +931,15 @@ export function BiharSRTInstallationViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="">All Vendors</option>
-              {vendorList.map((v) => (
-                <option key={v} value={v}>
-                  {v}
+              {vendorOptions.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
                 </option>
               ))}
             </select>
           </div>
-
           <div style={{ flex: '1 1 150px', minWidth: 130 }}>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>
-              Pay Status
-            </label>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, marginBottom: 4, color: '#64748b' }}>Payment Status</label>
             <select
               value={selectedPayStatus}
               onChange={(e) => setSelectedPayStatus(e.target.value)}
@@ -1027,12 +947,10 @@ export function BiharSRTInstallationViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="All">All Statuses</option>
-              <option value="2">Complete</option>
-              <option value="1">Partially</option>
+              <option value="1">Complete</option>
               <option value="0">Pending</option>
             </select>
           </div>
-
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button
               type="submit"
@@ -1053,16 +971,11 @@ export function BiharSRTInstallationViewPayment() {
         </form>
       </div>
 
-      {/* ── Report-Wise Milestone Tabs (Pills) ── */}
+      {/* ── Milestone Tabs ── */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--ax-border, #e2e8f0)', paddingBottom: 8 }}>
-          {[
-            { key: '70' as const, label: '1st Payment 70%' },
-            { key: '15_1' as const, label: '2nd Payment 15%' },
-            { key: '15_2' as const, label: '3rd Payment 15%' },
-          ].map((tab) => {
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid var(--ax-border, #e2e8f0)', paddingBottom: 8 }}>
+          {MILESTONES.map((tab) => {
             const active = activeMilestone === tab.key;
-            const count = milestoneCounts[tab.key];
             return (
               <button
                 key={tab.key}
@@ -1096,7 +1009,7 @@ export function BiharSRTInstallationViewPayment() {
                     color: active ? '#ffffff' : 'var(--ax-text-strong)',
                   }}
                 >
-                  {count}
+                  {milestoneCounts[tab.key]}
                 </span>
               </button>
             );
@@ -1106,11 +1019,16 @@ export function BiharSRTInstallationViewPayment() {
 
       {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
-        <div className="ax-card__header" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div
+          className="ax-card__header"
+          style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}
+        >
           <div className="ax-card__titles">
-            <h2 className="ax-card__title" style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0 }}>{tabLabel}</h2>
+            <h2 className="ax-card__title" style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0 }}>
+              {tabLabel}
+            </h2>
             <p className="ax-card__subtitle" style={{ fontSize: '12.5px', color: '#64748b', margin: '4px 0 0' }}>
-              Showing {filteredPayments.length} claim payment voucher{filteredPayments.length === 1 ? '' : 's'} under {tabLabel}
+              Showing {filteredPayments.length} record{filteredPayments.length === 1 ? '' : 's'}
             </p>
           </div>
 
@@ -1121,7 +1039,7 @@ export function BiharSRTInstallationViewPayment() {
                 onChange={setSearchQuery}
                 placeholder="Search vendor, site..."
                 size="sm"
-                ariaLabel="Search payment vouchers"
+                ariaLabel="Search payment requests"
               />
               <TableExportToolbar
                 onCopy={() => copyToClipboard(filteredPayments, exportCols)}
@@ -1138,26 +1056,25 @@ export function BiharSRTInstallationViewPayment() {
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
+                <th className="ax-table__th">Vendor</th>
                 <th className="ax-table__th">State</th>
-                <th className="ax-table__th">Vendor Name</th>
+                <th className="ax-table__th">District</th>
                 <th className="ax-table__th">Site Name</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Site Count</th>
+                <th className="ax-table__th">Claim Raised Date</th>
                 <th className="ax-table__th">Claim Invoice</th>
                 <th className="ax-table__th">Claim Amount</th>
                 <th className="ax-table__th">Claim Approved Date</th>
                 <th className="ax-table__th">Claim Approved by</th>
-                <th className="ax-table__th">Payment Date</th>
-                <th className="ax-table__th">Payment By</th>
-                <th className="ax-table__th">Pay Amount</th>
-                <th className="ax-table__th">Payment Remark</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
+                <th className="ax-table__th">{tabLabel} Date</th>
+                <th className="ax-table__th">{tabLabel} Amount</th>
+                <th className="ax-table__th">Remarks</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>{tabLabel} Status</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={15} style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b' }}>
+                  <td colSpan={14} style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       <div className="ax-spinner" style={{ width: 18, height: 18 }} />
                       <span>Loading payments data from API...</span>
@@ -1166,10 +1083,10 @@ export function BiharSRTInstallationViewPayment() {
                 </tr>
               ) : filteredPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={15} style={{ padding: 0 }}>
+                  <td colSpan={14} style={{ padding: 0 }}>
                     <TableEmptyState
-                      title="No payment vouchers found"
-                      message={searchQuery ? 'No vouchers match your search criteria.' : 'No payment requests available for this milestone.'}
+                      title="No payment requests found"
+                      message={searchQuery ? 'No records match your search criteria.' : 'No payment requests available.'}
                       onClear={searchQuery ? () => setSearchQuery('') : undefined}
                       clearLabel="Clear search"
                     />
@@ -1179,88 +1096,48 @@ export function BiharSRTInstallationViewPayment() {
                 (pagination.paged ?? []).map((r, idx) => {
                   const globalIdx = (pagination.page - 1) * pagination.pageSize + idx + 1;
                   return (
-                    <tr key={r.id} className="ax-table__row">
+                    <tr key={`${r.milestone}-${r.id}`} className="ax-table__row">
                       <td className="ax-table__td ax-num">{globalIdx}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{r.vendor_name}</td>
                       <td className="ax-table__td">{r.state}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{r.vendor}</td>
+                      <td className="ax-table__td">{r.district}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: '#1e293b' }}>{r.site_name}</td>
-                      <td className="ax-table__td ax-num" style={{ textAlign: 'center' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontWeight: 700 }}>
-                          {r.site_count}
-                        </span>
-                      </td>
+                      <td className="ax-table__td ax-num">{fmtDate(r.claim_raised_date)}</td>
                       <td className="ax-table__td">
-                        <MediaFileThumbnail
-                          file={r.file || r.claim_invoice}
-                          onClick={(url) => setLightboxUrl(resolveBiharMediaUrl(url))}
-                        />
+                        <MediaFileThumbnail file={r.claim_invoice} onClick={openMedia} />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#047857' }}>
-                        {r.claim_amount}
+                        {r.claim_amount ? rupee(r.claim_amount) : '—'}
                       </td>
                       <td className="ax-table__td ax-num">{fmtDate(r.claim_approved_date)}</td>
-                      <td className="ax-table__td">{r.claim_approved_by}</td>
-                      <td className="ax-table__td ax-num">{fmtDate(r.pay_date || r.payment_date)}</td>
-                      <td className="ax-table__td">{r.payment_by || '—'}</td>
+                      <td className="ax-table__td">{r.claim_approved_by || '—'}</td>
+                      <td className="ax-table__td ax-num">{fmtDate(r.pay_date)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#2563eb' }}>
-                        {r.pay_amount ? `₹ ${r.pay_amount.toLocaleString('en-IN')}` : '—'}
+                        {r.pay_amount ? rupee(r.pay_amount) : '—'}
                       </td>
-                      <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {r.pay_remarks || '—'}
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <span
-                          className={`ax-badge ax-badge--soft ${
-                            r.status === 'Complete'
-                              ? 'ax-badge--success'
-                              : r.status === 'Partially'
-                              ? 'ax-badge--info'
-                              : 'ax-badge--warning'
-                          }`}
-                        >
-                          {r.status}
-                        </span>
+                      <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.remarks}>
+                        {r.remarks || '—'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {r.status !== 'Complete' ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDisbursePayment(r);
-                              const remaining = Math.max(0, Number(r.amount || 0) - Number(r.pay_amount || 0));
-                              setDisburseAmount(String(remaining));
-                              setDisburseRemarks('');
-                            }}
-                            className="ax-btn ax-btn--primary ax-btn--sm"
-                            style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
-                          >
-                            Disburse
-                          </button>
+                        {r.pay_status === 1 ? (
+                          <StatusBadge map={PAY_STATUS} value={r.pay_status} />
                         ) : (
                           <button
                             type="button"
-                            disabled
-                            title="Payment has been fully settled (Locked)"
+                            onClick={() => openPaymentModal(r)}
+                            className="ax-btn ax-btn--warning ax-btn--primary ax-btn--sm"
                             style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '4px',
-                              padding: '4px 10px',
-                              borderRadius: '6px',
-                              background: '#f1f5f9',
-                              color: '#94a3b8',
-                              border: '1px solid #cbd5e1',
-                              fontSize: '11px',
+                              minHeight: 28,
+                              height: 28,
+                              padding: '0 12px',
+                              fontSize: 12,
                               fontWeight: 700,
-                              cursor: 'not-allowed',
+                              borderRadius: 6,
+                              cursor: 'pointer',
                             }}
+                            title="Click to update payment"
                           >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            Locked
+                            Pending
                           </button>
                         )}
                       </td>
@@ -1284,81 +1161,140 @@ export function BiharSRTInstallationViewPayment() {
         </div>
       </section>
 
-      {/* ── Disburse Payment Modal ── */}
-      <Modal
-        open={!!disbursePayment}
-        onClose={() => setDisbursePayment(null)}
-        title="Disburse Payment Release"
-        subtitle={disbursePayment ? `${disbursePayment.site_name} (${disbursePayment.vendor})` : ''}
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setDisbursePayment(null)}
-              className="ax-btn ax-btn--secondary ax-btn--sm"
-              disabled={submittingDisburse}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleDisburseSubmit}
-              disabled={submittingDisburse}
-              className="ax-btn ax-btn--primary ax-btn--sm"
-            >
-              {submittingDisburse ? 'Recording...' : 'Record Payment'}
-            </button>
-          </>
-        }
-      >
-        <form onSubmit={handleDisburseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#334155' }}>
-              Disbursement Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              value={disburseAmount}
-              onChange={(e) => setDisburseAmount(e.target.value)}
-              required
-              placeholder="e.g. 15000"
-              className="ax-input"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
-            />
-          </div>
+      {/* ── Payment Update Modal ── */}
+      {paymentTarget &&
+        createPortal(
+          <div className="srt-pay-modal" role="dialog" aria-modal="true" aria-labelledby="srt-pay-modal-title">
+            <div className="srt-pay-modal__backdrop" onClick={closePaymentModal} />
+            <div ref={modalDialogRef} className="srt-pay-modal__dialog">
+              <div className="srt-pay-modal__header">
+                <div>
+                  <h3 id="srt-pay-modal-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)' }}>
+                    {activeModalTitle}
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>
+                    Site: {paymentTarget.site_name} • Vendor: {paymentTarget.vendor_name}
+                    {paymentTarget.claim_amount ? ` • Claim: ${rupee(paymentTarget.claim_amount)}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="srt-pay-modal__close"
+                  onClick={closePaymentModal}
+                  disabled={submittingPayment}
+                  aria-label="Close modal"
+                >
+                  ×
+                </button>
+              </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#334155' }}>
-              Disbursement Date <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <input
-              type="date"
-              value={disburseDate}
-              onChange={(e) => setDisburseDate(e.target.value)}
-              required
-              className="ax-input"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
-            />
-          </div>
+              <form onSubmit={handlePaymentSubmit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                <div className="srt-pay-modal__body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#475569' }}>
+                    The field labels marked with <span style={{ color: '#ef4444', fontWeight: 700 }}>*</span> are required input fields.
+                  </p>
 
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#334155' }}>
-              Payment Remarks / UTR Reference
-            </label>
-            <textarea
-              rows={3}
-              value={disburseRemarks}
-              onChange={(e) => setDisburseRemarks(e.target.value)}
-              placeholder="Enter bank transfer UTR or remarks..."
-              className="ax-input"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, resize: 'vertical' }}
-            />
-          </div>
-        </form>
-      </Modal>
+                  {modalError && (
+                    <div
+                      role="alert"
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 8,
+                        background: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        color: '#b91c1c',
+                        fontSize: 12.5,
+                      }}
+                    >
+                      {modalError}
+                    </div>
+                  )}
 
-      {/* ── Document / Invoice Lightbox Preview Modal ── */}
+                  <div>
+                    <label
+                      htmlFor="srt-pay-amount"
+                      style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong, #0f172a)' }}
+                    >
+                      Payment Amount <span style={{ color: '#ef4444' }}>*</span>
+                    </label>
+                    <input
+                      id="srt-pay-amount"
+                      type="number"
+                      step="any"
+                      min="0.01"
+                      value={paymentAmount}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                      placeholder="Enter Amount"
+                      required
+                      className="ax-input"
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="srt-pay-date"
+                      style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong, #0f172a)' }}
+                    >
+                      Payment Date <span style={{ color: '#ef4444' }}>*</span>
+                    </label>
+                    <input
+                      id="srt-pay-date"
+                      type="date"
+                      value={paymentDate}
+                      onChange={(e) => setPaymentDate(e.target.value)}
+                      required
+                      className="ax-input"
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="srt-pay-remarks"
+                      style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong, #0f172a)' }}
+                    >
+                      Remarks
+                    </label>
+                    <textarea
+                      id="srt-pay-remarks"
+                      rows={3}
+                      value={paymentRemarks}
+                      onChange={(e) => setPaymentRemarks(e.target.value)}
+                      placeholder="Enter Remarks..."
+                      className="ax-textarea"
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, resize: 'vertical' }}
+                    />
+                  </div>
+                </div>
+
+                <div className="srt-pay-modal__footer">
+                  <button
+                    type="button"
+                    onClick={closePaymentModal}
+                    disabled={submittingPayment}
+                    className="ax-btn ax-btn--secondary ax-btn--sm"
+                    style={{ height: 34, padding: '0 14px', fontSize: 13 }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingPayment}
+                    className="ax-btn ax-btn--primary ax-btn--sm"
+                    style={{ height: 34, padding: '0 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    {submittingPayment && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+                    {submittingPayment ? 'Submitting...' : 'Submit'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* ── Document / Image Lightbox Preview ── */}
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
@@ -1396,36 +1332,25 @@ export function BiharSRTInstallationViewPayment() {
                 background: '#f8fafc',
               }}
             >
-              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
-                Invoice Document Preview
-              </h4>
+              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>Document Preview</h4>
               <button
                 type="button"
                 onClick={() => setLightboxUrl(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#64748b',
-                  cursor: 'pointer',
-                  fontSize: 20,
-                  lineHeight: 1,
-                }}
+                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 20, lineHeight: 1 }}
               >
                 ×
               </button>
             </div>
             <div style={{ padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 260 }}>
               {/\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(lightboxUrl) ? (
-                <img src={lightboxUrl} alt="Invoice Document Preview" style={{ maxWidth: '100%', maxHeight: 480, objectFit: 'contain' }} />
+                <img src={lightboxUrl} alt="Document Preview" style={{ maxWidth: '100%', maxHeight: 480, objectFit: 'contain' }} />
               ) : (
                 <div style={{ textAlign: 'center', padding: 20 }}>
                   <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
                   <h5 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
-                    {lightboxUrl.split('/').pop() || 'Invoice Document'}
+                    {lightboxUrl.split('/').pop() || 'Document'}
                   </h5>
-                  <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>
-                    PDF / Scanned Claim Voucher Document
-                  </p>
+                  <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>PDF / Scanned Document</p>
                   <a
                     href={lightboxUrl}
                     target="_blank"

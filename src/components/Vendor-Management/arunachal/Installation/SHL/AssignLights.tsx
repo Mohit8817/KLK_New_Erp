@@ -866,7 +866,7 @@ export function AssignLights() {
       }
 
       setTimeout(() => {
-        navigate('/vendor-management/arunachal/shl/view-assign');
+        navigate('/vendor-management/arunachal/shl/view-assign-installation');
       }, 1500);
     } catch (err: any) {
       console.error('[ArunachalAssignLights] Submit assign error:', err);
@@ -882,21 +882,22 @@ export function AssignLights() {
 
       {/* Page Head */}
       <PageHead
-        title={isEditMode ? `Edit Arunachal SHL Assigned Lights #${editId}` : 'Assign Arunachal SHL Installation Data'}
+        title={isEditMode ? `Edit Arunachal SHL Assigned Home Lights #${editId}` : 'Assign Arunachal SHL Installation Data'}
         subtitle={
           isAcceptedLocked
             ? 'This assignment has been accepted by the vendor (Status 2: Accepted) and is locked for editing.'
-            : 'Allocate street light installations across districts, blocks, and gram panchayats'
+            : 'Allocate solar home light installations across districts, blocks, and gram panchayats'
         }
         breadcrumbs={[
-          { label: 'ERP Dashboard', href: '/' },
-          { label: 'Vendor Management', href: '/vendor-management' },
-          { label: 'Arunachal SHL', href: '/vendor-management/arunachal/shl/dashboard' },
-          { label: isEditMode ? 'Edit Assignment' : 'Assign Lights' },
+          { label: 'Home', href: '/vendor-management' },
+          { label: 'Arunachal Pradesh' },
+          { label: 'Installation' },
+          { label: 'SHL (Solar Home Light)', href: '/vendor-management/arunachal/shl/dashboard' },
+          { label: isEditMode ? 'Edit Assignment' : 'Assign Installation' },
         ]}
         actions={
           <Link
-            to="/vendor-management/arunachal/shl/view-assign"
+            to="/vendor-management/arunachal/shl/view-assign-installation"
             className="ax-btn ax-btn--primary ax-btn--sm"
           >
             <svg
@@ -1704,7 +1705,7 @@ export function AssignLights() {
 
           {/* Submit Footer */}
           <div style={{ marginTop: '32px', paddingTop: '20px', borderTop: '1px solid var(--ax-border, #e2e8f0)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '12px' }}>
-            <Link to="/vendor-management/arunachal/shl/view-assign" className="ax-btn ax-btn--secondary">
+            <Link to="/vendor-management/arunachal/shl/view-assign-installation" className="ax-btn ax-btn--secondary">
               Cancel
             </Link>
             <button

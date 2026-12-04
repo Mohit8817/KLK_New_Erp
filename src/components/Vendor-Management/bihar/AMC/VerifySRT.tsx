@@ -741,7 +741,7 @@ export function BiharSRTAMCVerifySite() {
               dept_name: srt.dept_name || item.dept_name || 'Government Department',
               site_name: item.site_name || srt.site_name || 'Solar Rooftop Plant',
               location: srt.location || item.location || 'Patna, Bihar',
-              firm_name: srt.firm_name || item.firm_name || item.vendor_name || 'ETS Networks Pvt Ltd',
+              firm_name: srt.firm_name || item.firm_name || item.vendor_name || '—',
               ca_no: srt.ca_no || item.ca_no || `CA-2024-${idx + 1}`,
               sanction_load: srt.sanction_load
                 ? (String(srt.sanction_load).includes('kW') ? String(srt.sanction_load) : `${srt.sanction_load} kW`)
@@ -1795,7 +1795,7 @@ export function BiharSRTAMCVerifySite() {
               }}
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
-              {actionStatus === '1' ? 'Approve Site' : actionStatus === '2' ? 'Reject Site' : 'Submit Status'}
+              {submittingAction ? 'Updating...' : actionStatus === '1' ? 'Approve Site' : actionStatus === '2' ? 'Reject Site' : 'Save Status'}
             </button>
           </>
         }
@@ -1812,7 +1812,6 @@ export function BiharSRTAMCVerifySite() {
               className="ax-select"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
             >
-              <option value="">-- Select Status --</option>
               <option value="1">Approved</option>
               <option value="2">Rejected</option>
               <option value="0">Pending</option>
@@ -1821,13 +1820,13 @@ export function BiharSRTAMCVerifySite() {
 
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              QA Audit Remarks
+              Verification Remarks
             </label>
             <textarea
               rows={3}
               value={actionRemarks}
               onChange={(e) => setActionRemarks(e.target.value)}
-              placeholder="Enter generation audit notes, plant observations, or rejection details..."
+              placeholder="Enter audit QA remarks or rejection reason..."
               className="ax-textarea"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
             />

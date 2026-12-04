@@ -737,11 +737,12 @@ export function ViewAssignLights() {
       {/* Page Head */}
       <PageHead
         title="View Assign Arunachal SHL Installation Data"
-        subtitle="Manage assigned vendor work orders, view panchayat allocations, and authorize dispatches"
+        subtitle="Manage assigned Solar Home Light vendor work orders, view panchayat allocations, and authorize dispatches"
         breadcrumbs={[
-          { label: 'Home', href: '/' },
-          { label: 'Vendor Management', href: '/vendor-management' },
-          { label: 'Arunachal SHL', href: '/vendor-management/arunachal/shl/dashboard' },
+          { label: 'Home', href: '/vendor-management' },
+          { label: 'Arunachal Pradesh' },
+          { label: 'Installation' },
+          { label: 'SHL (Solar Home Light)', href: '/vendor-management/arunachal/shl/dashboard' },
           { label: 'View Assign Installation' },
         ]}
       />

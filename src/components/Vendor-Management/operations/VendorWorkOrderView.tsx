@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import {
@@ -13,6 +13,7 @@ import {
 } from '../../../common';
 import {
   vendorOperationsService,
+  resolveMediaUrl,
   type WorkOrderItem,
 } from './vendorOperationsService';
 
@@ -369,18 +370,22 @@ function KpiCard({
 }
 
 export function VendorWorkOrderView() {
+  const navigate = useNavigate();
   const [workorders, setWorkorders] = useState<WorkOrderItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedWorkOrderForView, setSelectedWorkOrderForView] = useState<WorkOrderItem | null>(null);
 
   const fetchWorkOrders = useCallback(async () => {
     try {
       setLoading(true);
+      setErrorMsg('');
       const data = await vendorOperationsService.getWorkOrders();
       setWorkorders(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch work orders:', err);
+      setErrorMsg(err?.message || 'Failed to fetch work orders.');
     } finally {
       setLoading(false);
     }
@@ -389,6 +394,10 @@ export function VendorWorkOrderView() {
   useEffect(() => {
     fetchWorkOrders();
   }, [fetchWorkOrders]);
+
+  const handleOpenEdit = (item: WorkOrderItem) => {
+    navigate(`/vendor-management/workorder/edit/${item.id}`);
+  };
 
   const filteredList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -541,6 +550,14 @@ export function VendorWorkOrderView() {
         }
       />
 
+      {/* ── API Feedback Alerts ── */}
+      {errorMsg && (
+        <div style={{ padding: '10px 14px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 14, fontSize: 13, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
+
       {/* ── Top 4 KPI Metric Cards in .asw-cards-row ── */}
       <div className="asw-cards-row">
         <KpiCard
@@ -675,6 +692,7 @@ export function VendorWorkOrderView() {
               ) : (
                 pagination.paged.map((row: WorkOrderItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
+                  const fileUrl = resolveMediaUrl(row.file_input || row.file);
 
                   return (
                     <tr key={row.id}>
@@ -682,64 +700,81 @@ export function VendorWorkOrderView() {
                       <td className="ax-table__td" style={{ fontSize: 12 }}>{row.date || '—'}</td>
                       <td className="ax-table__td">
                         <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#2563eb' }}>
-                          {row.workorder_id || `WO-${row.id}`}
+                          {row.workorder_id || row.wo_id || `WO-${row.id}`}
                         </span>
                       </td>
                       <td className="ax-table__td">
                         <div style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{row.workorder}</div>
+                        {row.type && (
+                          <div style={{ fontSize: 11, color: '#64748b' }}>Type: {row.type}</div>
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                        {row.workorder_number}
+                        {row.workorder_number || '—'}
                       </td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.state}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.state || '—'}</td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.project_head}</div>
+                        <div style={{ fontWeight: 600 }}>{row.project_head || '—'}</div>
                         {row.phone && <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace' }}>{row.phone}</div>}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, fontSize: 13, color: '#16a34a' }}>
                         {Number(row.order_quantity || 0).toLocaleString()}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {row.file ? (
-                          <span
+                        {fileUrl ? (
+                          <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             style={{
                               fontSize: 11,
-                              padding: '2px 8px',
+                              padding: '3px 9px',
                               borderRadius: 4,
                               background: '#eff6ff',
                               color: '#1d4ed8',
                               fontWeight: 600,
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: 3,
+                              gap: 4,
+                              textDecoration: 'none',
                             }}
                           >
-                            PDF
-                          </span>
+                            View File ↗
+                          </a>
                         ) : (
                           <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className="ax-btn ax-btn--secondary ax-btn--sm"
-                          onClick={() => setSelectedWorkOrderForView(row)}
-                          style={{
-                            padding: '4px 10px',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                            <circle cx="12" cy="10" r="3" />
-                          </svg>
-                          Details
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            onClick={() => setSelectedWorkOrderForView(row)}
+                            style={{
+                              padding: '4px 10px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            Details
+                          </button>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--primary ax-btn--sm"
+                            onClick={() => handleOpenEdit(row)}
+                            style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
+                          >
+                            Edit
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -772,14 +807,30 @@ export function VendorWorkOrderView() {
         subtitle={selectedWorkOrderForView ? `${selectedWorkOrderForView.workorder} • ${selectedWorkOrderForView.workorder_number}` : ''}
         maxWidth={640}
         footer={
-          <button
-            type="button"
-            className="ax-btn ax-btn--secondary"
-            onClick={() => setSelectedWorkOrderForView(null)}
-            style={{ padding: '6px 16px', fontSize: 13 }}
-          >
-            Close
-          </button>
+          selectedWorkOrderForView ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <button
+                type="button"
+                className="ax-btn ax-btn--primary"
+                onClick={() => {
+                  const target = selectedWorkOrderForView;
+                  setSelectedWorkOrderForView(null);
+                  handleOpenEdit(target);
+                }}
+                style={{ padding: '6px 14px', fontSize: 13 }}
+              >
+                Edit Work Order
+              </button>
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary"
+                onClick={() => setSelectedWorkOrderForView(null)}
+                style={{ padding: '6px 16px', fontSize: 13 }}
+              >
+                Close
+              </button>
+            </div>
+          ) : null
         }
       >
         {selectedWorkOrderForView && (
@@ -789,11 +840,14 @@ export function VendorWorkOrderView() {
                 <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Tender Identification</div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{selectedWorkOrderForView.workorder}</div>
                 <div style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace', marginTop: 2 }}>
-                  No: {selectedWorkOrderForView.workorder_number}
+                  No: {selectedWorkOrderForView.workorder_number || '—'}
                 </div>
                 <div style={{ fontSize: 12, color: '#2563eb', fontWeight: 700, marginTop: 2 }}>
                   ID: {selectedWorkOrderForView.workorder_id || `WO-${selectedWorkOrderForView.id}`}
                 </div>
+                {selectedWorkOrderForView.type && (
+                  <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>Type: {selectedWorkOrderForView.type}</div>
+                )}
               </div>
 
               <div style={{ padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
@@ -801,7 +855,7 @@ export function VendorWorkOrderView() {
                 <div style={{ fontSize: 15, fontWeight: 700, color: '#16a34a', marginTop: 2 }}>
                   {Number(selectedWorkOrderForView.order_quantity || 0).toLocaleString()} Units
                 </div>
-                <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>State: {selectedWorkOrderForView.state}</div>
+                <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>State: {selectedWorkOrderForView.state || '—'}</div>
                 <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Date: {selectedWorkOrderForView.date || '—'}</div>
               </div>
             </div>
@@ -809,16 +863,27 @@ export function VendorWorkOrderView() {
             <div style={{ padding: 12, background: '#ffffff', borderRadius: 8, border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Project Head & Contact</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, fontSize: 13 }}>
-                <div><span style={{ color: '#64748b' }}>Lead Head:</span> <strong>{selectedWorkOrderForView.project_head}</strong></div>
+                <div><span style={{ color: '#64748b' }}>Lead Head:</span> <strong>{selectedWorkOrderForView.project_head || '—'}</strong></div>
                 <div><span style={{ color: '#64748b' }}>Phone:</span> <strong style={{ fontFamily: 'monospace' }}>{selectedWorkOrderForView.phone || '—'}</strong></div>
                 <div><span style={{ color: '#64748b' }}>Email:</span> {selectedWorkOrderForView.email || '—'}</div>
               </div>
             </div>
 
-            {selectedWorkOrderForView.file && (
-              <div style={{ padding: 12, background: '#eff6ff', borderRadius: 8, border: '1px solid #bfdbfe' }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#1d4ed8' }}>Attached Tender Document:</div>
-                <div style={{ fontSize: 13, color: '#1e40af', marginTop: 2 }}>{selectedWorkOrderForView.file}</div>
+            {(selectedWorkOrderForView.file_input || selectedWorkOrderForView.file) && (
+              <div style={{ padding: 12, background: '#eff6ff', borderRadius: 8, border: '1px solid #bfdbfe', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#1d4ed8' }}>Attached Tender Document</div>
+                  <div style={{ fontSize: 12, color: '#1e40af', marginTop: 2 }}>{selectedWorkOrderForView.file_input || selectedWorkOrderForView.file}</div>
+                </div>
+                <a
+                  href={resolveMediaUrl(selectedWorkOrderForView.file_input || selectedWorkOrderForView.file)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ax-btn ax-btn--primary ax-btn--sm"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Open File ↗
+                </a>
               </div>
             )}
           </div>

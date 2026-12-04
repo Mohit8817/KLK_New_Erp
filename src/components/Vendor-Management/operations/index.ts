@@ -1,6 +1,5 @@
 export { VendorAddData } from './VendorAddData';
 export { VendorViewData } from './VendorViewData';
-export { VendorDLEUsersViewData } from './VendorDLEUsersViewData';
 export { VendorWorkOrderAdd } from './VendorWorkOrderAdd';
 export { VendorWorkOrderView } from './VendorWorkOrderView';
 export { VendorWorkOrderAssignAdd } from './VendorWorkOrderAssignAdd';

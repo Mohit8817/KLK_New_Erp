@@ -415,23 +415,9 @@ export function BiharSSLAMCAssignSSL() {
   const [isAcceptedLocked] = useState<boolean>(false);
   const [recordStatus] = useState<number | null>(null);
 
-  // Dropdown Lists
-  const [vendorList, setVendorList] = useState<DropdownItem[]>([
-    { id: '1', name: 'ETS Networks Pvt Ltd' },
-    { id: '2', name: 'Shakti Solar Solutions' },
-    { id: '3', name: 'Tata Power Solar Systems' },
-    { id: '4', name: 'Bihar Energy Infra Ltd' },
-  ]);
-
-  const [districtList, setDistrictList] = useState<string[]>([
-    'Patna',
-    'Gaya',
-    'Nalanda',
-    'Muzaffarpur',
-    'Bhagalpur',
-    'Rohtas',
-    'Vaishali',
-  ]);
+  // Dropdown Lists (populated strictly from API)
+  const [vendorList, setVendorList] = useState<DropdownItem[]>([]);
+  const [districtList, setDistrictList] = useState<string[]>([]);
   const [blockList, setBlockList] = useState<string[]>([]);
   const [panchayatList, setPanchayatList] = useState<string[]>([]);
   const [wardList, setWardList] = useState<string[]>([]);

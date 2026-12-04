@@ -1,7 +1,7 @@
-import { useState, useRef, type FormEvent, type ChangeEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useRef, useEffect, type FormEvent, type ChangeEvent } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
-import { vendorOperationsService } from './vendorOperationsService';
+import { toHtmlDateValue, vendorOperationsService } from './vendorOperationsService';
 
 /* ───────── Responsive page CSS (Exact Solar ERP Design Standard) ───────── */
 const PAGE_CSS = `
@@ -207,10 +207,17 @@ function FloatingInput({ label, name, value, onChange, required, disabled, type 
 
 export function VendorWorkOrderAdd() {
   const navigate = useNavigate();
+  const { id: paramId } = useParams<{ id?: string }>();
+  const [searchParams] = useSearchParams();
+  const editIdRaw = paramId || searchParams.get('id') || '';
+  const editIdNum = Number(editIdRaw);
+  const isEditMode = Boolean(editIdRaw && Number.isFinite(editIdNum) && editIdNum > 0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formData, setFormData] = useState({
+    vendor_id: '',
     workorder: '',
+    type: '',
     workorder_number: '',
     state: '',
     project_head: '',
@@ -220,10 +227,93 @@ export function VendorWorkOrderAdd() {
     date: new Date().toISOString().slice(0, 10),
   });
 
+  const [vendors, setVendors] = useState<Array<{ id: number; name: string }>>([]);
+  const [loadingMeta, setLoadingMeta] = useState(true);
   const [fileName, setFileName] = useState<string>('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [loadingRecord, setLoadingRecord] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingMeta(true);
+
+    const metaPromise = vendorOperationsService
+      .getAddWorkOrderMeta()
+      .then((meta) => {
+        if (!active) return meta;
+        setVendors(Array.isArray(meta?.vendor) ? meta.vendor : []);
+        if (!isEditMode && meta?.state) {
+          const matched = INDIAN_STATES.find(
+            (st) => st.toLowerCase() === String(meta.state).trim().toLowerCase()
+          );
+          if (matched) {
+            setFormData((prev) => (prev.state ? prev : { ...prev, state: matched }));
+          }
+        }
+        return meta;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (active) setLoadingMeta(false);
+      });
+
+    if (isEditMode) {
+      setLoadingRecord(true);
+      setErrorMsg(null);
+      Promise.all([vendorOperationsService.getWorkOrderById(editIdNum), metaPromise])
+        .then(([wo, meta]) => {
+          if (!active) return;
+          const matchedState =
+            INDIAN_STATES.find((st) => st.toLowerCase() === String(wo.state || '').trim().toLowerCase()) ||
+            String(wo.state || '').trim();
+          const vendorList = Array.isArray(meta?.vendor) ? meta.vendor : [];
+          const explicitVendor =
+            wo.vendor_id ??
+            (typeof wo.vendor === 'object' ? (wo.vendor as any)?.id : wo.vendor);
+          const createdByMatch =
+            wo.created_by !== undefined &&
+            wo.created_by !== null &&
+            vendorList.some((v) => String(v.id) === String(wo.created_by))
+              ? wo.created_by
+              : '';
+          const resolvedVendorId =
+            explicitVendor !== undefined && explicitVendor !== null && String(explicitVendor).trim() !== ''
+              ? String(explicitVendor)
+              : createdByMatch !== ''
+              ? String(createdByMatch)
+              : '';
+
+          setFormData({
+            vendor_id: resolvedVendorId,
+            workorder: wo.workorder || wo.work_order || '',
+            type: wo.type || '',
+            workorder_number: wo.workorder_number || wo.wo_number || '',
+            state: matchedState,
+            project_head: wo.project_head || '',
+            order_quantity: wo.order_quantity ? String(wo.order_quantity) : '',
+            email: wo.email || '',
+            phone: wo.phone || '',
+            date: toHtmlDateValue(wo.date || wo.created_at, new Date().toISOString().slice(0, 10)),
+          });
+          setFileName(wo.file_input || wo.file || '');
+          setSelectedFile(null);
+        })
+        .catch((err: any) => {
+          if (!active) return;
+          setErrorMsg(err?.message || 'Failed to load work order details.');
+        })
+        .finally(() => {
+          if (active) setLoadingRecord(false);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [isEditMode, editIdNum]);
 
   // Section Refs for Quick Nav Pills
   const sec1 = useRef<HTMLDivElement>(null);
@@ -242,9 +332,14 @@ export function VendorWorkOrderAdd() {
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setFileName(file.name);
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMsg('Attachment file size must not exceed 5 MB.');
+      e.target.value = '';
+      return;
     }
+    setSelectedFile(file);
+    setFileName(file.name);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -252,6 +347,10 @@ export function VendorWorkOrderAdd() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
+    if (!isEditMode && vendors.length > 0 && !formData.vendor_id) {
+      setErrorMsg('Please select a Vendor.');
+      return;
+    }
     if (!formData.workorder.trim()) {
       setErrorMsg('Work Order Name is required.');
       return;
@@ -268,32 +367,54 @@ export function VendorWorkOrderAdd() {
       setErrorMsg('Project Head is required.');
       return;
     }
+    if (!formData.email.trim()) {
+      setErrorMsg('Email is required.');
+      return;
+    }
+    if (!formData.phone.trim()) {
+      setErrorMsg('Phone number is required.');
+      return;
+    }
     if (!formData.order_quantity || Number(formData.order_quantity) <= 0) {
-      setErrorMsg('Valid Order Quantity is required.');
+      setErrorMsg('Valid Order Quantity is required (minimum 1).');
       return;
     }
 
     try {
       setSubmitting(true);
-      await vendorOperationsService.createWorkOrder({
-        workorder: formData.workorder,
-        workorder_number: formData.workorder_number,
-        state: formData.state,
-        project_head: formData.project_head,
-        order_quantity: Number(formData.order_quantity),
-        email: formData.email,
-        phone: formData.phone,
-        date: formData.date,
-        file: fileName || undefined,
-      });
+      const basePayload = {
+        ...(formData.vendor_id ? { vendor: Number(formData.vendor_id) } : {}),
+        workorder: formData.workorder.trim(),
+        type: formData.type.trim() || undefined,
+        wo_number: formData.workorder_number.trim(),
+        state: formData.state.trim(),
+        project_head: formData.project_head.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        order_qty: Number(formData.order_quantity),
+        file_input: selectedFile,
+      };
+      const res = isEditMode
+        ? await vendorOperationsService.updateWorkOrder({ wid: editIdNum, ...basePayload })
+        : await vendorOperationsService.createWorkOrder(basePayload);
 
-      setSuccessMsg('Work order registered successfully! Redirecting to Work Orders list...');
+      setSuccessMsg(
+        res.message ||
+          (isEditMode
+            ? 'Work Order details updated successfully! Redirecting...'
+            : 'Work order registered successfully! Redirecting to Work Orders list...')
+      );
       setTimeout(() => {
         navigate('/vendor-management/workorder/view');
-      }, 1200);
+      }, 1000);
     } catch (err: any) {
       console.error(err);
-      setErrorMsg(err.message || 'Failed to create work order.');
+      if (err?.errors && typeof err.errors === 'object') {
+        const firstErr = Object.values(err.errors).flat()[0];
+        setErrorMsg(firstErr ? String(firstErr) : err?.message || 'Failed to save work order.');
+      } else {
+        setErrorMsg(err?.message || 'Failed to save work order.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -306,13 +427,17 @@ export function VendorWorkOrderAdd() {
 
       {/* Header */}
       <PageHead
-        title="Add Work Order"
-        subtitle="Register new state tender work orders, allotment quotas, and executive leads"
+        title={isEditMode ? 'Edit Work Order' : 'Add Work Order'}
+        subtitle={
+          isEditMode
+            ? 'Update state tender work order details, quotas, and project lead contacts'
+            : 'Register new state tender work orders, allotment quotas, and executive leads'
+        }
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
           { label: 'Work Order', href: '/vendor-management/workorder/view' },
-          { label: 'Add Work Order' },
+          { label: isEditMode ? 'Edit Work Order' : 'Add Work Order' },
         ]}
         actions={
           <Link
@@ -392,7 +517,7 @@ export function VendorWorkOrderAdd() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                Add Work Order
+                {isEditMode ? 'Edit Work Order' : 'Add Work Order'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
                 The field labels marked with * are required input fields.
@@ -409,7 +534,7 @@ export function VendorWorkOrderAdd() {
                 border: '1px solid #bfdbfe',
               }}
             >
-              Tender & Project Entry
+              {isEditMode ? `Editing Work Order #${editIdNum}` : 'Tender & Project Entry'}
             </span>
           </div>
 
@@ -429,6 +554,12 @@ export function VendorWorkOrderAdd() {
           </div>
         </div>
 
+        {loadingRecord ? (
+          <div className="ax-card__body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 48 }}>
+            <span className="ax-spinner" aria-hidden="true" />
+            <span>Loading work order details...</span>
+          </div>
+        ) : (
         <div className="ax-card__body">
           {/* Section 1: Work Order Details */}
           <div ref={sec1} className="swp-section-block">
@@ -442,6 +573,29 @@ export function VendorWorkOrderAdd() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+              {/* Vendor * */}
+              <div className="ax-float">
+                <select
+                  id="vendor_select"
+                  name="vendor_id"
+                  className="ax-float__input"
+                  value={formData.vendor_id}
+                  onChange={handleChange}
+                  required={!isEditMode && vendors.length > 0}
+                  disabled={loadingMeta || submitting}
+                >
+                  <option value="">{loadingMeta ? 'Loading vendors...' : 'Select Vendor...'}</option>
+                  {vendors.map((v) => (
+                    <option key={v.id} value={String(v.id)}>
+                      {v.name} (#{v.id})
+                    </option>
+                  ))}
+                </select>
+                <label htmlFor="vendor_select" className="ax-float__label floating">
+                  Vendor {!isEditMode && vendors.length > 0 && <span style={{ color: '#ef4444' }}>*</span>}
+                </label>
+              </div>
+
               {/* Work Order Name * */}
               <FloatingInput
                 label="Work Order Name"
@@ -486,6 +640,27 @@ export function VendorWorkOrderAdd() {
                   State <span style={{ color: '#ef4444' }}>*</span>
                 </label>
               </div>
+
+              {/* Type (Optional) */}
+              <div className="ax-float">
+                <select
+                  id="type"
+                  name="type"
+                  className="ax-float__input"
+                  value={formData.type}
+                  onChange={handleChange}
+                  disabled={submitting}
+                >
+                  <option value="">Select Type (Optional)...</option>
+                  <option value="Installation">Installation</option>
+                  <option value="Survey">Survey</option>
+                  <option value="AMC">AMC</option>
+                  <option value="Complaint">Complaint</option>
+                </select>
+                <label htmlFor="type" className="ax-float__label floating">
+                  Work Order Type
+                </label>
+              </div>
             </div>
           </div>
 
@@ -514,24 +689,26 @@ export function VendorWorkOrderAdd() {
                 placeholder="Enter Project Head Full Name"
               />
 
-              {/* Email */}
+              {/* Email * */}
               <FloatingInput
                 label="Email"
                 name="email"
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
+                required
                 disabled={submitting}
                 placeholder="head@klkerp.com"
               />
 
-              {/* Phone */}
+              {/* Phone * */}
               <FloatingInput
                 label="Phone"
                 name="phone"
                 type="tel"
                 value={formData.phone}
                 onChange={handleChange}
+                required
                 disabled={submitting}
                 placeholder="10-digit mobile number"
               />
@@ -585,7 +762,7 @@ export function VendorWorkOrderAdd() {
               <div className="swp-section-title-wrap">
                 <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>4. Document Attachment</h3>
                 <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
-                  Upload signed tender agreement, government sanction order, or technical specification PDF
+                  Upload signed tender agreement, government sanction order, or technical specification document
                 </span>
               </div>
             </div>
@@ -594,7 +771,7 @@ export function VendorWorkOrderAdd() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.jpg,.jpeg,.png,.docx"
+                accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
                 onChange={handleFileChange}
                 disabled={submitting}
                 style={{ display: 'none' }}
@@ -649,6 +826,7 @@ export function VendorWorkOrderAdd() {
                       onClick={(e) => {
                         e.stopPropagation();
                         setFileName('');
+                        setSelectedFile(null);
                         if (fileInputRef.current) fileInputRef.current.value = '';
                       }}
                       style={{ color: '#ef4444', flexShrink: 0 }}
@@ -681,7 +859,7 @@ export function VendorWorkOrderAdd() {
                       Click to upload tender document or drag & drop
                     </div>
                     <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
-                      PDF, DOCX, JPG or PNG (Max 10 MB)
+                      PDF, JPG, JPEG, PNG, XLSX, XLS, DOC or DOCX (Max 5 MB)
                     </div>
                   </>
                 )}
@@ -705,14 +883,17 @@ export function VendorWorkOrderAdd() {
             >
               {submitting ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <span className="ax-spinner" /> Submitting...
+                  <span className="ax-spinner" /> {isEditMode ? 'Updating...' : 'Submitting...'}
                 </span>
+              ) : isEditMode ? (
+                'Update Work Order'
               ) : (
                 'Add Work Order'
               )}
             </button>
           </div>
         </div>
+        )}
       </form>
     </div>
   );

@@ -33,6 +33,19 @@ export interface BiharSRTClaimItem {
   payment3_verification_status: string;
 }
 
+const fmtDate = (v: any) => {
+  if (!v) return '—';
+  const d = new Date(String(v).replace(' ', 'T'));
+  if (isNaN(d.getTime())) return String(v);
+  return d.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 export function BiharSRTInstallationViewClaim() {
   const [claims, setClaims] = useState<BiharSRTClaimItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,7 +56,6 @@ export function BiharSRTInstallationViewClaim() {
   // Status Update Action Modal
   const [actionItem, setActionItem] = useState<BiharSRTClaimItem | null>(null);
   const [claimStatusChoice, setClaimStatusChoice] = useState<'1' | '2'>('1');
-  const [actionRemark, setActionRemark] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -66,32 +78,51 @@ export function BiharSRTInstallationViewClaim() {
         ? res.data.claims
         : [];
 
+      const loginId = String(res?.data?.loginId ?? res?.loginId ?? '');
+      const loginName = String(res?.data?.loginName ?? res?.loginName ?? '');
+
       const mapped: BiharSRTClaimItem[] = rawList.map((item: any, idx: number) => {
-        const rawStatus = String(item.claim_status ?? item.status ?? '').toLowerCase();
-        const statusCode = Number(item.claim_status ?? item.status ?? 0);
+        const statusCode = Number(item.inst_claim_status ?? 0);
         const statusVal: 'Approved' | 'Pending' | 'Rejected' =
-          statusCode === 2 || rawStatus.includes('approv')
-            ? 'Approved'
-            : statusCode === 3 || rawStatus.includes('reject')
-            ? 'Rejected'
-            : 'Pending';
+          statusCode === 2 ? 'Approved' : statusCode === 3 ? 'Rejected' : 'Pending';
+
+        const inspCode = Number(item.inst_inspection ?? 0);
+        const docCode = Number(item.inst_doc_submit ?? 0);
+        const pay3Status = Number(item.inst_pay3_status ?? 0);
+        const pay3Raised = Number(item.inst_pay3_raised_status ?? 0);
+
+        const updateBy = item.inst_claim_update_by
+          ? String(item.inst_claim_update_by) === loginId && loginName
+            ? loginName
+            : `User #${item.inst_claim_update_by}`
+          : '—';
 
         return {
           id: item.id ?? idx + 1,
-          state: item.state || 'Bihar',
+          state: item.state || '—',
           district: item.district || '—',
-          site_name: item.site_name || item.name || '—',
-          claim_raised_date: item.claim_raised_date || item.created_at || item.date || '—',
-          claim_invoice: item.claim_invoice || item.invoice || item.invoice_no || '—',
-          claim_amount: item.claim_amount || item.amount ? `₹ ${item.claim_amount || item.amount}` : '—',
-          claim_update_date: item.claim_update_date || item.updated_at || '—',
-          claim_update_by: item.claim_update_by || item.approved_by || '—',
+          site_name: item.site_name || '—',
+          claim_raised_date: fmtDate(item.inst_claim_date),
+          claim_invoice: item.inst_claim_invoice || '—',
+          claim_amount:
+            item.inst_claim_amount !== null && item.inst_claim_amount !== undefined && item.inst_claim_amount !== ''
+              ? `₹ ${item.inst_claim_amount}`
+              : '—',
+          claim_update_date: fmtDate(item.inst_claim_update_date),
+          claim_update_by: updateBy,
           claim_status: statusVal,
-          installation_inspection: item.installation_inspection || 'Completed',
-          document_status: item.document_status || 'Verified',
-          generation_image: item.generation_image || '',
-          loger_image: item.loger_image || '',
-          payment3_verification_status: item.payment3_verification_status || 'Pending Scrutiny',
+          installation_inspection: inspCode === 1 ? 'Verified' : inspCode === 2 ? 'Completed' : 'Pending',
+          document_status: docCode === 1 ? 'Verified' : docCode === 2 ? 'Rejected' : 'Pending',
+          generation_image: item.inst_gen_image || '',
+          loger_image: item.inst_rms_loger_image || '',
+          payment3_verification_status:
+            pay3Status === 1
+              ? 'Verified'
+              : pay3Status === 2
+              ? 'Rejected'
+              : pay3Raised === 1
+              ? 'Pending Scrutiny'
+              : 'Not Raised',
         };
       });
 
@@ -115,18 +146,16 @@ export function BiharSRTInstallationViewClaim() {
     try {
       setSubmitting(true);
       const isApprove = claimStatusChoice === '1';
+      // NOTE: Reject par 1 (Pending) ja raha hai. Backend confirm ho to 3 kar dena: isApprove ? 2 : 3
       const statusToSend = isApprove ? 2 : 1;
       await biharAdminService.updateSrtClaimStatus({
         id: Number(actionItem.id),
         status: statusToSend,
         claim_status: statusToSend,
-        remarks: actionRemark,
-        remark: actionRemark,
       });
 
       setSuccessMsg(`Claim for "${actionItem.site_name}" marked as ${isApprove ? 'Approved' : 'Rejected'}!`);
       setActionItem(null);
-      setActionRemark('');
       await loadData();
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err: any) {
@@ -312,7 +341,7 @@ export function BiharSRTInstallationViewClaim() {
                               cursor: 'pointer',
                               fontSize: 12,
                             }}
-                            onClick={() => setPreviewModal({ title: `Invoice: ${r.claim_invoice}`, url: resolveBiharMediaUrl(r.claim_invoice) })}
+                            onClick={() => setPreviewModal({ title: `Invoice: ${r.claim_invoice.split('/').pop()}`, url: resolveBiharMediaUrl(r.claim_invoice) })}
                           >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 14, height: 14 }}>
                               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -397,7 +426,6 @@ export function BiharSRTInstallationViewClaim() {
                           onClick={() => {
                             setActionItem(r);
                             setClaimStatusChoice('1');
-                            setActionRemark('');
                           }}
                           className="ax-btn ax-btn--primary ax-btn--sm"
                           style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
@@ -442,89 +470,96 @@ export function BiharSRTInstallationViewClaim() {
             }}
             role="dialog"
             aria-modal="true"
+            aria-labelledby="bihar-srt-claim-status-title"
           >
             <div
               style={{
                 background: '#ffffff',
                 borderRadius: 16,
                 width: '100%',
-                maxWidth: 480,
+                maxWidth: 520,
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
                 overflow: 'hidden',
               }}
             >
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
-                  Update Claim Status
-                </h3>
+              {/* Header */}
+              <div
+                style={{
+                  padding: '22px 24px 18px',
+                  borderBottom: '1px solid #e2e8f0',
+                  background: '#f0f4fa',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <h3 id="bihar-srt-claim-status-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#111827' }}>
+                    Verify Claim Status
+                  </h3>
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#64748b' }}>
+                    Site: {actionItem.site_name} • District: {actionItem.district} • ID: #{actionItem.id}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setActionItem(null)}
-                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 18, color: '#64748b' }}
+                  disabled={submitting}
+                  aria-label="Close modal"
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 20, lineHeight: 1, color: '#64748b', padding: 2 }}
                 >
                   ✕
                 </button>
               </div>
 
-              <form onSubmit={handleUpdateClaimStatus} style={{ padding: 20 }}>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, color: '#64748b' }}>Site Name</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: '#0f172a' }}>{actionItem.site_name}</div>
-                </div>
-
-                <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 12, color: '#64748b' }}>Claim Amount</div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#047857' }}>{actionItem.claim_amount}</div>
-                </div>
-
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                    Claim Decision *
+              {/* Status-only form */}
+              <form onSubmit={handleUpdateClaimStatus} style={{ padding: 24 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 4 }}>
+                  <label htmlFor="bihar_srt_claim_status" style={{ fontSize: 12, fontWeight: 700, color: '#1f2937' }}>
+                    Claim Decision <span style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <div style={{ display: 'flex', gap: 16 }}>
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-                      <input
-                        type="radio"
-                        name="claimStatusChoice"
-                        value="1"
-                        checked={claimStatusChoice === '1'}
-                        onChange={() => setClaimStatusChoice('1')}
-                      />
-                      <span style={{ color: '#16a34a', fontWeight: 600 }}>Approve Claim</span>
-                    </label>
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-                      <input
-                        type="radio"
-                        name="claimStatusChoice"
-                        value="2"
-                        checked={claimStatusChoice === '2'}
-                        onChange={() => setClaimStatusChoice('2')}
-                      />
-                      <span style={{ color: '#dc2626', fontWeight: 600 }}>Reject Claim</span>
-                    </label>
-                  </div>
+                  <select
+                    id="bihar_srt_claim_status"
+                    value={claimStatusChoice}
+                    onChange={(e) => setClaimStatusChoice(e.target.value as '1' | '2')}
+                    required
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      minHeight: 40,
+                      border: '1px solid #cbd5e1',
+                      borderRadius: 9,
+                      padding: '9px 12px',
+                      background: '#fff',
+                      color: '#475569',
+                      fontSize: 13,
+                      outline: 'none',
+                    }}
+                  >
+                    <option value="1">Approved</option>
+                    <option value="2">Rejected</option>
+                  </select>
                 </div>
 
-                <div style={{ marginBottom: 20 }}>
-                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                    Reviewer Remarks
-                  </label>
-                  <textarea
-                    className="ax-input"
-                    rows={3}
-                    value={actionRemark}
-                    onChange={(e) => setActionRemark(e.target.value)}
-                    placeholder="Enter approval details or reason for rejection..."
-                    style={{ width: '100%', resize: 'vertical' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                {/* Footer buttons */}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: 10,
+                    margin: '24px -24px -24px',
+                    padding: '16px 24px',
+                    background: '#f0f4fa',
+                    borderTop: '1px solid #e2e8f0',
+                  }}
+                >
                   <button
                     type="button"
                     onClick={() => setActionItem(null)}
                     className="ax-btn ax-btn--secondary ax-btn--sm"
                     disabled={submitting}
+                    style={{ borderRadius: 12, minHeight: 40, padding: '9px 16px' }}
                   >
                     Cancel
                   </button>
@@ -532,8 +567,9 @@ export function BiharSRTInstallationViewClaim() {
                     type="submit"
                     className="ax-btn ax-btn--primary ax-btn--sm"
                     disabled={submitting}
+                    style={{ borderRadius: 12, minHeight: 40, padding: '9px 20px', background: '#2858c9', borderColor: '#2858c9' }}
                   >
-                    {submitting ? 'Updating...' : 'Save Decision'}
+                    {submitting ? 'Submitting…' : 'Submit Status'}
                   </button>
                 </div>
               </form>
@@ -581,7 +617,7 @@ export function BiharSRTInstallationViewClaim() {
                 </button>
               </div>
               <div style={{ padding: 20, textAlign: 'center' }}>
-                {previewModal.url.endsWith('.pdf') ? (
+                {previewModal.url.toLowerCase().endsWith('.pdf') ? (
                   <iframe
                     src={previewModal.url}
                     title={previewModal.title}

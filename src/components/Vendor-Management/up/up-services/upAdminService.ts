@@ -1062,9 +1062,14 @@ class UpKusumCAdminService {
       'Failed to load Kusum C assign form data'
     );
     const data = json.data || json;
+    const rawVolumes = Array.isArray(data?.volumes) ? data.volumes : [];
+    const cleanVolumes = rawVolumes.filter((v: any) => {
+      const vol = typeof v === 'object' && v !== null ? v.volume : v;
+      return vol !== null && vol !== undefined && String(vol).trim() !== '' && String(vol) !== 'null';
+    });
     return {
       vendors: Array.isArray(data?.vendors) ? data.vendors : [],
-      volumes: Array.isArray(data?.volumes) ? data.volumes : [],
+      volumes: cleanVolumes,
     };
   }
 
@@ -2513,9 +2518,14 @@ class UpRescoSurveyAdminService {
       'Failed to load Resco survey assign form data'
     );
     const data = json.data || json;
+    const rawVolumes = Array.isArray(data?.volumes) ? data.volumes : [];
+    const cleanVolumes = rawVolumes.filter((v: any) => {
+      const vol = typeof v === 'object' && v !== null ? v.volume : v;
+      return vol !== null && vol !== undefined && String(vol).trim() !== '' && String(vol) !== 'null';
+    });
     return {
       vendors: Array.isArray(data?.vendors) ? data.vendors : [],
-      volumes: Array.isArray(data?.volumes) ? data.volumes : [],
+      volumes: cleanVolumes,
     };
   }
 

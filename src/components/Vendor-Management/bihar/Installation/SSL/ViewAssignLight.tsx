@@ -57,76 +57,6 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ───────── Fallback initial data for testing / offline preview ───────── */
-const INITIAL_FALLBACK_RECORDS: Row[] = [
-  {
-    id: 1,
-    vendor: 'ETS Networks Pvt Ltd',
-    state: 'Bihar',
-    volume: 'Volume 1',
-    district: 'Patna',
-    block: 'Danapur',
-    panchayat: 'Tarapur',
-    ward_no: '12',
-    pole_no: 'P-10024',
-    assign_date: '2026-10-15',
-    deadline_date: '2026-11-20',
-    site_count: 5,
-    data_match: 'Match',
-    unique_id_file: 'uploads/bihar/ssl/uid_101.pdf',
-    battery_no_file: 'uploads/bihar/ssl/battery_101.pdf',
-    sim_no_file: 'uploads/bihar/ssl/sim_101.pdf',
-    panel_no_file: 'uploads/bihar/ssl/panel_101.pdf',
-    imei_no_file: 'uploads/bihar/ssl/imei_101.pdf',
-    remarks: 'Installation priority batch 1',
-    status: 1,
-  },
-  {
-    id: 2,
-    vendor: 'Krishna Solar',
-    state: 'Bihar',
-    volume: 'Volume 2',
-    district: 'Gaya',
-    block: 'Bodh Gaya',
-    panchayat: 'Bakrour',
-    ward_no: '08',
-    pole_no: 'P-10036',
-    assign_date: '2026-10-18',
-    deadline_date: '2026-11-25',
-    site_count: 3,
-    data_match: 'Match',
-    unique_id_file: 'uploads/bihar/ssl/uid_102.pdf',
-    battery_no_file: 'uploads/bihar/ssl/battery_102.pdf',
-    sim_no_file: null,
-    panel_no_file: 'uploads/bihar/ssl/panel_102.pdf',
-    imei_no_file: null,
-    remarks: 'Dispatched to local warehouse',
-    status: 2,
-  },
-  {
-    id: 3,
-    vendor: 'Shakti Energy Solutions',
-    state: 'Bihar',
-    volume: 'Volume 1',
-    district: 'Muzaffarpur',
-    block: 'Kanti',
-    panchayat: 'Damodarpur',
-    ward_no: '04',
-    pole_no: 'P-10052',
-    assign_date: '2026-10-20',
-    deadline_date: '2026-11-30',
-    site_count: 4,
-    data_match: 'Mismatch',
-    unique_id_file: 'uploads/bihar/ssl/uid_103.pdf',
-    battery_no_file: null,
-    sim_no_file: null,
-    panel_no_file: null,
-    imei_no_file: null,
-    remarks: 'Awaiting battery serial numbers',
-    status: 0,
-  },
-];
-
 /* ───────── Responsive page CSS (Exact Kashmir SRT 70MW Reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page .ax-card { min-width: 0; }
@@ -395,8 +325,7 @@ export function BiharSSLInstallationViewAssignLight() {
             })
           : [];
 
-        const finalList = list.length > 0 ? list : INITIAL_FALLBACK_RECORDS;
-        setRecords(finalList);
+        setRecords(list);
 
         const d = res?.data || {};
         const summary = d.summary || res?.summary || {};

@@ -632,7 +632,7 @@ export function ArunachalShlDashboard() {
 
   // Workflow Milestones list
   const milestones = [
-    { label: '1. Allocated Solar Street Lights', v: shl.site_count, of: shl.site_count || 1, color: LIGHT_BLUE },
+    { label: '1. Allocated Solar Home Lights', v: shl.site_count, of: shl.site_count || 1, color: LIGHT_BLUE },
     { label: '2. Equipment Installed & Photos', v: shl.complete, of: shl.site_count || 1, color: LIGHT_GREEN },
     { label: '3. Field Verification Approved', v: shl.verify_approved, of: shl.complete || shl.site_count || 1, color: LIGHT_CYAN },
     { label: '4. Compliance Claims Approved', v: shl.claim_approved, of: shl.complete || shl.site_count || 1, color: LIGHT_VIOLET },
@@ -770,7 +770,7 @@ export function ArunachalShlDashboard() {
         title="Arunachal Pradesh SHL Dashboard"
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
-            Solar Street Light (SHL) Operations, District Analysis & Execution Throughput
+            Solar Home Light (SHL) Operations, District Analysis & Execution Throughput
             {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
@@ -778,7 +778,7 @@ export function ArunachalShlDashboard() {
           { label: 'Home', href: '/vendor-management' },
           { label: 'Arunachal Pradesh' },
           { label: 'Installation' },
-          { label: 'SHL' },
+          { label: 'SHL (Solar Home Light)' },
           { label: 'Dashboard' },
         ]}
         actions={
@@ -789,14 +789,14 @@ export function ArunachalShlDashboard() {
             <Link to="/vendor-management/arunachal/shl/status-view?status=complete" className="ax-btn ax-btn--secondary ax-btn--sm">
               Status Register
             </Link>
-            <Link to="/vendor-management/arunachal/shl/assign-light" className="ax-btn ax-btn--secondary ax-btn--sm">
-              Assign Lights
+            <Link to="/vendor-management/arunachal/shl/assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm">
+              Assign Home Lights
             </Link>
-            <Link to="/vendor-management/arunachal/shl/view-assign" className="ax-btn ax-btn--secondary ax-btn--sm">
-              View Assign Lights
+            <Link to="/vendor-management/arunachal/shl/view-assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm">
+              View Assign Home Lights
             </Link>
-            <Link to="/vendor-management/arunachal/shl/verify" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">Verify Lights</span>
+            <Link to="/vendor-management/arunachal/shl/verify-installation" className="ax-btn ax-btn--primary ax-btn--sm">
+              <span className="ax-btn__label">Verify Home Lights</span>
             </Link>
           </div>
         }
@@ -937,17 +937,17 @@ export function ArunachalShlDashboard() {
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Arunachal SHL Operations Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
-              <p className="ax-welcome__eyebrow">Arunachal Pradesh Solar Street Light System</p>
+              <p className="ax-welcome__eyebrow">Arunachal Pradesh Solar Home Light System</p>
               <h2 className="ax-card__title">Welcome to Arunachal Pradesh SHL Operations Dashboard</h2>
               <p className="ax-welcome__lede">
                 {selectedDistrict !== 'All' ? (
                   <>
-                    Arunachal Pradesh SHL execution overview for <b>{selectedDistrict}</b>: <b>{num(shl.site_count)} solar street lights</b> allocated.
+                    Arunachal Pradesh SHL execution overview for <b>{selectedDistrict}</b>: <b>{num(shl.site_count)} solar home lights</b> allocated.
                     <b> {num(shl.complete)} ({pctComplete}%)</b> installed, with <b>{num(shl.verify_approved)}</b> verified approved, <b>{num(shl.claim_approved)}</b> claims settled, and <b>{num(shl.inst_pay_done)}</b> payment disbursements.
                   </>
                 ) : (
                   <>
-                    Arunachal Pradesh SHL execution overview: <b>{num(shl.site_count)} solar street lights</b> allocated across <b>{districtOptions.length} districts</b> and <b>{vendorswise.length} vendors</b>.
+                    Arunachal Pradesh SHL execution overview: <b>{num(shl.site_count)} solar home lights</b> allocated across <b>{districtOptions.length} districts</b> and <b>{vendorswise.length} vendors</b>.
                     <b> {num(shl.complete)} ({pctComplete}%)</b> installed, with <b>{num(shl.verify_approved)}</b> verified approved, <b>{num(shl.claim_approved)}</b> claims settled, and <b>{num(shl.inst_pay_done)}</b> payment disbursements.
                   </>
                 )}
@@ -990,7 +990,7 @@ export function ArunachalShlDashboard() {
           label="Total Allocated Lights"
           value={num(shl.site_count)}
           unit="Lights"
-          sub="Allocated solar street lights"
+          sub="Allocated solar home lights"
           spark={siteSpark}
           onClick={() => openDrillDown('total', 'Total Allocated Lights')}
         />
@@ -1137,10 +1137,10 @@ export function ArunachalShlDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Arunachal Pradesh · Solar Street Light (SHL) Operations</h3>
+              <h3 className="ax-card__title">Arunachal Pradesh · Solar Home Light (SHL) Operations</h3>
               <p className="ax-card__subtitle">{num(shl.complete)} lights installed across {districtOptions.length} districts in Arunachal Pradesh</p>
             </div>
-            <Link to="/vendor-management/arunachal/shl/verify" className="ax-btn ax-btn--sm ax-btn--primary">
+            <Link to="/vendor-management/arunachal/shl/verify-installation" className="ax-btn ax-btn--sm ax-btn--primary">
               View Installation Register →
             </Link>
           </div>
@@ -1219,7 +1219,7 @@ export function ArunachalShlDashboard() {
                     colors: [LIGHT_GREEN, LIGHT_BLUE],
                     plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '35%' } },
                     xaxis: { categories: chartDistricts.map((d) => d.district), labels: { style: { fontSize: '11px' }, rotate: -35 } },
-                    yaxis: { title: { text: 'Solar Lights (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
+                    yaxis: { title: { text: 'Solar Home Lights (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
                     chart: {
                       events: {
                         dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
@@ -1245,7 +1245,7 @@ export function ArunachalShlDashboard() {
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Execution Distribution</span>
               <h2 className="ax-card__title">Status Breakdown</h2>
-              <p className="ax-card__subtitle">Total {num(shl.site_count)} Solar Street Lights</p>
+              <p className="ax-card__subtitle">Total {num(shl.site_count)} Solar Home Lights</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
@@ -1608,16 +1608,16 @@ export function ArunachalShlDashboard() {
               <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
                 Quick Module Actions
               </span>
-              <Link to="/vendor-management/arunachal/shl/assign-light" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
+              <Link to="/vendor-management/arunachal/shl/assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Assign SHL Batches</span>
                 <span>→</span>
               </Link>
-              <Link to="/vendor-management/arunachal/shl/view-assign" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Assigned Lights</span>
+              <Link to="/vendor-management/arunachal/shl/view-assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
+                <span>View Assigned Home Lights</span>
                 <span>→</span>
               </Link>
-              <Link to="/vendor-management/arunachal/shl/verify" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Verify Installed Lights</span>
+              <Link to="/vendor-management/arunachal/shl/verify-installation" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
+                <span>Verify Installed Home Lights</span>
                 <span>→</span>
               </Link>
             </div>

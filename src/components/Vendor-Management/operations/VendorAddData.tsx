@@ -1,7 +1,7 @@
-import { useState, useRef, type FormEvent, type ChangeEvent } from 'react';
+import { useState, useRef, useEffect, type FormEvent, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
-import { vendorOperationsService } from './vendorOperationsService';
+import { vendorOperationsService, type VendorFormEmailItem } from './vendorOperationsService';
 
 /* ───────── Responsive page CSS (Exact Solar ERP Design Standard) ───────── */
 const PAGE_CSS = `
@@ -184,9 +184,10 @@ interface FloatingFieldProps {
   disabled?: boolean;
   type?: string;
   placeholder?: string;
+  list?: string;
 }
 
-function FloatingInput({ label, name, value, onChange, required, disabled, type = 'text', placeholder }: FloatingFieldProps) {
+function FloatingInput({ label, name, value, onChange, required, disabled, type = 'text', placeholder, list }: FloatingFieldProps) {
   const [focused, setFocused] = useState(false);
   const hasVal = Boolean(value && String(value).length > 0);
 
@@ -203,6 +204,7 @@ function FloatingInput({ label, name, value, onChange, required, disabled, type 
         required={required}
         disabled={disabled}
         placeholder={placeholder || label}
+        list={list}
         className="ax-float__input"
       />
       <label htmlFor={name} className={`ax-float__label ${focused ? 'floating' : hasVal ? 'has-val' : ''}`}>
@@ -211,6 +213,11 @@ function FloatingInput({ label, name, value, onChange, required, disabled, type 
     </div>
   );
 }
+
+const MAX_DOC_BYTES = 2 * 1024 * 1024;
+const ALLOWED_DOC_TYPES = ['image/jpeg', 'image/jpg', 'image/png'];
+
+type VendorDocField = 'profile_photo' | 'aadhar_photo' | 'pancard_photo' | 'self_signed';
 
 export function VendorAddData() {
   const navigate = useNavigate();
@@ -232,6 +239,14 @@ export function VendorAddData() {
     sow: '',
   });
 
+  const [docFiles, setDocFiles] = useState<Record<VendorDocField, File | null>>({
+    profile_photo: null,
+    aadhar_photo: null,
+    pancard_photo: null,
+    self_signed: null,
+  });
+
+  const [companyEmails, setCompanyEmails] = useState<VendorFormEmailItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -241,6 +256,22 @@ export function VendorAddData() {
   const sec2 = useRef<HTMLDivElement>(null);
   const sec3 = useRef<HTMLDivElement>(null);
   const sec4 = useRef<HTMLDivElement>(null);
+  const sec5 = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    vendorOperationsService
+      .getAddVendorFormData()
+      .then((emails) => {
+        if (active) setCompanyEmails(emails);
+      })
+      .catch(() => {
+        // Non-blocking: autocomplete email suggestions are optional
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const scrollTo = (ref: React.RefObject<HTMLDivElement | null>) => {
     ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -251,46 +282,78 @@ export function VendorAddData() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleFileChange = (field: VendorDocField) => (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setDocFiles((prev) => ({ ...prev, [field]: null }));
+      return;
+    }
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!ALLOWED_DOC_TYPES.includes(file.type) && !['jpg', 'jpeg', 'png'].includes(ext)) {
+      setErrorMsg('Document files must be JPG, JPEG, or PNG images.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_DOC_BYTES) {
+      setErrorMsg('Each document image must be 2 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setErrorMsg('');
+    setDocFiles((prev) => ({ ...prev, [field]: file }));
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
 
     if (!formData.type_of_entity) return setErrorMsg('Type of Entity is required.');
-    if (!formData.company_name) return setErrorMsg('Name of Company/Firm is required.');
-    if (!formData.contact_person) return setErrorMsg('Contact Person Name is required.');
-    if (!formData.email) return setErrorMsg('Email is required.');
-    if (!formData.phone) return setErrorMsg('Phone/Mobile is required.');
+    if (!formData.company_name.trim()) return setErrorMsg('Name of Company/Firm is required.');
+    if (!formData.contact_person.trim()) return setErrorMsg('Contact Person Name is required.');
+    if (!formData.email.trim()) return setErrorMsg('Email is required.');
+    if (!formData.phone.trim()) return setErrorMsg('Phone/Mobile is required.');
     if (!formData.register_for) return setErrorMsg('Register to Become is required.');
     if (!formData.state) return setErrorMsg('State is required.');
-    if (!formData.gst_number) return setErrorMsg('GST Number is required.');
+    if (!formData.gst_number.trim()) return setErrorMsg('GST Number is required.');
+    if (!formData.bank_name.trim()) return setErrorMsg('Bank Name is required.');
+    if (!formData.account_number.trim()) return setErrorMsg('Account Number is required.');
+    if (!formData.ifsc_code.trim()) return setErrorMsg('IFSC Code is required.');
     if (!formData.sow) return setErrorMsg('Scope of Work is required.');
 
     setSubmitting(true);
     try {
-      await vendorOperationsService.createVendor({
-        name: formData.contact_person,
-        company_name: formData.company_name,
-        contact_person: formData.contact_person,
-        email: formData.email,
-        phone: formData.phone,
-        type_of_entity: formData.type_of_entity,
-        register_for: formData.register_for,
+      const res = await vendorOperationsService.createVendor({
+        name: formData.contact_person.trim(),
+        contact: formData.phone.trim(),
+        email: formData.email.trim(),
+        firmIndi: formData.type_of_entity,
+        company: formData.company_name.trim(),
+        registerFor: formData.register_for,
         state: formData.state,
-        gst_number: formData.gst_number,
-        status: formData.status,
-        account_number: formData.account_number,
-        ifsc_code: formData.ifsc_code,
-        bank_name: formData.bank_name,
         sow: formData.sow,
+        gst: formData.gst_number.trim(),
+        bank: formData.bank_name.trim(),
+        account_no: formData.account_number.trim(),
+        ifsc: formData.ifsc_code.trim(),
+        status: formData.status === 'Active' ? 1 : 0,
+        profile_photo: docFiles.profile_photo,
+        aadhar_photo: docFiles.aadhar_photo,
+        pancard_photo: docFiles.pancard_photo,
+        self_signed: docFiles.self_signed,
       });
 
-      setSuccessMsg('Vendor registered successfully! Redirecting to Vendor Directory...');
+      setSuccessMsg(`${res.message || 'Vendor Added Successfully!'} Redirecting to Vendor Directory...`);
       setTimeout(() => {
         navigate('/vendor-management/vendor/view');
       }, 1200);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to register vendor.');
+      if (err?.errors && typeof err.errors === 'object') {
+        const allErrors = Object.values(err.errors).flat().filter(Boolean);
+        setErrorMsg(allErrors.length ? String(allErrors[0]) : err?.message || 'Failed to register vendor.');
+      } else {
+        setErrorMsg(err?.message || 'Failed to register vendor.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -423,6 +486,9 @@ export function VendorAddData() {
             <button type="button" className="swp-section-pill-btn" onClick={() => scrollTo(sec4)}>
               <span className="pill-num">4</span> Scope of Work
             </button>
+            <button type="button" className="swp-section-pill-btn" onClick={() => scrollTo(sec5)}>
+              <span className="pill-num">5</span> Documents
+            </button>
           </div>
         </div>
 
@@ -528,7 +594,13 @@ export function VendorAddData() {
                 required
                 disabled={submitting}
                 placeholder="vendor@company.com"
+                list="vendor-company-emails"
               />
+              <datalist id="vendor-company-emails">
+                {companyEmails.map((item, idx) => (
+                  <option key={`${item.email}-${idx}`} value={item.email} />
+                ))}
+              </datalist>
 
               {/* Phone/Mobile * */}
               <FloatingInput
@@ -616,32 +688,35 @@ export function VendorAddData() {
                 placeholder="22AAAAA0000A1Z5"
               />
 
-              {/* Bank Name */}
+              {/* Bank Name * */}
               <FloatingInput
                 label="Bank Name"
                 name="bank_name"
                 value={formData.bank_name}
                 onChange={handleChange}
+                required
                 disabled={submitting}
                 placeholder="e.g. State Bank of India"
               />
 
-              {/* Account Number */}
+              {/* Account Number * */}
               <FloatingInput
                 label="Account Number"
                 name="account_number"
                 value={formData.account_number}
                 onChange={handleChange}
+                required
                 disabled={submitting}
                 placeholder="Enter Bank Account Number"
               />
 
-              {/* IFSC Code */}
+              {/* IFSC Code * */}
               <FloatingInput
                 label="IFSC Code"
                 name="ifsc_code"
                 value={formData.ifsc_code}
                 onChange={handleChange}
+                required
                 disabled={submitting}
                 placeholder="e.g. SBIN0001234"
               />
@@ -684,6 +759,47 @@ export function VendorAddData() {
                   Scope of Work <span style={{ color: '#ef4444' }}>*</span>
                 </label>
               </div>
+            </div>
+          </div>
+
+          <hr className="swp-section-divider" />
+
+          {/* Section 5: Vendor Documents (Optional) */}
+          <div ref={sec5} className="swp-section-block">
+            <div className="swp-section-header">
+              <div className="swp-section-title-wrap">
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>5. Vendor Documents (Optional)</h3>
+                <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
+                  Upload JPG, JPEG, or PNG images (max 2 MB each)
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              {(
+                [
+                  { key: 'profile_photo', label: 'Profile Photo' },
+                  { key: 'aadhar_photo', label: 'Aadhar Photo' },
+                  { key: 'pancard_photo', label: 'PAN Card Photo' },
+                  { key: 'self_signed', label: 'Self Signed Document' },
+                ] as const
+              ).map(({ key, label }) => (
+                <div key={key} className="ax-float">
+                  <input
+                    type="file"
+                    id={key}
+                    name={key}
+                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                    onChange={handleFileChange(key)}
+                    disabled={submitting}
+                    className="ax-float__input"
+                    style={{ paddingTop: 14, fontSize: 12 }}
+                  />
+                  <label htmlFor={key} className="ax-float__label floating">
+                    {label} {docFiles[key] ? `(${docFiles[key]?.name})` : '(Optional)'}
+                  </label>
+                </div>
+              ))}
             </div>
           </div>
 

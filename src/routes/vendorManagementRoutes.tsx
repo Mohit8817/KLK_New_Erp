@@ -3,10 +3,9 @@ import { Route, Navigate } from 'react-router-dom';
 import { wrap } from './routeHelpers';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// SUPER ADMIN: VENDOR MANAGEMENT & USER MASTER
+// SUPER ADMIN: VENDOR MANAGEMENT
 // ═══════════════════════════════════════════════════════════════════════════
 const VendorManagementDashboard = lazy(() => import('../components/Vendor-Management/VendorManagementDashboard'));
-const AdminVendorUsersDashboard = lazy(() => import('../components/Vendor-Management/users/AdminVendorUsersDashboard'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SUPER ADMIN: ASSAM SWP
@@ -221,7 +220,6 @@ const GoaSRTAMCVerifySite = lazy(() => import('../components/Vendor-Management/g
 // ═══════════════════════════════════════════════════════════════════════════
 const VendorAddData = lazy(() => import('../components/Vendor-Management/operations').then(m => ({ default: m.VendorAddData })));
 const VendorViewData = lazy(() => import('../components/Vendor-Management/operations').then(m => ({ default: m.VendorViewData })));
-const VendorDLEUsersViewData = lazy(() => import('../components/Vendor-Management/operations').then(m => ({ default: m.VendorDLEUsersViewData })));
 const VendorWorkOrderAdd = lazy(() => import('../components/Vendor-Management/operations').then(m => ({ default: m.VendorWorkOrderAdd })));
 const VendorWorkOrderView = lazy(() => import('../components/Vendor-Management/operations').then(m => ({ default: m.VendorWorkOrderView })));
 const VendorWorkOrderAssignAdd = lazy(() => import('../components/Vendor-Management/operations').then(m => ({ default: m.VendorWorkOrderAssignAdd })));
@@ -310,7 +308,6 @@ const JammuSrtExpenseViewPayments = lazy(() => import('../components/Vendor-Mana
 export const vendorManagementRoutes: ReactElement[] = [
       // ── SUPER ADMIN: VENDOR MANAGEMENT ──
       <Route key="vm.dashboard" path="vendor-management" element={wrap(VendorManagementDashboard)} />,
-      <Route key="vm.users" path="vendor-management/users" element={wrap(AdminVendorUsersDashboard)} />,
 
       // ── ASSAM SWP ──
       <Route key="vm.assam.swp.dashboard" path="vendor-management/assam/swp/dashboard" element={wrap(AssamSwpDashboard)} />,
@@ -784,6 +781,8 @@ export const vendorManagementRoutes: ReactElement[] = [
 
       <Route key="vm.up.amc.resco.vpay" path="vendor-management/up/resco/amc/view-payment" element={wrap(UPRescoAMCViewPayment)} />,
       <Route key="vm.up.amc.resco.vpay2" path="up/resco/amc/view-payment" element={wrap(UPRescoAMCViewPayment)} />,
+      <Route key="vm.up.amc.resco.vpay3" path="vendor-management/up/resco/amc/payment" element={wrap(UPRescoAMCViewPayment)} />,
+      <Route key="vm.up.amc.resco.vpay4" path="up/resco/amc/payment" element={wrap(UPRescoAMCViewPayment)} />,
 
       // UP AMC: Up SSL
       <Route key="vm.up.amc.ssl.assign" path="vendor-management/up/ssl/amc/assign-light" element={wrap(UPSSLAMCAssignLight)} />,
@@ -1190,16 +1189,12 @@ export const vendorManagementRoutes: ReactElement[] = [
       <Route key="vm.ops.vendor.view2" path="view-vendor" element={wrap(VendorViewData)} />,
       <Route key="vm.ops.vendor.view3" path="vendor/view-vendor" element={wrap(VendorViewData)} />,
 
-      // DLE Users
-      <Route key="vm.ops.dle.users" path="vendor-management/dle-users" element={wrap(VendorDLEUsersViewData)} />,
-      <Route key="vm.ops.dle.users2" path="dle/users" element={wrap(VendorDLEUsersViewData)} />,
-      <Route key="vm.ops.dle.users3" path="vendor-management/dle/users" element={wrap(VendorDLEUsersViewData)} />,
-      <Route key="vm.ops.dle.users4" path="dle-users" element={wrap(VendorDLEUsersViewData)} />,
-
       // Work Order
       <Route key="vm.ops.wo.add" path="vendor-management/workorder/add" element={wrap(VendorWorkOrderAdd)} />,
       <Route key="vm.ops.wo.add2" path="vendor/add-workorder" element={wrap(VendorWorkOrderAdd)} />,
       <Route key="vm.ops.wo.add3" path="add-workorder" element={wrap(VendorWorkOrderAdd)} />,
+      <Route key="vm.ops.wo.edit" path="vendor-management/workorder/edit/:id" element={wrap(VendorWorkOrderAdd)} />,
+      <Route key="vm.ops.wo.edit2" path="vendor/edit-workorder/:id" element={wrap(VendorWorkOrderAdd)} />,
       <Route key="vm.ops.wo.view" path="vendor-management/workorder/view" element={wrap(VendorWorkOrderView)} />,
       <Route key="vm.ops.wo.view2" path="vendor/view-workorder" element={wrap(VendorWorkOrderView)} />,
       <Route key="vm.ops.wo.view3" path="view-workorder" element={wrap(VendorWorkOrderView)} />,

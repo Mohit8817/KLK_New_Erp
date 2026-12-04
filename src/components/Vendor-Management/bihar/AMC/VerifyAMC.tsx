@@ -1292,218 +1292,85 @@ export function BiharSSLAMCVerrifyAMC() {
       {/* ── Verification Action Modal ── */}
       <Modal
         open={Boolean(verifyingItem)}
-        onClose={() => setVerifyingItem(null)}
+        onClose={() => {
+          if (!submittingVerify) setVerifyingItem(null);
+        }}
         title="Verify SSL Streetlight AMC"
         subtitle={
           verifyingItem
-            ? `Pole #${verifyingItem.pole_no} (${verifyingItem.uid}) · ${verifyingItem.ward_no}, ${verifyingItem.panchayat}, ${verifyingItem.district}`
-            : undefined
+            ? `Pole #${verifyingItem.pole_no} (${verifyingItem.uid}) • ${verifyingItem.ward_no}, ${verifyingItem.panchayat}, ${verifyingItem.district}`
+            : ''
         }
-        maxWidth={640}
+        maxWidth={520}
         footer={
           <>
             <button
               type="button"
-              className="ax-btn ax-btn--ghost ax-btn--sm"
+              className="ax-button ax-button--secondary"
               onClick={() => setVerifyingItem(null)}
               disabled={submittingVerify}
+              style={{ padding: '6px 14px', fontSize: 13 }}
             >
               Cancel
             </button>
             <button
               type="button"
-              className="ax-btn ax-btn--primary ax-btn--sm"
+              className="ax-button ax-button--primary"
               onClick={handleSaveVerification}
               disabled={submittingVerify}
               style={{
-                background: verifyStatusCode === '1' ? '#10b981' : '#ef4444',
-                borderColor: verifyStatusCode === '1' ? '#10b981' : '#ef4444',
-                color: '#ffffff',
-                fontWeight: 700,
+                padding: '6px 18px',
+                fontSize: 13,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: verifyStatusCode === '1' ? '#10b981' : verifyStatusCode === '2' ? '#ef4444' : '#2563eb',
+                borderColor: verifyStatusCode === '1' ? '#10b981' : verifyStatusCode === '2' ? '#ef4444' : '#2563eb',
               }}
             >
+              {submittingVerify && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
               {submittingVerify ? 'Updating...' : verifyStatusCode === '1' ? 'Approve AMC' : 'Reject AMC'}
             </button>
           </>
         }
       >
-        {verifyingItem && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Pole Overview Card */}
-            <div
-              style={{
-                background: 'var(--ax-surface-subtle, #f8fafc)',
-                border: '1px solid var(--ax-border, #e2e8f0)',
-                borderRadius: 10,
-                padding: '14px 16px',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, 1fr)',
-                gap: '10px 16px',
-                fontSize: 12.5,
-              }}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveVerification();
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+              Verification Status <span style={{ color: '#ef4444' }}>*</span>
+            </label>
+            <select
+              value={verifyStatusCode}
+              onChange={(e) => setVerifyStatusCode(e.target.value as '1' | '2')}
+              required
+              className="ax-select"
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
             >
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)' }}>UID / Pole No:</span>{' '}
-                <strong style={{ color: 'var(--ax-text-strong)' }}>
-                  {verifyingItem.uid} / {verifyingItem.pole_no}
-                </strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)' }}>Phase & State:</span>{' '}
-                <strong>
-                  {verifyingItem.phase} ({verifyingItem.state})
-                </strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)' }}>Location:</span>{' '}
-                <strong>
-                  {verifyingItem.ward_no}, {verifyingItem.panchayat}, {verifyingItem.block}
-                </strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)' }}>District:</span>{' '}
-                <strong>{verifyingItem.district}</strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)' }}>AMC Visit Date:</span>{' '}
-                <strong>{fmtDate(verifyingItem.amc_date)}</strong>
-              </div>
-              <div>
-                <span style={{ color: 'var(--ax-text-muted)' }}>GPS Coordinates:</span>{' '}
-                <strong style={{ fontFamily: 'monospace' }}>
-                  {verifyingItem.amc_latitude}, {verifyingItem.amc_longitude}
-                </strong>
-              </div>
-              {verifyingItem.amc_remark && (
-                <div style={{ gridColumn: 'span 2' }}>
-                  <span style={{ color: 'var(--ax-text-muted)' }}>Field Remarks:</span>{' '}
-                  <span style={{ fontStyle: 'italic' }}>{verifyingItem.amc_remark}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Photos Preview Row */}
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ax-text-muted)', marginBottom: 4 }}>
-                  Luminary Night Photo
-                </div>
-                <MediaFileThumbnail
-                  file={verifyingItem.amc_image_1}
-                  onClick={(url) => setPreviewImage({ url, title: `Pole #${verifyingItem.pole_no} (${verifyingItem.uid}) - Luminary Photo` })}
-                  label="Luminary Photo"
-                />
-              </div>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ax-text-muted)', marginBottom: 4 }}>
-                  Battery & Controller Photo
-                </div>
-                <MediaFileThumbnail
-                  file={verifyingItem.amc_image_2}
-                  onClick={(url) => setPreviewImage({ url, title: `Pole #${verifyingItem.pole_no} (${verifyingItem.uid}) - Battery Photo` })}
-                  label="Battery Photo"
-                />
-              </div>
-            </div>
-
-            {/* Audit Verification Decision */}
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: 'var(--ax-text-muted)',
-                  letterSpacing: '0.04em',
-                  marginBottom: 8,
-                }}
-              >
-                Audit Verification Decision <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <div style={{ display: 'flex', gap: 16 }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                    padding: '8px 14px',
-                    borderRadius: 8,
-                    background: verifyStatusCode === '1' ? 'rgba(16, 185, 129, 0.1)' : '#f8fafc',
-                    border: verifyStatusCode === '1' ? '1px solid #10b981' : '1px solid #cbd5e1',
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="modal_verify_status"
-                    value="1"
-                    checked={verifyStatusCode === '1'}
-                    onChange={() => setVerifyStatusCode('1')}
-                  />
-                  <span style={{ color: '#16a34a', fontWeight: 700 }}>Approve AMC Visit</span>
-                </label>
-
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                    padding: '8px 14px',
-                    borderRadius: 8,
-                    background: verifyStatusCode === '2' ? 'rgba(239, 68, 68, 0.1)' : '#f8fafc',
-                    border: verifyStatusCode === '2' ? '1px solid #ef4444' : '1px solid #cbd5e1',
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="modal_verify_status"
-                    value="2"
-                    checked={verifyStatusCode === '2'}
-                    onChange={() => setVerifyStatusCode('2')}
-                  />
-                  <span style={{ color: '#dc2626', fontWeight: 700 }}>Reject AMC Visit</span>
-                </label>
-              </div>
-            </div>
-
-            {/* QA Audit Remarks */}
-            <div>
-              <label
-                htmlFor="qa_audit_remarks"
-                style={{
-                  display: 'block',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  color: 'var(--ax-text-muted)',
-                  letterSpacing: '0.04em',
-                  marginBottom: 6,
-                }}
-              >
-                QA Audit Remarks
-              </label>
-              <textarea
-                id="qa_audit_remarks"
-                rows={3}
-                placeholder="Enter streetlight glowing confirmation, lux check, battery voltage, or rejection details..."
-                value={verifyRemarks}
-                onChange={(e) => setVerifyRemarks(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 8,
-                  border: '1px solid #cbd5e1',
-                  fontSize: 13,
-                  boxSizing: 'border-box',
-                }}
-              />
-            </div>
+              <option value="1">Approved</option>
+              <option value="2">Rejected</option>
+            </select>
           </div>
-        )}
+
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+              Verification Remarks
+            </label>
+            <textarea
+              rows={3}
+              value={verifyRemarks}
+              onChange={(e) => setVerifyRemarks(e.target.value)}
+              placeholder="Enter audit QA remarks or rejection reason..."
+              className="ax-textarea"
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            />
+          </div>
+        </form>
       </Modal>
 
       {/* ── Photo Lightbox Preview Modal ── */}
