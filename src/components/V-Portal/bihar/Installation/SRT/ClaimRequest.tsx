@@ -1313,74 +1313,7 @@ export function Bihar_Installation_SRT_ClaimRequest() {
         </form>
       </Modal>
 
-      {/* ── Raise 3rd Payment Modal (now uses reusable Modal) ── */}
-      <Modal
-        open={!!raise3rdModalSite}
-        onClose={() => setRaise3rdModalSite(null)}
-        labelledBy="raise-3rd-modal-title"
-        dialogStyle={{ maxWidth: 500 }}
-      >
-        <div className="ax-modal__header">
-          <div>
-            <span className="ax-card__eyebrow">FINAL RELEASE (15%)</span>
-            <h2 className="ax-modal__title" id="raise-3rd-modal-title" style={{ fontSize: 15, fontWeight: 600, margin: '4px 0 0' }}>
-              Raise 3rd Payment Milestone
-            </h2>
-            <p style={{ fontSize: 12, color: 'var(--ax-text-muted)', margin: '4px 0 0' }}>
-              Site: {raise3rdModalSite?.site_name}
-            </p>
-          </div>
-          <button type="button" className="ax-modal__close" onClick={() => setRaise3rdModalSite(null)} aria-label="Close dialog">
-            {X_ICON}
-          </button>
-        </div>
-
-        <form onSubmit={handle3rdPaymentSubmit}>
-          <div className="ax-modal__body" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <label style={{ fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                Generation Evidence Image
-              </label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setGenImageFile(e.target.files?.[0] || null)}
-                style={{ width: '100%', fontSize: 12 }}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-                RMS Datalogger Image
-              </label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setRmsImageFile(e.target.files?.[0] || null)}
-                style={{ width: '100%', fontSize: 12 }}
-              />
-            </div>
-          </div>
-
-          <div className="ax-modal__footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
-            <button
-              type="button"
-              className="ax-btn ax-btn--secondary ax-btn--sm"
-              onClick={() => setRaise3rdModalSite(null)}
-              disabled={submitting3rd}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="ax-btn ax-btn--primary ax-btn--sm"
-              disabled={submitting3rd}
-            >
-              {submitting3rd ? 'Submitting…' : 'Submit 3rd Payment'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+  
     </div>
   );
 }

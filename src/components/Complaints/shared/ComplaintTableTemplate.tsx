@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
 import {
@@ -77,6 +78,141 @@ const KPI_ICONS: Record<NonNullable<ComplaintKpiConfig['icon']>, ReactNode> = {
     </svg>
   ),
 };
+
+const ACTION_DROPDOWN_CSS = `
+  .ula-action-btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
+    font-size: 12px; font-weight: 500; border-radius: 0; cursor: pointer;
+  }
+  .ula-menu {
+    position: fixed; z-index: 99999; box-sizing: border-box;
+    display: flex; flex-direction: column; padding: 4px 0; text-align: left;
+    background: var(--ax-surface-solid, #ffffff); border: 1px solid var(--ax-border, #e2e8f0); border-radius: 0;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.14), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  }
+  .ula-menu__item {
+    display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 8px 14px;
+    font: inherit; font-size: 12px; font-weight: 500; text-align: left; text-decoration: none;
+    color: var(--ax-text, #0f172a); background: transparent; border: 0; border-radius: 0; cursor: pointer;
+  }
+  .ula-menu__item:hover, .ula-menu__item:focus-visible { background: var(--ax-surface-subtle, #f1f5f9); outline: none; }
+  .ula-menu__item--danger:hover, .ula-menu__item--danger:focus-visible { background: #fef2f2; outline: none; }
+`;
+
+interface RowDropdownAction {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  danger?: boolean;
+  onClick: () => void;
+}
+
+const MENU_W = 164;
+
+function RowActionDropdown({ actions }: { actions: RowDropdownAction[] }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const menuH = Math.max(1, actions.length) * 36 + 12;
+
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const b = btnRef.current;
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - r.bottom;
+    const top = spaceBelow < menuH + 8 && r.top > menuH + 8 ? r.top - menuH - 4 : r.bottom + 4;
+    const left = Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8));
+    setPos({ top, left });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (btnRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const close = () => setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
+
+  if (actions.length === 0) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={btnRef}
+        className="ax-btn ax-btn--secondary ax-btn--sm ula-action-btn"
+        onClick={toggle}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <span>Action</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ width: 12, height: 12, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }}
+          aria-hidden="true"
+        >
+          <path d="M6 9l6 6l6 -6" />
+        </svg>
+      </button>
+
+      {open &&
+        pos &&
+        createPortal(
+          <div ref={menuRef} className="ula-menu" role="menu" style={{ top: pos.top, left: pos.left, width: MENU_W }}>
+            {actions.map((act) => (
+              <button
+                key={act.key}
+                type="button"
+                className={`ula-menu__item${act.danger ? ' ula-menu__item--danger' : ''}`}
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  act.onClick();
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  color: act.danger ? 'var(--ax-danger, #dc2626)' : undefined,
+                }}
+              >
+                {act.icon}
+                <span>{act.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
 
 function getValueByPath(row: ComplaintRecord, path: string): any {
   if (!row || typeof row !== 'object') return undefined;
@@ -973,6 +1109,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     <div className="solar-erp-page">
       <style>{TABLE_PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
+      <style>{ACTION_DROPDOWN_CSS}</style>
 
       <PageHead
         title={pageTitle}
@@ -1213,67 +1350,88 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                           {renderCell(col, row)}
                         </td>
                       ))}
-                      {showActionCol && (
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedForDetails(row)}
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600 }}
-                              title="View details"
-                            >
-                              Details
-                            </button>
+                      {showActionCol && (() => {
+                        const rowActions: RowDropdownAction[] = [
+                          {
+                            key: 'details',
+                            label: 'Details',
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#475569', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                            ),
+                            onClick: () => setSelectedForDetails(row),
+                          },
+                        ];
 
-                            {config.table.closeModal?.enabled && activeTab !== 'closed' && (
-                              <button
-                                type="button"
-                                onClick={() => openCloseModal(row)}
-                                className="ax-btn ax-btn--primary ax-btn--sm"
-                                style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
-                              >
-                                {config.table.closeModal.buttonLabel || 'Close'}
-                              </button>
-                            )}
+                        if (config.table.closeModal?.enabled && activeTab !== 'closed') {
+                          rowActions.push({
+                            key: 'close',
+                            label: config.table.closeModal.buttonLabel || 'Close',
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#059669', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                <polyline points="22 4 12 14.01 9 11.01" />
+                              </svg>
+                            ),
+                            onClick: () => openCloseModal(row),
+                          });
+                        }
 
-                            {config.table.actionModal && (
-                              <button
-                                type="button"
-                                onClick={() => openActionModal(row)}
-                                className="ax-btn ax-btn--secondary ax-btn--sm"
-                                style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
-                              >
-                                {config.table.actionModal.buttonLabel}
-                              </button>
-                            )}
+                        if (config.table.actionModal) {
+                          rowActions.push({
+                            key: 'action',
+                            label: config.table.actionModal.buttonLabel,
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#7c3aed', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                <path d="m9 12 2 2 4-4" />
+                              </svg>
+                            ),
+                            onClick: () => openActionModal(row),
+                          });
+                        }
 
-                            {config.table.allowEdit && (row.id || row.complaint_id) && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(`${config.routes.add}?edit=${encodeURIComponent(String(row.id ?? row.complaint_id))}`)
-                                }
-                                className="ax-btn ax-btn--secondary ax-btn--sm"
-                                style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600 }}
-                              >
-                                Edit
-                              </button>
-                            )}
+                        if (config.table.allowEdit && (row.id || row.complaint_id)) {
+                          rowActions.push({
+                            key: 'edit',
+                            label: 'Edit',
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#2563eb', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              </svg>
+                            ),
+                            onClick: () =>
+                              navigate(`${config.routes.add}?edit=${encodeURIComponent(String(row.id ?? row.complaint_id))}`),
+                          });
+                        }
 
-                            {config.table.allowDelete && (row.id || row.complaint_id) && (
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(row)}
-                                className="ax-btn ax-btn--ghost ax-btn--sm"
-                                style={{ padding: '4px 8px', fontSize: 11, color: '#dc2626', fontWeight: 600 }}
-                              >
-                                Delete
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      )}
+                        if (config.table.allowDelete && (row.id || row.complaint_id)) {
+                          rowActions.push({
+                            key: 'delete',
+                            label: 'Delete',
+                            danger: true,
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--ax-danger, #dc2626)', flexShrink: 0 }} aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                <path d="M10 11v6" />
+                                <path d="M14 11v6" />
+                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                              </svg>
+                            ),
+                            onClick: () => handleDelete(row),
+                          });
+                        }
+
+                        return (
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <RowActionDropdown actions={rowActions} />
+                          </td>
+                        );
+                      })()}
                     </tr>
                   );
                 })
