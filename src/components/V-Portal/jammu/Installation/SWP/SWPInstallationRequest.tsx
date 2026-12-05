@@ -590,7 +590,7 @@ export function SWPInstallationRequest() {
         }
         return `Vendor #${rowVendor}`;
       }
-      return 'App Testing';
+      return '—';
     },
     [loginVendorName]
   );

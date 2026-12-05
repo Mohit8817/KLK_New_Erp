@@ -527,11 +527,8 @@ export function VerifyLights() {
   // Media Lightbox Modal
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  // Vendor Name Lookup Map (populated from getAssignFormData, getDashboard + known fallbacks)
-  const [vendorMap, setVendorMap] = useState<Record<string | number, string>>({
-    '142': 'App Testing',
-    '212': 'mohit',
-  });
+  // Vendor Name Lookup Map (populated dynamically from getAssignFormData & getDashboard)
+  const [vendorMap, setVendorMap] = useState<Record<string | number, string>>({});
 
   // Helper to resolve vendor name across table, export, and details modal
   const getVendorName = useCallback(
@@ -550,8 +547,6 @@ export function VerifyLights() {
       if (vid !== undefined && vid !== null && String(vid).trim() !== '') {
         const key = String(vid).trim();
         if (vendorMap[key]) return vendorMap[key];
-        if (key === '142') return 'App Testing';
-        if (key === '212') return 'mohit';
         return `Vendor ${key}`;
       }
       return '—';
@@ -578,10 +573,7 @@ export function VerifyLights() {
         throw res.reason;
       }
 
-      const vMap: Record<string | number, string> = {
-        '142': 'App Testing',
-        '212': 'mohit',
-      };
+      const vMap: Record<string | number, string> = {};
       if (assignFormRes.status === 'fulfilled' && Array.isArray(assignFormRes.value.vendors)) {
         assignFormRes.value.vendors.forEach((v: any) => {
           const id = v.id ?? v.vendor ?? v.inst_vendor;

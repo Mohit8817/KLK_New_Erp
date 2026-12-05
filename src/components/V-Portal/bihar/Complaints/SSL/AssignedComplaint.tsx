@@ -1021,7 +1021,7 @@ export function Bihar_Complaint_SSL_AssignedComplaint() {
     setAttempted(false);
     setResolvingItem(item);
     setResolveError(null);
-    setResolvedBy((assignedData as any)?.name || vendor?.name || 'App Testing');
+    setResolvedBy((assignedData as any)?.name || vendor?.name);
     setBeneficiaryName(item.beneficiary_name || '');
     setContactNo(item.contact_no || '');
     setREmail(vendor?.email || '');

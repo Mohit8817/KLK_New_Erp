@@ -100,11 +100,134 @@ export const UP_COMPLAINT_APIS = {
     },
   } satisfies ComplaintApiEndpoints,
 
-  OFFGRID: {} as ComplaintApiEndpoints,
-  POWER_PACK: {} as ComplaintApiEndpoints,
-  SSL: {} as ComplaintApiEndpoints,
-  RESCO: {} as ComplaintApiEndpoints,
-  SRLMSRT: {} as ComplaintApiEndpoints,
+  OFFGRID: {
+    formInit: `${COMPLAINT_API_BASE_URL}/up/offgrid/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/up/offgrid/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/offgrid/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/up/offgrid/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/up/offgrid/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/up/offgrid/dashboard/up`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/offgrid/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/up/offgrid/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/up/offgrid/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/up/offgrid/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/offgrid/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      beneficiaries: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/offgrid/beneficiary-names?district=${encodeURIComponent(params.district || '')}`,
+      beneficiaryDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/offgrid/beneficiary-details?id=${encodeURIComponent(params.id || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+
+  POWER_PACK: {
+    formInit: `${COMPLAINT_API_BASE_URL}/up/powerpack/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/up/powerpack/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/powerpack/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/up/powerpack/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/up/powerpack/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/up/powerpack/dashboard/up`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/powerpack/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/up/powerpack/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/up/powerpack/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/up/powerpack/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/powerpack/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/powerpack/fetch-block?district=${encodeURIComponent(params.district || '')}`,
+      villages: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/powerpack/fetch-village?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      beneficiaries: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/powerpack/beneficiary-names?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&village=${encodeURIComponent(params.village || '')}`,
+      beneficiaryDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/powerpack/beneficiary-details?id=${encodeURIComponent(params.id || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+
+  SSL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/up/ssl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/up/ssl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/ssl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/up/ssl/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/up/ssl/view-complaint`,
+    viewAllList: `${COMPLAINT_API_BASE_URL}/up/ssl/view-all-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/up/ssl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/ssl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/up/ssl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/up/ssl/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/up/ssl/update-close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/ssl/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      districts: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/ssl/districts?type=${encodeURIComponent(params.ssl_type || params.type || '')}`,
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/ssl/blocks?district=${encodeURIComponent(params.district || '')}&type=${encodeURIComponent(params.ssl_type || params.type || '')}`,
+      panchyats: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/ssl/panchyats?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&type=${encodeURIComponent(params.ssl_type || params.type || '')}`,
+      beneficiaries: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/ssl/beneficiary-name?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&panchyat=${encodeURIComponent(params.panchyat || params.panchayat || '')}&type=${encodeURIComponent(params.ssl_type || params.type || '')}`,
+      beneficiaryDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/ssl/beneficiary-details?id=${encodeURIComponent(params.id || '')}&type=${encodeURIComponent(params.ssl_type || params.type || 'upssl12w')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+  RESCO: {
+    formInit: `${COMPLAINT_API_BASE_URL}/up/resco/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/up/resco/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/resco/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/up/resco/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/up/resco/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/up/resco/dashboard/up`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/resco/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/up/resco/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/up/resco/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/up/resco/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/resco/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      siteNames: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/resco/site-names?district=${encodeURIComponent(params.district || '')}`,
+      siteDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/resco/site-details?id=${encodeURIComponent(params.id || '')}&district=${encodeURIComponent(params.district || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+
+  SRLMSRT: {
+    formInit: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/srlmsrt/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/dashboard/up`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/srlmsrt/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/up/srlmsrt/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/srlmsrt/block?district=${encodeURIComponent(params.district || '')}`,
+      siteNames: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/srlmsrt/site-name?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      siteDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/up/srlmsrt/site-details?id=${encodeURIComponent(params.id || '')}`,
+      userAdd: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/user-add`,
+      userView: `${COMPLAINT_API_BASE_URL}/up/srlmsrt/user-view`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const BIHAR_COMPLAINT_APIS = {

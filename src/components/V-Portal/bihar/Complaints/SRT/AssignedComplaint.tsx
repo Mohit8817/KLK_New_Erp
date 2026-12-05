@@ -41,7 +41,7 @@ const X = (
 /* ───────── API response normalisation ─────────
  * Real API shape (GET /bihar/srt/complaint/assign):
  *   { status: true, data: { vendor, name, loginId, data[] (CLOSED), open[], approved[] (PENDING + REJECTED),
- *     open_complaint, approved_complaint, close_complaint, total_complaint, vendors{ "142": "App Testing" } } }
+
  *   - status / close_status are STRINGS ("0" | "1" | "2")  -> close_status "2" = rejected
  *   - `vendors` is a flat map id -> name (string), not objects
  *   - there is no `assigned_vendor_name`; only `assigned_to` (vendor id)
@@ -1371,7 +1371,7 @@ export function Bihar_Complaint_SRT_AssignedComplaint() {
     setAttempted(false);
     setResolvingItem(item);
     setResolveError(null);
-    setResolvedBy((assignedData as any)?.name || vendor?.name || 'App Testing');
+    setResolvedBy((assignedData as any)?.name || vendor?.name);
     setContactPerson(item.contact_person || item.site_name || '');
     setContactNumber(item.contact_number || '');
     setREmail(vendor?.email || '');

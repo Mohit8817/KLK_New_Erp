@@ -20,7 +20,7 @@ import {
   type UpSsl18wAmcReportRecord,
 } from '../../up-services';
 
-/* ───────── Responsive page CSS (Exact Bihar SRT / ULA reference, all columns scrollable) ───────── */
+/* ───────── Responsive page CSS (Exact Assam SWP View Assign reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -40,167 +40,80 @@ const PAGE_CSS = `
     margin-bottom: var(--ax-space-5, 20px);
   }
   @media (max-width: 1280px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+    .solar-erp-page .asw-cards-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 768px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .solar-erp-page .asw-cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 480px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: 1fr;
-    }
+    .solar-erp-page .asw-cards-row { grid-template-columns: 1fr; }
   }
 
   .solar-erp-page .asw-bifurcation-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 0px;
-    flex-wrap: wrap;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
   }
   .solar-erp-page .asw-pill-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    border-radius: 9999px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    border: 1px solid var(--ax-border, #cbd5e1);
-    background: var(--ax-surface, #ffffff);
-    color: var(--ax-text-muted, #64748b);
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 9999px;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    border: 1px solid var(--ax-border, #cbd5e1); background: var(--ax-surface, #ffffff); color: var(--ax-text-muted, #64748b);
   }
-  .solar-erp-page .asw-pill-btn:hover {
-    border-color: var(--ax-accent, #2563eb);
-    color: var(--ax-accent, #2563eb);
-  }
+  .solar-erp-page .asw-pill-btn:hover { border-color: #2563eb; color: #2563eb; }
   .solar-erp-page .asw-pill-btn.active {
-    background: var(--ax-gradient-accent, var(--ax-accent, #2563eb)) !important;
-    color: var(--ax-on-accent, #ffffff) !important;
-    border-color: transparent !important;
-    box-shadow: var(--ax-glow-accent, 0 2px 4px rgba(37, 99, 235, 0.2)) !important;
+    background: #2563eb; color: #ffffff; border-color: #2563eb; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
   }
 
   .solar-erp-page .ax-card__header {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
+    display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px;
   }
-  .solar-erp-page .ax-card__titles {
-    flex: 1 1 220px;
-    min-width: 220px;
-    max-width: 100%;
-  }
+  .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 220px; max-width: 100%; }
   .solar-erp-page .ax-card__title,
   .solar-erp-page .ax-card__eyebrow,
   .solar-erp-page .ax-card__subtitle {
-    max-width: none;
-    word-break: normal;
-    overflow-wrap: normal;
-    hyphens: none;
+    max-width: none; word-break: normal; overflow-wrap: normal; hyphens: none;
   }
   .solar-erp-page .ax-card__subtitle { line-height: 1.45; }
 
   .solar-erp-page .ax-card__actions {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-    gap: 8px;
+    flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: center;
+    justify-content: flex-end; flex-wrap: nowrap; gap: 8px;
   }
-  .solar-erp-page .ax-card__actions .ax-cluster {
-    flex-wrap: nowrap !important;
-    min-width: 0;
-    justify-content: flex-end;
-  }
+  .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: nowrap !important; min-width: 0; justify-content: flex-end; }
 
   .solar-erp-page .ax-card__actions .ax-search,
-  .solar-erp-page .ax-card__actions [class*="search"] {
-    flex: 1 1 140px;
-    min-width: 200px;
-    max-width: 240px;
-  }
+  .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 140px; min-width: 200px; max-width: 240px; }
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
-  .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-    flex: 0 1 auto;
-    min-width: 0;
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-  .solar-erp-page .ax-export-toolbar__button {
-    padding-inline: 8px !important;
-    min-width: 0;
-  }
+  .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; gap: 4px; }
+  .solar-erp-page .ax-export-toolbar__button { padding-inline: 8px !important; min-width: 0; }
 
   /* All table columns fully scrollable horizontally - no sticky/fixed columns */
-  .solar-erp-page .ax-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    width: 100%;
-  }
+  .solar-erp-page .ax-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
 
   @media (max-width: 1100px) {
-    .solar-erp-page .ax-export-toolbar__button {
-      font-size: 0;
-      gap: 0;
-      padding: 0 8px !important;
-      justify-content: center;
-    }
-    .solar-erp-page .ax-export-toolbar__button svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-    }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 0; gap: 0; padding: 0 8px !important; justify-content: center; }
+    .solar-erp-page .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 180px; }
   }
 
   @media (max-width: 760px) {
-    .solar-erp-page .ax-card__header {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-      gap: 10px;
-    }
-    .solar-erp-page .ax-card__titles {
-      flex: 0 0 auto;
-      min-width: 0;
-      width: 100%;
-      max-width: 100%;
-    }
+    .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
+    .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
     .solar-erp-page .ax-card__title {
-      font-family: var(--ax-font-display);
-      font-size: var(--ax-text-md);
-      line-height: var(--ax-leading-md);
+      font-family: var(--ax-font-display); font-size: var(--ax-text-md); line-height: var(--ax-leading-md);
     }
-    .solar-erp-page .ax-card__actions {
-      flex: 0 0 auto;
-      width: 100%;
-      margin-left: 0;
-      justify-content: stretch;
-    }
-    .solar-erp-page .ax-card__actions .ax-cluster {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      width: 100%;
-      gap: 8px;
-    }
+    .solar-erp-page .ax-card__actions { flex: 0 0 auto; width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: flex-start; }
+    .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: wrap !important; width: 100%; justify-content: flex-start; gap: 8px; }
     .solar-erp-page .ax-card__actions .ax-search,
-    .solar-erp-page .ax-card__actions [class*="search"] { min-width: 0; max-width: none; width: 100%; }
+    .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
     .solar-erp-page .ax-card__actions .ax-export-toolbar,
-    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { justify-self: end; }
+    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+  }
+
+  @media (max-width: 490px) {
+    .solar-erp-page .ax-export-toolbar__button { font-size: 11px; height: 28px; padding: 0 6px !important; }
+    .solar-erp-page .ax-export-toolbar { gap: 4px; }
   }
 `;
 
@@ -213,9 +126,7 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: center;
     padding: 20px;
   }
-  .ax-modal__backdrop {
-    position: fixed; inset: 0; background: transparent;
-  }
+  .ax-modal__backdrop { position: fixed; inset: 0; background: transparent; }
   .ax-modal__dialog {
     position: relative; z-index: 1; background: #ffffff;
     border-radius: 16px; border: 1px solid var(--ax-border, #e2e8f0);
@@ -234,10 +145,7 @@ const OVERLAY_CSS = `
     color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
     transition: all 0.15s ease;
   }
-  .ax-modal__close:hover {
-    background: var(--ax-surface-hover, #e2e8f0);
-    color: var(--ax-text-strong, #0f172a);
-  }
+  .ax-modal__close:hover { background: var(--ax-surface-hover, #e2e8f0); color: var(--ax-text-strong, #0f172a); }
   .ax-modal__body { padding: 24px; overflow-y: auto; max-height: calc(85vh - 120px); }
   .ax-modal__footer {
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
@@ -268,23 +176,70 @@ const X_ICON = (
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/* ───────── Shared KPI Card Component ───────── */
+/* ───────── Modal Dialog Component (Assam pattern) ───────── */
+function Modal({
+  open, onClose, title, subtitle, children, footer, maxWidth = 640,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  maxWidth?: number;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return createPortal(
+    <div className="ax-modal" role="dialog" aria-modal="true">
+      <div className="ax-modal__backdrop" onClick={onClose} />
+      <div
+        ref={dialogRef}
+        className="ax-modal__dialog"
+        style={{ maxWidth, width: '92%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
+      >
+        <div className="ax-modal__header">
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong)' }}>{title}</h3>
+            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted)' }}>{subtitle}</p>}
+          </div>
+          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
+            {X_ICON}
+          </button>
+        </div>
+        <div className="ax-modal__body">{children}</div>
+        {footer && <div className="ax-modal__footer">{footer}</div>}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+/* ───────── KPI Card Component (Assam pattern) ───────── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
-const KPI_TONES: Record<KpiTone, { color: string; bg: string }> = {
-  accent: { color: '#2563eb', bg: 'rgba(37, 99, 235, 0.12)' },
-  cyan: { color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.12)' },
-  emerald: { color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
-  amber: { color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
-  violet: { color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.12)' },
+const TONE: Record<KpiTone, { bg: string; fg: string }> = {
+  accent: { bg: 'rgba(37, 99, 235, 0.12)', fg: '#2563eb' },
+  cyan: { bg: 'color-mix(in oklab, var(--ax-viz-cyan, #06b6d4) 14%, transparent)', fg: '#0891b2' },
+  emerald: { bg: 'color-mix(in oklab, var(--ax-viz-emerald, #10b981) 14%, transparent)', fg: '#16a34a' },
+  amber: { bg: 'color-mix(in oklab, var(--ax-viz-amber, #f59e0b) 14%, transparent)', fg: '#d97706' },
+  violet: { bg: 'color-mix(in oklab, var(--ax-viz-violet, #8b5cf6) 14%, transparent)', fg: '#7c3aed' },
 };
 
 function KpiCard({
-  icon,
-  tone,
-  label,
-  value,
-  sub,
+  icon, tone, label, value, sub,
 }: {
   icon: ReactNode;
   tone: KpiTone;
@@ -292,43 +247,59 @@ function KpiCard({
   value: number | string;
   sub: string;
 }) {
-  const t = KPI_TONES[tone];
+  const t = TONE[tone];
   return (
-    <div
-      style={{
-        background: 'var(--ax-surface, #ffffff)',
-        border: '1px solid var(--ax-border, #e2e8f0)',
-        borderRadius: 12,
-        padding: '16px 20px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 6,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ax-text-muted, #64748b)' }}>{label}</span>
+    <div className="ax-card" style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: t.bg,
-            color: t.color,
+            width: 28, height: 28, borderRadius: 8, background: t.bg, color: t.fg,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}
         >
-          <span style={{ width: 18, height: 18, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>
+          <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
+        </span>
+        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
+          {label}
         </span>
       </div>
-      <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
-        {value}
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>{sub}</div>
+      <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>{value}</div>
+      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>{sub}</div>
     </div>
   );
 }
+
+/* ── Pill badges (Assam View Assign pattern) ── */
+type BadgeTone = 'success' | 'danger' | 'warning' | 'info';
+
+const BADGE_TONE: Record<BadgeTone, { color: string; bg: string; border: string }> = {
+  success: { color: '#16a34a', bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.25)' },
+  danger: { color: '#dc2626', bg: 'rgba(220, 38, 38, 0.1)', border: 'rgba(220, 38, 38, 0.25)' },
+  warning: { color: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', border: 'rgba(217, 119, 6, 0.25)' },
+  info: { color: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.25)' },
+};
+
+function PillBadge({ tone, label }: { tone: BadgeTone; label: string }) {
+  const b = BADGE_TONE[tone];
+  return (
+    <span
+      className="ax-badge"
+      style={{
+        padding: '3px 8px', fontSize: 11, fontWeight: 700, color: b.color, background: b.bg,
+        border: `1px solid ${b.border}`, borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 4,
+      }}
+    >
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: b.color }} />
+      {label}
+    </span>
+  );
+}
+
+const verifyTone = (code: number): { tone: BadgeTone; label: string } => {
+  if (code === 1) return { tone: 'success', label: 'Approved' };
+  if (code === 2) return { tone: 'danger', label: 'Rejected' };
+  return { tone: 'warning', label: 'Pending' };
+};
 
 function fmtDate(val?: string | null): string {
   if (!val) return '—';
@@ -341,76 +312,135 @@ function fmtDate(val?: string | null): string {
   return String(val).slice(0, 10);
 }
 
-/* ───────── Media Lightbox Previewer ───────── */
-function MediaLightbox({ url, onClose }: { url: string | null; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, Boolean(url));
+/* ───────── Image helpers ───────── */
+const hasMedia = (path?: string | null) =>
+  !!path && path !== '—' && String(path).trim() !== '' && String(path).toLowerCase() !== 'null';
 
-  useEffect(() => {
-    if (!url) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [url, onClose]);
+/* ── In-Row Media File Thumbnail Component ── */
+function MediaThumb({
+  path, label, onOpen,
+}: {
+  path?: string | null;
+  label: string;
+  onOpen: (url: string) => void;
+}) {
+  if (!hasMedia(path)) {
+    return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>—</span>;
+  }
+  const candidates = getUpAmcMediaCandidates(path as string, 'ssl18w');
+  const url = candidates[0] || resolveUpAmcMediaUrl(path as string, 'ssl18w');
+  const isPdf = /\.pdf($|\?)/i.test(path as string);
 
-  if (!url) return null;
-  const isPdf = /\.pdf($|\?)/i.test(url);
-
-  return createPortal(
-    <div className="ax-modal" role="dialog" aria-modal="true" style={{ zIndex: 10050 }}>
-      <div className="ax-modal__backdrop" onClick={onClose} />
-      <div
-        ref={dialogRef}
-        className="ax-modal__dialog"
-        style={{ maxWidth: 880, width: '94%', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}
-      >
-        <div className="ax-modal__header">
-          <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-            Inspection Image Preview
-          </h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => downloadUpAmcMediaFile(url, 'ssl18w_amc_photo')}
-              className="ax-btn ax-btn--secondary ax-btn--xs"
-              style={{ color: '#0f766e', borderColor: '#99f6e4', background: '#f0fdfa' }}
-            >
-              Download ⬇
-            </button>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ax-btn ax-btn--secondary ax-btn--xs"
-              style={{ textDecoration: 'none' }}
-            >
-              Open in New Tab ↗
-            </a>
-            <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close modal">
-              {X_ICON}
-            </button>
-          </div>
+  return (
+    <div
+      onClick={(e) => {
+        const activeSrc = e.currentTarget.querySelector('img')?.getAttribute('src');
+        onOpen(activeSrc || url);
+      }}
+      title={`Click to view ${label}`}
+      style={{
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        width: 44, height: 44, borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc',
+        cursor: 'pointer', overflow: 'hidden', position: 'relative',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.05)', transition: 'all 0.15s ease',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'scale(1.06)';
+        e.currentTarget.style.borderColor = '#2563eb';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'scale(1)';
+        e.currentTarget.style.borderColor = '#cbd5e1';
+      }}
+    >
+      {isPdf ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth={2} style={{ width: 18, height: 18 }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#ef4444', lineHeight: 1 }}>PDF</span>
         </div>
-        <div className="ax-modal__body" style={{ display: 'flex', justifyContent: 'center', background: '#0f172a', padding: 16 }}>
-          {isPdf ? (
-            <iframe
-              src={url}
-              title="PDF Document Preview"
-              style={{ width: '100%', height: '72vh', border: 'none', borderRadius: 8, background: '#fff' }}
-            />
-          ) : (
-            <img
-              src={url}
-              alt="Inspection Full Preview"
-              style={{ maxWidth: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 8 }}
-            />
-          )}
-        </div>
+      ) : (
+        <img
+          src={url}
+          alt={label}
+          data-idx="0"
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={(e) => {
+            const imgEl = e.currentTarget;
+            const next = Number(imgEl.getAttribute('data-idx') || '0') + 1;
+            if (next < candidates.length) {
+              imgEl.setAttribute('data-idx', String(next));
+              imgEl.src = candidates[next];
+              return;
+            }
+            imgEl.style.display = 'none';
+            if (imgEl.parentElement && !imgEl.parentElement.querySelector('.media-fallback-img')) {
+              const span = document.createElement('span');
+              span.className = 'media-fallback-img';
+              span.innerText = 'IMG';
+              span.style.fontSize = '10px';
+              span.style.fontWeight = '700';
+              span.style.color = '#2563eb';
+              imgEl.parentElement.appendChild(span);
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ───────── Detail modal photo card ───────── */
+function DetailPhotoCard({
+  path, title, onOpen,
+}: {
+  path?: string | null;
+  title: string;
+  onOpen: (url: string) => void;
+}) {
+  const ok = hasMedia(path);
+  const candidates = ok ? getUpAmcMediaCandidates(path as string, 'ssl18w') : [];
+  const fullUrl = candidates[0] || (ok ? resolveUpAmcMediaUrl(path as string, 'ssl18w') : null);
+
+  return (
+    <div style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center', background: '#fff' }}>
+      <div style={{ padding: '4px 6px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
+        {title}
       </div>
-    </div>,
-    document.body
+      {fullUrl ? (
+        <div
+          onClick={(e) => {
+            const activeSrc = e.currentTarget.querySelector('img')?.getAttribute('src');
+            onOpen(activeSrc || fullUrl);
+          }}
+          style={{ padding: 6, cursor: 'pointer', background: '#f1f5f9', minHeight: 110, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <img
+            src={fullUrl}
+            alt={title}
+            data-idx="0"
+            style={{ width: '100%', height: 100, objectFit: 'cover', borderRadius: 6 }}
+            onError={(e) => {
+              const el = e.currentTarget;
+              const next = Number(el.getAttribute('data-idx') || '0') + 1;
+              if (next < candidates.length) {
+                el.setAttribute('data-idx', String(next));
+                el.src = candidates[next];
+                return;
+              }
+              el.style.display = 'none';
+            }}
+          />
+          <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>Click to zoom ↗</div>
+        </div>
+      ) : (
+        <div style={{ minHeight: 110, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: 12, background: '#f1f5f9' }}>
+          No image uploaded
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -453,6 +483,13 @@ export function UPSSL18WAMCVerifyAssignLight() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const openVerify = (row: UpSsl18wAmcReportRecord) => {
+    setSelectedRowForVerify(row);
+    setVerifyStatusAction(1);
+    setVerifyRemarksInput('');
+    setErrorMsg('');
+  };
 
   // Verify / Reject Action
   const handleVerifySubmit = async () => {
@@ -527,18 +564,9 @@ export function UPSSL18WAMCVerifyAssignLight() {
       const idStr = String(r.id);
 
       return (
-        uid.includes(q) ||
-        benName.includes(q) ||
-        benContact.includes(q) ||
-        monthYr.includes(q) ||
-        vendor.includes(q) ||
-        dist.includes(q) ||
-        blk.includes(q) ||
-        vil.includes(q) ||
-        pole.includes(q) ||
-        rem.includes(q) ||
-        verifyBy.includes(q) ||
-        idStr.includes(q)
+        uid.includes(q) || benName.includes(q) || benContact.includes(q) || monthYr.includes(q) ||
+        vendor.includes(q) || dist.includes(q) || blk.includes(q) || vil.includes(q) ||
+        pole.includes(q) || rem.includes(q) || verifyBy.includes(q) || idStr.includes(q)
       );
     });
   }, [activeDataset, districtFilter, searchQuery]);
@@ -546,14 +574,8 @@ export function UPSSL18WAMCVerifyAssignLight() {
   const pagination = usePagination(filteredList, { initialPageSize: 100 });
 
   // Summary metrics
-  const approvedCount = useMemo(
-    () => verifiedReports.filter((r) => Number(r.verify_status) === 1).length,
-    [verifiedReports]
-  );
-  const rejectedCount = useMemo(
-    () => verifiedReports.filter((r) => Number(r.verify_status) === 2).length,
-    [verifiedReports]
-  );
+  const approvedCount = useMemo(() => verifiedReports.filter((r) => Number(r.verify_status) === 1).length, [verifiedReports]);
+  const rejectedCount = useMemo(() => verifiedReports.filter((r) => Number(r.verify_status) === 2).length, [verifiedReports]);
   const pendingCount = pendingReports.length;
   const installedCount = pendingReports.length + verifiedReports.length;
   const totalSiteCount = installedCount;
@@ -595,14 +617,8 @@ export function UPSSL18WAMCVerifyAssignLight() {
   }, [activeTab]);
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const fileBase =
-    activeTab === 'pending'
-      ? 'UP_SSL18W_AMC_Pending_Verification'
-      : 'UP_SSL18W_AMC_Verified_Reports';
-  const fileTitle =
-    activeTab === 'pending'
-      ? 'UP SSL 18W AMC Verification Pending'
-      : 'UP SSL 18W AMC Approved / Rejected Data';
+  const fileBase = activeTab === 'pending' ? 'UP_SSL18W_AMC_Pending_Verification' : 'UP_SSL18W_AMC_Verified_Reports';
+  const fileTitle = activeTab === 'pending' ? 'UP SSL 18W AMC Verification Pending' : 'UP SSL 18W AMC Approved / Rejected Data';
 
   const downloadTextFile = (content: string, filename: string, mimeType: string) => {
     const blob = new Blob([content], { type: `${mimeType};charset=utf-8;` });
@@ -676,76 +692,13 @@ export function UPSSL18WAMCVerifyAssignLight() {
     w.focus();
   };
 
-  const renderImageThumbnail = (path?: string | null, label = 'Photo') => {
-    if (!path || path === '—' || String(path).trim() === '' || String(path).toLowerCase() === 'null') {
-      return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>—</span>;
-    }
-    const candidates = getUpAmcMediaCandidates(path, 'ssl18w');
-    const url = candidates[0] || resolveUpAmcMediaUrl(path, 'ssl18w');
-    const isPdf = /\.pdf($|\?)/i.test(path);
-
-    return (
-      <div
-        onClick={(e) => {
-          const activeSrc = e.currentTarget.querySelector('img')?.getAttribute('src');
-          setLightboxUrl(activeSrc || url);
-        }}
-        title={`Click to view ${label}`}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 40,
-          height: 40,
-          borderRadius: 6,
-          border: '1px solid #cbd5e1',
-          background: '#f8fafc',
-          cursor: 'pointer',
-          overflow: 'hidden',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-          transition: 'all 0.15s ease',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.transform = 'scale(1.06)';
-          e.currentTarget.style.borderColor = '#2563eb';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.transform = 'scale(1)';
-          e.currentTarget.style.borderColor = '#cbd5e1';
-        }}
-      >
-        {isPdf ? (
-          <span style={{ fontSize: 9, fontWeight: 700, color: '#ef4444' }}>PDF</span>
-        ) : (
-          <img
-            src={url}
-            alt={label}
-            data-idx="0"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            onError={(e) => {
-              const imgEl = e.currentTarget;
-              const next = Number(imgEl.getAttribute('data-idx') || '0') + 1;
-              if (next < candidates.length) {
-                imgEl.setAttribute('data-idx', String(next));
-                imgEl.src = candidates[next];
-                return;
-              }
-              imgEl.style.display = 'none';
-              if (imgEl.parentElement && !imgEl.parentElement.querySelector('.media-fallback-img')) {
-                const span = document.createElement('span');
-                span.className = 'media-fallback-img';
-                span.innerText = 'IMG';
-                span.style.fontSize = '9px';
-                span.style.fontWeight = '700';
-                span.style.color = '#2563eb';
-                imgEl.parentElement.appendChild(span);
-              }
-            }}
-          />
-        )}
-      </div>
-    );
-  };
+  /* Details modal derived values */
+  const dRow = selectedRowForDetails;
+  const dStatus = dRow ? Number(dRow.verify_status) : 0;
+  const dVerify = verifyTone(dStatus);
+  const dLat = dRow?.latitude;
+  const dLng = dRow?.longitude;
+  const dHasGps = Boolean(dLat && dLng && String(dLat) !== '0.0' && String(dLng) !== '0.0');
 
   return (
     <div className="solar-erp-page">
@@ -766,18 +719,10 @@ export function UPSSL18WAMCVerifyAssignLight() {
           <div className="ax-cluster" style={{ gap: 8 }}>
             <button
               type="button"
-              className="ax-btn ax-btn--secondary"
+              className="ax-btn ax-btn--secondary ax-btn--sm"
               onClick={loadData}
               disabled={loading}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                height: 32,
-                padding: '0 12px',
-                fontSize: 12,
-                fontWeight: 600,
-              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', fontSize: 12, fontWeight: 600 }}
             >
               <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                 <path d="M23 4v6h-6" />
@@ -787,17 +732,8 @@ export function UPSSL18WAMCVerifyAssignLight() {
             </button>
             <Link
               to="/vendor-management/up/ssl18w/amc/view-assign-light"
-              className="ax-btn ax-btn--primary"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                height: 32,
-                padding: '0 12px',
-                fontSize: 12,
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-              }}
+              className="ax-btn ax-btn--primary ax-btn--sm"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}
             >
               View Assign Lights
             </Link>
@@ -809,24 +745,12 @@ export function UPSSL18WAMCVerifyAssignLight() {
       {errorMsg && (
         <div
           style={{
-            padding: '12px 16px',
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
-            borderRadius: 8,
-            marginBottom: 16,
-            fontSize: 13,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c',
+            borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}
         >
           <span>✕ {errorMsg}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMsg('')}
-            style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
-          >
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>
             ×
           </button>
         </div>
@@ -835,24 +759,12 @@ export function UPSSL18WAMCVerifyAssignLight() {
       {successMsg && (
         <div
           style={{
-            padding: '12px 16px',
-            background: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            color: '#065f46',
-            borderRadius: 8,
-            marginBottom: 16,
-            fontSize: 13,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46',
+            borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}
         >
           <span>✓ {successMsg}</span>
-          <button
-            type="button"
-            onClick={() => setSuccessMsg('')}
-            style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}
-          >
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>
             ×
           </button>
         </div>
@@ -923,39 +835,35 @@ export function UPSSL18WAMCVerifyAssignLight() {
         />
       </div>
 
-      {/* ── Report Wise Bifurcation Section ── */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)', marginBottom: 8 }}>
-          Report Wise Bifurcation:
-        </div>
-        <div className="asw-bifurcation-row">
-          <button
-            type="button"
-            className={`asw-pill-btn ${activeTab === 'pending' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('pending');
-              pagination.setPage(1);
-            }}
-          >
-            Verification Pending
-            <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'pending' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
-              {pendingReports.length}
-            </span>
-          </button>
-          <button
-            type="button"
-            className={`asw-pill-btn ${activeTab === 'approved_rejected' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('approved_rejected');
-              pagination.setPage(1);
-            }}
-          >
-            Approved / Rejected SSL 18W Data
-            <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'approved_rejected' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
-              {verifiedReports.length}
-            </span>
-          </button>
-        </div>
+      {/* ── Report Wise Bifurcation Pills ── */}
+      <div className="asw-bifurcation-row">
+        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
+        <button
+          type="button"
+          className={`asw-pill-btn ${activeTab === 'pending' ? 'active' : ''}`}
+          onClick={() => {
+            setActiveTab('pending');
+            pagination.setPage(1);
+          }}
+        >
+          Verification Pending
+          <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'pending' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
+            {pendingReports.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          className={`asw-pill-btn ${activeTab === 'approved_rejected' ? 'active' : ''}`}
+          onClick={() => {
+            setActiveTab('approved_rejected');
+            pagination.setPage(1);
+          }}
+        >
+          Approved / Rejected SSL 18W Data
+          <span style={{ padding: '1px 6px', borderRadius: 10, background: activeTab === 'approved_rejected' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', fontSize: 11 }}>
+            {verifiedReports.length}
+          </span>
+        </button>
       </div>
 
       {/* ── Main Data Card ── */}
@@ -985,9 +893,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
                 >
                   <option value="all">All Districts</option>
                   {districtList.map((dist) => (
-                    <option key={dist} value={dist}>
-                      {dist}
-                    </option>
+                    <option key={dist} value={dist}>{dist}</option>
                   ))}
                 </select>
               )}
@@ -1006,12 +912,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
                   Reset
                 </button>
               )}
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Search UID, pole, luminary, village..."
-                size="sm"
-              />
+              <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search UID, pole, luminary, village..." size="sm" />
               <TableExportToolbar
                 onCopy={() => copyToClipboard(filteredList, exportCols)}
                 onExportCSV={() => exportToCSV(filteredList, exportCols, `${fileBase}_${stamp}`)}
@@ -1027,7 +928,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 2250 }}>
             <thead className="ax-table__head">
               <tr>
-                <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>Sr. No.</th>
+                <th className="ax-table__th">Sr. No.</th>
                 <th className="ax-table__th">AMC Type</th>
                 <th className="ax-table__th">Months</th>
                 <th className="ax-table__th">State</th>
@@ -1047,16 +948,13 @@ export function UPSSL18WAMCVerifyAssignLight() {
                 <th className="ax-table__th">Vendor Name</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Verify Status</th>
-
                 {activeTab === 'approved_rejected' && (
                   <>
                     <th className="ax-table__th">Verify By</th>
                     <th className="ax-table__th">Verify Remarks</th>
                   </>
                 )}
-                <th className="ax-table__th" style={{ textAlign: 'center', width: activeTab === 'pending' ? 140 : 90 }}>
-                  Action
-                </th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -1082,6 +980,8 @@ export function UPSSL18WAMCVerifyAssignLight() {
                 pagination.paged.map((row: UpSsl18wAmcReportRecord, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const verifyStatus = Number(row.verify_status);
+                  const vt = verifyTone(verifyStatus);
+                  const isLocked = verifyStatus === 1 || verifyStatus === 2;
                   const lat = row.latitude;
                   const lng = row.longitude;
                   const hasGps = Boolean(lat && lng && String(lat) !== '0.0' && String(lng) !== '0.0');
@@ -1093,50 +993,21 @@ export function UPSSL18WAMCVerifyAssignLight() {
 
                   return (
                     <tr key={row.id}>
-                      {/* 1. Sr. No. */}
-                      <td className="ax-table__td" style={{ fontWeight: 600, textAlign: 'center' }}>
-                        {globalIdx}
-                      </td>
-
-                      {/* 2. AMC Type */}
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">
-                        <span className="ax-badge ax-badge--soft ax-badge--accent" style={{ fontWeight: 600 }}>
-                          {formatUpAmcStatusLabel(row.amc_type ?? row.amc_status, 'Monthly')}
-                        </span>
+                        <PillBadge tone="info" label={formatUpAmcStatusLabel(row.amc_type ?? row.amc_status, 'Monthly')} />
                       </td>
-
-                      {/* 3. Months */}
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
                         {row.month_year || (row.month && row.year ? `${row.month}-${row.year}` : '—')}
                       </td>
-
-                      {/* 4. State */}
                       <td className="ax-table__td">{row.state || 'up'}</td>
-
-                      {/* 5. District */}
-                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.district || '—'}
-                      </td>
-
-                      {/* 6. Block */}
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.district || '—'}</td>
                       <td className="ax-table__td">{row.block || '—'}</td>
-
-                      {/* 7. Village */}
-                      <td className="ax-table__td" style={{ fontWeight: 600, color: '#0f172a' }}>
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.village || row.panchayat || row.site_name || '—'}
                       </td>
-
-                      {/* 8. Beneficiary Name */}
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.beneficiary_name || '—'}
-                      </td>
-
-                      {/* 9. Beneficiary Contact */}
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace', color: '#0284c7' }}>
-                        {row.beneficiary_contact || '—'}
-                      </td>
-
-                      {/* 10. Latitude */}
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.beneficiary_name || '—'}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{row.beneficiary_contact || '—'}</td>
                       <td className="ax-table__td">
                         {hasGps ? (
                           <a
@@ -1152,8 +1023,6 @@ export function UPSSL18WAMCVerifyAssignLight() {
                           <span style={{ color: 'var(--ax-text-muted)' }}>{lat || '—'}</span>
                         )}
                       </td>
-
-                      {/* 11. Longitude */}
                       <td className="ax-table__td">
                         {hasGps ? (
                           <a
@@ -1169,124 +1038,26 @@ export function UPSSL18WAMCVerifyAssignLight() {
                           <span style={{ color: 'var(--ax-text-muted)' }}>{lng || '—'}</span>
                         )}
                       </td>
-
-                      {/* 12. Remarks */}
                       <td className="ax-table__td" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 12 }}>
                         {row.remark || row.remarks || '—'}
                       </td>
-
-                      {/* 13. AMC Date */}
-                      <td className="ax-table__td">
-                        {amcDateRaw ? fmtDate(amcDateRaw) : '—'}
-                      </td>
-
-                      {/* 14. AMC Image-1 */}
+                      <td className="ax-table__td">{amcDateRaw ? fmtDate(amcDateRaw) : '—'}</td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img1} label="AMC Image-1" onOpen={setLightboxUrl} /></td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img2} label="AMC Image-2" onOpen={setLightboxUrl} /></td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img3} label="AMC Image-3" onOpen={setLightboxUrl} /></td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img4} label="AMC Image-4" onOpen={setLightboxUrl} /></td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || row.vendors?.name || '—'}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(img1, 'AMC Image-1')}
+                        <PillBadge tone="success" label={formatUpAmcStatusLabel(row.amc_status ?? row.amc_type, '—')} />
                       </td>
-
-                      {/* 15. AMC Image-2 */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(img2, 'AMC Image-2')}
-                      </td>
-
-                      {/* 16. AMC Image-3 */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(img3, 'AMC Image-3')}
-                      </td>
-
-                      {/* 17. AMC Image-4 */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(img4, 'AMC Image-4')}
-                      </td>
-
-                      {/* 18. Vendor Name */}
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || row.vendors?.name || '—'}
-                      </td>
-
-                      {/* 19. AMC Status */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <span
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: 12,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: '#dcfce7',
-                            color: '#15803d',
-                            border: '1px solid #bbf7d0',
-                          }}
-                        >
-                          {formatUpAmcStatusLabel(row.amc_status ?? row.amc_type, '—')}
-                        </span>
-                      </td>
-
-                      {/* 20. Verify Status */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {verifyStatus === 1 ? (
-                          <span
-                            style={{
-                              padding: '3px 10px',
-                              borderRadius: 12,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              background: '#ecfdf5',
-                              color: '#065f46',
-                              border: '1px solid #a7f3d0',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
-                            Approved
-                          </span>
-                        ) : verifyStatus === 2 ? (
-                          <span
-                            style={{
-                              padding: '3px 10px',
-                              borderRadius: 12,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              background: '#fef2f2',
-                              color: '#991b1b',
-                              border: '1px solid #fecaca',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#ef4444' }} />
-                            Rejected
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              padding: '3px 10px',
-                              borderRadius: 12,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              background: '#fffbeb',
-                              color: '#92400e',
-                              border: '1px solid #fde68a',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#f59e0b' }} />
-                            Pending
-                          </span>
-                        )}
+                        <PillBadge tone={vt.tone} label={vt.label} />
                       </td>
 
                       {activeTab === 'approved_rejected' && (
                         <>
-                          <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                            {row.verify_by ?? 'Admin'}
-                          </td>
-                          <td className="ax-table__td" style={{ maxWidth: 220, fontSize: 12, color: 'var(--ax-text-muted)' }}>
+                          <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.verify_by ?? 'Admin'}</td>
+                          <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 12 }}>
                             {row.verify_remarks || row.remark || row.remarks || '—'}
                           </td>
                         </>
@@ -1294,49 +1065,47 @@ export function UPSSL18WAMCVerifyAssignLight() {
 
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            onClick={() => setSelectedRowForDetails(row)}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
-                              padding: '3px 8px',
-                              fontSize: 11,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
-                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </svg>
-                            Details
-                          </button>
-                          {activeTab === 'pending' && verifyStatus !== 1 && (
+                          {!isLocked && (
                             <button
                               type="button"
-                              className="ax-btn ax-btn--primary ax-btn--xs"
-                              onClick={() => {
-                                setSelectedRowForVerify(row);
-                                setVerifyStatusAction(1);
-                                setVerifyRemarksInput('');
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 3,
-                                padding: '3px 8px',
-                                fontSize: 11,
-                                fontWeight: 600,
-                              }}
+                              className="ax-btn ax-btn--primary ax-btn--sm"
+                              onClick={() => openVerify(row)}
+                              style={{ fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
-                                <polyline points="20 6 9 17 4 12" />
-                              </svg>
                               Verify
                             </button>
                           )}
+
+                          {isLocked && (
+                            <button
+                              type="button"
+                              disabled
+                              title="AMC audit already verified. Action is locked."
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6,
+                                background: '#f1f5f9', color: '#94a3b8', border: '1px solid #cbd5e1',
+                                fontSize: 11, fontWeight: 600, cursor: 'not-allowed',
+                              }}
+                            >
+                              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              Locked
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRowForDetails(row)}
+                            style={{
+                              padding: '4px 8px', borderRadius: 6, background: 'var(--ax-surface-subtle, #f1f5f9)',
+                              border: '1px solid var(--ax-border, #cbd5e1)', color: 'var(--ax-text-strong)',
+                              fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                            }}
+                          >
+                            Details
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1355,381 +1124,325 @@ export function UPSSL18WAMCVerifyAssignLight() {
               totalItems={pagination.totalItems}
               pageSize={pagination.pageSize}
               onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
             />
           </div>
         </div>
       </section>
 
-      {/* ── Full Details Modal (Portal) ── */}
-      {selectedRowForDetails && (
-        <Ssl18wInspectionModal
-          row={selectedRowForDetails}
-          onClose={() => setSelectedRowForDetails(null)}
-          onOpenMedia={(url) => setLightboxUrl(url)}
-        />
-      )}
-
-      {/* ── Quick Verify Status Action Modal (Portal) ── */}
-      {selectedRowForVerify && (
-        <VerifyActionModal
-          row={selectedRowForVerify}
-          status={verifyStatusAction}
-          remarks={verifyRemarksInput}
-          submitting={submittingAction}
-          onChangeStatus={setVerifyStatusAction}
-          onChangeRemarks={setVerifyRemarksInput}
-          onSubmit={handleVerifySubmit}
-          onClose={() => setSelectedRowForVerify(null)}
-        />
-      )}
-
-      {/* ── Media Lightbox ── */}
-      {lightboxUrl && <MediaLightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />}
-    </div>
-  );
-}
-
-/* ───────── Deep Inspection Modal Component ───────── */
-function Ssl18wInspectionModal({
-  row,
-  onClose,
-  onOpenMedia,
-}: {
-  row: UpSsl18wAmcReportRecord;
-  onClose: () => void;
-  onOpenMedia: (url: string) => void;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, true);
-
-  const images = [
-    { label: 'AMC Image-1', src: row.image1 || row.amc_image_1 || row.light_image },
-    { label: 'AMC Image-2', src: row.image2 || row.amc_image_2 || row.battery_image },
-    { label: 'AMC Image-3', src: row.image3 || row.amc_image_3 || row.panel_image },
-    { label: 'AMC Image-4', src: row.image4 || row.amc_image_4 || row.luminary_image },
-  ];
-
-  const lat = row.latitude;
-  const lng = row.longitude;
-  const hasGps = Boolean(lat && lng && String(lat) !== '0.0' && String(lng) !== '0.0');
-
-  return createPortal(
-    <div className="ax-modal" role="dialog" aria-modal="true">
-      <div className="ax-modal__backdrop" onClick={onClose} />
-      <div
-        ref={dialogRef}
-        className="ax-modal__dialog"
-        style={{ maxWidth: 880, maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
+      {/* ── Modal Dialog: AMC Light Details (Assam pattern) ── */}
+      <Modal
+        open={Boolean(dRow)}
+        onClose={() => setSelectedRowForDetails(null)}
+        title={`AMC Light Details: ${dRow?.pole_no || dRow?.uid || `#${dRow?.id ?? ''}`}`}
+        subtitle={
+          dRow
+            ? `Batch ID #${dRow.id} • District: ${dRow.district || '—'} • Month: ${dRow.month_year || '—'}`
+            : ''
+        }
+        maxWidth={880}
+        footer={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <div>
+              {dRow &&
+                (dStatus === 1 || dStatus === 2 ? (
+                  <button
+                    type="button"
+                    disabled
+                    title="AMC audit already verified. Action is locked."
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6,
+                      background: '#f1f5f9', color: '#94a3b8', border: '1px solid #cbd5e1',
+                      fontSize: 11, fontWeight: 600, cursor: 'not-allowed',
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    Locked
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="ax-btn ax-btn--primary ax-btn--sm"
+                    onClick={() => {
+                      const r = dRow;
+                      setSelectedRowForDetails(null);
+                      openVerify(r);
+                    }}
+                    style={{ fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    Verify
+                  </button>
+                ))}
+            </div>
+            <button
+              type="button"
+              className="ax-btn ax-btn--primary"
+              onClick={() => setSelectedRowForDetails(null)}
+              style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+            >
+              Close
+            </button>
+          </div>
+        }
       >
-        <div className="ax-modal__header">
+        {dRow && (
           <div>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-              UP SSL 18W AMC Light Inspection {row.id}
-            </h3>
-            <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
-              Beneficiary: {row.beneficiary_name || '—'} · District: {row.district || '—'} · Month: {row.month_year || '—'}
-            </p>
-          </div>
-          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close modal">
-            {X_ICON}
-          </button>
-        </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
+              <div>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span>
+                <strong style={{ fontSize: 13 }}>{dRow.vendor_name || dRow.vendors?.name || 'N/A'}</strong>
+              </div>
+              <div>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>AMC Date</span>
+                <strong style={{ fontSize: 13 }}>{(dRow.date || dRow.amc_date) ? fmtDate(dRow.date || dRow.amc_date) : '—'}</strong>
+              </div>
+              <div>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Verify Status</span>
+                <PillBadge tone={dVerify.tone} label={dVerify.label} />
+              </div>
+            </div>
 
-        <div className="ax-modal__body" style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
-          {/* Section 1: Location & Site Information */}
-          <div style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-strong)', borderBottom: '1px solid #e2e8f0', paddingBottom: 6, marginBottom: 12 }}>
-              1. Geographical &amp; Location Details
+            <div style={{ overflowX: 'auto', marginBottom: 16 }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
+                <thead>
+                  <tr>
+                    <th className="ax-table__th">AMC Type</th>
+                    <th className="ax-table__th">Months</th>
+                    <th className="ax-table__th">State</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th">Block</th>
+                    <th className="ax-table__th">Village</th>
+                    <th className="ax-table__th">UID</th>
+                    <th className="ax-table__th">Pole No.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="ax-table__td">{formatUpAmcStatusLabel(dRow.amc_type ?? dRow.amc_status, 'Monthly')}</td>
+                    <td className="ax-table__td">{dRow.month_year || '—'}</td>
+                    <td className="ax-table__td">{dRow.state || 'up'}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{dRow.district || '—'}</td>
+                    <td className="ax-table__td">{dRow.block || '—'}</td>
+                    <td className="ax-table__td">{dRow.village || dRow.panchayat || dRow.site_name || '—'}</td>
+                    <td className="ax-table__td">{dRow.uid || '—'}</td>
+                    <td className="ax-table__td">{dRow.pole_no || '—'}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>State &amp; District:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.district || '—'}, {row.state || 'up'}</div>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Block &amp; Village:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.block || '—'} / {row.village || row.panchayat || row.site_name || '—'}</div>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>GPS Coordinates:</span>
-                <div>
-                  {hasGps ? (
-                    <a
-                      href={`https://maps.google.com/?q=${lat},${lng}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: '#2563eb', fontWeight: 600, fontSize: 12 }}
-                    >
-                      {lat}, {lng} ↗
-                    </a>
-                  ) : (
-                    <span style={{ fontSize: 13, color: '#94a3b8' }}>Not provided</span>
-                  )}
-                </div>
+
+            <div style={{ overflowX: 'auto', marginBottom: 16 }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
+                <thead>
+                  <tr>
+                    <th className="ax-table__th">Beneficiary Name</th>
+                    <th className="ax-table__th">Beneficiary Contact</th>
+                    <th className="ax-table__th">GPS</th>
+                    <th className="ax-table__th">Vendor Remarks</th>
+                    <th className="ax-table__th">QA Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{dRow.beneficiary_name || '—'}</td>
+                    <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{dRow.beneficiary_contact || '—'}</td>
+                    <td className="ax-table__td">
+                      {dHasGps ? (
+                        <a
+                          href={`https://maps.google.com/?q=${dLat},${dLng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600 }}
+                        >
+                          {dLat}, {dLng} ↗
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="ax-table__td" style={{ whiteSpace: 'normal', maxWidth: 240 }}>{dRow.remark || dRow.remarks || '—'}</td>
+                    <td className="ax-table__td" style={{ whiteSpace: 'normal', maxWidth: 240 }}>
+                      {dRow.verify_remarks ? `${dRow.verify_remarks} (by ${dRow.verify_by || 'Admin'})` : '—'}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <span style={{ fontSize: 11, color: '#64748b', display: 'block', marginBottom: 8 }}>AMC Inspection Photos</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+                <DetailPhotoCard path={dRow.image1 || dRow.amc_image_1 || dRow.light_image} title="AMC Image-1" onOpen={setLightboxUrl} />
+                <DetailPhotoCard path={dRow.image2 || dRow.amc_image_2 || dRow.battery_image} title="AMC Image-2" onOpen={setLightboxUrl} />
+                <DetailPhotoCard path={dRow.image3 || dRow.amc_image_3 || dRow.panel_image} title="AMC Image-3" onOpen={setLightboxUrl} />
+                <DetailPhotoCard path={dRow.image4 || dRow.amc_image_4 || dRow.luminary_image} title="AMC Image-4" onOpen={setLightboxUrl} />
               </div>
             </div>
           </div>
+        )}
+      </Modal>
 
-          {/* Section 2: Beneficiary & Technical Parameters */}
-          <div style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-strong)', borderBottom: '1px solid #e2e8f0', paddingBottom: 6, marginBottom: 12 }}>
-              2. Beneficiary, Schedule &amp; Remarks
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Beneficiary Name:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.beneficiary_name || '—'}</div>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Beneficiary Contact:</span>
-                <div style={{ fontSize: 13, fontWeight: 600, fontFamily: 'monospace' }}>{row.beneficiary_contact || '—'}</div>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>AMC Type / Status:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{formatUpAmcStatusLabel(row.amc_type ?? row.amc_status, 'Monthly')}</div>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Month / AMC Date:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.month_year || '—'} · {(row.date || row.amc_date) ? fmtDate(row.date || row.amc_date) : '—'}</div>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Vendor Name:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.vendor_name || row.vendors?.name || '—'}</div>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Remarks:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.remark || row.remarks || '—'}</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 3: Photographic Evidences */}
+      {/* ── Modal Dialog: Verify AMC (Assam pattern) ── */}
+      <Modal
+        open={Boolean(selectedRowForVerify)}
+        onClose={() => {
+          if (!submittingAction) setSelectedRowForVerify(null);
+        }}
+        title={`Verify AMC Light: ${selectedRowForVerify?.pole_no || selectedRowForVerify?.uid || `#${selectedRowForVerify?.id ?? ''}`}`}
+        subtitle={
+          selectedRowForVerify
+            ? `Batch ID #${selectedRowForVerify.id} • UID: ${selectedRowForVerify.uid || '—'} • District: ${selectedRowForVerify.district || '—'}`
+            : ''
+        }
+        maxWidth={520}
+        footer={
+          <>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              onClick={() => setSelectedRowForVerify(null)}
+              disabled={submittingAction}
+              style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="ax-btn ax-btn--primary"
+              onClick={handleVerifySubmit}
+              disabled={submittingAction}
+              style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+              {submittingAction ? 'Saving...' : 'Submit'}
+            </button>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleVerifySubmit();
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
           <div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-strong)', borderBottom: '1px solid #e2e8f0', paddingBottom: 6, marginBottom: 12 }}>
-              3. AMC Inspection Photographic Evidences
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16 }}>
-              {images.map((img, i) => {
-                const candidates = img.src ? getUpAmcMediaCandidates(img.src, 'ssl18w') : [];
-                const fullUrl = candidates[0] || (img.src ? resolveUpAmcMediaUrl(img.src, 'ssl18w') : null);
-                return (
-                  <div key={i} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 8, background: '#f8fafc' }}>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 6, minHeight: 28 }}>
-                      {img.label}
-                    </div>
-                    {fullUrl ? (
-                      <div
-                        onClick={(e) => {
-                          const activeSrc = e.currentTarget.querySelector('img')?.getAttribute('src');
-                          onOpenMedia(activeSrc || fullUrl);
-                        }}
-                        style={{
-                          height: 120,
-                          borderRadius: 6,
-                          overflow: 'hidden',
-                          cursor: 'pointer',
-                          background: '#ffffff',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          border: '1px solid #cbd5e1',
-                        }}
-                      >
-                        <img
-                          src={fullUrl}
-                          alt={img.label}
-                          data-idx="0"
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          onError={(e) => {
-                            const el = e.currentTarget;
-                            const next = Number(el.getAttribute('data-idx') || '0') + 1;
-                            if (next < candidates.length) {
-                              el.setAttribute('data-idx', String(next));
-                              el.src = candidates[next];
-                              return;
-                            }
-                            el.style.display = 'none';
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <div
-                        style={{
-                          height: 120,
-                          borderRadius: 6,
-                          background: '#f1f5f9',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: '#94a3b8',
-                          fontSize: 12,
-                        }}
-                      >
-                        No image uploaded
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {(row.remark || row.remarks) && (
-            <div style={{ marginTop: 16, background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 12 }}>
-              <strong>Vendor Remarks:</strong> {row.remark || row.remarks}
-            </div>
-          )}
-
-          {row.verify_remarks && (
-            <div style={{ marginTop: 12, background: '#eff6ff', padding: 12, borderRadius: 8, border: '1px solid #bfdbfe', fontSize: 12, color: '#1e40af' }}>
-              <strong>QA Verification Remarks (by {row.verify_by || 'Admin'}):</strong> {row.verify_remarks}
-            </div>
-          )}
-        </div>
-
-        <div className="ax-modal__footer">
-          <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={onClose}>
-            Close
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
-
-/* ───────── Quick Verify Status Action Modal ───────── */
-function VerifyActionModal({
-  row,
-  status,
-  remarks,
-  submitting,
-  onChangeStatus,
-  onChangeRemarks,
-  onSubmit,
-  onClose,
-}: {
-  row: UpSsl18wAmcReportRecord;
-  status: 1 | 2;
-  remarks: string;
-  submitting: boolean;
-  onChangeStatus: (s: 1 | 2) => void;
-  onChangeRemarks: (r: string) => void;
-  onSubmit: () => void;
-  onClose: () => void;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, true);
-
-  return createPortal(
-    <div className="ax-modal" role="dialog" aria-modal="true">
-      <div className="ax-modal__backdrop" onClick={onClose} />
-      <div ref={dialogRef} className="ax-modal__dialog" style={{ maxWidth: 520 }}>
-        <div className="ax-modal__header">
-          <div>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-              Verify SSL 18W AMC Light {row.id}
-            </h3>
-            <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
-              UID: {row.uid || '—'} · District: {row.district || '—'} · Pole: {row.pole_no || '—'}
-            </p>
-          </div>
-          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close modal">
-            {X_ICON}
-          </button>
-        </div>
-
-        <div className="ax-modal__body" style={{ padding: 20 }}>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong)', marginBottom: 8 }}>
-              Verification Decision <span style={{ color: '#ef4444' }}>*</span>
+            <label style={{ display: 'block', fontSize: 11, color: '#64748b', marginBottom: 6 }}>
+              Verification Status <span style={{ color: '#dc2626' }}>*</span>
             </label>
-            <div style={{ display: 'flex', gap: 16 }}>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 16px',
-                  borderRadius: 8,
-                  border: status === 1 ? '2px solid #10b981' : '1px solid #cbd5e1',
-                  background: status === 1 ? '#ecfdf5' : '#ffffff',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  color: status === 1 ? '#065f46' : '#475569',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="verify_decision_18w"
-                  checked={status === 1}
-                  onChange={() => onChangeStatus(1)}
-                  style={{ accentColor: '#10b981' }}
-                />
-                Approve (Valid Inspection)
-              </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 16px',
-                  borderRadius: 8,
-                  border: status === 2 ? '2px solid #ef4444' : '1px solid #cbd5e1',
-                  background: status === 2 ? '#fef2f2' : '#ffffff',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  color: status === 2 ? '#991b1b' : '#475569',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="verify_decision_18w"
-                  checked={status === 2}
-                  onChange={() => onChangeStatus(2)}
-                  style={{ accentColor: '#ef4444' }}
-                />
-                Reject (Require Rework)
-              </label>
-            </div>
+            <select
+              value={verifyStatusAction}
+              onChange={(e) => setVerifyStatusAction(Number(e.target.value) === 2 ? 2 : 1)}
+              required
+              className="ax-input"
+              style={{ width: '100%', fontSize: 13 }}
+            >
+              <option value={1}>Approved (Valid Inspection)</option>
+              <option value={2}>Rejected (Require Rework)</option>
+            </select>
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong)', marginBottom: 6 }}>
-              Verification Remarks {status === 2 && <span style={{ color: '#ef4444' }}>*</span>}
+            <label style={{ display: 'block', fontSize: 11, color: '#64748b', marginBottom: 6 }}>
+              Verification Remarks {verifyStatusAction === 2 && <span style={{ color: '#dc2626' }}>*</span>}
             </label>
             <textarea
-              className="ax-input"
               rows={3}
-              value={remarks}
-              onChange={(e) => onChangeRemarks(e.target.value)}
-              placeholder={status === 2 ? 'Specify reason for rejection...' : 'Optional approval notes or observations...'}
+              value={verifyRemarksInput}
+              onChange={(e) => setVerifyRemarksInput(e.target.value)}
+              placeholder={verifyStatusAction === 2 ? 'Specify reason for rejection...' : 'Optional approval notes or observations...'}
+              className="ax-input"
               style={{ width: '100%', fontSize: 13 }}
             />
           </div>
-        </div>
+        </form>
+      </Modal>
 
-        <div className="ax-modal__footer">
-          <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={onClose} disabled={submitting}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={`ax-btn ax-btn--sm ${status === 1 ? 'ax-btn--primary' : 'ax-btn--danger'}`}
-            onClick={onSubmit}
-            disabled={submitting}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+      {/* ── Document / File Lightbox Preview Modal ── */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff', borderRadius: 12, maxWidth: '90vw', maxHeight: '90vh', overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column',
+            }}
           >
-            {submitting && <span className="ax-spinner" />}
-            {status === 1 ? 'Confirm Approval' : 'Confirm Rejection'}
-          </button>
+            <div
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '12px 16px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc',
+              }}
+            >
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>Inspection Image Preview</span>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => downloadUpAmcMediaFile(lightboxUrl, 'ssl18w_amc_photo')}
+                  style={{
+                    fontSize: 12, color: '#2563eb', fontWeight: 600, padding: '4px 10px', borderRadius: 6,
+                    border: '1px solid #bfdbfe', background: '#eff6ff', cursor: 'pointer',
+                  }}
+                >
+                  Download ⬇
+                </button>
+                <a
+                  href={lightboxUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none',
+                    padding: '4px 10px', borderRadius: 6, border: '1px solid #bfdbfe', background: '#eff6ff',
+                  }}
+                >
+                  Open Original ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(null)}
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div
+              style={{
+                padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a',
+                minWidth: 320, minHeight: 240, maxHeight: '80vh', overflow: 'auto',
+              }}
+            >
+              {/\.pdf($|\?)/i.test(lightboxUrl) ? (
+                <iframe
+                  src={lightboxUrl}
+                  title="PDF Preview"
+                  style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }}
+                />
+              ) : (
+                <img
+                  src={lightboxUrl}
+                  alt="Inspection Full Preview"
+                  style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 6 }}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>,
-    document.body
+      )}
+    </div>
   );
 }
 

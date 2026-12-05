@@ -232,41 +232,91 @@ const PAGE_CSS = `
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     display: flex; align-items: center; justify-content: center;
     padding: 20px;
   }
-  .ax-modal__backdrop {
-    position: fixed; inset: 0; background: transparent;
-  }
+  .ax-modal__backdrop { position: fixed; inset: 0; background: transparent; }
+
   .ax-modal__dialog {
     position: relative; z-index: 1; background: #ffffff;
-    border-radius: 16px; border: 1px solid var(--ax-border, #e2e8f0);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border-radius: 20px; border: none;
+    box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35);
     overflow: hidden; width: 100%;
   }
+
   .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; padding: 22px 24px 18px;
+    background: #eef2fb; border-bottom: 1px solid #dfe5f1;
   }
+  .ax-modal__title {
+    margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; line-height: 1.3;
+  }
+  .ax-modal__subtitle { margin: 6px 0 0 0; font-size: 12.5px; color: #64748b; }
   .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%;
-    border: none; background: transparent; cursor: pointer;
+    width: 30px; height: 30px; padding: 0; border-radius: 8px;
+    border: none; background: transparent; cursor: pointer; flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
+    color: #64748b; transition: all 0.15s ease;
+  }
+  .ax-modal__close:hover { background: rgba(100, 116, 139, 0.15); color: #0f172a; }
+
+  .ax-modal__body {
+    padding: 22px 24px; background: #ffffff;
+    overflow-y: auto; max-height: calc(85vh - 160px);
+  }
+
+  .ax-modal__footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+    padding: 16px 24px; background: #eef2fb; border-top: 1px solid #dfe5f1;
+  }
+
+  /* Buttons */
+  .ax-modal__btn {
+    height: 40px; padding: 0 20px; border-radius: 12px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     transition: all 0.15s ease;
   }
-  .ax-modal__close:hover {
-    background: var(--ax-surface-hover, #e2e8f0);
-    color: var(--ax-text-strong, #0f172a);
+  .ax-modal__btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .ax-modal__btn--cancel { background: #f3f6fc; color: #334155; border: 1px solid #cdd6e6; }
+  .ax-modal__btn--cancel:hover:not(:disabled) { background: #e6ecf7; }
+  .ax-modal__btn--primary {
+    background: #2554d9; color: #ffffff; border: none;
+    box-shadow: 0 8px 18px -6px rgba(37, 84, 217, 0.55);
   }
-  .ax-modal__body { padding: 24px; overflow-y: auto; max-height: calc(85vh - 120px); }
-  .ax-modal__footer {
-    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
-    padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
+  .ax-modal__btn--primary:hover:not(:disabled) { background: #1e47c0; }
+  .ax-modal__btn--danger {
+    background: #dc2626; color: #ffffff; border: none;
+    box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.5);
+  }
+  .ax-modal__btn--danger:hover:not(:disabled) { background: #b91c1c; }
+
+  /* Form fields */
+  .ax-modal__label {
+    display: block; font-size: 12.5px; font-weight: 700;
+    color: #0f172a; margin-bottom: 8px;
+  }
+  .ax-modal__select,
+  .ax-modal__textarea {
+    width: 100%; box-sizing: border-box;
+    border: 1px solid #c9d3e6; border-radius: 12px;
+    background: #ffffff; color: #1e293b; font-size: 14px;
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .ax-modal__select {
+    height: 44px; padding: 0 40px 0 16px;
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  .ax-modal__textarea { padding: 10px 16px; resize: vertical; font-family: inherit; }
+  .ax-modal__select:focus,
+  .ax-modal__textarea:focus {
+    border-color: #2554d9; box-shadow: 0 0 0 3px rgba(37, 84, 217, 0.15);
   }
 `;
 
@@ -366,7 +416,7 @@ function MediaLightbox({ url, onClose }: { url: string; onClose: () => void }) {
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
-        background: 'rgba(0,0,0,0.85)',
+        background: 'rgba(15, 23, 42, 0.75)',
         backdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: 'center',
@@ -381,9 +431,9 @@ function MediaLightbox({ url, onClose }: { url: string; onClose: () => void }) {
           maxWidth: '90vw',
           maxHeight: '90vh',
           background: '#ffffff',
-          borderRadius: 12,
+          borderRadius: 20,
           overflow: 'hidden',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+          boxShadow: '0 24px 60px -12px rgba(15, 23, 42, 0.45)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -392,25 +442,32 @@ function MediaLightbox({ url, onClose }: { url: string; onClose: () => void }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '10px 16px',
-            borderBottom: '1px solid #e2e8f0',
-            background: '#f8fafc',
+            padding: '16px 20px',
+            borderBottom: '1px solid #dfe5f1',
+            background: '#eef2fb',
           }}
         >
-          <span style={{ fontSize: 13, fontWeight: 600, color: '#334155' }}>Inspection Document / Photo Preview</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
+            Inspection Document / Photo Preview
+          </span>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close preview"
             style={{
-              background: 'none',
+              width: 30,
+              height: 30,
+              borderRadius: 8,
               border: 'none',
-              fontSize: 18,
+              background: 'transparent',
               cursor: 'pointer',
               color: '#64748b',
-              padding: '2px 8px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            ✕
+            {X_ICON}
           </button>
         </div>
         <div style={{ padding: 12, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -653,68 +710,6 @@ export function UPPowerPackAMCVerifySite() {
     </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
     w.document.close();
     w.focus();
-  };
-
-  // Helper to render image cell with thumbnail & lightbox
-  const renderImageThumbnail = (imgSrc?: string | null, label = 'Photo') => {
-    if (!imgSrc || imgSrc === '—' || String(imgSrc).trim() === '' || String(imgSrc).toLowerCase() === 'null') {
-      return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
-    }
-    const fullUrl = resolveUpAmcMediaUrl(imgSrc, 'powerpack');
-    const isPdf = /\.pdf($|\?)/i.test(imgSrc);
-
-    if (isPdf) {
-      return (
-        <a
-          href={fullUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            fontSize: 10,
-            padding: '2px 6px',
-            borderRadius: 4,
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            color: '#2563eb',
-            textDecoration: 'none',
-            fontWeight: 700,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 2,
-          }}
-        >
-          PDF ↗
-        </a>
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        onClick={() => setLightboxUrl(fullUrl)}
-        style={{
-          border: '1px solid #cbd5e1',
-          borderRadius: 6,
-          padding: 2,
-          background: '#ffffff',
-          cursor: 'pointer',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'all 0.15s ease',
-        }}
-        title={`Click to view ${label}`}
-      >
-        <img
-          src={fullUrl}
-          alt={label}
-          style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 4 }}
-          onError={(e) => {
-            (e.currentTarget as HTMLElement).style.display = 'none';
-          }}
-        />
-      </button>
-    );
   };
 
   // Top KPI values
@@ -1001,7 +996,7 @@ export function UPPowerPackAMCVerifySite() {
 
         {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 2100 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1300 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>Sr. No.</th>
@@ -1011,18 +1006,9 @@ export function UPPowerPackAMCVerifySite() {
                 <th className="ax-table__th">Site Name</th>
                 <th className="ax-table__th">Beneficiary / Contact</th>
                 <th className="ax-table__th">Contact No.</th>
-                <th className="ax-table__th">Inverter No</th>
-                <th className="ax-table__th">Panel No</th>
-                <th className="ax-table__th">Battery No</th>
-                <th className="ax-table__th">Solar Meter No</th>
                 <th className="ax-table__th">AMC Date</th>
                 <th className="ax-table__th">Latitude</th>
                 <th className="ax-table__th">Longitude</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>System Photo</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Inverter Photo</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Panel Photo</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Battery Photo</th>
-                <th className="ax-table__th">Vendor Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Verify Status</th>
 
@@ -1040,7 +1026,7 @@ export function UPPowerPackAMCVerifySite() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={activeTab === 'approved_rejected' ? 23 : 22} style={centerCell}>
+                  <td colSpan={activeTab === 'approved_rejected' ? 14 : 13} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading Power Pack AMC verification records...</span>
@@ -1049,7 +1035,7 @@ export function UPPowerPackAMCVerifySite() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={activeTab === 'approved_rejected' ? 23 : 22} style={centerCell}>
+                  <td colSpan={activeTab === 'approved_rejected' ? 14 : 13} style={centerCell}>
                     <TableEmptyState
                       title="No verification records found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No records match this bifurcation view'}
@@ -1098,26 +1084,6 @@ export function UPPowerPackAMCVerifySite() {
                         {row.contact_number || row.beneficiary_contact || '—'}
                       </td>
 
-                      {/* 8. Inverter No */}
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
-                        {row.inverter_no || '—'}
-                      </td>
-
-                      {/* 9. Panel No */}
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
-                        {row.panel_no || '—'}
-                      </td>
-
-                      {/* 10. Battery No */}
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
-                        {row.battery_no || '—'}
-                      </td>
-
-                      {/* 11. Solar Meter No */}
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
-                        {row.solar_meter_no || '—'}
-                      </td>
-
                       {/* 12. AMC Date */}
                       <td className="ax-table__td" style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
                         {row.amc_date || '—'}
@@ -1155,31 +1121,6 @@ export function UPPowerPackAMCVerifySite() {
                         ) : (
                           <span style={{ color: 'var(--ax-text-muted)' }}>{lng || '—'}</span>
                         )}
-                      </td>
-
-                      {/* 15. System Photo */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(row.system_image, 'System Photo')}
-                      </td>
-
-                      {/* 16. Inverter Photo */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(row.inverter_image, 'Inverter Photo')}
-                      </td>
-
-                      {/* 17. Panel Photo */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(row.panel_image, 'Panel Photo')}
-                      </td>
-
-                      {/* 18. Battery Photo */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {renderImageThumbnail(row.battery_image, 'Battery Photo')}
-                      </td>
-
-                      {/* 19. Vendor Remarks */}
-                      <td className="ax-table__td" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 12 }}>
-                        {row.remarks || row.inst_remarks || '—'}
                       </td>
 
                       {/* 20. AMC Status */}
@@ -1402,11 +1343,9 @@ function PowerPackInspectionModal({
       >
         <div className="ax-modal__header">
           <div>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-              UP Power Pack AMC Site Inspection {row.id}
-            </h3>
-            <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
-              Site: {row.site_name || '—'} · District: {row.district || '—'} · Beneficiary: {row.applicant_name || row.beneficiary_name || row.contact_person || '—'}
+            <h3 className="ax-modal__title">UP Power Pack AMC Site Inspection</h3>
+            <p className="ax-modal__subtitle">
+              Site: {row.site_name || '—'} • District: {row.district || '—'} • ID: #{row.id}
             </p>
           </div>
           <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close modal">
@@ -1414,7 +1353,7 @@ function PowerPackInspectionModal({
           </button>
         </div>
 
-        <div className="ax-modal__body" style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
+        <div className="ax-modal__body" style={{ flex: 1, overflowY: 'auto' }}>
           {/* Section 1: Site & Contact Details */}
           <div style={{ marginBottom: 20 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-strong)', borderBottom: '1px solid #e2e8f0', paddingBottom: 6, marginBottom: 12 }}>
@@ -1569,7 +1508,7 @@ function PowerPackInspectionModal({
         </div>
 
         <div className="ax-modal__footer">
-          <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={onClose}>
+          <button type="button" className="ax-modal__btn ax-modal__btn--cancel" onClick={onClose}>
             Close
           </button>
         </div>
@@ -1608,11 +1547,9 @@ function VerifyActionModal({
       <div ref={dialogRef} className="ax-modal__dialog" style={{ maxWidth: 520 }}>
         <div className="ax-modal__header">
           <div>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-              Verify Power Pack AMC Site {row.id}
-            </h3>
-            <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
-              Site: {row.site_name || '—'} · District: {row.district || '—'}
+            <h3 className="ax-modal__title">Verify AMC Status</h3>
+            <p className="ax-modal__subtitle">
+              Site: {row.site_name || '—'} • District: {row.district || '—'} • ID: #{row.id}
             </p>
           </div>
           <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close modal">
@@ -1620,92 +1557,54 @@ function VerifyActionModal({
           </button>
         </div>
 
-        <div className="ax-modal__body" style={{ padding: 20 }}>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong)', marginBottom: 8 }}>
-              Verification Decision <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <div style={{ display: 'flex', gap: 16 }}>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 16px',
-                  borderRadius: 8,
-                  border: status === 1 ? '2px solid #10b981' : '1px solid #cbd5e1',
-                  background: status === 1 ? '#ecfdf5' : '#ffffff',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  color: status === 1 ? '#065f46' : '#475569',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="verify_decision"
-                  checked={status === 1}
-                  onChange={() => onChangeStatus(1)}
-                  style={{ accentColor: '#10b981' }}
-                />
-                Approve (Valid Inspection)
+        <div className="ax-modal__body">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <label className="ax-modal__label">
+                Verification Decision <span style={{ color: '#ef4444' }}>*</span>
               </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 16px',
-                  borderRadius: 8,
-                  border: status === 2 ? '2px solid #ef4444' : '1px solid #cbd5e1',
-                  background: status === 2 ? '#fef2f2' : '#ffffff',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  color: status === 2 ? '#991b1b' : '#475569',
-                }}
+              <select
+                className="ax-modal__select"
+                value={status}
+                onChange={(e) => onChangeStatus(Number(e.target.value) as 1 | 2)}
               >
-                <input
-                  type="radio"
-                  name="verify_decision"
-                  checked={status === 2}
-                  onChange={() => onChangeStatus(2)}
-                  style={{ accentColor: '#ef4444' }}
-                />
-                Reject (Require Rework)
-              </label>
+                <option value={1}>Approved</option>
+                <option value={2}>Rejected</option>
+              </select>
             </div>
-          </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong)', marginBottom: 6 }}>
-              Verification Remarks {status === 2 && <span style={{ color: '#ef4444' }}>*</span>}
-            </label>
-            <textarea
-              className="ax-input"
-              rows={3}
-              value={remarks}
-              onChange={(e) => onChangeRemarks(e.target.value)}
-              placeholder={status === 2 ? 'Specify reason for rejection...' : 'Optional approval notes or observations...'}
-              style={{ width: '100%', fontSize: 13 }}
-            />
+            <div>
+              <label className="ax-modal__label">
+                Verification Remarks {status === 2 && <span style={{ color: '#ef4444' }}>*</span>}
+              </label>
+              <textarea
+                className="ax-modal__textarea"
+                rows={3}
+                value={remarks}
+                onChange={(e) => onChangeRemarks(e.target.value)}
+                placeholder={status === 2 ? 'Specify reason for rejection...' : 'Optional approval notes or observations...'}
+              />
+            </div>
           </div>
         </div>
 
         <div className="ax-modal__footer">
-          <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={onClose} disabled={submitting}>
+          <button
+            type="button"
+            className="ax-modal__btn ax-modal__btn--cancel"
+            onClick={onClose}
+            disabled={submitting}
+          >
             Cancel
           </button>
           <button
             type="button"
-            className={`ax-btn ax-btn--sm ${status === 1 ? 'ax-btn--primary' : 'ax-btn--danger'}`}
+            className={`ax-modal__btn ${status === 1 ? 'ax-modal__btn--primary' : 'ax-modal__btn--danger'}`}
             onClick={onSubmit}
             disabled={submitting}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
-            {submitting && <span className="ax-spinner" />}
-            {status === 1 ? 'Confirm Approval' : 'Confirm Rejection'}
+            {submitting && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+            {submitting ? 'Updating...' : 'Submit Status'}
           </button>
         </div>
       </div>

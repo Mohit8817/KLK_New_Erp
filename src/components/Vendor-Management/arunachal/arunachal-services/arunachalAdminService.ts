@@ -1279,10 +1279,7 @@ class ArunachalAdminService {
     }
 
     this.vendorMapPromise = (async () => {
-      const vMap: Record<string, string> = {
-        '142': 'App Testing',
-        '212': 'mohit',
-      };
+      const vMap: Record<string, string> = {};
 
       try {
         const [assignData, dashData] = await Promise.allSettled([
@@ -1339,8 +1336,6 @@ class ArunachalAdminService {
       if (!key || key === '—' || key === '-') return '—';
       if (map && map[key]) return map[key];
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
-      if (key === '142') return 'App Testing';
-      if (key === '212') return 'mohit';
       return `Vendor ${key}`;
     }
 
@@ -1358,8 +1353,6 @@ class ArunachalAdminService {
       const key = String(vid).trim();
       if (map && map[key]) return map[key];
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
-      if (key === '142') return 'App Testing';
-      if (key === '212') return 'mohit';
       return `Vendor ${key}`;
     }
     return '—';

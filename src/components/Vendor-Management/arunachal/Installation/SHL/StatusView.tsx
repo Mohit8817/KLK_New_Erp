@@ -492,10 +492,7 @@ export function ArunachalStatusView() {
   const [lights, setLights] = useState<LightVerificationItem[]>([]);
   const [search, setSearch] = useState<string>('');
   const [allDistricts, setAllDistricts] = useState<string[]>([]);
-  const [vendorMap, setVendorMap] = useState<Record<string | number, string>>({
-    '142': 'App Testing',
-    '212': 'mohit',
-  });
+  const [vendorMap, setVendorMap] = useState<Record<string | number, string>>({});
 
   const getVendorName = useCallback(
     (item?: Partial<LightVerificationItem> | null): string => {
@@ -513,8 +510,6 @@ export function ArunachalStatusView() {
       if (vid !== undefined && vid !== null && String(vid).trim() !== '') {
         const key = String(vid).trim();
         if (vendorMap[key]) return vendorMap[key];
-        if (key === '142') return 'App Testing';
-        if (key === '212') return 'mohit';
         return `Vendor ${key}`;
       }
       return DASH;
@@ -531,10 +526,7 @@ export function ArunachalStatusView() {
     ])
       .then(([dashResult, assignResult]) => {
         if (cancelled) return;
-        const vMap: Record<string | number, string> = {
-          '142': 'App Testing',
-          '212': 'mohit',
-        };
+        const vMap: Record<string | number, string> = {};
 
         if (dashResult.status === 'fulfilled') {
           const dash = dashResult.value;
@@ -840,8 +832,6 @@ export function ArunachalStatusView() {
     if (!vid) return '';
     const key = String(vid).trim();
     if (vendorMap[key]) return vendorMap[key];
-    if (key === '142') return 'App Testing';
-    if (key === '212') return 'mohit';
     return `Vendor ${key}`;
   };
 

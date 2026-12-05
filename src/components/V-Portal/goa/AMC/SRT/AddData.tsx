@@ -109,13 +109,13 @@ export function Goa_AMC_SRT_AddData() {
     if (!siteDetail?.vendor) return '';
     if (typeof siteDetail.vendor === 'object' && siteDetail.vendor !== null) {
       const v: any = siteDetail.vendor;
-      return String(v.name || v.vendor_name || v.firm || v.company || '').trim() || 'App Testing';
+      return String(v.name || v.vendor_name || v.firm || v.company || '').trim();
     }
     const str = String(siteDetail.vendor).trim();
     if (str.startsWith('{') && str.endsWith('}')) {
       try {
         const parsed = JSON.parse(str);
-        return String(parsed.name || parsed.vendor_name || parsed.firm || 'App Testing').trim();
+        return String(parsed.name || parsed.vendor_name || parsed.firm).trim();
       } catch {
         // fallback
       }

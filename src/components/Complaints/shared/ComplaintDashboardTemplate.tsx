@@ -374,7 +374,7 @@ function getCloserBucket(r: ComplaintRecord): CloserBucket {
 }
 
 function isRowAssigned(r: ComplaintRecord): boolean {
-  const v = r.assign_to ?? r.assigned_to ?? r.vendor_name ?? r.assigned_vendor;
+  const v = r.assign_to ?? r.assigned_to ?? r.assign ?? r.vendor_name ?? r.assigned_vendor;
   return Boolean(v !== undefined && v !== null && String(v).trim() !== '');
 }
 
@@ -475,13 +475,16 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
 
     // Seed from API dashboard district breakdown if available
     Object.entries(breakdowns).forEach(([k, list]) => {
-      if (!k.startsWith('district_')) return;
+      if (!k.startsWith('district_') && k !== 'districts') return;
       list.forEach((item) => {
         const dName = pickRowValue(item, ['district', 'name'], '');
         if (!dName) return;
-        const tot = Number(pickRowValue(item, ['total', 'total_complaint', 'count'], '0')) || 0;
-        const op = Number(pickRowValue(item, ['open', 'open_count', 'pending'], '0')) || 0;
-        const cl = Number(pickRowValue(item, ['closed', 'close_count', 'resolved'], '0')) || 0;
+        const tot =
+          Number(pickRowValue(item, ['total', 'total_complaint', 'total_complaints', 'count'], '0')) || 0;
+        const op =
+          Number(pickRowValue(item, ['open', 'open_complaint', 'open_count', 'pending'], '0')) || 0;
+        const cl =
+          Number(pickRowValue(item, ['closed', 'close_complaint', 'close_count', 'resolved'], '0')) || 0;
         map.set(dName, { district: dName, total: tot, open: op, approved: cl, rejected: 0 });
       });
     });
@@ -513,7 +516,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
       if (d) set.add(d);
     });
     Object.entries(breakdowns).forEach(([k, list]) => {
-      if (!k.startsWith('district_')) return;
+      if (!k.startsWith('district_') && k !== 'districts') return;
       list.forEach((item) => {
         const d = pickRowValue(item, ['district', 'name'], '');
         if (d) set.add(d);
@@ -594,11 +597,20 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
   const topVillages = useMemo(() => {
     const map = new Map<string, number>();
     Object.entries(breakdowns).forEach(([k, list]) => {
-      if (!k.startsWith('village_')) return;
+      if (
+        !k.startsWith('village_') &&
+        !k.startsWith('block_') &&
+        !k.startsWith('panchyat_') &&
+        !k.startsWith('panchayat_') &&
+        k !== 'blocks'
+      ) {
+        return;
+      }
       list.forEach((item) => {
-        const vName = pickRowValue(item, ['village', 'name'], '');
+        const vName = pickRowValue(item, ['village', 'block', 'panchyat', 'panchayat', 'name'], '');
         if (!vName) return;
-        const cnt = Number(pickRowValue(item, ['total', 'total_complaint', 'count'], '0')) || 0;
+        const cnt =
+          Number(pickRowValue(item, ['total', 'total_complaint', 'total_complaints', 'count'], '0')) || 0;
         map.set(vName, (map.get(vName) || 0) + cnt);
       });
     });
@@ -616,7 +628,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
   const topVendors = useMemo(() => {
     const map = new Map<string, number>();
     scopedRows.forEach((r) => {
-      const raw = r.assign_to ?? r.assigned_to ?? r.vendor_name ?? r.assigned_vendor;
+      const raw = r.assign_to ?? r.assigned_to ?? r.assign ?? r.vendor_name ?? r.assigned_vendor;
       if (raw === undefined || raw === null || String(raw).trim() === '') return;
       const key = String(raw).trim();
       const label = vendorsMap[key] || key;

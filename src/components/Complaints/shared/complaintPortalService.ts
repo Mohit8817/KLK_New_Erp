@@ -302,7 +302,15 @@ export const complaintPortalService = {
         if (Array.isArray(v)) {
           if (k === 'vendors' || k === 'vendor') {
             vendors = normalizeOptions(v);
-          } else if (k.startsWith('district_') || k.startsWith('village_')) {
+          } else if (
+            k.startsWith('district_') ||
+            k.startsWith('village_') ||
+            k.startsWith('block_') ||
+            k.startsWith('panchyat_') ||
+            k.startsWith('panchayat_') ||
+            k === 'districts' ||
+            k === 'blocks'
+          ) {
             breakdowns[k] = v;
           } else {
             tabLists[k] = v;

@@ -801,7 +801,7 @@ export function BiharSRT200MWSurveyDashboard() {
       let parsedVendors: BiharVendorSurveyDetail[] = [];
       if (rawVendorsApi.length > 0) {
         parsedVendors = rawVendorsApi.map((v: any) => {
-          const vid = String(v.survey_vendor ?? v.vendor ?? v.id ?? '142');
+          const vid = String(v.survey_vendor ?? v.vendor ?? v.id);
           const vName = vendorNameMap[vid] || (v.vendor_name || v.name ? (v.vendor_name || v.name) : `Vendor #${vid}`);
 
           const vDone = Number(v.survey_done ?? v.complete ?? 0);
@@ -825,7 +825,7 @@ export function BiharSRT200MWSurveyDashboard() {
       } else {
         const vMap = new Map<string, BiharVendorSurveyDetail>();
         allSurveys.forEach((s) => {
-          const vid = String(s.survey_vendor || '142');
+          const vid = String(s.survey_vendor);
           const vName = s.vendor_display || vendorNameMap[vid] || `Vendor #${vid}`;
           const curr = vMap.get(vid) || {
             id: vid,

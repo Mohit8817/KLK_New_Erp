@@ -517,7 +517,7 @@ export function InstallLights() {
       }
     } catch {}
 
-    return 'App Testing';
+    return '';
   }, [user, rawResponse]);
 
   // Section 1: Dropdown Unique ID's list (API 3: GET jammu/ssl/installation/fetch-site-name)

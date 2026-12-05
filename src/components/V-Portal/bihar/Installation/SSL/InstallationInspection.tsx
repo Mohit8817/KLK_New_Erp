@@ -339,7 +339,7 @@ interface Col {
 const COLS: Col[] = [
   { id: 'sr', header: 'Sr. No.', exportVal: (_r, i) => i + 1, render: (_r, i) => i + 1, td: undefined },
   { id: 'vendor', header: 'Vendor Name', exportVal: (r) => r.vendor_name || r.vendor || DASH,
-    render: (r) => <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{r.vendor_name || r.vendor || 'App Testing'}</span> },
+    render: (r) => <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{r.vendor_name || r.vendor}</span> },
   { id: 'state', header: 'State', exportVal: (r) => r.state || 'Bihar', render: (r) => <span style={{ textTransform: 'capitalize' }}>{r.state || 'Bihar'}</span> },
   { id: 'district', header: 'District', exportVal: (r) => r.district || '', render: (r) => <b>{r.district || DASH}</b> },
   { id: 'block', header: 'Block', exportVal: (r) => r.block || '', render: (r) => r.block || DASH },

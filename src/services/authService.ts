@@ -1,9 +1,3 @@
-/**
- * Authentication API Service for KLK Solar ERP System
- *
- * Handles User Login, Vendor Login, and User Logout with backend API
- */
-
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
   'https://klkerp.com/api'

@@ -98,7 +98,9 @@ export interface ComplaintTabConfig {
   filter?: (row: ComplaintRecord) => boolean;
   /** Optional key in API response holding pre-split rows for this tab */
   responseListKey?: string;
-  /** Optional columns override when this tab is active */
+  /** Optional full column override when this tab is active */
+  columns?: ComplaintColumnConfig[];
+  /** Optional extra columns appended when this tab is active */
   extraColumns?: ComplaintColumnConfig[];
   hideActionColumn?: boolean;
 }
@@ -170,7 +172,7 @@ export interface ComplaintDetailGroupConfig {
 export interface ComplaintActionFieldConfig {
   name: string;
   label: string;
-  type: 'select' | 'textarea' | 'text' | 'date' | 'file' | 'email' | 'tel' | 'radio';
+  type: 'select' | 'multiselect' | 'textarea' | 'text' | 'date' | 'file' | 'email' | 'tel' | 'radio';
   required?: boolean;
   placeholder?: string;
   defaultValue?: string;

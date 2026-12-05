@@ -1598,7 +1598,7 @@ export function SSLInstallationDetails() {
                 Site Information
               </h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, fontSize: 13 }}>
-                <div><span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11 }}>Vendor Name</span><b>{txt(detailModalItem, 'vendor_name') || txt(detailModalItem, 'vendor') || 'App Testing'}</b></div>
+                <div><span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11 }}>Vendor Name</span><b>{txt(detailModalItem, 'vendor_name') || txt(detailModalItem, 'vendor')}</b></div>
                 <div><span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11 }}>State</span><b>{txt(detailModalItem, 'state') || 'Jammu'}</b></div>
                 <div><span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11 }}>District</span><b>{txt(detailModalItem, 'district') || DASH}</b></div>
                 <div><span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11 }}>Block</span><b>{txt(detailModalItem, 'block') || DASH}</b></div>

@@ -624,8 +624,7 @@ export function SSLClaimRequest() {
       (user as any)?.vendor_name ||
       (user as any)?.name ||
       (authService.getSession() as any)?.vendor_name ||
-      (authService.getSession() as any)?.name ||
-      'App Testing'
+      (authService.getSession() as any)?.name 
     );
   }, [user]);
 

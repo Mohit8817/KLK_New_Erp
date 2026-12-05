@@ -314,7 +314,7 @@ export function RescoAssignedSites() {
   // Priority helper to retrieve vendor name rather than vendor numeric ID
   const getVendorName = useCallback((r?: JammuRescoAssignedSiteItem | null): string => {
     if (!r) return loginVendorName || '—';
-    // 1. Nested vendors object from API response (e.g., vendors: { name: "App Testing" })
+
     const fromVendorsObj =
       (typeof r.vendors?.name === 'string' && r.vendors.name.trim()) ||
       (typeof r.vendors?.company === 'string' && r.vendors.company.trim()) ||

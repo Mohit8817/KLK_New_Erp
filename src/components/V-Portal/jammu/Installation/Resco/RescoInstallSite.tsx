@@ -533,7 +533,7 @@ export function RescoInstallSite() {
       }
     } catch {}
 
-    return 'App Testing';
+    return '';
   }, [user, rawResponse]);
 
   // Section 1: Dropdown sites list (API 4: GET /jk/resco-installation-fetch-site-name)
@@ -546,7 +546,7 @@ export function RescoInstallSite() {
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   // Section 3: Fill this Form - User Manual Inputs (Exact fields requested)
-  const [vendorName, setVendorName] = useState<string>('App Testing');
+  const [vendorName, setVendorName] = useState<string>(loginVendorName);
   const [contactPerson, setContactPerson] = useState<string>('');
   const [contactNumber, setContactNumber] = useState<string>('');
   const [inverterNo, setInverterNo] = useState<string>('');
@@ -596,7 +596,7 @@ export function RescoInstallSite() {
     setSiteDetail(det);
 
     // Vendor name: strictly take from login session, never numeric vendor ID like 142
-    setVendorName(loginVendorName || 'App Testing');
+    setVendorName(loginVendorName);
 
     if (det.contact_person) setContactPerson(String(det.contact_person));
     if (det.contact_number) setContactNumber(String(det.contact_number));
@@ -665,7 +665,7 @@ export function RescoInstallSite() {
     setFeedback(null);
 
     // Reset input fields - vendor name stays loginVendorName
-    setVendorName(loginVendorName || 'App Testing');
+    setVendorName(loginVendorName);
     setContactPerson('');
     setContactNumber('');
     setInverterNo('');
@@ -1205,7 +1205,7 @@ export function RescoInstallSite() {
                   name="vendor"
                   value={vendorName}
                   onChange={(e) => setVendorName(e.target.value)}
-                  placeholder="App Testing"
+                  placeholder="Vendor"
                   required
                 />
 

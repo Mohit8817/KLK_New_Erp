@@ -384,11 +384,8 @@ export function ArunachalShlDashboard() {
   const chartH = useChartHeight(320, 260);
   const donutH = useChartHeight(230, 210);
 
-  // Vendor Name Lookup Map (populated from getVendorMap + known fallbacks)
-  const [vendorMap, setVendorMap] = useState<Record<string | number, string>>({
-    '142': 'App Testing',
-    '212': 'mohit',
-  });
+  // Vendor Name Lookup Map (populated dynamically from getVendorMap)
+  const [vendorMap, setVendorMap] = useState<Record<string | number, string>>({});
 
   // Load Dashboard Data (API 12: GET /dashboard)
   const loadDashboardData = useCallback(async () => {
@@ -455,7 +452,7 @@ export function ArunachalShlDashboard() {
         name:
           v.vendor_name ||
           vendorMap[String(v.inst_vendor)] ||
-          (String(v.inst_vendor) === '142' ? 'App Testing' : String(v.inst_vendor) === '212' ? 'mohit' : `Vendor ${v.inst_vendor}`),
+          `Vendor ${v.inst_vendor}`,
       })),
     [vendorswise, vendorMap]
   );
@@ -604,7 +601,7 @@ export function ArunachalShlDashboard() {
       const vName = (
         v.vendor_name ||
         vendorMap[String(v.inst_vendor)] ||
-        (String(v.inst_vendor) === '142' ? 'App Testing' : String(v.inst_vendor) === '212' ? 'mohit' : `Vendor ${v.inst_vendor}`)
+        `Vendor ${v.inst_vendor}`
       ).toLowerCase();
       return !q || vName.includes(q);
     });
@@ -1670,7 +1667,7 @@ export function ArunachalShlDashboard() {
                   const resolvedVendorTitle =
                     v.vendor_name ||
                     vendorMap[String(v.inst_vendor)] ||
-                    (String(v.inst_vendor) === '142' ? 'App Testing' : String(v.inst_vendor) === '212' ? 'mohit' : `Vendor ${v.inst_vendor}`);
+                    `Vendor ${v.inst_vendor}`;
                   return (
                   <tr
                     key={v.inst_vendor}

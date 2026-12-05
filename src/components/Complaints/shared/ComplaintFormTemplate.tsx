@@ -301,7 +301,19 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
     }
 
     const allFields = sections.flatMap((s) => s.fields);
-    const dependents = allFields.filter((f) => f.dependsOn?.includes(field.name));
+    // Collect direct + transitive dependent fields (e.g., district -> block -> village -> beneficiary)
+    const depNames = new Set<string>();
+    const queue = [field.name];
+    while (queue.length > 0) {
+      const parent = queue.shift()!;
+      allFields.forEach((f) => {
+        if (f.dependsOn?.includes(parent) && !depNames.has(f.name)) {
+          depNames.add(f.name);
+          queue.push(f.name);
+        }
+      });
+    }
+    const dependents = allFields.filter((f) => depNames.has(f.name));
     dependents.forEach((dep) => {
       updatedValues[dep.name] = dep.type === 'checklist' ? [] : '';
     });
@@ -340,6 +352,12 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
     if (nextVal) {
       for (const dep of dependents) {
         if (!dep.loadOptions) continue;
+        // Only trigger cascading lookup once every required parent dependency is selected
+        const allParentsSelected =
+          !dep.dependsOn ||
+          dep.dependsOn.every((parent) => String(updatedValues[parent] ?? '').trim() !== '');
+        if (!allParentsSelected) continue;
+
         setLoadingField((p) => ({ ...p, [dep.name]: true }));
         try {
           const loaded = await dep.loadOptions(updatedValues);

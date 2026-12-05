@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
 import {
@@ -78,11 +78,19 @@ const KPI_ICONS: Record<NonNullable<ComplaintKpiConfig['icon']>, ReactNode> = {
   ),
 };
 
+function getValueByPath(row: ComplaintRecord, path: string): any {
+  if (!row || typeof row !== 'object') return undefined;
+  if (!path.includes('.')) return row[path];
+  return path
+    .split('.')
+    .reduce((acc, part) => (acc !== null && acc !== undefined && typeof acc === 'object' ? acc[part] : undefined), row);
+}
+
 export function pickRowValue(row: ComplaintRecord, keys: string[], fallback = '—'): string {
   if (!row) return fallback;
   for (const k of keys) {
-    const v = row[k];
-    if (v !== null && v !== undefined && v !== '') {
+    const v = getValueByPath(row, k);
+    if (v !== null && v !== undefined && v !== '' && typeof v !== 'object') {
       let s = String(v).trim();
       if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
         s = s.slice(1, -1).trim();
@@ -152,6 +160,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   const [successMsg, setSuccessMsg] = useState<string>('');
 
   const [activeTab, setActiveTab] = useState<string>(config.table.tabs[0]?.key || 'all');
+  const hasAutoPickedTabRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [assigningRowId, setAssigningRowId] = useState<string | null>(null);
@@ -172,6 +181,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
 
   useEffect(() => {
+    hasAutoPickedTabRef.current = false;
     setActiveTab(config.table.tabs[0]?.key || 'all');
     setSearchQuery('');
     setFilterValues({});
@@ -193,12 +203,29 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       if (res.dynamicColumns && res.dynamicColumns.length > 0) {
         setDynamicColumns(res.dynamicColumns);
       }
+      if (!hasAutoPickedTabRef.current && config.table.tabs.length > 1) {
+        hasAutoPickedTabRef.current = true;
+        const countForTab = (tKey: string) => {
+          const tabCfg = config.table.tabs.find((t) => t.key === tKey);
+          if (!tabCfg) return res.rows.length;
+          if (tabCfg.responseListKey && Array.isArray(res.tabLists[tabCfg.responseListKey])) {
+            return res.tabLists[tabCfg.responseListKey].length;
+          }
+          if (tabCfg.filter) return res.rows.filter(tabCfg.filter).length;
+          return res.rows.length;
+        };
+        const firstTabKey = config.table.tabs[0]?.key;
+        if (firstTabKey && countForTab(firstTabKey) === 0) {
+          const nonEmpty = config.table.tabs.find((t) => countForTab(t.key) > 0);
+          if (nonEmpty) setActiveTab(nonEmpty.key);
+        }
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || `Failed to load ${config.categoryLabel} records.`);
     } finally {
       setLoading(false);
     }
-  }, [config.api.list, config.api.viewAllList, config.categoryLabel, isViewAll]);
+  }, [config.api.list, config.api.viewAllList, config.categoryLabel, config.table.tabs, isViewAll]);
 
   useEffect(() => {
     fetchData();
@@ -273,6 +300,8 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     const configuredCols =
       isViewAll && config.table.viewAllColumns && config.table.viewAllColumns.length > 0
         ? config.table.viewAllColumns
+        : activeTabConfig?.columns && activeTabConfig.columns.length > 0
+        ? activeTabConfig.columns
         : config.table.columns;
     const base =
       dynamicColumns && dynamicColumns.length > 0
@@ -282,9 +311,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         : inferColumnsFromRows(rows);
     const extras = activeTabConfig?.extraColumns || [];
     return [...base, ...extras];
-  }, [activeTabConfig?.extraColumns, config.table.columns, config.table.viewAllColumns, dynamicColumns, isViewAll, rows]);
+  }, [activeTabConfig?.columns, activeTabConfig?.extraColumns, config.table.columns, config.table.viewAllColumns, dynamicColumns, isViewAll, rows]);
 
   const exportColumns: ExportColumn<ComplaintRecord>[] = useMemo(() => {
+    const vendorLookup = new Map(vendors.map((v) => [v.value, v.label]));
     return [
       {
         header: 'Sr. No.',
@@ -294,8 +324,22 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         header: col.header,
         accessor: (row: ComplaintRecord, idx?: number) => {
           if (col.exportAccessor) return col.exportAccessor(row, idx ?? 0);
+          if (col.kind === 'assignSelect') {
+            const rawAssigned = row.assign_to ?? row.assigned_to ?? row.assign ?? row.vendor_id;
+            const sid = rawAssigned !== undefined && rawAssigned !== null ? String(rawAssigned).trim() : '';
+            if (!sid) return 'Unassigned';
+            if (sid === '0') return 'Self';
+            if (vendorLookup.has(sid)) return vendorLookup.get(sid)!;
+            if (row.vendors && typeof row.vendors === 'object' && row.vendors.name) return String(row.vendors.name);
+            return sid;
+          }
           const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
           const val = pickRowValue(row, keys, col.fallback ?? '—');
+          if (col.kind === 'badge') {
+            const map = col.badgeMap || DEFAULT_BADGE_MAP;
+            const norm = val.toLowerCase().trim();
+            return map[norm]?.label || (val === '—' ? 'Pending' : val);
+          }
           if (col.kind === 'image' && val !== '—') {
             return resolveComplaintMediaUrl(val) || val;
           }
@@ -303,7 +347,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         },
       })),
     ];
-  }, [activeColumns]);
+  }, [activeColumns, vendors]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
@@ -322,7 +366,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const cKey = config.table.inlineAssign?.payloadComplaintKey || 'complaint_id';
+      const cKey = config.table.inlineAssign?.payloadComplaintKey || 'id';
       const vKey = config.table.inlineAssign?.payloadVendorKey || 'assign_to';
       const sKey = config.table.inlineAssign?.payloadStatusKey;
       const payload: Record<string, any> = {
@@ -347,22 +391,48 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     }
   };
 
+  const buildCloseVendorOptions = (
+    baseList: SelectOption[],
+    assignedVal: string,
+    record?: ComplaintRecord | null
+  ): SelectOption[] => {
+    const out: SelectOption[] = [];
+    const includeSelf = config.table.inlineAssign?.includeSelf !== false;
+    if (includeSelf && !baseList.some((v) => v.value === '0' || v.label.toLowerCase() === 'self')) {
+      out.push({ value: '0', label: 'Self' });
+    }
+    baseList.forEach((v) => {
+      if (!out.some((x) => x.value === v.value)) out.push(v);
+    });
+    if (assignedVal && !out.some((v) => v.value === assignedVal)) {
+      const vObj = record?.vendors && typeof record.vendors === 'object' ? record.vendors : null;
+      out.push({
+        value: assignedVal,
+        label: vObj?.name ? String(vObj.name) : `Vendor #${assignedVal}`,
+      });
+    }
+    return out;
+  };
+
   const openCloseModal = async (row: ComplaintRecord) => {
     const cid = row.id ?? row.complaint_id;
+    const rowAssigned = String(row.assign_to ?? row.assigned_to ?? row.assign ?? '').trim();
     const init: Record<string, any> = {};
     config.table.closeModal?.fields.forEach((f) => {
       if (f.defaultValue !== undefined) {
         init[f.name] = f.defaultValue;
       } else if (f.name === 'manual_close_date') {
         init[f.name] = new Date().toISOString().slice(0, 10);
-      } else if (f.name === 'assign_to') {
-        init[f.name] = String(row.assign_to || row.assigned_to || '');
+      } else if (f.name === 'assign_to' || f.name === 'assign') {
+        init[f.name] = rowAssigned;
+      } else if (f.type === 'multiselect') {
+        init[f.name] = [];
       } else {
         init[f.name] = '';
       }
     });
     setCloseForm(init);
-    setCloseVendors(vendors);
+    setCloseVendors(buildCloseVendorOptions(vendors, rowAssigned, row));
     setSelectedForClose(row);
 
     if (cid && config.api.closeFetch) {
@@ -370,18 +440,23 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       try {
         const fetched = await complaintPortalService.fetchCloseComplaint(config.api.closeFetch, cid);
         if (fetched) {
-          if (fetched.vendors.length > 0) setCloseVendors(fetched.vendors);
-          const c = fetched.complaint;
-          if (c) {
-            setCloseForm((prev) => ({
-              ...prev,
-              assign_to: String(c.assign_to || c.assigned_to || prev.assign_to || ''),
-              resolved_by: String(c.resolved_by || prev.resolved_by || ''),
-              r_email: String(c.r_email || prev.r_email || ''),
-              r_mobile: String(c.r_mobile || prev.r_mobile || ''),
-              remarks: String(c.remarks || prev.remarks || ''),
-            }));
-          }
+          const c = fetched.complaint || {};
+          const mergedRecord = { ...row, ...c };
+          setSelectedForClose(mergedRecord);
+          const resolvedAssigned = String(
+            c.assign_to ?? c.assigned_to ?? c.assign ?? rowAssigned ?? ''
+          ).trim();
+          const baseVendors = fetched.vendors.length > 0 ? fetched.vendors : vendors;
+          setCloseVendors(buildCloseVendorOptions(baseVendors, resolvedAssigned, mergedRecord));
+          setCloseForm((prev) => ({
+            ...prev,
+            ...('assign_to' in prev ? { assign_to: resolvedAssigned } : {}),
+            ...('assign' in prev ? { assign: resolvedAssigned } : {}),
+            resolved_by: String(c.resolved_by || prev.resolved_by || ''),
+            r_email: String(c.r_email || prev.r_email || ''),
+            r_mobile: String(c.r_mobile || prev.r_mobile || ''),
+            remarks: String(c.remarks || prev.remarks || ''),
+          }));
         }
       } catch {
         // non-blocking prefetch
@@ -403,6 +478,11 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           setErrorMsg(`${f.label} is required.`);
           return;
         }
+      } else if (f.type === 'multiselect') {
+        if (!Array.isArray(val) || val.length === 0) {
+          setErrorMsg(`${f.label} is required.`);
+          return;
+        }
       } else if (!String(val ?? '').trim()) {
         setErrorMsg(`${f.label} is required.`);
         return;
@@ -418,6 +498,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       Object.entries(closeForm).forEach(([k, v]) => {
         if (v instanceof File) {
           fd.append(k, v);
+        } else if (Array.isArray(v)) {
+          v.forEach((item) => {
+            if (String(item ?? '').trim() !== '') fd.append(`${k}[]`, String(item).trim());
+          });
         } else if (v !== undefined && v !== null && String(v).trim() !== '') {
           fd.append(k, String(v).trim());
         }
@@ -521,9 +605,15 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     setFormState: React.Dispatch<React.SetStateAction<Record<string, any>>>,
     vendorOpts: SelectOption[]
   ) => {
-    const opts = f.useVendorsList ? vendorOpts : f.options || [];
+    const rawOpts = f.useVendorsList ? vendorOpts : f.options || [];
+    const curVal = formState[f.name] !== undefined && formState[f.name] !== null ? String(formState[f.name]) : '';
+    const opts =
+      f.type === 'select' && curVal && !rawOpts.some((o) => o.value === curVal)
+        ? [...rawOpts, { value: curVal, label: curVal === '0' ? 'Self' : `Vendor #${curVal}` }]
+        : rawOpts;
+    const isWide = f.type === 'textarea' || f.type === 'multiselect';
     return (
-      <div key={f.name}>
+      <div key={f.name} style={isWide ? { gridColumn: '1 / -1' } : undefined}>
         <label
           style={{
             display: 'block',
@@ -565,6 +655,47 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                 {opt.label}
               </label>
             ))}
+          </div>
+        ) : f.type === 'multiselect' ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '4px 0' }}>
+            {opts.map((opt) => {
+              const selectedArr: string[] = Array.isArray(formState[f.name]) ? formState[f.name] : [];
+              const checked = selectedArr.includes(opt.value);
+              return (
+                <label
+                  key={opt.value}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    padding: '5px 10px',
+                    borderRadius: 6,
+                    border: `1px solid ${checked ? 'var(--ax-accent, #2563eb)' : '#cbd5e1'}`,
+                    background: checked ? 'rgba(37, 99, 235, 0.08)' : '#ffffff',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() =>
+                      setFormState((p) => {
+                        const prevArr: string[] = Array.isArray(p[f.name]) ? p[f.name] : [];
+                        return {
+                          ...p,
+                          [f.name]: prevArr.includes(opt.value)
+                            ? prevArr.filter((x) => x !== opt.value)
+                            : [...prevArr, opt.value],
+                        };
+                      })
+                    }
+                  />
+                  {opt.label}
+                </label>
+              );
+            })}
           </div>
         ) : f.type === 'textarea' ? (
           <textarea
@@ -612,7 +743,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
 
     if (col.kind === 'assignSelect') {
       const cid = String(row.id ?? row.complaint_id ?? '');
-      const rawAssigned = row.assign_to ?? row.assigned_to ?? row.vendor_id;
+      const rawAssigned = row.assign_to ?? row.assigned_to ?? row.assign ?? row.vendor_id;
       const currentAssigned =
         rawAssigned !== undefined && rawAssigned !== null && String(rawAssigned).trim() !== ''
           ? String(rawAssigned).trim()
@@ -632,6 +763,14 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         assignOptions.push({ value: '1', label: 'Onsite' });
       }
       vendors.forEach((v) => assignOptions.push(v));
+      if (currentAssigned && !assignOptions.some((v) => v.value === currentAssigned)) {
+        const rowVendorName =
+          row.vendors && typeof row.vendors === 'object' ? row.vendors.name : undefined;
+        assignOptions.push({
+          value: currentAssigned,
+          label: rowVendorName ? String(rowVendorName) : `Vendor #${currentAssigned}`,
+        });
+      }
 
       return (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 165 }}>
@@ -1362,7 +1501,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
               ? `ID: #${selectedForClose.complaint_id || selectedForClose.id || '—'} • District: ${selectedForClose.district || '—'}`
               : ''
           }
-          maxWidth={640}
+          maxWidth={880}
           footer={
             <>
               <button
@@ -1387,12 +1526,157 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
             </>
           }
         >
-          <form onSubmit={handleCloseSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
-            {loadingClosePrefetch && (
-              <div style={{ gridColumn: '1 / -1', fontSize: 12, color: '#2563eb', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span className="ax-spinner" style={{ width: 12, height: 12 }} /> Fetching complaint closure details...
+          {selectedForClose && (
+            <div
+              style={{
+                border: '1px solid #e2e8f0',
+                borderRadius: 10,
+                padding: 14,
+                background: '#f8fafc',
+                marginBottom: 16,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  marginBottom: 10,
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', letterSpacing: '0.04em' }}>
+                  Complaint Summary Details
+                </div>
+                {loadingClosePrefetch && (
+                  <div style={{ fontSize: 12, color: '#2563eb', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span className="ax-spinner" style={{ width: 12, height: 12 }} /> Refreshing latest complaint details...
+                  </div>
+                )}
               </div>
-            )}
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                  gap: '8px 16px',
+                  fontSize: 12,
+                }}
+              >
+                <div>
+                  <span style={{ color: '#64748b' }}>Complaint ID: </span>
+                  <strong style={{ fontFamily: 'monospace', color: '#2563eb' }}>
+                    #{pickRowValue(selectedForClose, ['complaint_id', 'id'])}
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Complaint Date: </span>
+                  <strong>{pickRowValue(selectedForClose, ['complaint_date', 'created_date', 'start_date'])}</strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Beneficiary / Site: </span>
+                  <strong>
+                    {(() => {
+                      const flat = selectedForClose.beneficiary_name ?? selectedForClose.site_name ?? selectedForClose.customer_name ?? selectedForClose.farmer_name;
+                      const flatStr = flat !== null && flat !== undefined ? String(flat).trim() : '';
+                      if (flatStr && !/^\d+$/.test(flatStr) && flatStr.toLowerCase() !== 'null') return flatStr;
+                      return pickRowValue(selectedForClose, [
+                        'kusum.beneficiary',
+                        'kusum.f_farmer_name',
+                        'ongrid.beneficiary_name',
+                        'site_name',
+                        'customer_name',
+                        'farmer_name',
+                        'beneficiary_name',
+                      ]);
+                    })()}
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Contact No: </span>
+                  <strong style={{ fontFamily: 'monospace' }}>
+                    {pickRowValue(selectedForClose, ['contact_no', 'contact_number', 'customer_contact', 'mobile'])}
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>District: </span>
+                  <strong>{pickRowValue(selectedForClose, ['district', 'kusum.installation_dsitrict'])}</strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Village / Block: </span>
+                  <strong>{pickRowValue(selectedForClose, ['village', 'block', 'panchyat', 'panchayat', 'location', 'kusum.installation_village'])}</strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Saral / CA / UID: </span>
+                  <strong style={{ fontFamily: 'monospace' }}>
+                    {pickRowValue(selectedForClose, ['saral_id', 'ca_no', 'uid', 'application_no', 'kusum.saral_id'])}
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Assigned To: </span>
+                  <strong style={{ color: '#0f172a' }}>
+                    {(() => {
+                      const aVal = String(
+                        closeForm.assign_to ??
+                          closeForm.assign ??
+                          selectedForClose.assign_to ??
+                          selectedForClose.assigned_to ??
+                          selectedForClose.assign ??
+                          ''
+                      ).trim();
+                      if (!aVal) return 'Unassigned';
+                      const match = closeVendors.find((v) => v.value === aVal);
+                      return match ? match.label : aVal === '0' ? 'Self' : `Vendor #${aVal}`;
+                    })()}
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Assigned Date: </span>
+                  <strong>{pickRowValue(selectedForClose, ['assigned_date'])}</strong>
+                </div>
+                <div>
+                  <span style={{ color: '#64748b' }}>Created By: </span>
+                  <strong>{pickRowValue(selectedForClose, ['created_by_name', 'user.name', 'created_by'])}</strong>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  marginTop: 10,
+                  paddingTop: 10,
+                  borderTop: '1px dashed #cbd5e1',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ flex: '1 1 280px', fontSize: 12 }}>
+                  <span style={{ color: '#64748b', fontWeight: 600 }}>Complaint Description: </span>
+                  <span style={{ color: '#0f172a' }}>{pickRowValue(selectedForClose, ['complaint'])}</span>
+                </div>
+                {(() => {
+                  const rawImg = pickRowValue(selectedForClose, ['file_url', 'file', 'file1', 'document'], '');
+                  const imgUrl = rawImg ? resolveComplaintMediaUrl(rawImg) : '';
+                  if (!imgUrl) return null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setLightbox({ url: imgUrl, title: 'Complaint Attachment' })}
+                      className="ax-btn ax-btn--secondary ax-btn--sm"
+                      style={{ padding: '4px 10px', fontSize: 11, fontWeight: 600 }}
+                    >
+                      View Complaint File
+                    </button>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleCloseSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
             {config.table.closeModal.fields.map((f) =>
               renderModalField(f, closeForm, setCloseForm, closeVendors)
             )}
