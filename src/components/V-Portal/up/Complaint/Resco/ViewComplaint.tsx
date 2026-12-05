@@ -45,8 +45,8 @@ const COLUMNS: ComplaintColumn<Row>[] = [
   },
   {
     header: 'Complaint Date',
-    cell: (r) => formatDate(pick(r, ['start_date', 'complaint_date', 'created_at'])),
-    exportValue: (r) => pick(r, ['start_date', 'complaint_date', 'created_at']),
+    cell: (r) => formatDate(pick(r, ['created_date', 'start_date', 'complaint_date', 'created_at'])),
+    exportValue: (r) => pick(r, ['created_date', 'start_date', 'complaint_date', 'created_at']),
   },
   T('Complaint', ['complaint'], { clamp: true }),
   {
@@ -139,7 +139,7 @@ export function UP_Complaint_Resco_ViewComplaint() {
           { label: 'Panel No', value: pick(r, ['panel_no']) },
           { label: 'Work Order No', value: pick(r, ['wo_no', 'work_order_no']) },
           { label: 'Phase', value: pick(r, ['phase']) },
-          { label: 'Complaint Date', value: formatDate(pick(r, ['start_date', 'complaint_date', 'created_at'])) },
+          { label: 'Complaint Date', value: formatDate(pick(r, ['created_date', 'start_date', 'complaint_date', 'created_at'])) },
           { label: 'Close Date', value: formatDate(pick(r, ['manual_close_date', 'close_date'])) },
           { label: 'Status', value: <StatusBadge row={r} /> },
         ];

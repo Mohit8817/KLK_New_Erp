@@ -1280,7 +1280,7 @@ export function ComplaintViewPage<T extends object>(props: ComplaintViewProps<T>
                   </div>
                   <div className="view-summary-col">
                     <span className="view-summary-label">Complaint Date</span>
-                    <span className="view-summary-value">{pick(detailRow, ['start_date', 'complaint_date', 'created_date', 'created_at'])}</span>
+                    <span className="view-summary-value">{pick(detailRow, ['created_date', 'start_date', 'complaint_date', 'created_at'])}</span>
                   </div>
                   <div className="view-summary-col">
                     <span className="view-summary-label">Status</span>

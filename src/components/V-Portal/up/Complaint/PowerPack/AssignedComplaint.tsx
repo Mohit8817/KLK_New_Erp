@@ -10,7 +10,7 @@ const T = (h: string, keys: string[], o?: Parameters<typeof textCol>[2]) => text
 
 const COLUMNS: ComplaintColumn<Row>[] = [
   T('Complaint ID', ['complaint_id', 'id'], { accent: true }),
-  T('Complaint Date', ['complaint_date']),
+  T('Complaint Date', ['created_date', 'complaint_date', 'created_at']),
   T('Complaint', ['complaint'], { clamp: true }),
   T('State', ['state'], { fallback: 'UP' }),
   T('District', ['district'], { strong: true }),
@@ -78,7 +78,7 @@ export function UPComplaintPPAssigned() {
           { label: 'Installation Status', value: pick(c, ['installation', 'installation_status']) },
           { label: 'Installation Date', value: pick(c, ['installation_date']) },
           { label: 'Contractor Name', value: pick(c, ['contractor_name']) },
-          { label: 'Complaint Date', value: pick(c, ['complaint_date']) },
+          { label: 'Complaint Date', value: pick(c, ['created_date', 'complaint_date', 'created_at']) },
           { label: 'Assigned Date', value: pick(c, ['assigned_date']) },
           { label: 'Address', value: pick(c, ['address']) },
           { label: 'Complaint', value: pick(c, ['complaint']) },

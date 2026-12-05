@@ -57,7 +57,7 @@ const COLUMNS: ComplaintColumn<Row>[] = [
     },
     exportValue: (row) => formatSslType(row.ssl_type),
   },
-  T('Complaint Date', ['start_date', 'complaint_date', 'created_date', 'created_at']),
+  T('Complaint Date', ['created_date', 'start_date', 'complaint_date', 'created_at']),
   T('Complaint Issue', ['complaint_issue', 'issue', 'complaint']),
   T('Complaint', ['complaint', 'complaint_issue'], { clamp: true }),
   T('Complaint Source', ['complaint_source']),

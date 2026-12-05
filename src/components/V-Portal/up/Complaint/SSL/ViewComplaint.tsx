@@ -68,7 +68,7 @@ const COLUMNS: ComplaintColumn<Row>[] = [
     exportValue: formatSslType,
   },
   T('Complaint Type', ['complaint_type']),
-  T('Complaint Date', ['start_date', 'complaint_date', 'created_date', 'created_at']),
+  T('Complaint Date', ['created_date', 'start_date', 'complaint_date', 'created_at']),
   {
     header: 'Complaint Issue',
     cell: (r) => {
@@ -174,7 +174,7 @@ export function UP_Complaint_SSL_ViewComplaint() {
         { label: 'UID No', value: pick(r, ['uid', 'uid_no', 'uuid_no', 'system_id']) },
         { label: 'SSL Type', value: formatSslType(r) },
         { label: 'Complaint Type', value: pick(r, ['complaint_type']) },
-        { label: 'Complaint Date', value: pick(r, ['start_date', 'complaint_date', 'created_date', 'created_at']) },
+        { label: 'Complaint Date', value: pick(r, ['created_date', 'start_date', 'complaint_date', 'created_at']) },
         { label: 'Complaint Issue', value: pick(r, ['complaint_issue', 'issue']) },
         { label: 'Complaint Source', value: pick(r, ['complaint_source', 'source']) },
         { label: 'Complaint Raised By', value: pick(r, ['complaint_raised_by']) },

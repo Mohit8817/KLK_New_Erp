@@ -19,7 +19,7 @@ const T = (h: string, keys: string[], o?: Parameters<typeof textCol>[2]) =>
 
 const COLUMNS: ComplaintColumn<UpKusumBComplaintItem>[] = [
   T('Complaint ID', ['complaint_id', 'id'], { accent: true }),
-  T('Complaint Date', ['complaint_date', 'created_date']),
+  T('Complaint Date', ['created_date', 'complaint_date', 'created_at']),
   T('Complaint', ['complaint'], { clamp: true }),
   T('State', ['state'], { fallback: 'UP' }),
   T('District', ['district'], { strong: true }),
@@ -89,7 +89,7 @@ export function UPComplaintKBView() {
         { label: 'Module Make / SPV', value: `${pick(c, ['module_make'])} / ${pick(c, ['spv_capacity'])}` },
         { label: 'Total Pump Cost', value: pick(c, ['total_pumb_cost', 'total_pump_cost', 'pumb_cost', 'pump_cost']) },
         { label: 'Installation Date', value: pick(c, ['sys_installed', 'installation_date', 'sys_installed_date', 'inst_date']) },
-        { label: 'Complaint Date', value: pick(c, ['complaint_date', 'created_date']) },
+        { label: 'Complaint Date', value: pick(c, ['created_date', 'complaint_date', 'created_at']) },
         { label: 'Assigned Date', value: pick(c, ['assigned_date']) },
         { label: 'Created By', value: getLoggedInUserName() || pick(c, ['created_by_name', 'created_by']) },
       ]}

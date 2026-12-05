@@ -10,7 +10,7 @@ const T = (h: string, keys: string[], o?: Parameters<typeof textCol>[2]) => text
 
 const COLUMNS: ComplaintColumn<Row>[] = [
   T('Complaint ID', ['complaint_id', 'id'], { accent: true }),
-  T('Complaint Date', ['complaint_date']),
+  T('Complaint Date', ['created_date', 'complaint_date', 'created_at']),
   T('Complaint', ['complaint'], { clamp: true }),
   T('State', ['state'], { fallback: 'UP' }),
   T('District', ['district'], { strong: true }),
@@ -87,7 +87,7 @@ export function UP_Complaint_SRLMSRT_AssignedComplaint() {
           { label: 'Required Sqft', value: pick(c, ['required_sqft']) },
           { label: 'Installation Status', value: pick(c, ['installtion', 'installation']) },
           { label: 'Installation Date', value: pick(c, ['installtion_date', 'installation_date']) },
-          { label: 'Complaint Date', value: pick(c, ['complaint_date']) },
+          { label: 'Complaint Date', value: pick(c, ['created_date', 'complaint_date', 'created_at']) },
           { label: 'Assigned Date', value: pick(c, ['assigned_date']) },
         ],
       }}

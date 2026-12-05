@@ -245,7 +245,7 @@ function CloseModal<T extends object>({
       { label: 'Complaint No', value: pick(item, ['complaint_id', 'id']) },
       {
         label: 'Complaint Date',
-        value: pick(item, ['start_date', 'complaint_date', 'created_date', 'created_at']),
+        value: pick(item, ['created_date', 'start_date', 'complaint_date', 'created_at']),
       },
       { label: 'Complaint', value: pick(item, ['complaint']), fullWidth: true },
     ];
@@ -720,7 +720,7 @@ function DetailViewModal<T extends object>({
                 </div>
                 <div className="view-summary-col">
                   <span className="view-summary-label">Complaint Date</span>
-                  <span className="view-summary-value">{pick(row, ['start_date', 'complaint_date', 'created_date', 'created_at'])}</span>
+                  <span className="view-summary-value">{pick(row, ['created_date', 'start_date', 'complaint_date', 'created_at'])}</span>
                 </div>
                 <div className="view-summary-col">
                   <span className="view-summary-label">Status</span>

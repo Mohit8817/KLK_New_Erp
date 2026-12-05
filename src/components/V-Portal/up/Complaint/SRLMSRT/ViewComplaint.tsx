@@ -19,7 +19,7 @@ const T = (h: string, keys: string[], o?: Parameters<typeof textCol>[2]) => text
 
 const COLUMNS: ComplaintColumn<Row>[] = [
   T('Complaint ID', ['complaint_id', 'id'], { accent: true }),
-  T('Complaint Date', ['complaint_date']),
+  T('Complaint Date', ['created_date', 'complaint_date', 'created_at']),
   T('Complaint', ['complaint'], { clamp: true }),
   T('State', ['state'], { fallback: 'UP' }),
   T('District', ['district'], { strong: true }),
@@ -92,7 +92,7 @@ export function UPComplaintSRLMView() {
         { label: 'Roof Area / Type', value: `${pick(c, ['roof_shed_area'])} / ${pick(c, ['roof_type'])}` },
         { label: 'Shadow Free / Req Sqft', value: `${pick(c, ['shadow_free_area'])} / ${pick(c, ['required_sqft'])}` },
         { label: 'Coordinates', value: `${pick(c, ['latitude'])}, ${pick(c, ['longitude'])}` },
-        { label: 'Complaint Date', value: pick(c, ['complaint_date']) },
+        { label: 'Complaint Date', value: pick(c, ['created_date', 'complaint_date', 'created_at']) },
         { label: 'Assigned Date', value: pick(c, ['assigned_date']) },
         { label: 'Created By', value: getLoggedInUserName() || pick(c, ['created_by_name', 'created_by']) },
       ]}
