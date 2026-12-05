@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintDashboardTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="UP"
-      category="Power Pack Complaints"
-      title="Dashboard"
-      route="/power-pack-complaint-dashboard/up"
-    />
-  );
+export default function ComplaintDashboardPage() {
+  return <ComplaintDashboardTemplate config={COMPLAINT_MODULES['up.power_pack']} />;
 }

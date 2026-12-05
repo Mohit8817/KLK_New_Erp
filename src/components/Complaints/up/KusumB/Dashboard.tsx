@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintDashboardTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="UP"
-      category="Kusum B Complaint"
-      title="Dashboard"
-      route="/kusum-b-complaint-dashboard/up"
-    />
-  );
+export default function ComplaintDashboardPage() {
+  return <ComplaintDashboardTemplate config={COMPLAINT_MODULES['up.kusum_b']} />;
 }

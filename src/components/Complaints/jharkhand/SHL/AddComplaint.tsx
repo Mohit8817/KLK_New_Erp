@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintFormTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Jharkhand"
-      category="SHL Complaint"
-      title="Add SHL Complaint"
-      route="/jharkhand-shl-complaint"
-    />
-  );
+export default function AddComplaintPage() {
+  return <ComplaintFormTemplate config={COMPLAINT_MODULES['jharkhand.shl']} />;
 }

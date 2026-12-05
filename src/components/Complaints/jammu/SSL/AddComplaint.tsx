@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintFormTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Jammu"
-      category="SSL Complaint"
-      title="Add SSL Complaint"
-      route="/jammu-ssl-complaint"
-    />
-  );
+export default function AddComplaintPage() {
+  return <ComplaintFormTemplate config={COMPLAINT_MODULES['jammu.ssl']} />;
 }

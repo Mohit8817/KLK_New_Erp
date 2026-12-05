@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintDashboardTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Bihar"
-      category="SRT Complaint"
-      title="Dashboard"
-      route="/srt-complaint-dashboard/bihar"
-    />
-  );
+export default function ComplaintDashboardPage() {
+  return <ComplaintDashboardTemplate config={COMPLAINT_MODULES['bihar.srt']} />;
 }

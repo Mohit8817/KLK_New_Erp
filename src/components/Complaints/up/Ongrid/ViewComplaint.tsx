@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintTableTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="UP"
-      category="Ongrid Complaint"
-      title="View Ongrid Complaint"
-      route="/view-up-ongrid-complaint"
-    />
-  );
+export default function ViewComplaintPage() {
+  return <ComplaintTableTemplate config={COMPLAINT_MODULES['up.ongrid']} mode="view" />;
 }

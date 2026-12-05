@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintTableTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Jammu"
-      category="SHL Complaint"
-      title="View SHL Complaint"
-      route="/view-jammu-shl-complaint"
-    />
-  );
+export default function ViewComplaintPage() {
+  return <ComplaintTableTemplate config={COMPLAINT_MODULES['jammu.shl']} mode="view" />;
 }

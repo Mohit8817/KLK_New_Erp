@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintTableTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="UP"
-      category="Resco Complaints"
-      title="View Resco Complaint"
-      route="/complaint/up/resco-view-complaint"
-    />
-  );
+export default function ViewComplaintPage() {
+  return <ComplaintTableTemplate config={COMPLAINT_MODULES['up.resco']} mode="view" />;
 }

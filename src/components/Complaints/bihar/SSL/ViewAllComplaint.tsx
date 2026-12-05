@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintTableTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Bihar"
-      category="SSL Complaint"
-      title="View All SSL Complaint"
-      route="/view-all-bihar-ssl-complaint"
-    />
-  );
+export default function ViewAllComplaintPage() {
+  return <ComplaintTableTemplate config={COMPLAINT_MODULES['bihar.ssl']} mode="viewAll" />;
 }

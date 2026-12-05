@@ -1181,7 +1181,8 @@ export interface UpKusumCAmcReportRecord {
   vendor_name?: string;
   amc_status?: number | string;
   verify_status?: number | string;
-  verify_by?: string;
+  verify_by?: string | number | null;
+  verify_date?: string | null;
   verify_remarks?: string;
   [key: string]: any;
 }
@@ -1243,13 +1244,21 @@ class UpKusumCAmcAdminService {
   async getViewInstallation(): Promise<{
     pending: UpKusumCAmcReportRecord[];
     verified: UpKusumCAmcReportRecord[];
+    loginId?: number | string;
+    loginName?: string;
   }> {
     const json = await requestJsonWithFallback<any>(
       UP_ADMIN_KUSUMC_AMC_API.VIEW_INSTALLATION_CANDIDATES(),
       { method: 'GET', headers: buildHeaders() },
       'Failed to fetch Kusum C AMC installation reports'
     );
-    return extractVerificationPair<UpKusumCAmcReportRecord>(json);
+    const pair = extractVerificationPair<UpKusumCAmcReportRecord>(json);
+    const obj = unwrapDataObject(json);
+    return {
+      ...pair,
+      loginId: obj?.loginId ?? json?.loginId,
+      loginName: obj?.loginName ?? json?.loginName,
+    };
   }
 
   async verifyStatus(id: number | string, status: number, remarks?: string): Promise<UpApiResponse> {
@@ -1753,7 +1762,8 @@ export interface UpPowerPackAmcReportRecord {
   status?: string | number;
   amc_status?: string | number;
   verify_status?: number | string;
-  verify_by?: string;
+  verify_by?: string | number | null;
+  verify_date?: string | null;
   verify_remarks?: string;
   vendor_name?: string;
   amc_type?: string;
@@ -1905,7 +1915,8 @@ export interface UpSslAmcReportRecord {
   remarks?: string;
   status?: string | number;
   verify_status?: number | string;
-  verify_by?: string;
+  verify_by?: string | number | null;
+  verify_date?: string | null;
   verify_remarks?: string;
   vendor_name?: string;
   amc_type?: string;
@@ -2196,7 +2207,8 @@ export interface UpSsl18wAmcReportRecord {
   remarks?: string;
   status?: string | number;
   verify_status?: number | string;
-  verify_by?: string;
+  verify_by?: string | number | null;
+  verify_date?: string | null;
   verify_remarks?: string;
   vendor_name?: string;
   amc_type?: string;
