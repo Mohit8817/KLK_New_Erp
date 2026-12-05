@@ -342,14 +342,14 @@ function UploadDropzone({
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
               <DropzonePreviewButton file={file} />
               <button
-              type="button"
-              className="ax-btn ax-btn--ghost ax-btn--sm"
-              onClick={handleClear}
-              style={{ color: '#ef4444', flexShrink: 0 }}
-              title="Remove file"
-            >
-              Remove
-            </button>
+                type="button"
+                className="ax-btn ax-btn--ghost ax-btn--sm"
+                onClick={handleClear}
+                style={{ color: '#ef4444', flexShrink: 0 }}
+                title="Remove file"
+              >
+                Remove
+              </button>
             </div>
           </div>
         ) : (
@@ -405,7 +405,7 @@ export function BiharSSLAMCAssignSSL() {
 
   // Form State
   const [stateName, setStateName] = useState('Bihar');
-  const [vendor, setVendor] = useState('');
+  const [vendor, setVendor] = useState(''); // vendor ID (sent to assign API)
   const [district, setDistrict] = useState('');
   const [block, setBlock] = useState('');
   const [panchayat, setPanchayat] = useState('');
@@ -429,6 +429,7 @@ export function BiharSSLAMCAssignSSL() {
   const [wardList, setWardList] = useState<string[]>([]);
 
   // Loading states
+  const [vendorsLoading, setVendorsLoading] = useState(false);
   const [districtsLoading, setDistrictsLoading] = useState(false);
   const [blocksLoading, setBlocksLoading] = useState(false);
   const [panchayatsLoading, setPanchayatsLoading] = useState(false);
@@ -447,47 +448,44 @@ export function BiharSSLAMCAssignSSL() {
     ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // 1. Initial Load: Districts & Master Vendors
+  // 1. Initial Load: Vendors (get-vendor API) & Districts (get-district API)
   useEffect(() => {
     let active = true;
     async function loadInitialData() {
       setDistrictsLoading(true);
+      setVendorsLoading(true);
       try {
         const [vRes, dRes] = await Promise.allSettled([
-          biharAdminService.getSslAmcAssignVendorMaster(),
-          biharAdminService.getSslAmcDistricts(),
+          biharAdminService.getSslAmcVendors(stateName.toLowerCase()),
+          biharAdminService.getSslAmcDistricts(stateName.toLowerCase()),
         ]);
 
         if (!active) return;
 
+        // Vendors -> response: { success, message, data: [{ id, name }] }
         if (vRes.status === 'fulfilled') {
           const vp = vRes.value?.data ?? vRes.value ?? {};
           const rawV =
             (Array.isArray(vp) && vp) ||
-            (Array.isArray(vp.vendor) && vp.vendor) ||
             (Array.isArray(vp.vendors) && vp.vendors) ||
-            (Array.isArray(vRes.value?.vendor) && vRes.value.vendor) ||
+            (Array.isArray(vp.vendor) && vp.vendor) ||
             (Array.isArray(vRes.value?.vendors) && vRes.value.vendors) ||
+            (Array.isArray(vRes.value?.vendor) && vRes.value.vendor) ||
             [];
-          if (rawV.length > 0) {
-            setVendorList(
-              rawV.map((v: any) => ({
+          setVendorList(
+            rawV
+              .map((v: any) => ({
                 id: v.id ?? v.vendor_id,
                 name: v.name || v.vendor_name || v.firm_name || `Vendor #${v.id ?? v.vendor_id}`,
               }))
-            );
-          }
-          const rawDFromV =
-            (Array.isArray(vp.districts) && vp.districts) ||
-            (Array.isArray(vp.district) && vp.district) ||
-            [];
-          if (rawDFromV.length > 0) {
-            setDistrictList(
-              rawDFromV.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)).filter(Boolean)
-            );
-          }
+              .filter((v: DropdownItem) => v.id !== undefined && v.id !== null)
+          );
+        } else {
+          console.warn('[AssignSSL] Vendor fetch failed:', vRes.reason);
+          setVendorList([]);
         }
 
+        // Districts -> response: { success, message, data: ["Gaya", "Patna"] }
         if (dRes.status === 'fulfilled') {
           const dp = dRes.value?.data ?? dRes.value ?? {};
           const rawD =
@@ -497,23 +495,27 @@ export function BiharSSLAMCAssignSSL() {
             (Array.isArray(dRes.value?.districts) && dRes.value.districts) ||
             (Array.isArray(dRes.value?.district) && dRes.value.district) ||
             [];
-          if (rawD.length > 0) {
-            setDistrictList(
-              rawD.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)).filter(Boolean)
-            );
-          }
+          setDistrictList(
+            rawD.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)).filter(Boolean)
+          );
+        } else {
+          console.warn('[AssignSSL] District fetch failed:', dRes.reason);
+          setDistrictList([]);
         }
       } catch (err) {
         console.warn('[AssignSSL] District/Vendor fetch failed:', err);
       } finally {
-        if (active) setDistrictsLoading(false);
+        if (active) {
+          setDistrictsLoading(false);
+          setVendorsLoading(false);
+        }
       }
     }
     loadInitialData();
     return () => {
       active = false;
     };
-  }, []);
+  }, [stateName]);
 
   // 2. District Change -> Load Blocks
   const handleDistrictChange = async (dist: string) => {
@@ -528,7 +530,7 @@ export function BiharSSLAMCAssignSSL() {
     if (!dist) return;
     setBlocksLoading(true);
     try {
-      const res = await biharAdminService.getSslAmcBlocks(dist);
+      const res = await biharAdminService.getSslAmcBlocks(dist, stateName.toLowerCase());
       const bp = res?.data ?? res ?? {};
       const rawB = Array.isArray(bp) ? bp : Array.isArray(bp.blocks) ? bp.blocks : Array.isArray(bp.block) ? bp.block : [];
       setBlockList(rawB.map((b: any) => (typeof b === 'string' ? b : b.block || b.name)).filter(Boolean));
@@ -550,7 +552,7 @@ export function BiharSSLAMCAssignSSL() {
     if (!blk) return;
     setPanchayatsLoading(true);
     try {
-      const res = await biharAdminService.getSslAmcPanchayats(blk);
+      const res = await biharAdminService.getSslAmcPanchayats(blk, district, stateName.toLowerCase());
       const pp = res?.data ?? res ?? {};
       const rawP = Array.isArray(pp)
         ? pp
@@ -576,7 +578,7 @@ export function BiharSSLAMCAssignSSL() {
     if (!panch) return;
     setWardsLoading(true);
     try {
-      const res = await biharAdminService.getSslAmcWards(panch);
+      const res = await biharAdminService.getSslAmcWards(panch, district, block, stateName.toLowerCase());
       const wp = res?.data ?? res ?? {};
       const rawW = Array.isArray(wp) ? wp : Array.isArray(wp.wards) ? wp.wards : Array.isArray(wp.ward) ? wp.ward : [];
       setWardList(rawW.map((w: any) => (typeof w === 'string' ? w : w.ward || w.ward_no || w.name)).filter(Boolean));
@@ -606,12 +608,12 @@ export function BiharSSLAMCAssignSSL() {
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append('state', stateName);
-      formData.append('vendor', vendor);
+      formData.append('state', stateName.toLowerCase());
+      formData.append('vendor', vendor); // vendor ID
       formData.append('district', district);
       formData.append('block', block);
       formData.append('panchayat', panchayat);
-      formData.append('ward', ward);
+      formData.append('ward[]', ward);
       if (deadlineDate) {
         formData.append('deadline_date', deadlineDate);
       }
@@ -654,6 +656,9 @@ export function BiharSSLAMCAssignSSL() {
     setDeadlineDate('');
     setRemarks('');
     setFile(null);
+    setBlockList([]);
+    setPanchayatList([]);
+    setWardList([]);
     if (filePreview) {
       URL.revokeObjectURL(filePreview);
       setFilePreview(undefined);
@@ -840,7 +845,6 @@ export function BiharSSLAMCAssignSSL() {
                   {ward} Selected
                 </span>
               )}
-          
             </div>
           </div>
 
@@ -891,19 +895,25 @@ export function BiharSSLAMCAssignSSL() {
                 </label>
               </div>
 
-              {/* Vendor */}
+              {/* Vendor (loaded from get-vendor API, value = vendor id) */}
               <div className="ax-float">
                 <select
                   id="ssl_amc_vendor"
                   className="ax-float__input"
                   value={vendor}
                   onChange={(e) => setVendor(e.target.value)}
-                  disabled={submitting || isAcceptedLocked}
+                  disabled={vendorsLoading || submitting || isAcceptedLocked}
                   required
                 >
-                  <option value="">-- Select Vendor --</option>
+                  <option value="">
+                    {vendorsLoading
+                      ? 'Loading Vendors...'
+                      : vendorList.length === 0
+                      ? 'No vendors available'
+                      : '-- Select Vendor --'}
+                  </option>
                   {vendorList.map((v) => (
-                    <option key={v.id} value={v.name}>
+                    <option key={v.id} value={String(v.id)}>
                       {v.name}
                     </option>
                   ))}

@@ -107,24 +107,11 @@ export interface BiharInstallationApi {
 
 export interface BiharSslAmcApi {
   VIEW_DATA: string;
-  FETCH_UIDS: string;
-  FETCH_DETAILS: (id: string | number) => string;
-  VIEW_COMPLAINT: string;
-  UPDATE: string;
+  EDIT_DATA: string;
+  FETCH_DATA: (id: string | number) => string;
+  UPDATE_DATA: string;
   VIEW_AMC: (id: string | number) => string;
-  UPDATE_AMC: (id: string | number) => string;
-  BASE: string;
-  VOLUMES: string;
-  DISTRICTS: (volume?: string) => string;
-  BLOCKS: (district: string, volume?: string) => string;
-  PANCHAYATS: (block: string, district: string, volume?: string) => string;
-  STORE_ASSIGN_LIGHT: string;
-  VIEW_ASSIGN_LIGHT: string;
-  ADD_DATA: string;
-  VIEW_DATA: string;
-  APPROVAL_STATUS: string;
-  APPROVAL_LIST: string;
-  APPROVAL_PENDING: string;
+  VIEW_COMPLAINT: string;
 }
 
 export interface BiharSrtAmcApi {

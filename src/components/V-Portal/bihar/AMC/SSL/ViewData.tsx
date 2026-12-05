@@ -5,7 +5,7 @@ import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import {
   biharAmcService,
-  getAmcMediaUrl,
+  getSslAmcMediaUrl,
   type BiharSslAmcItem,
 } from '../../bihar-services/biharAmcService';
 import {
@@ -37,8 +37,8 @@ const stateOf = (r: any) => {
 const villageOf = (r: any) => r.village || r.location;
 const luminaryOf = (r: any) => r.luminary_no || r.light_no;
 const amcLatOf = (r: any) => r.amc_latittude || r.amc_latitude || r.latitude; // API typo: "amc_latittude"
-const amcLngOf = (r: any) => r.amc_longitude || r.longitude;
-const remarksOf = (r: any) => r.amc_v_remarks || r.amc_remarks || r.remark || r.remarks;
+const amcLngOf = (r: any) => r.amc_longitude || r.lognitude || r.longitude; // API typo: "lognitude"
+const remarksOf = (r: any) => r.remarks || r.amc_v_remarks || r.amc_remarks || r.remark;
 const isApprovedRow = (r: any) => Number(r?.amc_verify) === 1 || Number(r?.amcverify_status) === 1;
 
 /* ───────── Responsive page CSS (same as Arunachal SHL reference) ───────── */
@@ -280,9 +280,8 @@ function SslAmcDetailModal({ item, onClose, onImageClick }: { item: Row; onClose
       setLoading(true);
       try {
         const res: any = await biharAmcService.getViewSslAmcDetail(item.id);
-        // response may be { data: { site } } | { site } | { data } | plain object
-        const payload = res?.data?.site ?? res?.site ?? res?.data ?? res;
-        if (active && payload && typeof payload === 'object') setDetailData(payload);
+        // API response: { success: true, data: { loginId, ..., upload: [{ image1, image2, latitude, lognitude, remarks }], ssl: { ... } } }
+        if (active && res && typeof res === 'object') setDetailData(res);
       } catch (err) {
         console.warn('Could not fetch extra SSL AMC details:', err);
       } finally {
@@ -303,14 +302,18 @@ function SslAmcDetailModal({ item, onClose, onImageClick }: { item: Row; onClose
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const data: any = { ...item, ...(detailData || {}) };
+  const sslPayload = detailData?.ssl && typeof detailData.ssl === 'object' ? detailData.ssl : (detailData?.site ?? detailData);
+  const uploads: any[] = Array.isArray(detailData?.upload) ? detailData.upload : [];
+  const latestUpload = uploads.length > 0 ? uploads[uploads.length - 1] : null;
+  const data: any = { ...item, ...(sslPayload && typeof sslPayload === 'object' ? sslPayload : {}) };
   const approved = isApprovedRow(data);
-  const lat = amcLatOf(data);
-  const lng = amcLngOf(data);
+  const lat = latestUpload?.latitude || amcLatOf(data);
+  const lng = latestUpload?.longitude || latestUpload?.lognitude || amcLngOf(data);
+  const inspectionRemarks = latestUpload?.remarks || remarksOf(data);
 
   const images: { label: string; path?: string }[] = [
-    { label: 'AMC Inspection Photo 1', path: data.amc_image1 },
-    { label: 'AMC Inspection Photo 2', path: data.amc_image2 },
+    { label: 'AMC Inspection Photo 1', path: latestUpload?.image1 || data.amc_image1 || data.image1 },
+    { label: 'AMC Inspection Photo 2', path: latestUpload?.image2 || data.amc_image2 || data.image2 },
   ];
 
   return createPortal(
@@ -392,7 +395,7 @@ function SslAmcDetailModal({ item, onClose, onImageClick }: { item: Row; onClose
               </div>
             )}
             <Field label="Inspection Remarks" span>
-              <span style={{ fontWeight: 600, whiteSpace: 'pre-wrap' }}>{txt(remarksOf(data))}</span>
+              <span style={{ fontWeight: 600, whiteSpace: 'pre-wrap' }}>{txt(inspectionRemarks)}</span>
             </Field>
           </Section>
 
@@ -400,7 +403,7 @@ function SslAmcDetailModal({ item, onClose, onImageClick }: { item: Row; onClose
             <h3 style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: 'var(--ax-text-strong)' }}>AMC Inspection Photos</h3>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
               {images.map((img) => {
-                const url = img.path ? getAmcMediaUrl(img.path) : '';
+                const url = img.path ? getSslAmcMediaUrl(img.path) : '';
                 return (
                   <div key={img.label} style={{ display: 'flex', flexDirection: 'column', gap: 4, width: 200 }}>
                     {url ? (

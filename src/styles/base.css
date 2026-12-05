@@ -517,9 +517,9 @@ hr {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   7b · HEADER-TOGGLE COLLAPSE  [data-ax-collapsed] — desktop only
+   7b · HEADER-TOGGLE COLLAPSE  [data-ax-collapsed] — desktop only (>= 1024px)
    ════════════════════════════════════════════════════════════════════════ */
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   :is([data-ax-collapsed]:not([data-ax-sidebar-style]), [data-ax-sidebar-behavior='compact']) .ax-sidebar__wordmark,
   :is([data-ax-collapsed]:not([data-ax-sidebar-style]), [data-ax-sidebar-behavior='compact']) .ax-nav__label,
   :is([data-ax-collapsed]:not([data-ax-sidebar-style]), [data-ax-sidebar-behavior='compact']) .ax-nav__badge,
@@ -635,7 +635,7 @@ hr {
 [data-ax-shell-style='detached'] .ax-shell {
   margin-inline-start: calc(var(--ax-sidebar-w) + var(--ax-detached-inset) * 2);
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   [data-ax-shell-style='detached'] .ax-header {
     inset-block-start: var(--ax-detached-inset);
     inset-inline-start: calc(var(--ax-sidebar-w) + var(--ax-detached-inset) * 2);
@@ -951,144 +951,120 @@ hr {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   10 · RESPONSIVE  (auto-collapse 768–992, offcanvas drawer < md)
+   10 · RESPONSIVE  (auto-close offcanvas drawer < 1024px, tighter spacing < md)
    ════════════════════════════════════════════════════════════════════════ */
-@media (min-width: 768px) and (max-width: 991.98px) {
-  :where(html):not([data-ax-shell-style='detached']) {
-    --ax-sidebar-w: var(--ax-sidebar-w-compact);
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) :is(
-      .ax-sidebar__wordmark, .ax-nav__label, .ax-nav__badge, .ax-nav__caret,
-      .ax-sidebar__search, .ax-sidebar__promo, .ax-sidebar__user-meta,
-      .ax-sidebar__user-avatar, .ax-nav__children) {
-    display: none;
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-sidebar__brand {
-    justify-content: center;
-    padding-inline: 0;
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-sidebar__logo {
-    gap: 0;
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-nav__item {
-    justify-content: center;
-    gap: 0;
-    padding-inline: 0;
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-nav__item--trail {
-    color: var(--ax-text-strong);
-    background: linear-gradient(90deg, rgba(var(--ax-accent-rgb), 0.16), rgba(var(--ax-accent-rgb), 0.04));
-    box-shadow: inset 0 0 0 1px rgba(var(--ax-accent-rgb), 0.18);
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-nav__item--trail .ax-nav__icon {
-    color: var(--ax-accent);
-    opacity: 1;
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-sidebar__section {
-    block-size: 1px;
-    margin: var(--ax-space-2) var(--ax-space-4);
-    padding: 0;
-    overflow: hidden;
-    text-indent: -999px;
-    white-space: nowrap;
-    background: var(--ax-border);
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-sidebar__user {
-    justify-content: center;
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-sidebar__foot {
-    padding-inline: var(--ax-space-3);
-  }
-  :where(html):not([data-ax-shell-style='detached']):not([data-ax-sidebar-style]) .ax-nav-toggle {
-    display: none;
-  }
-}
-
-/* < md: sidebar becomes an offcanvas drawer; shell reclaims full width */
-@media (max-width: 767.98px) {
+/* < 1024px (tablet, narrow windows & inspect): sidebar auto-closes off-canvas;
+   shell reclaims full width; header toggle button ALWAYS remains visible. */
+@media (max-width: 1023.98px) {
   .ax-shell,
-  [data-ax-shell-style='detached'] .ax-shell {
-    margin-inline-start: 0;
+  [data-ax-shell-style='detached'] .ax-shell,
+  [data-ax-nav='hybrid'] .ax-shell {
+    margin-inline-start: 0 !important;
   }
-  .ax-header {
-    inset-inline-start: 0;
-    inset-inline-end: 0;
+  .ax-header,
+  [data-ax-shell-style='detached'] .ax-header {
+    inset-inline-start: 0 !important;
+    inset-inline-end: 0 !important;
+    inset-block-start: 0;
+    border-radius: 0;
   }
 
-  /* RESPONSIVE+ drawer: never wider than the screen, hidden from tab/AT when closed,
-     no shadow bleeding in from off-screen, uses dvh-safe full height */
-  .ax-sidebar {
-    inline-size: min(var(--ax-drawer-w), 86vw);
+  /* Toggle button ALWAYS visible on < 1024px (even if desktop behavior was locked) */
+  :where(html):not([data-ax-nav='horizontal']) .ax-nav-toggle,
+  [data-ax-sidebar-behavior='expanded'] .ax-nav-toggle,
+  [data-ax-sidebar-behavior='compact'] .ax-nav-toggle {
+    display: inline-flex !important;
+    flex-shrink: 0;
+  }
+
+  /* Off-canvas drawer: auto-closed at rest, slides in cleanly when opened */
+  .ax-sidebar,
+  [data-ax-shell-style='detached'] .ax-sidebar,
+  [data-ax-sidebar-position='static'] .ax-sidebar {
+    position: fixed !important;
+    inline-size: min(var(--ax-drawer-w), 86vw) !important;
     --ax-sidebar-w: var(--ax-drawer-w);
     transform: translateX(-100%);
     box-shadow: none;
-    border-radius: 0;
-    inset-block: 0;
-    inset-inline-start: 0;
+    border-radius: 0 !important;
+    inset-block: 0 !important;
+    inset-inline-start: 0 !important;
+    block-size: 100vh;
+    block-size: 100dvh;
+    border-inline-end: 1px solid var(--ax-sidebar-border, var(--ax-border));
     z-index: var(--ax-z-drawer);
     visibility: hidden;
+    pointer-events: none;
+    overflow: hidden;
     padding-block-end: env(safe-area-inset-bottom, 0px);
     transition:
       transform var(--ax-motion-slow) var(--ax-ease-emphasized),
       visibility 0s linear var(--ax-motion-slow);
   }
-  [dir='rtl'] .ax-sidebar {
+  [dir='rtl'] .ax-sidebar,
+  [dir='rtl'] [data-ax-shell-style='detached'] .ax-sidebar,
+  [dir='rtl'] [data-ax-sidebar-position='static'] .ax-sidebar {
     transform: translateX(100%);
   }
-  [data-ax-drawer='open'] .ax-sidebar {
+  [data-ax-drawer='open'] .ax-sidebar,
+  [data-ax-drawer='open'] [data-ax-shell-style='detached'] .ax-sidebar,
+  [data-ax-drawer='open'] [data-ax-sidebar-position='static'] .ax-sidebar {
     transform: translateX(0);
     visibility: visible;
+    pointer-events: auto;
     box-shadow: var(--ax-shadow-lg);
     transition:
       transform var(--ax-motion-slow) var(--ax-ease-emphasized),
       visibility 0s;
   }
 
-  /* RESPONSIVE+ the hamburger must ALWAYS work on phones, even when the sidebar
-     behavior is locked to expanded/compact (those rules hide the desktop toggle). */
-  [data-ax-sidebar-behavior] .ax-nav-toggle {
-    display: revert-layer;
-  }
-
-  /* RESPONSIVE+ drawer always shows the full labelled sidebar, whatever desktop style
-     (compact / icon-text / icon-overlay / double) is selected. revert-layer hands the
-     value back to the component styles instead of the browser default. */
-  [data-ax-sidebar-style] .ax-nav__label,
-  [data-ax-sidebar-style] .ax-sidebar__wordmark,
-  [data-ax-sidebar-style] .ax-sidebar__section,
-  [data-ax-sidebar-style] .ax-nav__caret,
-  [data-ax-sidebar-style] .ax-nav__badge,
-  [data-ax-sidebar-style] .ax-sidebar__search,
-  [data-ax-sidebar-style] .ax-sidebar__promo,
-  [data-ax-sidebar-style] .ax-sidebar__user-meta {
+  /* Drawer ALWAYS shows full expanded labels & controls, regardless of desktop style/collapse */
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-nav__label,
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-sidebar__wordmark,
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-sidebar__section,
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-nav__caret,
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-nav__badge,
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-sidebar__search,
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-sidebar__promo,
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-sidebar__user-meta {
     display: revert-layer;
     opacity: 1;
   }
-  [data-ax-sidebar-style] .ax-nav__item {
-    justify-content: revert-layer;
-    padding-inline: revert-layer;
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-nav__children {
+    display: flex;
   }
-  [data-ax-sidebar-style] .ax-sidebar__section {
-    block-size: revert-layer;
-    margin: revert-layer;
-    padding: revert-layer;
-    background: revert-layer;
-    overflow: revert-layer;
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-nav__item {
+    justify-content: flex-start;
+    padding-inline: var(--ax-space-3);
+    gap: var(--ax-space-3);
+  }
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-sidebar__brand {
+    justify-content: space-between;
+    padding-inline: var(--ax-space-5);
+  }
+  :is([data-ax-collapsed], [data-ax-sidebar-behavior], [data-ax-sidebar-style]) .ax-sidebar__section {
+    block-size: auto;
+    margin: var(--ax-space-4) var(--ax-space-3) var(--ax-space-1);
+    padding: 0;
+    background: transparent;
+    overflow: visible;
     text-indent: 0;
   }
   [data-ax-sidebar-style] .ax-sidebar,
   [data-ax-sidebar-style='icon-text'] .ax-sidebar:hover,
   [data-ax-sidebar-style='icon-text'] .ax-sidebar:focus-within {
-    inline-size: min(var(--ax-drawer-w), 86vw);
+    inline-size: min(var(--ax-drawer-w), 86vw) !important;
     overflow: hidden;
   }
 
-  /* RESPONSIVE+ hybrid/horizontal bar: no rail to offset from on phones */
+  /* Hybrid/horizontal bar: no rail to offset from when drawer is off-canvas */
   [data-ax-nav='hybrid'] .ax-shell > .ax-topnav {
     inset-inline-start: 0;
   }
+}
 
-  /* tighter page padding on phones */
+/* < md: tighter mobile padding & stacked footer */
+@media (max-width: 767.98px) {
   .ax-main > :not(.ax-footer) {
     --ax-page-pad: var(--ax-space-4);
     padding-inline: var(--ax-page-pad);

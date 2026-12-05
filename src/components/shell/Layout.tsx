@@ -39,7 +39,7 @@ export function Layout() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const isMobile = useMediaQuery('(max-width: 767.98px)');
+  const isCompactViewport = useMediaQuery('(max-width: 1023.98px)');
 
   // Keep <html data-ax-route> aligned with the SPA route.
   useEffect(() => {
@@ -58,13 +58,13 @@ export function Layout() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Growing past the drawer band (rotate a phone, drag a desktop window) hands
+  // Growing past the drawer band (rotate a tablet, drag a desktop window) hands
   // the sidebar back to the docked layout — the open STATE is ours, and without
   // this it would survive: the attribute, the body scroll-lock and the scrim all
   // staying put beside a sidebar that is no longer a drawer.
   useEffect(() => {
-    if (!isMobile) setDrawerOpen(false);
-  }, [isMobile]);
+    setDrawerOpen(false);
+  }, [isCompactViewport]);
 
   // Route changes close it too — tapping a nav link is a navigation, not a
   // reason to keep the menu covering the page you just asked for.
@@ -96,10 +96,10 @@ export function Layout() {
     return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  // The burger: on a phone it opens the drawer, otherwise it collapses the rail
-  // (the reference's axHeader.toggleSidebar()).
+  // The burger: on compact viewports (< 1024px) it toggles the off-canvas drawer,
+  // on desktop (>= 1024px) it collapses/expands the docked rail.
   const onNavToggle = () => {
-    if (isMobile) setDrawerOpen(true);
+    if (isCompactViewport) setDrawerOpen((prev) => !prev);
     else c.toggleCollapsed();
   };
 
@@ -120,6 +120,7 @@ export function Layout() {
             onCommand={() => setCommandOpen(true)}
             onCustomizer={() => setCustomizerOpen(true)}
             onNavToggle={onNavToggle}
+            navExpanded={isCompactViewport ? drawerOpen : !c.collapsed}
           />
           <main className="ax-main" id="ax-main">
             <Outlet />

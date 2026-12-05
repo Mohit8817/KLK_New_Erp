@@ -22,14 +22,17 @@ export function Header({
   onCommand,
   onCustomizer,
   onNavToggle,
+  navExpanded,
 }: {
   onCommand: () => void;
   onCustomizer: () => void;
-  /** Burger handler — <Layout/> routes it to the mobile drawer or the rail
-   *  collapse depending on the band, exactly like axHeader.toggleSidebar(). */
+  /** Burger handler — <Layout/> routes it to the drawer on <1024px or rail
+   *  collapse on desktop. */
   onNavToggle: () => void;
+  navExpanded?: boolean;
 }) {
   const c = useCustomizer();
+  const expanded = navExpanded ?? !c.collapsed;
 
   return (
     <header className="ax-header" role="banner">
@@ -38,8 +41,9 @@ export function Header({
         type="button"
         className="ax-nav-toggle ax-icon-btn"
         onClick={onNavToggle}
-        aria-label="Toggle menu"
-        aria-expanded={!c.collapsed}
+        aria-label={expanded ? 'Close menu' : 'Open menu'}
+        aria-expanded={expanded}
+        title={expanded ? 'Collapse / Close sidebar' : 'Open sidebar'}
       >
         {ICON.burger}
       </button>

@@ -129,26 +129,14 @@ export const BIHAR_INSTALLATION_API = {
  * ═══════════════════════════════════════════════════════════════════════════
  */
 export const BIHAR_AMC_API = {
-  // ── SSL AMC ──
+  // ── SSL AMC (BiharSslAssignAmcConroller) ──
   SSL: {
-    BASE: `${ROOT_URL}/api/user/dle/bihar/ssl/amc`,
-    VOLUMES: `${ROOT_URL}/api/user/dle/bihar/ssl/amc/volume`,
-    DISTRICTS: (volume) => `${ROOT_URL}/api/user/dle/bihar/ssl/amc/fetch-district${volume ? `?volume=${encodeURIComponent(volume)}` : ''}`,
-    BLOCKS: (district, volume) => `${ROOT_URL}/api/user/dle/bihar/ssl/amc/fetch-block?district=${encodeURIComponent(district)}${volume ? `&volume=${encodeURIComponent(volume)}` : ''}`,
-    PANCHAYATS: (block, district, volume) => `${ROOT_URL}/api/user/dle/bihar/ssl/amc/fetch-panchayat?block=${encodeURIComponent(block)}&district=${encodeURIComponent(district)}${volume ? `&volume=${encodeURIComponent(volume)}` : ''}`,
-    STORE_ASSIGN_LIGHT: `${ROOT_URL}/api/user/dle/bihar/ssl/amc/store-assign-light`,
-    VIEW_ASSIGN_LIGHT: `${ROOT_URL}/api/user/dle/bihar/ssl/amc/view-assign-light`,
-    ADD_DATA: `${BASE_URL}/bihar/ssl/amc-store`,
     VIEW_DATA: `${BASE_URL}/bihar/ssl/amc/view-data`,
-    FETCH_UIDS: `${BASE_URL}/bihar/ssl/amc/fetch-uids`,
-    FETCH_DETAILS: (id) => `${BASE_URL}/bihar/ssl/amc/fetch-details/${encodeURIComponent(id)}`,
+    EDIT_DATA: `${BASE_URL}/bihar/ssl/amc/edit-data`,
+    FETCH_DATA: (id) => `${BASE_URL}/bihar/ssl/amc/fetch-data/${encodeURIComponent(id)}`,
+    UPDATE_DATA: `${BASE_URL}/bihar/ssl/amc/update-data`,
+    VIEW_AMC: (id) => `${BASE_URL}/bihar/ssl/amc/view-amc/${encodeURIComponent(id)}`,
     VIEW_COMPLAINT: `${BASE_URL}/bihar/ssl/view-complaint`,
-    UPDATE: `${BASE_URL}/bihar/ssl/update`,
-    VIEW_AMC: (id) => `${BASE_URL}/bihar/ssl/view-amc/${encodeURIComponent(id)}?id=${encodeURIComponent(id)}`,
-    UPDATE_AMC: (id) => `${BASE_URL}/bihar/ssl/update-amc/${encodeURIComponent(id)}`,
-    APPROVAL_STATUS: `${BASE_URL}/bihar/ssl-amc/approval/status`,
-    APPROVAL_LIST: `${BASE_URL}/bihar/amc/light/approval/list`,
-    APPROVAL_PENDING: `${BASE_URL}/bihar/amc/light/approval/pending`,
   },
 
   // ── SRT AMC ──

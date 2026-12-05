@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   biharAmcService,
-  getAmcMediaUrl,
+  getSslAmcMediaUrl,
   type BiharSslUidItem,
   type BiharSslDetail,
 } from '../../bihar-services/biharAmcService';
@@ -318,7 +318,7 @@ export function Bihar_AMC_SSL_AddData() {
     });
   };
 
-  // 1. Fetch UIDs: GET /bihar/ssl/amc/fetch-uids
+  // 1. Fetch UIDs: GET /bihar/ssl/amc/edit-data
   useEffect(() => {
     let active = true;
     (async () => {
@@ -340,7 +340,7 @@ export function Bihar_AMC_SSL_AddData() {
     return () => { active = false; };
   }, [queryUid]);
 
-  // 2. Fetch Details when UID selected: GET /bihar/ssl/amc/fetch-details/{unique_id}
+  // 2. Fetch Details when UID selected: GET /bihar/ssl/amc/fetch-data/{unique_id}
   useEffect(() => {
     if (!selectedUid) {
       setSiteDetail(null);
@@ -349,6 +349,7 @@ export function Bihar_AMC_SSL_AddData() {
     let active = true;
     (async () => {
       setLoadingDetail(true);
+      setErrorMsg(null);
       try {
         const detail = await biharAmcService.getSslDetailsByUid(selectedUid);
         if (active && detail) {
@@ -361,8 +362,12 @@ export function Bihar_AMC_SSL_AddData() {
             longitude: prev.longitude || (detail.longitude ? String(detail.longitude) : ''),
           }));
         }
-      } catch (err) {
+      } catch (err: any) {
         console.warn('Failed to load SSL details:', err);
+        if (active) {
+          setSiteDetail(null);
+          setErrorMsg(err?.message || 'Failed to load site details.');
+        }
       } finally {
         if (active) setLoadingDetail(false);
       }
@@ -438,7 +443,7 @@ export function Bihar_AMC_SSL_AddData() {
     return errs;
   };
 
-  // Submit Handler: POST /bihar/ssl/update
+  // Submit Handler: POST /bihar/ssl/amc/update-data
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSuccessMsg(null);
@@ -460,11 +465,11 @@ export function Bihar_AMC_SSL_AddData() {
       fd.append('beneficiary_name', formData.beneficiary_name.trim());
       fd.append('beneficiary_contact', formData.beneficiary_contact.trim());
 
-      if (formData.amc_remarks) {
-        fd.append('amc_remarks', formData.amc_remarks.trim());
+      if (formData.amc_remarks.trim()) {
+        fd.append('remarks', formData.amc_remarks.trim());
       }
-      if (image1) fd.append('amc_image1', image1);
-      if (image2) fd.append('amc_image2', image2);
+      if (image1) fd.append('image1', image1);
+      if (image2) fd.append('image2', image2);
 
       if (formData.raised_complaint) {
         fd.append('raised_complaint', '1');
@@ -630,13 +635,13 @@ export function Bihar_AMC_SSL_AddData() {
                         {siteDetail.images.map((img, i) => (
                           <div key={i} style={{ display: 'flex', gap: 6 }}>
                             {img.image1 && (
-                              <a href={getAmcMediaUrl(img.image1)} target="_blank" rel="noreferrer">
-                                <img src={getAmcMediaUrl(img.image1)} alt="Light Photo 1" style={{ width: 70, height: 70, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--ax-border)' }} />
+                              <a href={getSslAmcMediaUrl(img.image1)} target="_blank" rel="noreferrer">
+                                <img src={getSslAmcMediaUrl(img.image1)} alt="Light Photo 1" style={{ width: 70, height: 70, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--ax-border)' }} />
                               </a>
                             )}
                             {img.image2 && (
-                              <a href={getAmcMediaUrl(img.image2)} target="_blank" rel="noreferrer">
-                                <img src={getAmcMediaUrl(img.image2)} alt="Light Photo 2" style={{ width: 70, height: 70, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--ax-border)' }} />
+                              <a href={getSslAmcMediaUrl(img.image2)} target="_blank" rel="noreferrer">
+                                <img src={getSslAmcMediaUrl(img.image2)} alt="Light Photo 2" style={{ width: 70, height: 70, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--ax-border)' }} />
                               </a>
                             )}
                           </div>

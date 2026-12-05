@@ -37,6 +37,20 @@ export function getAmcMediaUrl(path?: string | null): string {
   return list[0] || '';
 }
 
+export function getSslAmcMediaUrl(path?: string | null): string {
+  if (!path) return '';
+  const clean = String(path).trim().replace(/\\/g, '/').replace(/^uploa\s+ds\//i, 'uploads/');
+  if (!clean) return '';
+  if (/^(https?:)?\/\//i.test(clean) || clean.startsWith('data:') || clean.startsWith('blob:')) {
+    return clean;
+  }
+  const normalized = clean.startsWith('/') ? clean.slice(1) : clean;
+  if (normalized.startsWith('upload_images/')) {
+    return `${ROOT_URL}/${normalized}`;
+  }
+  return `${ROOT_URL}/upload_images/biharssl/${normalized}`;
+}
+
 /* ──────────────────────────────────────────────────────────
  * 1. BIHAR SRT AMC TYPES
  * ────────────────────────────────────────────────────────── */
@@ -389,19 +403,25 @@ class BiharAmcService {
     }
     const json = await res.json();
     const d = json.data ?? json;
+    const ssls = Array.isArray(d?.ssls) ? d.ssls : [];
+    const coms = Array.isArray(d?.coms) ? d.coms : [];
+    const approved =
+      d?.approved !== undefined && d?.approved !== null
+        ? Number(d.approved)
+        : coms.filter((r: any) => Number(r?.amc_verify) === 1 || Number(r?.amcverify_status) === 1).length;
     return {
-      total: Number(d?.total ?? 0),
-      incomplete: Number(d?.incomplete ?? 0),
-      complete: Number(d?.complete ?? 0),
-      approved: Number(d?.approved ?? 0),
-      ssls: Array.isArray(d?.ssls) ? d.ssls : [],
-      coms: Array.isArray(d?.coms) ? d.coms : [],
+      total: Number(d?.total ?? ssls.length + coms.length),
+      incomplete: Number(d?.incomp ?? d?.incomplete ?? ssls.length),
+      complete: Number(d?.comp ?? d?.complete ?? coms.length),
+      approved,
+      ssls,
+      coms,
     };
   }
 
-  // 2. Fetch Unique IDs: GET /bihar/ssl/amc/fetch-uids
+  // 2. Fetch Unique IDs: GET /bihar/ssl/amc/edit-data
   async getSslUids(): Promise<BiharSslUidItem[]> {
-    const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.FETCH_UIDS, {
+    const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.EDIT_DATA, {
       method: 'GET',
       headers: this.getHeaders(),
     });
@@ -412,14 +432,14 @@ class BiharAmcService {
     return json.data?.uids || json.uids || (Array.isArray(json.data) ? json.data : []);
   }
 
-  // 3. Fetch Details: GET /bihar/ssl/amc/fetch-details/{unique_id}
+  // 3. Fetch Details: GET /bihar/ssl/amc/fetch-data/{unique_id}
   async getSslDetailsByUid(uniqueId: string | number): Promise<BiharSslDetail> {
-    const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.FETCH_DETAILS(uniqueId), {
+    const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.FETCH_DATA(uniqueId), {
       method: 'GET',
       headers: this.getHeaders(),
     });
-    const json = await res.json();
-    if (!res.ok || json.status === false) {
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.status === false || json.success === false) {
       throw new Error(json.message || 'Bihar SSL details not found.');
     }
     return json.data ?? json;
@@ -438,15 +458,15 @@ class BiharAmcService {
     return Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
   }
 
-  // 5. Update AMC (optionally raise complaint): POST /bihar/ssl/update
-  async updateSslAmc(formData: FormData): Promise<{ status: boolean; message: string }> {
-    const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.UPDATE, {
+  // 5. Update AMC: POST /bihar/ssl/amc/update-data
+  async updateSslAmc(formData: FormData): Promise<{ success?: boolean; status?: boolean; message: string }> {
+    const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.UPDATE_DATA, {
       method: 'POST',
       headers: this.getHeaders(true),
       body: formData,
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok || json.status === false) {
+    if (!res.ok || json.status === false || json.success === false) {
       const extracted = extractBackendError(json, 'Failed to update SSL AMC record.');
       const err: any = new Error(extracted.message);
       err.errors = json.errors || extracted.fieldErrors;
@@ -456,28 +476,15 @@ class BiharAmcService {
     return json;
   }
 
-  // 6. View Completed AMC: GET /bihar/ssl/view-amc/{id}?id={id}
+  // 6. View Completed AMC: GET /bihar/ssl/amc/view-amc/{id}
   async getViewSslAmcDetail(id: number | string): Promise<any> {
     const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.VIEW_AMC(id), {
       method: 'GET',
       headers: this.getHeaders(),
     });
-    const json = await res.json();
-    if (!res.ok || json.status === false) {
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.status === false || json.success === false) {
       throw new Error(json.message || 'Approved Bihar SSL AMC data not found.');
-    }
-    return json.data ?? json;
-  }
-
-  // 7. AMC Record by ID: GET /bihar/ssl/update-amc/{id}
-  async getSslAmcRecord(id: number | string): Promise<any> {
-    const res = await this.fetchWithFallback(BIHAR_AMC_API.SSL.UPDATE_AMC(id), {
-      method: 'GET',
-      headers: this.getHeaders(),
-    });
-    const json = await res.json();
-    if (!res.ok || json.status === false) {
-      throw new Error(json.message || 'Bihar SSL AMC record not found.');
     }
     return json.data ?? json;
   }

@@ -88,6 +88,20 @@
     inline-size: var(--ax-icon-md);
     block-size: var(--ax-icon-md);
   }
+  .ax-nav-toggle {
+    flex-shrink: 0;
+  }
+  @media (max-width: 1023.98px) {
+    .ax-nav-toggle {
+      color: var(--ax-text-strong);
+      background: var(--ax-surface-subtle);
+      border-color: var(--ax-border);
+    }
+    .ax-nav-toggle:hover {
+      background: var(--ax-fill-hover);
+      border-color: var(--ax-border-strong);
+    }
+  }
 
   /* ════════════════════════════════════════════════════════════════════════
      2 · HEADER ⌘K SEARCH TRIGGER + COUNT BADGE

@@ -896,6 +896,13 @@ export class BiharAdminService {
     });
   }
 
+  async getSslAmcVendors(state = 'bihar') {
+    const urls = BIHAR_ADMIN_API.SSL_AMC.GET_VENDOR.map(
+      (u) => `${u}${u.includes('?') ? '&' : '?'}state=${encodeURIComponent(state)}`
+    );
+    return fetchWithCandidateUrls(urls);
+  }
+
   async getSslAmcDistricts(state = 'bihar') {
     const urls = BIHAR_ADMIN_API.SSL_AMC.GET_DISTRICT.map(
       (u) => `${u}${u.includes('?') ? '&' : '?'}state=${encodeURIComponent(state)}`
@@ -911,16 +918,19 @@ export class BiharAdminService {
     return fetchWithCandidateUrls(urls);
   }
 
-  async getSslAmcPanchayats(block?: string, state = 'bihar') {
+  async getSslAmcPanchayats(block?: string, district?: string, state = 'bihar') {
     const params = new URLSearchParams({ state });
+    if (district) params.set('district', district);
     if (block) params.set('block', block);
     const qs = params.toString();
     const urls = BIHAR_ADMIN_API.SSL_AMC.GET_PANCHAYATS.map((u) => `${u}${u.includes('?') ? '&' : '?'}${qs}`);
     return fetchWithCandidateUrls(urls);
   }
 
-  async getSslAmcWards(panchayat?: string, state = 'bihar') {
+  async getSslAmcWards(panchayat?: string, district?: string, block?: string, state = 'bihar') {
     const params = new URLSearchParams({ state });
+    if (district) params.set('district', district);
+    if (block) params.set('block', block);
     if (panchayat) params.set('panchayat', panchayat);
     const qs = params.toString();
     const urls = BIHAR_ADMIN_API.SSL_AMC.GET_WARD.map((u) => `${u}${u.includes('?') ? '&' : '?'}${qs}`);

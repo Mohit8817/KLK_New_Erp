@@ -201,6 +201,8 @@ export const BIHAR_ADMIN_API = {
 
   // ── 6. Bihar SRT Installation ──
   // Controller: BiharSrtInstallationController · Prefix: /admin/bihar/srt/installation/
+  // ── 6. Bihar SRT Installation ──
+  // Controller: BiharSrtInstallationController · Prefix: /admin/bihar/srt/installation/
   SRT_INSTALLATION: {
     ASSIGN: buildCandidateUrls('/admin/bihar/srt/installation/assign'),                 // GET
     FETCH_DISTRICT: (state: string = 'bihar') =>                                        // GET
@@ -223,7 +225,7 @@ export const BIHAR_ADMIN_API = {
       buildCandidateUrls(`/admin/bihar/srt/installation/edit-assign/${encodeURIComponent(id)}`),
     UPDATE_ASSIGN: (id: string | number) =>                                             // ANY
       buildCandidateUrls(`/admin/bihar/srt/installation/update-assign/${encodeURIComponent(id)}`),
-    VIEW_ASSIGN: SRT_VIEW_ASSIGN_URLS,                                                  // GET
+    VIEW_ASSIGN: buildCandidateUrls('/admin/bihar/srt/installation/view-assign'),       // GET
     VIEW_ASSIGN_DETAILS: (id: string | number) =>                                       // GET
       buildCandidateUrls(`/admin/bihar/srt/installation/view-assign-details/${encodeURIComponent(id)}`),
     VERIFY: buildCandidateUrls('/admin/bihar/srt/installation/verify'),                 // GET
@@ -295,34 +297,26 @@ export const BIHAR_ADMIN_API = {
   // ── 8. Bihar SSL AMC ──
   // Controller: BiharSslAssignAmcConroller · Prefix: /admin/bihar/ssl/installation/
   SSL_AMC: {
-    ASSIGN_VENDOR: buildCandidateUrls('/admin/bihar/ssl/installation/amc-assign-vendor'),
-    ASSIGN: SSL_ASSIGN_URLS,
-    GET_DISTRICT: buildCandidateUrls('/admin/bihar/ssl/installation/get-district'),
-    GET_BLOCKS: buildCandidateUrls('/admin/bihar/ssl/installation/get-blocks'),
-    GET_PANCHAYATS: buildCandidateUrls('/admin/bihar/ssl/installation/get-panchayats'),
-    GET_WARD: buildCandidateUrls('/admin/bihar/ssl/installation/get-ward'),
-    VIEW_DATA: buildCandidateUrls('/admin/bihar/ssl/installation/view-data'),
-    EDIT_DATA: buildCandidateUrls('/admin/bihar/ssl/installation/edit-data'),
+    ASSIGN_VENDOR: buildCandidateUrls('/admin/bihar/ssl/amc/assign-vendor'),
+    ASSIGN: buildCandidateUrls('/admin/bihar/ssl/amc/assign'),
+    GET_DISTRICT: buildCandidateUrls('/admin/bihar/ssl/amc/get-district'),
+    GET_BLOCKS: buildCandidateUrls('/admin/bihar/ssl/amc/get-blocks'),
+    GET_VENDOR: buildCandidateUrls('/admin/bihar/ssl/amc/get-vendor'),
+    GET_PANCHAYATS: buildCandidateUrls('/admin/bihar/ssl/amc/get-panchayats'),
+    GET_WARD: buildCandidateUrls('/admin/bihar/ssl/amc/get-ward'),
+    VIEW_DATA: buildCandidateUrls('/admin/bihar/ssl/amc/view-data'),
+    EDIT_DATA: buildCandidateUrls('/admin/bihar/ssl/amc/edit-data'),
     FETCH_DATA: (id: string | number) =>
-      buildCandidateUrls(`/admin/bihar/ssl/installation/fetch-data/${encodeURIComponent(id)}`),
-    UPDATE_DATA: buildCandidateUrls('/admin/bihar/ssl/installation/update-data'),
+      buildCandidateUrls(`/admin/bihar/ssl/amc/fetch-data/${encodeURIComponent(id)}`),
+    UPDATE_DATA: buildCandidateUrls('/admin/bihar/ssl/amc/update-data'),
     VIEW_AMC: (id: string | number) =>
-      buildCandidateUrls(`/admin/bihar/ssl/installation/view-amc/${encodeURIComponent(id)}`),
-    VERIFY_AMC: [
-      ...buildCandidateUrls('/admin/bihar/ssl/installation/verify-amc'),
-      ...buildCandidateUrls('/admin/bihar/ssl/amc/verify-amc'),
-      ...buildCandidateUrls('/admin/bihar/ssl/amc/verify'),
-      ...buildCandidateUrls('/admin/bihar/ssl/installation/verify'),
-    ],
-    VERIFY_AMC_STATUS: [
-      ...buildCandidateUrls('/admin/bihar/ssl/installation/verify-amc-status'),
-      ...buildCandidateUrls('/admin/bihar/ssl/amc/verify-amc-status'),
-      ...buildCandidateUrls('/admin/bihar/ssl/amc/verify-status'),
-      ...buildCandidateUrls('/admin/bihar/ssl/installation/verify-status'),
-    ],
-    AMC_DASHBOARD: buildCandidateUrls('/admin/bihar/ssl/installation/amc-dashboard'),
+      buildCandidateUrls(`/admin/bihar/ssl/amc/view-amc/${encodeURIComponent(id)}?id=${encodeURIComponent(id)}`),
+    VERIFY_AMC: buildCandidateUrls('/admin/bihar/ssl/amc/verify-amc'),
+    VERIFY_AMC_STATUS: buildCandidateUrls('/admin/bihar/ssl/amc/verify-amc-status'),
+    AMC_DASHBOARD: buildCandidateUrls('/admin/bihar/ssl/amc/amc-dashboard'),
   },
 
+  
   // ── 9. Bihar SRT AMC ──
   // Controller: BiharSrtAssignAmcConroller · Prefix: /admin/bihar/srt/installation/
   SRT_AMC: {
