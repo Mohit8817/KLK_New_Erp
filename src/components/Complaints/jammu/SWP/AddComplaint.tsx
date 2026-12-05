@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintFormTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Jammu"
-      category="SWP Complaint"
-      title="Add SWP Complaint"
-      route="/jammu-swp-complaint"
-    />
-  );
+export default function AddComplaintPage() {
+  return <ComplaintFormTemplate config={COMPLAINT_MODULES['jammu.swp']} />;
 }

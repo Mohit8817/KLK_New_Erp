@@ -360,7 +360,10 @@ export function VerifyBiharSRT200Survey() {
         const normalize = (item: any): Row => ({
           id: item.id,
           uid: item.uid || item.unique_id || DASH,
-          vendor_name: item.vendor_name || (item.survey_vendor ? `Vendor #${item.survey_vendor}` : item.vendor || DASH),
+         vendor_name:
+  item.vendors?.name ||
+  item.vendor_name ||
+  (item.survey_vendor ? `Vendor #${item.survey_vendor}` : item.vendor || DASH),
           state: item.state || DASH,
           district: item.district || DASH,
           division: item.division || DASH,

@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintFormTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Karnataka"
-      category="SWP Complaint"
-      title="Add SWP Complaint"
-      route="/karnataka-swp-complaint"
-    />
-  );
+export default function AddComplaintPage() {
+  return <ComplaintFormTemplate config={COMPLAINT_MODULES['karnataka.swp']} />;
 }

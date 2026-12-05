@@ -25,7 +25,7 @@ const ULA_SURVEY_VERIFY_URLS = Array.from(new Set([
 ]));
 
 const SSL_ASSIGN_URLS = buildCandidateUrls('/admin/bihar/ssl/installation/assign');
-const SRT_VIEW_ASSIGN_URLS = buildCandidateUrls('/admin/bihar/srt/installation/view-assign');
+const SRT_VIEW_ASSIGN_URLS = buildCandidateUrls('/admin/bihar/srt/amc/view-assign');
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BIHAR SUPER ADMIN & VENDOR MANAGEMENT APIS
@@ -288,6 +288,10 @@ export const BIHAR_ADMIN_API = {
     ],
   },
 
+
+
+
+
   // ── 8. Bihar SSL AMC ──
   // Controller: BiharSslAssignAmcConroller · Prefix: /admin/bihar/ssl/installation/
   SSL_AMC: {
@@ -322,14 +326,14 @@ export const BIHAR_ADMIN_API = {
   // ── 9. Bihar SRT AMC ──
   // Controller: BiharSrtAssignAmcConroller · Prefix: /admin/bihar/srt/installation/
   SRT_AMC: {
-    ASSIGN_VENDOR: buildCandidateUrls('/admin/bihar/srt/installation/assign-vendor'),
-    GET_DISTRICT_NAME: buildCandidateUrls('/admin/bihar/srt/installation/get-district-name'),
-    GET_SITE_NAME: buildCandidateUrls('/admin/bihar/srt/installation/get-site-name'),
+    ASSIGN_VENDOR: buildCandidateUrls('/admin/bihar/srt/amc/assign-vendor'),
+    GET_DISTRICT_NAME: buildCandidateUrls('/admin/bihar/srt/amc/get-district-name'),
+    GET_SITE_NAME: buildCandidateUrls('/admin/bihar/srt/amc/get-site-name'),
     VIEW_ASSIGN: SRT_VIEW_ASSIGN_URLS,
-    ASSIGN_AMC: buildCandidateUrls('/admin/bihar/srt/installation/assign-amc'),
-    VIEW_INSTALLATION_AMC: buildCandidateUrls('/admin/bihar/srt/installation/view-installation-amc'),
-    VERIFY_AMC_STATUS: buildCandidateUrls('/admin/bihar/srt/installation/verify-amc-status'),
-    AMC_DASHBOARD: buildCandidateUrls('/admin/bihar/srt/installation/amc-dashboard'),
+    ASSIGN_AMC: buildCandidateUrls('/admin/bihar/srt/amc/assign-amc'),
+    VIEW_INSTALLATION_AMC: buildCandidateUrls('/admin/bihar/srt/amc/view-amc-amc'),
+    VERIFY_AMC_STATUS: buildCandidateUrls('/admin/bihar/srt/amc/verify-amc-status'),
+    AMC_DASHBOARD: buildCandidateUrls('/admin/bihar/srt/amc/amc-dashboard'),
   },
 };
 

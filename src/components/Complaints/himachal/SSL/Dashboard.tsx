@@ -1,12 +1,5 @@
-﻿import { ComplaintPagePlaceholder } from '../../ComplaintPagePlaceholder';
+﻿import { ComplaintDashboardTemplate, COMPLAINT_MODULES } from '../../shared';
 
-export default function Page() {
-  return (
-    <ComplaintPagePlaceholder
-      state="Himachal"
-      category="SSL Complaint"
-      title="Dashboard"
-      route="/ssl-complaint-dashboard/himachal"
-    />
-  );
+export default function ComplaintDashboardPage() {
+  return <ComplaintDashboardTemplate config={COMPLAINT_MODULES['himachal.ssl']} />;
 }

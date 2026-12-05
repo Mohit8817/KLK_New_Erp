@@ -1,11 +1,3 @@
-/*
- * Vireo React — Documentation (route "docs/index").
- * 1:1 re-expression of src/html/docs/index.html: a sticky TOC sidebar (active link
- * highlight), a doc body (getting-started hero, install terminal with copy button,
- * project structure, theming, components live example, charts live example via
- * <ApexChart>), and a rail (popular pages, FAQ accordion, help card). Alpine state
- * (active section, copied flag, accordion open) is ported to React useState.
- */
 import { useState, type CSSProperties } from 'react';
 import { PageHead } from '../../components/shell/PageHead';
 import { ApexChart } from '../../components/charts/ApexChart';
@@ -28,7 +20,7 @@ export function DocsIndex() {
 
   function TocLink({ id, label }: { id: string; label: string }) {
     return (
-      <a href={`#${id}`} onClick={() => setActive(id)} className="ax-cluster"
+      <a href={`${id}`} onClick={() => setActive(id)} className="ax-cluster"
         style={{ ...TOC_LINK_BASE, ...(active === id ? { background: 'var(--ax-accent-wash)', color: 'var(--ax-accent)' } : { color: 'var(--ax-text-muted)' }) }}>
         {label}
       </a>

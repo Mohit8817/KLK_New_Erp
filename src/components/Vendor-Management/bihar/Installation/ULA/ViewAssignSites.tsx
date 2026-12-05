@@ -545,7 +545,7 @@ export function BiharULAInstallationViewAssignSites() {
             r.vendors?.name ||
             (typeof r.vendor_name === 'string' && r.vendor_name) ||
             (typeof r.vendor === 'object' && r.vendor !== null
-              ? r.vendor?.name || r.vendor?.firm || r.vendor?.company || `Vendor #${r.vendor?.id ?? ''}`
+              ? r.vendor?.name || r.vendor?.firm || r.vendor?.company || `${r.vendor?.id ?? ''}`
               : r.vendor
               ? String(r.vendor)
               : '-');

@@ -477,27 +477,57 @@ export function BiharULAInstallationAssignSites() {
       try {
         const res = await biharAdminService.getUlaAssignForm();
         if (!active) return;
-        if (res && res.data) {
-          if (Array.isArray(res.data.vendors) && res.data.vendors.length > 0) {
-            setVendorList(
-              res.data.vendors.map((v: any) => ({
-                id: v.id || v.vendor_id,
-                name: v.name || v.vendor_name || v.firm_name,
-              }))
-            );
-          }
-          if (Array.isArray(res.data.volumes) && res.data.volumes.length > 0) {
-            setVolumeList(
-              res.data.volumes.map((vol: any) => ({
-                id: vol.id || vol.volume || vol.name,
-                name: vol.name || vol.volume || vol.title,
-              }))
-            );
-          }
+        const payload = res?.data ?? res ?? {};
+        const rawVendors =
+          (Array.isArray(payload.vendor) && payload.vendor) ||
+          (Array.isArray(payload.vendors) && payload.vendors) ||
+          (Array.isArray(res?.vendor) && res.vendor) ||
+          (Array.isArray(res?.vendors) && res.vendors) ||
+          [];
+        if (rawVendors.length > 0) {
+          setVendorList(
+            rawVendors.map((v: any) => ({
+              id: v.id ?? v.vendor_id,
+              name: v.name || v.vendor_name || v.firm_name || `Vendor #${v.id ?? v.vendor_id}`,
+            }))
+          );
+        }
+
+        const rawVolumes =
+          (Array.isArray(payload.volumes) && payload.volumes) ||
+          (Array.isArray(payload.volume) && payload.volume) ||
+          (Array.isArray(res?.volumes) && res.volumes) ||
+          (Array.isArray(res?.volume) && res.volume) ||
+          [];
+        if (rawVolumes.length > 0) {
+          setVolumeList(
+            rawVolumes.map((vol: any) =>
+              typeof vol === 'string' || typeof vol === 'number'
+                ? { id: String(vol), name: String(vol) }
+                : {
+                    id: vol.id ?? vol.volume ?? vol.name,
+                    name: vol.name || vol.volume || vol.title || String(vol.id ?? ''),
+                  }
+            )
+          );
+        }
+
+        const rawDistricts =
+          (Array.isArray(payload.districts) && payload.districts) ||
+          (Array.isArray(payload.district) && payload.district) ||
+          (Array.isArray(res?.districts) && res.districts) ||
+          (Array.isArray(res?.district) && res.district) ||
+          [];
+        if (rawDistricts.length > 0) {
+          setDistrictList(
+            rawDistricts
+              .map((d: any) => (typeof d === 'string' ? d : d.district || d.name))
+              .filter(Boolean)
+          );
         }
       } catch (err: any) {
         if (!active) return;
-        console.warn('[AssignSites ULA] Error fetching form data, using fallback lists:', err);
+        console.warn('[AssignSites ULA] Error fetching form data:', err);
       } finally {
         if (active) setInitialLoading(false);
       }

@@ -278,7 +278,7 @@ export function DLEAttendanceDetail() {
           Attendance Record Not Found
         </h3>
         <p style={{ color: 'var(--ax-text-muted)', fontSize: 13, marginBottom: 20 }}>
-          The requested attendance record #{id} could not be located in your company records.
+          The requested attendance record {id} could not be located in your company records.
         </p>
         <button
           type="button"

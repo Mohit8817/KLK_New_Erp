@@ -1152,7 +1152,7 @@ export function VerifyClaim() {
                     fontWeight: 700,
                   }}
                 >
-                  Site #{id}
+                  Site {id}
                 </span>
               ))}
             </div>

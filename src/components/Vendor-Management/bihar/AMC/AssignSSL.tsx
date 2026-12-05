@@ -460,26 +460,51 @@ export function BiharSSLAMCAssignSSL() {
 
         if (!active) return;
 
-        if (vRes.status === 'fulfilled' && vRes.value?.data) {
-          const rawV = Array.isArray(vRes.value.data) ? vRes.value.data : vRes.value.data.vendors;
-          if (Array.isArray(rawV) && rawV.length > 0) {
+        if (vRes.status === 'fulfilled') {
+          const vp = vRes.value?.data ?? vRes.value ?? {};
+          const rawV =
+            (Array.isArray(vp) && vp) ||
+            (Array.isArray(vp.vendor) && vp.vendor) ||
+            (Array.isArray(vp.vendors) && vp.vendors) ||
+            (Array.isArray(vRes.value?.vendor) && vRes.value.vendor) ||
+            (Array.isArray(vRes.value?.vendors) && vRes.value.vendors) ||
+            [];
+          if (rawV.length > 0) {
             setVendorList(
               rawV.map((v: any) => ({
-                id: v.id || v.vendor_id,
-                name: v.name || v.vendor_name || v.firm_name,
+                id: v.id ?? v.vendor_id,
+                name: v.name || v.vendor_name || v.firm_name || `Vendor #${v.id ?? v.vendor_id}`,
               }))
+            );
+          }
+          const rawDFromV =
+            (Array.isArray(vp.districts) && vp.districts) ||
+            (Array.isArray(vp.district) && vp.district) ||
+            [];
+          if (rawDFromV.length > 0) {
+            setDistrictList(
+              rawDFromV.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)).filter(Boolean)
             );
           }
         }
 
-        if (dRes.status === 'fulfilled' && dRes.value?.data) {
-          const rawD = Array.isArray(dRes.value.data) ? dRes.value.data : dRes.value.data.districts;
-          if (Array.isArray(rawD) && rawD.length > 0) {
-            setDistrictList(rawD.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)));
+        if (dRes.status === 'fulfilled') {
+          const dp = dRes.value?.data ?? dRes.value ?? {};
+          const rawD =
+            (Array.isArray(dp) && dp) ||
+            (Array.isArray(dp.districts) && dp.districts) ||
+            (Array.isArray(dp.district) && dp.district) ||
+            (Array.isArray(dRes.value?.districts) && dRes.value.districts) ||
+            (Array.isArray(dRes.value?.district) && dRes.value.district) ||
+            [];
+          if (rawD.length > 0) {
+            setDistrictList(
+              rawD.map((d: any) => (typeof d === 'string' ? d : d.district || d.name)).filter(Boolean)
+            );
           }
         }
       } catch (err) {
-        console.warn('[AssignSSL] District/Vendor fetch fallback active:', err);
+        console.warn('[AssignSSL] District/Vendor fetch failed:', err);
       } finally {
         if (active) setDistrictsLoading(false);
       }
@@ -504,13 +529,11 @@ export function BiharSSLAMCAssignSSL() {
     setBlocksLoading(true);
     try {
       const res = await biharAdminService.getSslAmcBlocks(dist);
-      if (res && res.data && Array.isArray(res.data)) {
-        setBlockList(res.data.map((b: any) => (typeof b === 'string' ? b : b.block || b.name)));
-      } else {
-        setBlockList(['Block Sadar', 'Block North', 'Block South', 'Block Central', 'Block East']);
-      }
+      const bp = res?.data ?? res ?? {};
+      const rawB = Array.isArray(bp) ? bp : Array.isArray(bp.blocks) ? bp.blocks : Array.isArray(bp.block) ? bp.block : [];
+      setBlockList(rawB.map((b: any) => (typeof b === 'string' ? b : b.block || b.name)).filter(Boolean));
     } catch (err) {
-      setBlockList(['Block Sadar', 'Block North', 'Block South', 'Block Central', 'Block East']);
+      setBlockList([]);
     } finally {
       setBlocksLoading(false);
     }
@@ -528,13 +551,17 @@ export function BiharSSLAMCAssignSSL() {
     setPanchayatsLoading(true);
     try {
       const res = await biharAdminService.getSslAmcPanchayats(blk);
-      if (res && res.data && Array.isArray(res.data)) {
-        setPanchayatList(res.data.map((p: any) => (typeof p === 'string' ? p : p.panchayat || p.name)));
-      } else {
-        setPanchayatList(['Gram Panchayat 1', 'Gram Panchayat 2', 'Gram Panchayat 3', 'Gram Panchayat 4']);
-      }
+      const pp = res?.data ?? res ?? {};
+      const rawP = Array.isArray(pp)
+        ? pp
+        : Array.isArray(pp.panchayats)
+        ? pp.panchayats
+        : Array.isArray(pp.panchayat)
+        ? pp.panchayat
+        : [];
+      setPanchayatList(rawP.map((p: any) => (typeof p === 'string' ? p : p.panchayat || p.panchyat || p.name)).filter(Boolean));
     } catch (err) {
-      setPanchayatList(['Gram Panchayat 1', 'Gram Panchayat 2', 'Gram Panchayat 3', 'Gram Panchayat 4']);
+      setPanchayatList([]);
     } finally {
       setPanchayatsLoading(false);
     }
@@ -550,13 +577,11 @@ export function BiharSSLAMCAssignSSL() {
     setWardsLoading(true);
     try {
       const res = await biharAdminService.getSslAmcWards(panch);
-      if (res && res.data && Array.isArray(res.data)) {
-        setWardList(res.data.map((w: any) => (typeof w === 'string' ? w : w.ward || w.name)));
-      } else {
-        setWardList(['Ward No. 01', 'Ward No. 02', 'Ward No. 03', 'Ward No. 04', 'Ward No. 05']);
-      }
+      const wp = res?.data ?? res ?? {};
+      const rawW = Array.isArray(wp) ? wp : Array.isArray(wp.wards) ? wp.wards : Array.isArray(wp.ward) ? wp.ward : [];
+      setWardList(rawW.map((w: any) => (typeof w === 'string' ? w : w.ward || w.ward_no || w.name)).filter(Boolean));
     } catch (err) {
-      setWardList(['Ward No. 01', 'Ward No. 02', 'Ward No. 03', 'Ward No. 04', 'Ward No. 05']);
+      setWardList([]);
     } finally {
       setWardsLoading(false);
     }
@@ -775,7 +800,7 @@ export function BiharSSLAMCAssignSSL() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditMode ? `Edit Assigned Vendor #${editId}` : 'Assign Vendor BiharSSL'}
+                {isEditMode ? `Edit Assigned Vendor ${editId}` : 'Assign Vendor BiharSSL'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: isAcceptedLocked ? '#2563eb' : '#ef4444', margin: '4px 0 0' }}>
                 {isAcceptedLocked
@@ -815,11 +840,7 @@ export function BiharSSLAMCAssignSSL() {
                   {ward} Selected
                 </span>
               )}
-              {district && (
-                <span className="ax-badge ax-badge--soft ax-badge--secondary" style={{ fontWeight: 600, padding: '4px 12px', fontSize: 12 }}>
-                  {district}
-                </span>
-              )}
+          
             </div>
           </div>
 

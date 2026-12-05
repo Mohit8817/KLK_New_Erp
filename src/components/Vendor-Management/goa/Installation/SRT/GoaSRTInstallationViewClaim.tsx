@@ -8,27 +8,83 @@ import {
   SearchInput,
   TableExportToolbar,
   TableEmptyState,
+  copyTableDataToClipboard,
+  exportDataToCSV,
+  exportDataToExcel,
+  printTableData,
   type ExportColumn,
 } from '../../../../../common';
-import {
-  goaAdminService,
-  resolveGoaMediaUrl,
-} from '../../goa-services';
+import { goaAdminService, resolveGoaMediaUrl } from '../../goa-services';
 
-/* ───────── Responsive Page CSS ───────── */
+const DASH = '—';
+
+export interface GoaClaimItem {
+  id: number;
+  state: string;
+  district: string;
+  site_name: string;
+  claim_raised_date: string;
+  claim_invoice: string;
+  claim_amount: string;
+  claim_update_date: string;
+  claim_update_by: string;
+  claim_status: 'Approved' | 'Rejected' | 'Raised' | 'Not Raised';
+  installation_inspection: 'Approved' | 'Rejected' | 'Pending';
+  document_status: 'Approved' | 'Rejected' | 'Submitted' | 'Pending';
+  generation_image: string;
+  logger_image: string;
+  payment3_verification_status: 'Approved' | 'Raised' | 'Pending';
+}
+
+const fmtDate = (val?: string | null): string => {
+  if (!val) return DASH;
+  const d = new Date(String(val).replace(' ', 'T'));
+  if (!isNaN(d.getTime())) return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  return String(val).slice(0, 10);
+};
+
+const fmtMoney = (val?: string | number | null): string => {
+  if (val === null || val === undefined || val === '') return DASH;
+  const n = parseFloat(String(val).replace(/[^0-9.-]/g, ''));
+  if (isNaN(n)) return String(val);
+  return `₹ ${n.toLocaleString('en-IN')}`;
+};
+
+/* API may send null / "" / "null" for missing files - normalise to '' */
+const cleanFile = (v: unknown): string => {
+  if (v === null || v === undefined) return '';
+  const s = String(v).trim();
+  if (!s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
+  return s;
+};
+
+const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
+
+const badgeTone = (label: string) => {
+  if (label === 'Approved') return 'success';
+  if (label === 'Rejected') return 'danger';
+  if (label === 'Raised' || label === 'Submitted') return 'warning';
+  return null; // muted
+};
+
+function StatusBadge({ label }: { label: string }) {
+  const tone = badgeTone(label);
+  return tone ? (
+    <span className={`ax-badge ax-badge--soft ax-badge--${tone}`} style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+      {label}
+    </span>
+  ) : (
+    <span className="ax-badge ax-badge--soft" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>
+      {label}
+    </span>
+  );
+}
+
+/* ───────── Responsive page CSS (same as Bihar / Kashmir ViewClaim) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
-    --asw-primary: #2559bf;
-    --asw-primary-rgb: 37, 89, 191;
-  }
-  .solar-erp-page .ax-btn--primary {
-    background-color: #2559bf !important;
-    border-color: #2559bf !important;
-    color: #ffffff !important;
-  }
-  .solar-erp-page .ax-btn--primary:hover {
-    background-color: #1d4699 !important;
-    border-color: #1d4699 !important;
+    --asw-primary: var(--ax-accent, #2563eb);
+    --asw-primary-rgb: 37, 99, 235;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -38,167 +94,85 @@ const PAGE_CSS = `
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
   .solar-erp-page .asw-cards-row {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--ax-space-4, 16px);
-    margin-bottom: var(--ax-space-5, 20px);
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ax-space-4, 16px); margin-bottom: var(--ax-space-5, 20px);
   }
-  @media (max-width: 1200px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 540px) {
-    .solar-erp-page .asw-cards-row {
-      grid-template-columns: 1fr;
-    }
-  }
+  @media (max-width: 992px) { .solar-erp-page .asw-cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .solar-erp-page .asw-cards-row { grid-template-columns: 1fr; } }
 
   .solar-erp-page .ax-card__header {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
+    display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px;
   }
-  .solar-erp-page .ax-card__titles {
-    flex: 1 1 220px;
-    min-width: 220px;
-    max-width: 100%;
-  }
+  .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 220px; max-width: 100%; }
+  .solar-erp-page .ax-card__title,
+  .solar-erp-page .ax-card__eyebrow,
+  .solar-erp-page .ax-card__subtitle { max-width: none; word-break: normal; overflow-wrap: normal; hyphens: none; }
+  .solar-erp-page .ax-card__subtitle { line-height: 1.45; }
+
   .solar-erp-page .ax-card__actions {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-    gap: 8px;
+    flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: center;
+    justify-content: flex-end; flex-wrap: nowrap; gap: 8px;
   }
-  .solar-erp-page .ax-card__actions .ax-cluster {
-    flex-wrap: nowrap !important;
-    min-width: 0;
-    justify-content: flex-end;
-  }
+  .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: nowrap !important; min-width: 0; justify-content: flex-end; }
   .solar-erp-page .ax-card__actions .ax-search,
-  .solar-erp-page .ax-card__actions [class*="search"] {
-    flex: 1 1 140px;
-    min-width: 200px;
-    max-width: 240px;
-  }
+  .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 140px; min-width: 200px; max-width: 240px; }
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
-  .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-    flex: 0 1 auto;
-    min-width: 0;
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-  .solar-erp-page .ax-export-toolbar__button {
-    padding-inline: 8px !important;
-    min-width: 0;
-  }
-  .solar-erp-page .ax-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    width: 100%;
-  }
+  .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; gap: 4px; }
+  .solar-erp-page .ax-export-toolbar__button { padding-inline: 8px !important; min-width: 0; }
+
+  .solar-erp-page .ax-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
 
   @media (max-width: 1100px) {
-    .solar-erp-page .ax-export-toolbar__button {
-      font-size: 0;
-      gap: 0;
-      padding: 0 8px !important;
-      justify-content: center;
-    }
-    .solar-erp-page .ax-export-toolbar__button svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-    }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 0; gap: 0; padding: 0 8px !important; justify-content: center; }
+    .solar-erp-page .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 180px; }
   }
-
   @media (max-width: 760px) {
-    .solar-erp-page .ax-card__header {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-      gap: 10px;
-    }
-    .solar-erp-page .ax-card__titles {
-      flex: 0 0 auto;
-      min-width: 0;
-      width: 100%;
-      max-width: 100%;
-    }
-    .solar-erp-page .ax-card__actions {
-      flex: 0 0 auto;
-      width: 100%;
-      margin-left: 0;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-    }
-    .solar-erp-page .ax-card__actions .ax-cluster {
-      flex-wrap: wrap !important;
-      width: 100%;
-      justify-content: flex-start;
-      gap: 8px;
-    }
+    .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
+    .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
+    .solar-erp-page .ax-card__title { font-family: var(--ax-font-display); font-size: var(--ax-text-md); line-height: var(--ax-leading-md); }
+    .solar-erp-page .ax-card__actions { flex: 0 0 auto; width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: flex-start; }
+    .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: wrap !important; width: 100%; justify-content: flex-start; gap: 8px; }
     .solar-erp-page .ax-card__actions .ax-search,
-    .solar-erp-page .ax-card__actions [class*="search"] {
-      flex: 1 1 100%;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-    }
+    .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
     .solar-erp-page .ax-card__actions .ax-export-toolbar,
-    .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-      flex: 1 1 100%;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      gap: 6px;
-    }
+    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+  }
+  @media (max-width: 490px) {
+    .solar-erp-page .ax-export-toolbar__button { font-size: 11px; height: 28px; padding: 0 6px !important; }
+    .solar-erp-page .ax-export-toolbar { gap: 4px; }
   }
 `;
 
+/* ───────── Overlay CSS (modals) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
-    position: fixed; inset: 0; z-index: 9999;
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(6px);
-    display: flex; align-items: center; justify-content: center;
-    padding: 20px;
+    position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px;
   }
   .ax-modal__backdrop { position: fixed; inset: 0; background: transparent; }
   .ax-modal__dialog {
-    position: relative; z-index: 1; background: #ffffff;
-    border-radius: 16px; border: 1px solid var(--ax-border, #e2e8f0);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    position: relative; z-index: 1; background: #ffffff; border-radius: 16px;
+    border: 1px solid var(--ax-border, #e2e8f0); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     overflow: hidden; width: 100%;
   }
   .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
+    display: flex; align-items: center; justify-content: space-between; padding: 18px 24px;
+    border-bottom: 1px solid var(--ax-border, #e2e8f0); background: var(--ax-surface-subtle, #f8fafc);
   }
   .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%;
-    border: none; background: transparent; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
+    width: 32px; height: 32px; padding: 0; border-radius: 50%; border: none; background: transparent;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700; transition: all 0.15s ease;
   }
-  .ax-modal__close:hover {
-    background: var(--ax-surface-hover, #e2e8f0);
-    color: var(--ax-text-strong, #0f172a);
-  }
+  .ax-modal__close:hover { background: var(--ax-surface-hover, #e2e8f0); color: var(--ax-text-strong, #0f172a); }
   .ax-modal__body { padding: 24px; overflow-y: auto; max-height: calc(85vh - 120px); }
   .ax-modal__footer {
-    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
-    padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 24px;
+    border-top: 1px solid var(--ax-border, #e2e8f0); background: var(--ax-surface-subtle, #f8fafc);
   }
 `;
 
@@ -221,24 +195,50 @@ const X_ICON = (
   </svg>
 );
 
-const escapeHtml = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/* ───────── In-row media thumbnail ───────── */
+function MediaFileThumbnail({ file, alt = 'Preview', onClick }: { file?: string | null; alt?: string; onClick: (url: string) => void }) {
+  const [imgError, setImgError] = useState(false);
+  const clean = cleanFile(file);
+  if (!clean) return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
 
+  const fullUrl = resolveGoaMediaUrl(clean);
+  const ext = clean.split('?')[0].split('.').pop()?.toLowerCase() || '';
+  const isDirectImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'bmp'].includes(ext);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onClick(fullUrl)}
+      style={{
+        border: '1px solid #cbd5e1', borderRadius: 6, padding: 2, background: '#ffffff', cursor: 'pointer',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        width: 44, height: 44, overflow: 'hidden', position: 'relative', transition: 'all 0.15s ease',
+      }}
+      title={`Click to preview: ${clean.split('/').pop()}`}
+    >
+      {!imgError && isDirectImage ? (
+        <img src={fullUrl} alt={alt} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }} onError={() => setImgError(true)} />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', background: '#f1f5f9', borderRadius: 4, padding: 2 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ax-accent, #2563eb)" strokeWidth={2}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--ax-accent, #2563eb)', textTransform: 'uppercase', marginTop: 1 }}>
+            {ext || 'DOC'}
+          </span>
+        </div>
+      )}
+    </button>
+  );
+}
+
+/* ───────── Modal Dialog Component ───────── */
 function Modal({
-  open,
-  onClose,
-  title,
-  subtitle,
-  children,
-  footer,
-  maxWidth = 640,
+  open, onClose, title, subtitle, children, footer, maxWidth = 520,
 }: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  maxWidth?: number;
+  open: boolean; onClose: () => void; title: string; subtitle?: string;
+  children: ReactNode; footer?: ReactNode; maxWidth?: number;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open);
@@ -257,19 +257,13 @@ function Modal({
   return createPortal(
     <div className="ax-modal" role="dialog" aria-modal="true">
       <div className="ax-modal__backdrop" onClick={onClose} />
-      <div
-        ref={dialogRef}
-        className="ax-modal__dialog"
-        style={{ maxWidth, width: '92%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
-      >
+      <div ref={dialogRef} className="ax-modal__dialog" style={{ maxWidth, width: '92%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
         <div className="ax-modal__header">
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)' }}>{title}</h3>
-            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>{subtitle}</p>}
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong)' }}>{title}</h3>
+            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted)' }}>{subtitle}</p>}
           </div>
-          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
-            {X_ICON}
-          </button>
+          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">{X_ICON}</button>
         </div>
         <div className="ax-modal__body">{children}</div>
         {footer && <div className="ax-modal__footer">{footer}</div>}
@@ -279,148 +273,89 @@ function Modal({
   );
 }
 
-/* ── In-Row Media File Thumbnail Component ── */
-function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
-  if (!file || file === '—') {
-    return <span style={{ color: 'var(--ax-text-muted, #64748b)', fontSize: 12 }}>—</span>;
-  }
+/* ── Top KPI Card Component ── */
+type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
-  const url = resolveGoaMediaUrl(file);
-  const isPdf = /\.pdf($|\?)/i.test(file);
-  const isHeic = /\.heic($|\?)/i.test(file);
-  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
+const TONE: Record<KpiTone, { bg: string; fg: string }> = {
+  accent: { bg: 'rgba(var(--asw-primary-rgb), 0.12)', fg: 'var(--ax-accent, #2563eb)' },
+  cyan: { bg: 'color-mix(in oklab, var(--ax-viz-cyan, #06b6d4) 14%, transparent)', fg: '#0891b2' },
+  emerald: { bg: 'color-mix(in oklab, var(--ax-viz-emerald, #10b981) 14%, transparent)', fg: '#16a34a' },
+  amber: { bg: 'color-mix(in oklab, var(--ax-viz-amber, #f59e0b) 14%, transparent)', fg: '#d97706' },
+  violet: { bg: 'color-mix(in oklab, var(--ax-viz-violet, #8b5cf6) 14%, transparent)', fg: '#7c3aed' },
+};
 
+function KpiCard({ icon, tone, label, value, sub }: { icon: ReactNode; tone: KpiTone; label: string; value: ReactNode; sub: string }) {
+  const t = TONE[tone];
   return (
-    <div
-      onClick={() => onClick(url)}
-      title="Click to preview file"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 44,
-        height: 44,
-        borderRadius: 8,
-        border: '1px solid #cbd5e1',
-        background: '#f8fafc',
-        cursor: 'pointer',
-        overflow: 'hidden',
-        position: 'relative',
-        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-        transition: 'all 0.15s ease',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = 'scale(1.06)';
-        e.currentTarget.style.borderColor = '#2563eb';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = 'scale(1)';
-        e.currentTarget.style.borderColor = '#cbd5e1';
-      }}
-    >
-      {isImage ? (
-        <img
-          src={url}
-          alt="Thumbnail"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          onError={(e) => {
-            (e.currentTarget as HTMLElement).style.display = 'none';
-            if (e.currentTarget.parentElement) {
-              const span = document.createElement('span');
-              span.innerText = 'IMG';
-              span.style.fontSize = '10px';
-              span.style.fontWeight = '700';
-              span.style.color = '#2563eb';
-              e.currentTarget.parentElement.appendChild(span);
-            }
-          }}
-        />
-      ) : isPdf ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth={2} style={{ width: 18, height: 18 }}>
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
-          <span style={{ fontSize: 9, fontWeight: 700, color: '#ef4444', lineHeight: 1 }}>PDF</span>
-        </div>
-      ) : isHeic ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth={2} style={{ width: 18, height: 18 }}>
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-            <circle cx="8.5" cy="8.5" r="1.5" />
-            <polyline points="21 15 16 10 5 21" />
-          </svg>
-          <span style={{ fontSize: 9, fontWeight: 700, color: '#8b5cf6', lineHeight: 1 }}>HEIC</span>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth={2} style={{ width: 18, height: 18 }}>
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
-          <span style={{ fontSize: 9, fontWeight: 700, color: '#2563eb', lineHeight: 1 }}>DOC</span>
-        </div>
-      )}
+    <div className="ax-card" style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+        <span style={{ width: 28, height: 28, borderRadius: 8, background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
+        </span>
+        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>{label}</span>
+      </div>
+      <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>{value}</div>
+      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>{sub}</div>
     </div>
   );
 }
 
-// User Exact Columns:
-// Sr. No. | State | District | Site Name | Claim Raised Date | Claim Invoice | Claim Amount | Claim Update Date | Claim Update by | Claim Status | Installation Inspection | Document Status | Generation Image | Loger Image | Payment 3 verification Status
-export interface GoaClaimItem {
-  id: number;
-  state: string;
-  district: string;
-  site_name: string;
-  claim_raised_date: string;
-  claim_invoice: string;
-  claim_amount: number;
-  claim_update_date: string;
-  claim_update_by: string;
-  claim_status: string; // Approved, In Review, Pending
-  installation_inspection: string; // Passed, Pending
-  document_status: string; // Complete, Pending
-  generation_image: string | null;
-  logger_image: string | null;
-  payment3_verification_status: string;
-}
-
 export function GoaSRTInstallationViewClaim() {
-  const [claims, setClaims] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedClaim, setSelectedClaim] = useState<any | null>(null);
-  const [updatingId, setUpdatingId] = useState<number | null>(null);
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [claims, setClaims] = useState<GoaClaimItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [search, setSearch] = useState('');
+  const [lightbox, setLightbox] = useState<{ title: string; url: string } | null>(null);
+
+  // Verify claim modal
+  const [actionItem, setActionItem] = useState<GoaClaimItem | null>(null);
+  const [statusChoice, setStatusChoice] = useState<'2' | '3'>('2');
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState('');
 
   const fetchClaims = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setErrorMsg('');
     try {
-      const data = await goaAdminService.getViewClaim();
-      if (Array.isArray(data)) {
-        const mapped = data.map((c: any) => ({
-          ...c,
-          claim_raised_date: c.inst_claim_date || '—',
-          claim_invoice: c.inst_claim_invoice || '—',
-          claim_amount: Number(c.inst_claim_amount || c.claim_amount || 0),
-          claim_update_date: c.inst_claim_update_date || '—',
-          claim_update_by: c.inst_claim_update_by || '—',
-          claim_status: Number(c.inst_claim_status) === 2 ? 'Approved' : Number(c.inst_claim_status) === 1 ? 'Raised' : 'Not Raised',
-          installation_inspection: Number(c.inst_inspection) === 1 ? 'Approved' : Number(c.inst_inspection) === 2 ? 'Rejected' : 'Pending',
-          document_status: Number(c.inst_doc_submit) === 2 ? 'Approved' : Number(c.inst_doc_submit) === 1 ? 'Submitted' : 'Pending',
-          generation_image: c.inst_gen_image || c.generation_image || null,
-          logger_image: c.inst_rms_loger_image || c.loger_image || c.logger_image || null,
-          payment3_verification_status: Number(c.inst_pay3_raised_status) === 2 ? 'Approved' : Number(c.inst_pay3_raised_status) === 1 ? 'Raised' : 'Pending',
-        }));
-        setClaims(mapped);
-      } else {
-        setClaims([]);
-      }
+      const res: any = await goaAdminService.getViewClaim();
+      const rawList: any[] = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.claimrequest)
+        ? res.data.claimrequest
+        : [];
+
+      const mapped: GoaClaimItem[] = rawList.map((c: any, idx: number) => {
+        const claimCode = Number(c.inst_claim_status ?? 0);
+        const inspCode = Number(c.inst_inspection ?? 0);
+        const docCode = Number(c.inst_doc_submit ?? 0);
+        const pay3Code = Number(c.inst_pay3_raised_status ?? 0);
+
+        return {
+          id: c.id ?? idx + 1,
+          state: txt(c.state),
+          district: txt(c.district),
+          site_name: txt(c.site_name),
+          claim_raised_date: fmtDate(c.inst_claim_date),
+          claim_invoice: cleanFile(c.inst_claim_invoice),
+          claim_amount: fmtMoney(c.inst_claim_amount ?? c.claim_amount),
+          claim_update_date: fmtDate(c.inst_claim_update_date),
+          claim_update_by: txt(c.inst_claim_update_by),
+          claim_status: claimCode === 2 ? 'Approved' : claimCode === 3 ? 'Rejected' : claimCode === 1 ? 'Raised' : 'Not Raised',
+          installation_inspection: inspCode === 1 ? 'Approved' : inspCode === 2 ? 'Rejected' : 'Pending',
+          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : docCode === 1 ? 'Submitted' : 'Pending',
+          generation_image: cleanFile(c.inst_gen_image ?? c.generation_image),
+          logger_image: cleanFile(c.inst_rms_loger_image ?? c.loger_image ?? c.logger_image),
+          payment3_verification_status: pay3Code === 2 ? 'Approved' : pay3Code === 1 ? 'Raised' : 'Pending',
+        };
+      });
+      setClaims(mapped);
     } catch (err: any) {
       console.error('Fetch Goa SRT Claims error:', err);
-      setError(err?.message || 'Failed to fetch claim requests.');
+      setErrorMsg(err?.message || 'Failed to fetch claim requests.');
+      setClaims([]);
     } finally {
       setLoading(false);
     }
@@ -430,175 +365,175 @@ export function GoaSRTInstallationViewClaim() {
     fetchClaims();
   }, [fetchClaims]);
 
-  const handleUpdateClaim = async (id: number, status: 1 | 2) => {
-    setUpdatingId(id);
+  // Auto-hide success banner
+  useEffect(() => {
+    if (!successMsg) return;
+    const t = window.setTimeout(() => setSuccessMsg(''), 4000);
+    return () => window.clearTimeout(t);
+  }, [successMsg]);
+
+  const handleUpdateClaimStatus = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!actionItem) return;
     try {
-      await goaAdminService.updateClaimStatus(id, status);
+      setSubmitting(true);
+      setModalError('');
+      setSuccessMsg('');
+      const statusNum = Number(statusChoice); // Approved = 2, Rejected = 3
+      await goaAdminService.updateClaimStatus(actionItem.id, statusNum as any);
+      setSuccessMsg(`Claim for "${actionItem.site_name}" marked as ${statusNum === 2 ? 'Approved' : 'Rejected'}!`);
+      setActionItem(null);
       await fetchClaims();
     } catch (err: any) {
-      alert(err?.message || 'Failed to update claim status.');
+      console.error('Update claim status error:', err);
+      setModalError(err?.message || 'Failed to update claim status.');
     } finally {
-      setUpdatingId(null);
+      setSubmitting(false);
     }
   };
 
   const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = search.trim().toLowerCase();
     if (!q) return claims;
-    return claims.filter((c) => {
-      return (
-        c.site_name.toLowerCase().includes(q) ||
-        c.district.toLowerCase().includes(q) ||
-        c.claim_invoice.toLowerCase().includes(q) ||
-        c.claim_status.toLowerCase().includes(q)
-      );
-    });
-  }, [claims, searchQuery]);
+    return claims.filter((r) =>
+      [
+        r.state, r.district, r.site_name, r.claim_invoice, r.claim_amount, r.claim_update_by,
+        r.claim_status, r.installation_inspection, r.document_status, r.payment3_verification_status,
+      ].some((v) => String(v ?? '').toLowerCase().includes(q))
+    );
+  }, [claims, search]);
 
   const pagination = usePagination(filtered, { initialPageSize: 100 });
 
   const exportCols: ExportColumn<GoaClaimItem>[] = useMemo(
     () => [
-      { header: 'Sr. No.', accessor: (_r: GoaClaimItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'State', accessor: (r: GoaClaimItem) => r.state },
-      { header: 'District', accessor: (r: GoaClaimItem) => r.district },
-      { header: 'Site Name', accessor: (r: GoaClaimItem) => r.site_name },
-      { header: 'Claim Raised Date', accessor: (r: GoaClaimItem) => r.claim_raised_date },
-      { header: 'Claim Invoice', accessor: (r: GoaClaimItem) => r.claim_invoice },
-      { header: 'Claim Amount', accessor: (r: GoaClaimItem) => `₹${Number(r.claim_amount || 0).toLocaleString('en-IN')}` },
-      { header: 'Claim Update Date', accessor: (r: GoaClaimItem) => r.claim_update_date },
-      { header: 'Claim Update by', accessor: (r: GoaClaimItem) => r.claim_update_by },
-      { header: 'Claim Status', accessor: (r: GoaClaimItem) => r.claim_status },
-      { header: 'Installation Inspection', accessor: (r: GoaClaimItem) => r.installation_inspection },
-      { header: 'Document Status', accessor: (r: GoaClaimItem) => r.document_status },
-      { header: 'Payment 3 verification Status', accessor: (r: GoaClaimItem) => r.payment3_verification_status },
+      { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
+      { header: 'State', accessor: (r) => r.state },
+      { header: 'District', accessor: (r) => r.district },
+      { header: 'Site Name', accessor: (r) => r.site_name },
+      { header: 'Claim Raised Date', accessor: (r) => r.claim_raised_date },
+      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || DASH },
+      { header: 'Claim Amount', accessor: (r) => r.claim_amount },
+      { header: 'Claim Update Date', accessor: (r) => r.claim_update_date },
+      { header: 'Claim Update by', accessor: (r) => r.claim_update_by },
+      { header: 'Claim Status', accessor: (r) => r.claim_status },
+      { header: 'Installation Inspection', accessor: (r) => r.installation_inspection },
+      { header: 'Document Status', accessor: (r) => r.document_status },
+      { header: 'Generation Image', accessor: (r) => r.generation_image || DASH },
+      { header: 'Loger Image', accessor: (r) => r.logger_image || DASH },
+      { header: 'Payment 3 verification Status', accessor: (r) => r.payment3_verification_status },
     ],
     []
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const fileBase = 'Goa_SRT_Claim_Request';
-  const fileTitle = 'Goa SRT Claim Request Register';
+  const handleCopy = () => copyTableDataToClipboard(filtered, exportCols);
+  const handleCsv = () => exportDataToCSV(`Goa_SRT_Claim_Request_${stamp}`, filtered, exportCols);
+  const handleExcel = () => exportDataToExcel(`Goa_SRT_Claim_Request_${stamp}`, filtered, exportCols);
+  const handlePdf = () => printTableData('Goa SRT Claim Request Register', filtered, exportCols);
 
-  const getExportValue = <T,>(row: T, column: ExportColumn<T>, index: number) => {
-    if (typeof column.accessor === 'function') return (column.accessor as any)(row, index);
-    return (row as unknown as Record<string, unknown>)[column.accessor as string];
-  };
-
-  const escapeExportValue = (value: unknown) => (value === null || value === undefined ? '' : String(value));
-
-  const downloadTextFile = (content: string, filename: string, mimeType: string) => {
-    const blob = new Blob([content], { type: `${mimeType};charset=utf-8;` });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const exportToCSV = <T,>(list: T[], columns: ExportColumn<T>[], filename: string) => {
-    if (!list.length || !columns.length) return;
-    const out = [
-      columns.map((c) => c.header),
-      ...list.map((row, idx) => columns.map((c) => escapeExportValue(getExportValue(row, c, idx)))),
-    ];
-    const csv = out.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    downloadTextFile(`\ufeff${csv}`, `${filename}.csv`, 'text/csv');
-  };
-
-  const copyToClipboard = async <T,>(list: T[], columns: ExportColumn<T>[]) => {
-    if (!list.length || !columns.length) return;
-    const t = [
-      columns.map((c) => c.header).join('\t'),
-      ...list.map((row, idx) => columns.map((c) => escapeExportValue(getExportValue(row, c, idx))).join('\t')),
-    ].join('\n');
-    try {
-      await navigator.clipboard.writeText(t);
-      alert('Data copied to clipboard!');
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = t;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      alert('Data copied to clipboard!');
-    }
-  };
-
-  const exportToExcel = <T,>(list: T[], columns: ExportColumn<T>[], filename: string) => {
-    if (!list.length || !columns.length) return;
-    const tableHtml = `<table border="1"><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${list.map((row, idx) => `<tr>${columns.map((c) => `<td>${escapeHtml(escapeExportValue(getExportValue(row, c, idx)))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8" /></head><body>${tableHtml}</body></html>`;
-    downloadTextFile(`\ufeff${html}`, `${filename}.xls`, 'application/vnd.ms-excel');
-  };
-
-  const exportToPDF = <T,>(list: T[], columns: ExportColumn<T>[], title: string) => {
-    if (!list.length || !columns.length) return;
-    const body = list.map((row, idx) => columns.map((c) => escapeHtml(escapeExportValue(getExportValue(row, c, idx)))));
-    const w = window.open('', '_blank', 'width=1200,height=800');
-    if (!w) return;
-    w.document.write(`<!doctype html><html><head><meta charset="UTF-8" /><title>${escapeHtml(title)}</title><style>
-      *{box-sizing:border-box}body{font-family:Arial,sans-serif;padding:24px;color:#222}h1{font-size:20px;margin:0 0 16px}
-      table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #d8dee6;padding:5px 6px;text-align:left;vertical-align:top}
-      th{background:#f3f5f7;font-weight:700}@media print{body{padding:0}@page{size:landscape;margin:8mm}}
-    </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
-    w.document.close();
-    w.focus();
-  };
+  // KPI counts
+  const totalClaims = claims.length;
+  const approvedClaims = claims.filter((c) => c.claim_status === 'Approved').length;
+  const rejectedClaims = claims.filter((c) => c.claim_status === 'Rejected').length;
+  const pendingClaims = claims.filter((c) => c.claim_status === 'Raised' || c.claim_status === 'Not Raised').length;
 
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* ── Page Header & Breadcrumbs ── */}
       <PageHead
         title="Goa SRT Claim Request"
-        subtitle="Review vendor installation claim invoices, verify generation telemetry, and authorize disbursements"
+        subtitle="Review vendor installation claim invoices, verify documents, and approve for disbursement"
         breadcrumbs={[
-          { label: 'ERP Dashboard', href: '/' },
+          { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
           { label: 'Goa' },
           { label: 'Installation' },
           { label: 'SRT' },
           { label: 'View Claim' },
         ]}
+        actions={
+          <div style={{ display: 'inline-flex', gap: 'var(--ax-space-2)', alignItems: 'center' }}>
+            <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={fetchClaims} disabled={loading}>
+              <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+                <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+              </svg>
+              <span className="ax-btn__label">Refresh</span>
+            </button>
+          </div>
+        }
       />
+
+      {/* ── Status Feedback Banners ── */}
+      {errorMsg && (
+        <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>✕ {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
+      {successMsg && (
+        <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 8, marginBottom: 16, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>✓ {successMsg}</span>
+          <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', fontSize: 16 }}>×</button>
+        </div>
+      )}
+
+      {/* ── Top 4 KPI Metric Cards ── */}
+      <div className="asw-cards-row">
+        <KpiCard
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>}
+          tone="accent" label="Total Request" value={totalClaims} sub="Claims filed by vendors"
+        />
+        <KpiCard
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
+          tone="emerald" label="Approved Claims" value={approvedClaims} sub="Authorized for payment disbursement"
+        />
+        <KpiCard
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>}
+          tone="violet" label="Rejected Claims" value={rejectedClaims} sub="Ineligible or deficient documentation"
+        />
+        <KpiCard
+          icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}
+          tone="amber" label="Pending Claims" value={pendingClaims} sub="Awaiting finance audit approval"
+        />
+      </div>
 
       {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
-            <h2 className="ax-card__title">View SRT Claim Request</h2>
-            <p className="ax-card__subtitle">Showing {filtered.length} invoice claim submissions in Goa</p>
+            <h2 className="ax-card__title">Goa SRT Claim Request</h2>
+            <p className="ax-card__subtitle">
+              Showing {filtered.length} claim record{filtered.length === 1 ? '' : 's'}
+            </p>
           </div>
           <div className="ax-card__actions">
             <div className="ax-cluster" style={actionsRowStyle}>
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Search invoice, site, status..."
-                size="sm"
-              />
-              <TableExportToolbar
-                onCopy={() => copyToClipboard(filtered, exportCols)}
-                onExportCSV={() => exportToCSV(filtered, exportCols, `${fileBase}_${stamp}`)}
-                onExportExcel={() => exportToExcel(filtered, exportCols, `${fileBase}_${stamp}`)}
-                onExportPDF={() => exportToPDF(filtered, exportCols, fileTitle)}
-              />
+              {search.trim() !== '' && (
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--ghost ax-btn--sm"
+                  onClick={() => {
+                    setSearch('');
+                    pagination.setPage(1);
+                  }}
+                  style={{ height: 30, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
+                >
+                  Reset
+                </button>
+              )}
+              <SearchInput value={search} onChange={setSearch} placeholder="Search site, invoice, district..." size="sm" ariaLabel="Search claims" />
+              <TableExportToolbar onCopy={handleCopy} onExportCSV={handleCsv} onExportExcel={handleExcel} onExportPDF={handlePdf} />
             </div>
           </div>
         </div>
 
-        {/* ── Responsive Horizontal Scroll Table (Exact user columns) ── */}
+        {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 2000 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1600 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
@@ -613,15 +548,16 @@ export function GoaSRTInstallationViewClaim() {
                 <th className="ax-table__th">Claim Status</th>
                 <th className="ax-table__th">Installation Inspection</th>
                 <th className="ax-table__th">Document Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Generation Image</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Loger Image</th>
+                <th className="ax-table__th">Generation Image</th>
+                <th className="ax-table__th">Loger Image</th>
                 <th className="ax-table__th">Payment 3 verification Status</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={15} style={centerCell}>
+                  <td colSpan={16} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading claim requests...</span>
@@ -630,67 +566,83 @@ export function GoaSRTInstallationViewClaim() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={15} style={centerCell}>
+                  <td colSpan={16} style={{ padding: 0 }}>
                     <TableEmptyState
-                      title="No data available in table"
-                      description={searchQuery ? 'Try adjusting your search criteria' : 'No claim requests recorded yet'}
+                      title="No claims found"
+                      message={search ? 'No vendor claim submissions match your current search query.' : 'No claims have been submitted by vendors yet.'}
+                      onClear={search ? () => setSearch('') : undefined}
+                      clearLabel="Clear search"
                     />
                   </td>
                 </tr>
               ) : (
-                pagination.paged.map((row: GoaClaimItem, idx: number) => {
+                pagination.paged.map((r: GoaClaimItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
+                  const isLocked = r.claim_status === 'Approved' || r.claim_status === 'Rejected';
+
                   return (
-                    <tr key={row.id}>
+                    <tr key={r.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">{row.state}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.district}</td>
-                      <td
-                        className="ax-table__td"
-                        style={{ fontWeight: 600, color: '#0f172a', cursor: 'pointer' }}
-                        onClick={() => setSelectedClaim(row)}
-                        title="Click to view full claim details"
-                      >
-                        {row.site_name}
-                      </td>
-                      <td className="ax-table__td">{row.claim_raised_date}</td>
+                      <td className="ax-table__td">{r.state}</td>
+                      <td className="ax-table__td"><b>{r.district}</b></td>
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{r.site_name}</td>
+                      <td className="ax-table__td">{r.claim_raised_date}</td>
                       <td className="ax-table__td">
-                        <MediaFileThumbnail file={row.claim_invoice} onClick={setLightboxUrl} />
+                        <MediaFileThumbnail
+                          file={r.claim_invoice}
+                          alt="Claim Invoice"
+                          onClick={(url) => setLightbox({ title: `Claim Invoice - ${r.site_name}`, url })}
+                        />
                       </td>
-                      <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
-                        ₹{Number(row.claim_amount || 0).toLocaleString('en-IN')}
-                      </td>
-                      <td className="ax-table__td">{row.claim_update_date}</td>
-                      <td className="ax-table__td">{row.claim_update_by}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{r.claim_amount}</td>
+                      <td className="ax-table__td">{r.claim_update_date}</td>
+                      <td className="ax-table__td">{r.claim_update_by}</td>
+                      <td className="ax-table__td"><StatusBadge label={r.claim_status} /></td>
+                      <td className="ax-table__td"><StatusBadge label={r.installation_inspection} /></td>
+                      <td className="ax-table__td"><StatusBadge label={r.document_status} /></td>
                       <td className="ax-table__td">
-                        <span
-                          className="ax-badge"
-                          style={{
-                            padding: '3px 8px',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            borderRadius: 6,
-                            background: row.claim_status === 'Approved' ? 'rgba(22, 163, 74, 0.1)' : 'rgba(217, 119, 6, 0.1)',
-                            color: row.claim_status === 'Approved' ? '#16a34a' : '#d97706',
-                          }}
-                        >
-                          {row.claim_status}
-                        </span>
+                        <MediaFileThumbnail
+                          file={r.generation_image}
+                          alt="Generation Image"
+                          onClick={(url) => setLightbox({ title: `Generation Image - ${r.site_name}`, url })}
+                        />
                       </td>
                       <td className="ax-table__td">
-                        <span style={{ fontWeight: 600, color: row.installation_inspection === 'Passed' ? '#16a34a' : '#b45309' }}>
-                          {row.installation_inspection}
-                        </span>
+                        <MediaFileThumbnail
+                          file={r.logger_image}
+                          alt="Loger Image"
+                          onClick={(url) => setLightbox({ title: `Loger Image - ${r.site_name}`, url })}
+                        />
                       </td>
-                      <td className="ax-table__td">{row.document_status}</td>
+                      <td className="ax-table__td"><StatusBadge label={r.payment3_verification_status} /></td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <MediaFileThumbnail file={row.generation_image} onClick={setLightboxUrl} />
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <MediaFileThumbnail file={row.logger_image} onClick={setLightboxUrl} />
-                      </td>
-                      <td className="ax-table__td">
-                        <span style={{ fontWeight: 600, color: '#2559bf' }}>{row.payment3_verification_status}</span>
+                        {isLocked ? (
+                          <button
+                            type="button"
+                            disabled
+                            title={`Claim has been ${r.claim_status} (Locked)`}
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: 0.65, cursor: 'not-allowed' }}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            Locked
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--primary ax-btn--sm"
+                            onClick={() => {
+                              setActionItem(r);
+                              setStatusChoice('2');
+                              setModalError('');
+                            }}
+                          >
+                            Verify Status
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -715,169 +667,145 @@ export function GoaSRTInstallationViewClaim() {
         </div>
       </section>
 
-      {/* ── Claim Details Modal ── */}
+      {/* ── Modal: Claim Verification Status ── */}
       <Modal
-        open={Boolean(selectedClaim)}
-        onClose={() => setSelectedClaim(null)}
-        title="Goa SRT Claim Details"
-        subtitle={selectedClaim ? `${selectedClaim.claim_invoice} • ${selectedClaim.site_name}` : ''}
-        maxWidth={640}
+        open={Boolean(actionItem)}
+        onClose={() => {
+          if (!submitting) setActionItem(null);
+        }}
+        title="Verify SRT Claim"
+        subtitle={actionItem ? `Site: ${actionItem.site_name} • District: ${actionItem.district}` : ''}
+        maxWidth={500}
         footer={
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {selectedClaim && selectedClaim.claim_status !== 'Approved' && (
-              <button
-                type="button"
-                className="ax-btn ax-btn--primary"
-                disabled={updatingId === selectedClaim.id}
-                onClick={async () => {
-                  await handleUpdateClaim(selectedClaim.id, 2);
-                  setSelectedClaim(null);
-                }}
-                style={{ padding: '6px 18px', fontSize: 13 }}
-              >
-                {updatingId === selectedClaim.id ? 'Approving...' : 'Approve Claim'}
-              </button>
-            )}
+          <>
+            <button type="button" className="ax-btn ax-btn--secondary" onClick={() => setActionItem(null)} disabled={submitting} style={{ padding: '7px 14px', fontSize: 13 }}>
+              Cancel
+            </button>
             <button
               type="button"
-              className="ax-btn ax-btn--secondary"
-              onClick={() => setSelectedClaim(null)}
-              style={{ padding: '6px 18px', fontSize: 13 }}
+              onClick={() => handleUpdateClaimStatus()}
+              disabled={submitting}
+              className={`ax-btn ${statusChoice === '2' ? 'ax-btn--primary' : 'ax-btn--danger'}`}
+              style={{ padding: '7px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              Close
+              {submitting && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+              {submitting ? 'Saving...' : 'Save Claim Status'}
             </button>
-          </div>
+          </>
         }
       >
-        {selectedClaim && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, background: '#f8fafc', padding: 14, borderRadius: 8 }}>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Invoice Number</span>
-                <strong style={{ fontSize: 13, fontFamily: 'monospace', color: '#2559bf' }}>{selectedClaim.claim_invoice}</strong>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Claim Amount</span>
-                <strong style={{ fontSize: 14, color: '#16a34a' }}>₹{Number(selectedClaim.claim_amount || 0).toLocaleString('en-IN')}</strong>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Raised Date</span>
-                <strong style={{ fontSize: 13 }}>{selectedClaim.claim_raised_date}</strong>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b' }}>Status</span>
-                <strong style={{ fontSize: 13, color: '#2559bf' }}>{selectedClaim.claim_status}</strong>
-              </div>
+        <form onSubmit={handleUpdateClaimStatus} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {modalError && (
+            <div style={{ padding: '10px 14px', borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 12, fontWeight: 600 }}>
+              {modalError}
             </div>
+          )}
 
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2559bf', marginBottom: 6 }}>
-                Site & Verification Overview
+          {actionItem && (
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid #e2e8f0' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#0f172a' }}>Claim Summary</span>
+                <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 9999, fontSize: 12, fontWeight: 700, background: '#eff6ff', color: 'var(--ax-accent, #2563eb)' }}>
+                  {actionItem.claim_amount}
+                </span>
               </div>
-              <div>Site: <strong>{selectedClaim.site_name}</strong> ({selectedClaim.district}, Goa)</div>
-              <div style={{ marginTop: 6, fontSize: 12 }}>Installation Inspection: <strong>{selectedClaim.installation_inspection}</strong></div>
-              <div style={{ marginTop: 4, fontSize: 12 }}>Documents Status: <strong>{selectedClaim.document_status}</strong></div>
-              <div style={{ marginTop: 4, fontSize: 12 }}>Payment 3 Verification: <strong>{selectedClaim.payment3_verification_status}</strong></div>
-              <div style={{ marginTop: 6, fontSize: 12, color: '#64748b' }}>
-                Updated on {selectedClaim.claim_update_date} by {selectedClaim.claim_update_by}
-              </div>
-            </div>
-
-            {/* Photographic proofs in modal */}
-            {(selectedClaim.generation_image || selectedClaim.logger_image) && (
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2559bf', marginBottom: 10 }}>
-                  Photographic Proofs
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px 12px', fontSize: 12 }}>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Site Name</div>
+                  <div style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{actionItem.site_name}</div>
                 </div>
-                <div style={{ display: 'flex', gap: 16 }}>
-                  {selectedClaim.generation_image && (
-                    <div style={{ textAlign: 'center' }}>
-                      <button
-                        type="button"
-                        onClick={() => setLightboxUrl(resolveGoaMediaUrl(selectedClaim.generation_image))}
-                        style={{ border: '1px solid #cbd5e1', borderRadius: 8, padding: 4, background: '#fff', cursor: 'pointer' }}
-                      >
-                        <img
-                          src={resolveGoaMediaUrl(selectedClaim.generation_image)}
-                          alt="Generation"
-                          style={{ width: 90, height: 90, objectFit: 'cover', borderRadius: 6 }}
-                        />
-                      </button>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginTop: 4 }}>Generation Image</div>
-                    </div>
-                  )}
-                  {selectedClaim.logger_image && (
-                    <div style={{ textAlign: 'center' }}>
-                      <button
-                        type="button"
-                        onClick={() => setLightboxUrl(resolveGoaMediaUrl(selectedClaim.logger_image))}
-                        style={{ border: '1px solid #cbd5e1', borderRadius: 8, padding: 4, background: '#fff', cursor: 'pointer' }}
-                      >
-                        <img
-                          src={resolveGoaMediaUrl(selectedClaim.logger_image)}
-                          alt="Logger"
-                          style={{ width: 90, height: 90, objectFit: 'cover', borderRadius: 6 }}
-                        />
-                      </button>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', marginTop: 4 }}>Logger Image</div>
-                    </div>
-                  )}
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>District</div>
+                  <div style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{actionItem.district}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Claim Raised Date</div>
+                  <div style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{actionItem.claim_raised_date}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Current Status</div>
+                  <div style={{ marginTop: 2 }}>
+                    <StatusBadge label={actionItem.claim_status} />
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Installation Inspection</div>
+                  <div style={{ marginTop: 2 }}><StatusBadge label={actionItem.installation_inspection} /></div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Document Status</div>
+                  <div style={{ marginTop: 2 }}><StatusBadge label={actionItem.document_status} /></div>
                 </div>
               </div>
-            )}
+            </div>
+          )}
+
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
+              Claim Verification Status <span style={{ color: '#ef4444' }}>*</span>
+            </label>
+            <select
+              value={statusChoice}
+              onChange={(e) => setStatusChoice(e.target.value as '2' | '3')}
+              required
+              className="ax-select"
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+            >
+              <option value="2">Approved</option>
+              <option value="3">Rejected</option>
+            </select>
           </div>
-        )}
+        </form>
       </Modal>
 
-      {/* ── Image Lightbox Modal ── */}
-      {lightboxUrl && (
+      {/* ── Document / Image Lightbox Preview Modal ── */}
+      {lightbox && (
         <div
+          onClick={() => setLightbox(null)}
           style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.85)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 99999,
-            padding: 20,
+            position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
           }}
-          onClick={() => setLightboxUrl(null)}
         >
           <div
-            style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}
             onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff', borderRadius: 12, maxWidth: '90vw', maxHeight: '90vh', overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column',
+            }}
           >
-            <button
-              type="button"
-              onClick={() => setLightboxUrl(null)}
-              style={{
-                position: 'absolute',
-                top: -16,
-                right: -16,
-                background: '#ffffff',
-                color: '#0f172a',
-                border: 'none',
-                borderRadius: '50%',
-                width: 36,
-                height: 36,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                fontWeight: 'bold',
-                fontSize: 16,
-              }}
-              aria-label="Close Preview"
-            >
-              ✕
-            </button>
-            <img
-              src={lightboxUrl}
-              alt="Enlarged Preview"
-              style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 8, display: 'block' }}
-            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 16px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{lightbox.title}</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <a href={lightbox.url} target="_blank" rel="noopener noreferrer" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  Open Original ↗
+                </a>
+                <button type="button" onClick={() => setLightbox(null)} aria-label="Close preview" style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}>
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div style={{ padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a', minWidth: 320, minHeight: 240, maxHeight: '80vh', overflow: 'auto' }}>
+              {/\.(pdf)($|\?)/i.test(lightbox.url) ? (
+                <iframe src={lightbox.url} title="PDF Preview" style={{ width: '80vw', height: '75vh', border: 'none', borderRadius: 6, background: '#fff' }} />
+              ) : /\.(heic|docx?|xlsx?)($|\?)/i.test(lightbox.url) ? (
+                <div style={{ textAlign: 'center', color: '#fff', padding: 24 }}>
+                  <p style={{ fontSize: 14, marginBottom: 12 }}>Direct preview not supported for this file format in browser.</p>
+                  <a href={lightbox.url} download target="_blank" rel="noopener noreferrer" className="ax-btn ax-btn--primary" style={{ display: 'inline-block', padding: '8px 16px', textDecoration: 'none' }}>
+                    Download / Open File
+                  </a>
+                </div>
+              ) : (
+                <img
+                  src={lightbox.url}
+                  alt={lightbox.title}
+                  style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 6 }}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
+                />
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -885,4 +813,5 @@ export function GoaSRTInstallationViewClaim() {
   );
 }
 
+export const ViewClaim = GoaSRTInstallationViewClaim;
 export default GoaSRTInstallationViewClaim;

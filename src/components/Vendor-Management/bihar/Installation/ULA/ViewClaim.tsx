@@ -1291,7 +1291,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
                     color: '#1e293b',
                   }}
                 >
-                  Site #{id}
+                  Site {id}
                 </span>
               ))}
             </div>

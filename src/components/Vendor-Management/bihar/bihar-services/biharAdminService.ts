@@ -896,31 +896,34 @@ export class BiharAdminService {
     });
   }
 
-  async getSslAmcDistricts() {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_AMC.GET_DISTRICT);
-  }
-
-  async getSslAmcBlocks(district?: string) {
-    let urls = BIHAR_ADMIN_API.SSL_AMC.GET_BLOCKS;
-    if (district) {
-      urls = urls.map((u) => `${u}?district=${encodeURIComponent(district)}`);
-    }
+  async getSslAmcDistricts(state = 'bihar') {
+    const urls = BIHAR_ADMIN_API.SSL_AMC.GET_DISTRICT.map(
+      (u) => `${u}${u.includes('?') ? '&' : '?'}state=${encodeURIComponent(state)}`
+    );
     return fetchWithCandidateUrls(urls);
   }
 
-  async getSslAmcPanchayats(block?: string) {
-    let urls = BIHAR_ADMIN_API.SSL_AMC.GET_PANCHAYATS;
-    if (block) {
-      urls = urls.map((u) => `${u}?block=${encodeURIComponent(block)}`);
-    }
+  async getSslAmcBlocks(district?: string, state = 'bihar') {
+    const params = new URLSearchParams({ state });
+    if (district) params.set('district', district);
+    const qs = params.toString();
+    const urls = BIHAR_ADMIN_API.SSL_AMC.GET_BLOCKS.map((u) => `${u}${u.includes('?') ? '&' : '?'}${qs}`);
     return fetchWithCandidateUrls(urls);
   }
 
-  async getSslAmcWards(panchayat?: string) {
-    let urls = BIHAR_ADMIN_API.SSL_AMC.GET_WARD;
-    if (panchayat) {
-      urls = urls.map((u) => `${u}?panchayat=${encodeURIComponent(panchayat)}`);
-    }
+  async getSslAmcPanchayats(block?: string, state = 'bihar') {
+    const params = new URLSearchParams({ state });
+    if (block) params.set('block', block);
+    const qs = params.toString();
+    const urls = BIHAR_ADMIN_API.SSL_AMC.GET_PANCHAYATS.map((u) => `${u}${u.includes('?') ? '&' : '?'}${qs}`);
+    return fetchWithCandidateUrls(urls);
+  }
+
+  async getSslAmcWards(panchayat?: string, state = 'bihar') {
+    const params = new URLSearchParams({ state });
+    if (panchayat) params.set('panchayat', panchayat);
+    const qs = params.toString();
+    const urls = BIHAR_ADMIN_API.SSL_AMC.GET_WARD.map((u) => `${u}${u.includes('?') ? '&' : '?'}${qs}`);
     return fetchWithCandidateUrls(urls);
   }
 
@@ -950,15 +953,18 @@ export class BiharAdminService {
     return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_AMC.ASSIGN_VENDOR);
   }
 
-  async getSrtAmcDistricts() {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SRT_AMC.GET_DISTRICT_NAME);
+  async getSrtAmcDistricts(state = 'bihar') {
+    const urls = BIHAR_ADMIN_API.SRT_AMC.GET_DISTRICT_NAME.map(
+      (u) => `${u}${u.includes('?') ? '&' : '?'}state=${encodeURIComponent(state)}`
+    );
+    return fetchWithCandidateUrls(urls);
   }
 
-  async getSrtAmcSites(district?: string) {
-    let urls = BIHAR_ADMIN_API.SRT_AMC.GET_SITE_NAME;
-    if (district) {
-      urls = urls.map((u) => `${u}?district=${encodeURIComponent(district)}`);
-    }
+  async getSrtAmcSites(district?: string, state = 'bihar') {
+    const params = new URLSearchParams({ state });
+    if (district) params.set('district', district);
+    const qs = params.toString();
+    const urls = BIHAR_ADMIN_API.SRT_AMC.GET_SITE_NAME.map((u) => `${u}${u.includes('?') ? '&' : '?'}${qs}`);
     return fetchWithCandidateUrls(urls);
   }
 

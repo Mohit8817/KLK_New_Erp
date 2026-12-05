@@ -27,6 +27,7 @@ export interface BiharSRTInstAssignRecord {
   deadline: string;
   site_name_deadline: string;
   site_count: number;
+  sites?: { id: number | string; site_name: string; inst_deadline?: string | null }[];
   file: string;
   remarks: string;
   status: 0 | 1 | 2; // 0: Pending, 1: Approved, 2: Accepted
@@ -530,11 +531,38 @@ export function BiharSRTInstallationViewAssignSites() {
         );
         const vendorText = vendorMap[vendorId] || vendorObjName || (vendorId ? `Vendor #${vendorId}` : DASH);
 
-        // Site name + deadline
-        const siteName = extractText(srt?.site_name ?? item?.site_name, '');
-        const deadlineText = formatDateOnly(item?.deadline ?? item?.installation_deadline ?? srt?.inst_deadline);
+        // Site name + deadline from item.sites array first, fallback to srtdata / item
+        const sitesArr = Array.isArray(item?.sites) ? item.sites : [];
+        const siteNamesFromArr = sitesArr
+          .map((s: any) => extractText(s?.site_name ?? s?.name, ''))
+          .filter(Boolean);
+        const fallbackSiteName =
+          extractText(srt?.site_name, '') ||
+          (typeof item?.site_name === 'string' && !item.site_name.trim().startsWith('[')
+            ? item.site_name.trim()
+            : '');
+        const siteName = siteNamesFromArr.length > 0 ? siteNamesFromArr.join(', ') : fallbackSiteName;
+
+        const firstSiteDeadline =
+          sitesArr.find((s: any) => s?.inst_deadline || s?.deadline)?.inst_deadline ??
+          sitesArr.find((s: any) => s?.deadline)?.deadline;
+        const deadlineText = formatDateOnly(
+          firstSiteDeadline ?? item?.deadline ?? item?.installation_deadline ?? srt?.inst_deadline
+        );
+
         const siteDeadlineCombined =
-          siteName && deadlineText ? `${siteName} - ${deadlineText}` : siteName || deadlineText || DASH;
+          sitesArr.length > 0
+            ? sitesArr
+                .map((s: any) => {
+                  const sn = extractText(s?.site_name ?? s?.name, '');
+                  const dl = formatDateOnly(s?.inst_deadline ?? s?.deadline ?? deadlineText);
+                  return sn && dl ? `${sn} - ${dl}` : sn || dl;
+                })
+                .filter(Boolean)
+                .join(', ') || DASH
+            : siteName && deadlineText
+            ? `${siteName} - ${deadlineText}`
+            : siteName || deadlineText || DASH;
 
         // Status: 0 = Pending, 1 = Approved, 3 (or 2) = Accepted
         let statusVal: 0 | 1 | 2 = 0;
@@ -568,7 +596,12 @@ export function BiharSRTInstallationViewAssignSites() {
           site_name: siteName || DASH,
           deadline: deadlineText || DASH,
           site_name_deadline: siteDeadlineCombined,
-          site_count: Array.isArray(item?.sites) ? item.sites.length : Number(item?.site_count || item?.count || 1) || 1,
+          site_count: Number(item?.sitecount ?? item?.site_count ?? item?.count ?? (sitesArr.length || 1)) || 1,
+          sites: sitesArr.map((s: any) => ({
+            id: s?.id ?? '',
+            site_name: extractText(s?.site_name ?? s?.name, DASH),
+            inst_deadline: formatDateOnly(s?.inst_deadline ?? s?.deadline) || DASH,
+          })),
           file: firstAmcImage(item) || extractText(item?.file ?? item?.allotment_file ?? item?.document, ''),
           remarks: extractText(item?.amc_remark ?? item?.remarks ?? item?.remark, DASH) || DASH,
           status: statusVal,
@@ -1047,19 +1080,31 @@ export function BiharSRTInstallationViewAssignSites() {
                   <tr>
                     <th className="ax-table__th">#</th>
                     <th className="ax-table__th">Site Name</th>
-                    <th className="ax-table__th">Assign Date</th>
+                    <th className="ax-table__th">Deadline Date</th>
                     <th className="ax-table__th">District</th>
                     <th className="ax-table__th">Remarks</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td className="ax-table__td">1</td>
-                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{detailItem.site_name || DASH}</td>
-                    <td className="ax-table__td">{detailItem.assign_date || DASH}</td>
-                    <td className="ax-table__td">{detailItem.district || DASH}</td>
-                    <td className="ax-table__td">{detailItem.remarks || DASH}</td>
-                  </tr>
+                  {detailItem.sites && detailItem.sites.length > 0 ? (
+                    detailItem.sites.map((st, sIdx) => (
+                      <tr key={st.id || sIdx}>
+                        <td className="ax-table__td">{sIdx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{st.site_name || DASH}</td>
+                        <td className="ax-table__td">{st.inst_deadline || detailItem.deadline || DASH}</td>
+                        <td className="ax-table__td">{detailItem.district || DASH}</td>
+                        <td className="ax-table__td">{detailItem.remarks || DASH}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td className="ax-table__td">1</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{detailItem.site_name || DASH}</td>
+                      <td className="ax-table__td">{detailItem.deadline || DASH}</td>
+                      <td className="ax-table__td">{detailItem.district || DASH}</td>
+                      <td className="ax-table__td">{detailItem.remarks || DASH}</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

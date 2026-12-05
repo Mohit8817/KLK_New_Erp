@@ -508,11 +508,14 @@ export function BiharULAInstallationStructureApproval() {
             return {
               id: item.id || idx + 1,
               unique_id: item.unique_id || `ULA-${item.district || 'PAT'}-${String(idx + 1).padStart(3, '0')}`,
-              vendor: typeof item.vendor_name === 'string' && item.vendor_name
-                ? item.vendor_name
-                : typeof item.vendor === 'object' && item.vendor !== null
-                ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
-                : (item.vendor || '-'),
+            // BAAD MEIN
+vendor:
+  item.vendors?.name ||
+  (typeof item.vendor_name === 'string' && item.vendor_name
+    ? item.vendor_name
+    : typeof item.vendor === 'object' && item.vendor !== null
+    ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
+    : (item.vendor || '-')),
               state: item.state || 'Bihar',
               district: item.district || '-',
               block: item.block || '-',

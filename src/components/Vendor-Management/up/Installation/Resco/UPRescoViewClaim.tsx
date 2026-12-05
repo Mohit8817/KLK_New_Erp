@@ -1298,7 +1298,7 @@ export function UPRescoViewClaim() {
                     fontWeight: 700,
                   }}
                 >
-                  Site #{id}
+                  Site {id}
                 </span>
               ))}
             </div>

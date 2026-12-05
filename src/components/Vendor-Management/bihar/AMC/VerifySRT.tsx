@@ -452,6 +452,65 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
+/* ───────── Verify Pending fix helpers ───────── */
+
+/* Kisi bhi status value ko 0 (Pending) / 1 (Approved) / 2 (Rejected) me badlo.
+   null, '', undefined, 'pending', 0, 3 ... sab Pending maane jayenge. */
+const toVerifyCode = (v: unknown): 0 | 1 | 2 => {
+  if (v === null || v === undefined || v === '') return 0;
+  const s = String(v).trim().toLowerCase();
+  if (s === '1' || s === 'verified' || s.includes('approv')) return 1;
+  if (s === '2' || s.includes('reject')) return 2;
+  return 0;
+};
+
+/* API response ke saare arrays se AMC rows nikalo (coms / pending / approved / rejected / data ...),
+   duplicate id hata do. Agar kisi array ka naam pending/approved/rejected hai aur row me
+   status field nahi hai, to naam se status set kar do. */
+const collectAmcRows = (res: any): any[] => {
+  const out: any[] = [];
+  const seen = new Set<string>();
+
+  const looksLikeAmc = (it: any) =>
+    it &&
+    typeof it === 'object' &&
+    (it.srtdata !== undefined ||
+      it.site_name !== undefined ||
+      it.amc !== undefined ||
+      it.amc_assigned_to !== undefined ||
+      it.amcverify_status !== undefined ||
+      it.amc_status !== undefined);
+
+  const hasStatus = (it: any) =>
+    it.amcverify_status !== undefined || it.verify_status_code !== undefined || it.verify_status !== undefined;
+
+  const push = (arr: any[], hint: 0 | 1 | 2 | undefined) => {
+    arr.forEach((it, i) => {
+      if (!looksLikeAmc(it)) return;
+      const key = it.id !== undefined && it.id !== null ? `id-${it.id}` : `row-${out.length}-${i}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(hint !== undefined && !hasStatus(it) ? { ...it, amcverify_status: hint } : it);
+    });
+  };
+
+  const walk = (node: any, keyName: string, depth: number) => {
+    if (!node || depth > 3) return;
+    if (Array.isArray(node)) {
+      const k = keyName.toLowerCase();
+      const hint = k.includes('pend') ? 0 : k.includes('approv') ? 1 : k.includes('reject') ? 2 : undefined;
+      push(node, hint);
+      return;
+    }
+    if (typeof node === 'object') {
+      Object.entries(node).forEach(([k, v]) => walk(v, k, depth + 1));
+    }
+  };
+
+  walk(res?.data ?? res, '', 0);
+  return out;
+};
+
 const INITIAL_FALLBACK_ITEMS: SrtCompletedAmcItem[] = [];
 
 function SmartImageThumbnail({
@@ -667,6 +726,46 @@ function LightboxImageViewer({ url, title }: { url: string; title: string }) {
   );
 }
 
+/* ── Pill badges (Assam View Assign pattern) ── */
+type BadgeTone = 'success' | 'danger' | 'warning' | 'info';
+
+const BADGE_TONE: Record<BadgeTone, { color: string; bg: string; border: string }> = {
+  success: { color: '#16a34a', bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.25)' },
+  danger: { color: '#dc2626', bg: 'rgba(220, 38, 38, 0.1)', border: 'rgba(220, 38, 38, 0.25)' },
+  warning: { color: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', border: 'rgba(217, 119, 6, 0.25)' },
+  info: { color: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)', border: 'rgba(37, 99, 235, 0.25)' },
+};
+
+function PillBadge({ tone, label }: { tone: BadgeTone; label: string }) {
+  const b = BADGE_TONE[tone];
+  return (
+    <span
+      className="ax-badge"
+      style={{
+        padding: '3px 8px',
+        fontSize: 11,
+        fontWeight: 700,
+        color: b.color,
+        background: b.bg,
+        border: `1px solid ${b.border}`,
+        borderRadius: 6,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+      }}
+    >
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: b.color }} />
+      {label}
+    </span>
+  );
+}
+
+const verifyTone = (code?: number, text?: string): { tone: BadgeTone; label: string } => {
+  if (code === 1 || text === 'Approved') return { tone: 'success', label: 'Approved' };
+  if (code === 2 || text === 'Rejected') return { tone: 'danger', label: 'Rejected' };
+  return { tone: 'warning', label: 'Pending' };
+};
+
 export function BiharSRTAMCVerifySite() {
   const [items, setItems] = useState<SrtCompletedAmcItem[]>(INITIAL_FALLBACK_ITEMS);
   const [loading, setLoading] = useState<boolean>(true);
@@ -699,19 +798,8 @@ export function BiharSRTAMCVerifySite() {
       const res = await biharAdminService.getViewInstallationSrtAmc();
       const rawData = res?.data ?? res;
       if (rawData) {
-        const list = Array.isArray(rawData)
-          ? rawData
-          : Array.isArray(rawData?.coms)
-          ? rawData.coms
-          : Array.isArray(rawData?.amc_sites)
-          ? rawData.amc_sites
-          : Array.isArray(rawData?.srt) && rawData.srt.length > 0
-          ? rawData.srt
-          : Array.isArray(rawData?.data)
-          ? rawData.data
-          : Array.isArray(res?.coms)
-          ? res.coms
-          : [];
+        // Saare arrays (coms / pending / approved / rejected / data ...) se AMC rows jama karo
+        const list = collectAmcRows(res);
 
         if (list.length > 0) {
           const mapped: SrtCompletedAmcItem[] = list.map((item: any, idx: number) => {
@@ -722,12 +810,7 @@ export function BiharSRTAMCVerifySite() {
                 ? item.verify_status_code
                 : item.verify_status;
 
-            const statusCode =
-              Number(rawStatus) === 1 || rawStatus === '1' || rawStatus === 'Approved'
-                ? 1
-                : Number(rawStatus) === 2 || rawStatus === '2' || rawStatus === 'Rejected'
-                ? 2
-                : 0;
+            const statusCode = toVerifyCode(rawStatus);
 
             const statusText = statusCode === 1 ? 'Approved' : statusCode === 2 ? 'Rejected' : 'Pending';
 
@@ -786,10 +869,13 @@ export function BiharSRTAMCVerifySite() {
           if (!hasPending && hasApproved) {
             setActiveTab('approved_rejected');
           }
+        } else {
+          setItems([]);
         }
       }
     } catch (err: any) {
-      console.warn('[VerifySRT AMC] Live data warning, fallback retained:', err);
+      console.warn('[VerifySRT AMC] load error:', err);
+      setErrorMsg(err?.message || 'Failed to load SRT AMC sites.');
     } finally {
       setLoading(false);
     }
@@ -930,7 +1016,7 @@ export function BiharSRTAMCVerifySite() {
 
   const stamp = new Date().toISOString().slice(0, 10);
   const fileBase = `Bihar_SRT_AMC_Completed_${activeTab}`;
-  const fileTitle = `Bihar SRT AMC Completed Sites (${activeTab === 'pending' ? 'Pending' : 'Approved/Rejected'})`;
+  const fileTitle = `Bihar SRT AMC Completed Sites (${activeTab === 'pending' ? 'Pending' : activeTab === 'all' ? 'All' : 'Approved/Rejected'})`;
 
   const getExportValue = <T,>(row: T, column: ExportColumn<T>, index: number) => {
     if (typeof column.accessor === 'function') return (column.accessor as any)(row, index);
@@ -1361,80 +1447,16 @@ export function BiharSRTAMCVerifySite() {
 
                       {/* Status */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 600 }}>
-                          {row.amc_status}
-                        </span>
+                        <PillBadge tone="info" label={row.amc_status} />
                       </td>
 
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isApproved ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Approved
-                          </span>
-                        ) : isRejected ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Rejected
-                          </span>
-                        ) : (
-                          <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Pending
-                          </span>
-                        )}
+                        <PillBadge tone={verifyTone(row.verify_status_code, row.verify_status).tone} label={verifyTone(row.verify_status_code, row.verify_status).label} />
                       </td>
 
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSiteForDetails(row)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: 6,
-                              background: '#f1f5f9',
-                              color: '#1e293b',
-                              border: '1px solid #cbd5e1',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
-                            }}
-                            title="View full site & AMC details"
-                          >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </svg>
-                            Details
-                          </button>
-                          {isLocked ? (
-                            <button
-                              type="button"
-                              disabled
-                              title={`AMC Verified & ${row.verify_status} (Locked)`}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 4,
-                                padding: '4px 10px',
-                                borderRadius: 6,
-                                background: '#f1f5f9',
-                                color: '#94a3b8',
-                                border: '1px solid #cbd5e1',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'not-allowed',
-                              }}
-                            >
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                              </svg>
-                              Locked
-                            </button>
-                          ) : (
+                          {!isLocked && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1442,20 +1464,56 @@ export function BiharSRTAMCVerifySite() {
                                 setActionStatus(String(row.verify_status_code ?? '1'));
                                 setActionRemarks(row.verify_remarks || '');
                               }}
-                              style={{
-                                padding: '4px 10px',
-                                borderRadius: 6,
-                                background: '#2563eb',
-                                color: '#ffffff',
-                                border: 'none',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                              }}
+                              className="ax-btn ax-btn--primary ax-btn--sm"
+                              style={{ fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                             >
                               Verify
                             </button>
                           )}
+
+                          {isLocked && (
+                            <button
+                              type="button"
+                              disabled
+                              title={`AMC Verified & ${row.verify_status} (Locked)`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '4px 8px',
+                                borderRadius: 6,
+                                background: '#f1f5f9',
+                                color: '#94a3b8',
+                                border: '1px solid #cbd5e1',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: 'not-allowed',
+                              }}
+                            >
+                              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              Locked
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSiteForDetails(row)}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: 6,
+                              background: 'var(--ax-surface-subtle, #f1f5f9)',
+                              border: '1px solid var(--ax-border, #cbd5e1)',
+                              color: 'var(--ax-text-strong)',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Details
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1481,41 +1539,41 @@ export function BiharSRTAMCVerifySite() {
         </div>
       </section>
 
-      {/* ── Comprehensive Site Details Modal ── */}
+      {/* ── Modal Dialog: Site Details (Assam pattern) ── */}
       <Modal
         open={Boolean(selectedSiteForDetails)}
         onClose={() => setSelectedSiteForDetails(null)}
-        title="Bihar SRT AMC Site Details"
+        title={`AMC Site Details: ${selectedSiteForDetails?.site_name || ''}`}
         subtitle={
           selectedSiteForDetails
-            ? `Site: ${selectedSiteForDetails.site_name} • District: ${selectedSiteForDetails.district} • CA No: ${selectedSiteForDetails.ca_no}`
+            ? `AMC ID #${selectedSiteForDetails.id} • District: ${selectedSiteForDetails.district} • CA No: ${selectedSiteForDetails.ca_no}`
             : ''
         }
         maxWidth={880}
         footer={
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <div>
-              {selectedSiteForDetails && (
-                selectedSiteForDetails.verify_status_code === 1 || selectedSiteForDetails.verify_status_code === 2 ? (
+              {selectedSiteForDetails &&
+                (selectedSiteForDetails.verify_status_code === 1 || selectedSiteForDetails.verify_status_code === 2 ? (
                   <button
                     type="button"
                     disabled
                     title={`AMC Verified & ${selectedSiteForDetails.verify_status} (Locked)`}
                     style={{
-                      padding: '6px 14px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '4px 8px',
                       borderRadius: 6,
                       background: '#f1f5f9',
                       color: '#94a3b8',
                       border: '1px solid #cbd5e1',
-                      fontSize: 13,
-                      fontWeight: 700,
+                      fontSize: 11,
+                      fontWeight: 600,
                       cursor: 'not-allowed',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
                     }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                       <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                     </svg>
@@ -1531,34 +1589,18 @@ export function BiharSRTAMCVerifySite() {
                       setActionStatus(String(site.verify_status_code ?? '1'));
                       setActionRemarks(site.verify_remarks || '');
                     }}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 6,
-                      background: '#2563eb',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontSize: 13,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
+                    className="ax-btn ax-btn--primary ax-btn--sm"
+                              style={{ fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                      <polyline points="22 4 12 14.01 9 11.01" />
-                    </svg>
-                    Verify This AMC Site
+                    Verify
                   </button>
-                )
-              )}
+                ))}
             </div>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--primary"
               onClick={() => setSelectedSiteForDetails(null)}
-              style={{ padding: '6px 16px', fontSize: 13 }}
+              style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
             >
               Close
             </button>
@@ -1566,146 +1608,100 @@ export function BiharSRTAMCVerifySite() {
         }
       >
         {selectedSiteForDetails && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxHeight: '72vh', overflowY: 'auto', paddingRight: 4 }}>
-            {/* Top Status & Overview Bar */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 16px',
-                background: '#f8fafc',
-                borderRadius: 8,
-                border: '1px solid #e2e8f0',
-                flexWrap: 'wrap',
-                gap: 10,
-              }}
-            >
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
               <div>
-                <span style={{ fontSize: 12, color: '#64748b' }}>Work Order / CA: </span>
-                <strong style={{ fontFamily: 'monospace', fontSize: 13 }}>
-                  {selectedSiteForDetails.wo_no || selectedSiteForDetails.ca_no || '-'}
-                </strong>
-                <span style={{ marginLeft: 12, fontSize: 12, color: '#64748b' }}>
-                  Load: <strong>{selectedSiteForDetails.sanction_load}</strong>
-                </span>
-                <span style={{ marginLeft: 12, fontSize: 12, color: '#64748b' }}>
-                  AMC Type: <strong>{selectedSiteForDetails.amc_type}</strong>
-                </span>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor Firm</span>
+                <strong style={{ fontSize: 13 }}>{selectedSiteForDetails.firm_name || 'N/A'}</strong>
               </div>
               <div>
-                {selectedSiteForDetails.verify_status_code === 1 ? (
-                  <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
-                    Approved
-                  </span>
-                ) : selectedSiteForDetails.verify_status_code === 2 ? (
-                  <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
-                    Rejected
-                  </span>
-                ) : (
-                  <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
-                    Pending Review
-                  </span>
-                )}
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>AMC Date</span>
+                <strong style={{ fontSize: 13 }}>{selectedSiteForDetails.amc_date || '-'}</strong>
+              </div>
+              <div>
+                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Verify Status</span>
+                <PillBadge
+                  tone={verifyTone(selectedSiteForDetails.verify_status_code, selectedSiteForDetails.verify_status).tone}
+                  label={verifyTone(selectedSiteForDetails.verify_status_code, selectedSiteForDetails.verify_status).label}
+                />
               </div>
             </div>
 
-            {/* Grid 1: Beneficiary & Location */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
-              {/* Beneficiary Details */}
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
-                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
-                  Beneficiary & Department Details
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', rowGap: 6, fontSize: 12 }}>
-                  <span style={{ color: '#64748b' }}>Department:</span>
-                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{selectedSiteForDetails.dept_name || '-'}</span>
-
-                  <span style={{ color: '#64748b' }}>Beneficiary / Nodal:</span>
-                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.beneficiary_name || '-'}</span>
-
-                  <span style={{ color: '#64748b' }}>Contact No:</span>
-                  <span style={{ fontFamily: 'monospace', color: '#0284c7' }}>
-                    {selectedSiteForDetails.beneficiary_contact || '-'}
-                  </span>
-
-                  <span style={{ color: '#64748b' }}>Vendor Firm:</span>
-                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.firm_name || '-'}</span>
-                </div>
-              </div>
-
-              {/* Location Details */}
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
-                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
-                  Site Location
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 6, fontSize: 12 }}>
-                  <span style={{ color: '#64748b' }}>State:</span>
-                  <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.state || 'Bihar'}</span>
-
-                  <span style={{ color: '#64748b' }}>District:</span>
-                  <span>{selectedSiteForDetails.district || '-'}</span>
-
-                  <span style={{ color: '#64748b' }}>Location:</span>
-                  <span>{selectedSiteForDetails.location || '-'}</span>
-
-                  <span style={{ color: '#64748b' }}>GPS Coords:</span>
-                  <div>
-                    {selectedSiteForDetails.amc_latitude && selectedSiteForDetails.amc_longitude && selectedSiteForDetails.amc_latitude !== '0.0' ? (
-                      <a
-                        href={`https://www.google.com/maps?q=${selectedSiteForDetails.amc_latitude},${selectedSiteForDetails.amc_longitude}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                      >
-                        {selectedSiteForDetails.amc_latitude}, {selectedSiteForDetails.amc_longitude} ↗
-                      </a>
-                    ) : (
-                      <span style={{ color: '#94a3b8' }}>Not Recorded</span>
-                    )}
-                  </div>
-                </div>
-              </div>
+            <div style={{ overflowX: 'auto', marginBottom: 16 }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
+                <thead>
+                  <tr>
+                    <th className="ax-table__th">AMC Type</th>
+                    <th className="ax-table__th">State</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th">Dept Name</th>
+                    <th className="ax-table__th">Site Name</th>
+                    <th className="ax-table__th">Location</th>
+                    <th className="ax-table__th">CA No</th>
+                    <th className="ax-table__th">Sanction Load</th>
+                    <th className="ax-table__th">Plant SC</th>
+                    <th className="ax-table__th">WO No</th>
+                    <th className="ax-table__th">Phase</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="ax-table__td">{selectedSiteForDetails.amc_type}</td>
+                    <td className="ax-table__td">{selectedSiteForDetails.state || 'Bihar'}</td>
+                    <td className="ax-table__td">{selectedSiteForDetails.district || '-'}</td>
+                    <td className="ax-table__td">{selectedSiteForDetails.dept_name || '-'}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{selectedSiteForDetails.site_name}</td>
+                    <td className="ax-table__td">{selectedSiteForDetails.location || '-'}</td>
+                    <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.ca_no}</td>
+                    <td className="ax-table__td ax-num">{selectedSiteForDetails.sanction_load}</td>
+                    <td className="ax-table__td ax-num">{selectedSiteForDetails.plant_sc}</td>
+                    <td className="ax-table__td">{selectedSiteForDetails.wo_no}</td>
+                    <td className="ax-table__td">{selectedSiteForDetails.phase}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
-            {/* Grid 2: Plant & Load Specifications */}
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
-              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
-                Solar Plant & Electrical Specifications
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, fontSize: 12 }}>
-                <div>
-                  <div style={{ color: '#64748b', fontSize: 11 }}>Sanction Load</div>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: '#0f766e' }}>{selectedSiteForDetails.sanction_load || '-'}</div>
-                </div>
-                <div>
-                  <div style={{ color: '#64748b', fontSize: 11 }}>Plant SC</div>
-                  <div style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedSiteForDetails.plant_sc || '-'}</div>
-                </div>
-                <div>
-                  <div style={{ color: '#64748b', fontSize: 11 }}>Work Order No</div>
-                  <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>{selectedSiteForDetails.wo_no || '-'}</div>
-                </div>
-                <div>
-                  <div style={{ color: '#64748b', fontSize: 11 }}>Phase</div>
-                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.phase || '-'}</div>
-                </div>
-                <div>
-                  <div style={{ color: '#64748b', fontSize: 11 }}>Assigned Date</div>
-                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.assigned_date || '-'}</div>
-                </div>
-                <div>
-                  <div style={{ color: '#64748b', fontSize: 11 }}>AMC Date</div>
-                  <div style={{ fontWeight: 600 }}>{selectedSiteForDetails.amc_date || '-'}</div>
-                </div>
-              </div>
+            <div style={{ overflowX: 'auto', marginBottom: 16 }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
+                <thead>
+                  <tr>
+                    <th className="ax-table__th">Assigned Date</th>
+                    <th className="ax-table__th">Site Assigned</th>
+                    <th className="ax-table__th">Beneficiary</th>
+                    <th className="ax-table__th">Contact</th>
+                    <th className="ax-table__th">GPS</th>
+                    <th className="ax-table__th">AMC Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="ax-table__td">{selectedSiteForDetails.assigned_date || '-'}</td>
+                    <td className="ax-table__td">{selectedSiteForDetails.site_assigned || '-'}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{selectedSiteForDetails.beneficiary_name || '-'}</td>
+                    <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.beneficiary_contact || '-'}</td>
+                    <td className="ax-table__td">
+                      {selectedSiteForDetails.amc_latitude && selectedSiteForDetails.amc_longitude && selectedSiteForDetails.amc_latitude !== '0.0' ? (
+                        <a
+                          href={`https://www.google.com/maps?q=${selectedSiteForDetails.amc_latitude},${selectedSiteForDetails.amc_longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600 }}
+                        >
+                          {selectedSiteForDetails.amc_latitude}, {selectedSiteForDetails.amc_longitude} ↗
+                        </a>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                    <td className="ax-table__td" style={{ whiteSpace: 'normal', maxWidth: 240 }}>{selectedSiteForDetails.amc_remarks || '-'}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
-            {/* Grid 3: Photographic Evidence (10 Images) */}
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
-              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 12, letterSpacing: '0.04em' }}>
-                AMC Maintenance Photographic Proofs (Up to 10 Images)
-              </div>
+            <div style={{ marginBottom: 16 }}>
+              <span style={{ fontSize: 11, color: '#64748b', display: 'block', marginBottom: 8 }}>AMC Photos (Up to 10)</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
                 {[
                   { key: 'amc_image_1', title: 'AMC Photo 1' },
@@ -1733,38 +1729,36 @@ export function BiharSRTAMCVerifySite() {
               </div>
             </div>
 
-            {/* Grid 4: Audit & QA Verification Notes */}
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
-              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
-                Remarks & Audit Log
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
-                <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
-                <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.amc_remarks || '-'}</span>
-
-                <span style={{ color: '#64748b' }}>QA Verified Date:</span>
-                <span>{selectedSiteForDetails.verify_date || '-'}</span>
-
-                <span style={{ color: '#64748b' }}>QA Review Remarks:</span>
-                <span style={{ fontWeight: 600, color: selectedSiteForDetails.verify_remarks ? '#b45309' : '#64748b' }}>
-                  {selectedSiteForDetails.verify_remarks || '-'}
-                </span>
-              </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
+                <thead>
+                  <tr>
+                    <th className="ax-table__th">QA Verified Date</th>
+                    <th className="ax-table__th">QA Review Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="ax-table__td">{selectedSiteForDetails.verify_date || '-'}</td>
+                    <td className="ax-table__td" style={{ whiteSpace: 'normal' }}>{selectedSiteForDetails.verify_remarks || '-'}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         )}
       </Modal>
 
-      {/* ── Action Popup Modal: Verify Status ── */}
+      {/* ── Modal Dialog: Verify Status (Assam pattern) ── */}
       <Modal
         open={Boolean(selectedSiteForAction)}
         onClose={() => {
           if (!submittingAction) setSelectedSiteForAction(null);
         }}
-        title="Verify Completed SRT AMC"
+        title={`Verify AMC: ${selectedSiteForAction?.site_name || ''}`}
         subtitle={
           selectedSiteForAction
-            ? `Site: ${selectedSiteForAction.site_name} • District: ${selectedSiteForAction.district} • CA: ${selectedSiteForAction.ca_no}`
+            ? `AMC ID #${selectedSiteForAction.id} • District: ${selectedSiteForAction.district} • CA No: ${selectedSiteForAction.ca_no}`
             : ''
         }
         maxWidth={520}
@@ -1772,45 +1766,37 @@ export function BiharSRTAMCVerifySite() {
           <>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setSelectedSiteForAction(null)}
               disabled={submittingAction}
-              style={{ padding: '6px 14px', fontSize: 13 }}
+              style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
             >
               Cancel
             </button>
             <button
               type="button"
-              className="ax-button ax-button--primary"
+              className="ax-btn ax-btn--primary"
               onClick={handleActionSubmit}
               disabled={submittingAction}
-              style={{
-                padding: '6px 18px',
-                fontSize: 13,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                background: actionStatus === '1' ? '#10b981' : actionStatus === '2' ? '#ef4444' : '#2563eb',
-                borderColor: actionStatus === '1' ? '#10b981' : actionStatus === '2' ? '#ef4444' : '#2563eb',
-              }}
+              style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
-              {submittingAction ? 'Updating...' : actionStatus === '1' ? 'Approve Site' : actionStatus === '2' ? 'Reject Site' : 'Save Status'}
+              {submittingAction ? 'Updating...' : 'Submit'}
             </button>
           </>
         }
       >
         <form onSubmit={handleActionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Verification Status <span style={{ color: '#ef4444' }}>*</span>
+            <label style={{ display: 'block', fontSize: 11, color: '#64748b', marginBottom: 6 }}>
+              Verification Status <span style={{ color: '#dc2626' }}>*</span>
             </label>
             <select
               value={actionStatus}
               onChange={(e) => setActionStatus(e.target.value)}
               required
-              className="ax-select"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              className="ax-input"
+              style={{ width: '100%', fontSize: 13 }}
             >
               <option value="1">Approved</option>
               <option value="2">Rejected</option>
@@ -1819,54 +1805,104 @@ export function BiharSRTAMCVerifySite() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Verification Remarks
-            </label>
+            <label style={{ display: 'block', fontSize: 11, color: '#64748b', marginBottom: 6 }}>Verification Remarks</label>
             <textarea
               rows={3}
               value={actionRemarks}
               onChange={(e) => setActionRemarks(e.target.value)}
               placeholder="Enter audit QA remarks or rejection reason..."
-              className="ax-textarea"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              className="ax-input"
+              style={{ width: '100%', fontSize: 13 }}
             />
           </div>
         </form>
       </Modal>
 
-      {/* ── Image Lightbox Modal ── */}
-      <Modal
-        open={Boolean(lightboxData)}
-        onClose={() => setLightboxData(null)}
-        title={lightboxData?.title || 'AMC Photo Preview'}
-        maxWidth={720}
-        footer={
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-            {lightboxData?.url && (
-              <a
-                href={lightboxData.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
-              >
-                Open Original ↗
-              </a>
-            )}
-            <button
-              type="button"
-              className="ax-button ax-button--secondary"
-              onClick={() => setLightboxData(null)}
-              style={{ padding: '6px 16px', fontSize: 13 }}
+      {/* ── Document / File Lightbox Preview Modal ── */}
+      {lightboxData && (
+        <div
+          onClick={() => setLightboxData(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: 12,
+              maxWidth: '90vw',
+              maxHeight: '90vh',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 16px',
+                borderBottom: '1px solid #e2e8f0',
+                background: '#f8fafc',
+              }}
             >
-              Close
-            </button>
+              <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{lightboxData.title || 'AMC Photo Preview'}</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <a
+                  href={lightboxData.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 12,
+                    color: '#2563eb',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    border: '1px solid #bfdbfe',
+                    background: '#eff6ff',
+                  }}
+                >
+                  Open Original ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxData(null)}
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div
+              style={{
+                padding: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#0f172a',
+                minWidth: 320,
+                minHeight: 240,
+                maxHeight: '80vh',
+                overflow: 'auto',
+              }}
+            >
+              <LightboxImageViewer url={lightboxData.url} title={lightboxData.title} />
+            </div>
           </div>
-        }
-      >
-        {lightboxData?.url && (
-          <LightboxImageViewer url={lightboxData.url} title={lightboxData.title} />
-        )}
-      </Modal>
+        </div>
+      )}
     </div>
   );
 }

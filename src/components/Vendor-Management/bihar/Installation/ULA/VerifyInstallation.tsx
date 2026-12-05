@@ -509,7 +509,7 @@ export function BiharULAInstallationViewSite() {
           : [];
         vendorsList.forEach((v: any) => {
           if (v && v.id !== undefined) {
-            vendorMap[String(v.id)] = v.name || v.vendor_name || v.firm_name || `Vendor #${v.id}`;
+            vendorMap[String(v.id)] = v.name || v.vendor_name || v.firm_name || `${v.id}`;
           }
         });
 
@@ -695,7 +695,7 @@ export function BiharULAInstallationViewSite() {
         setSelectedSiteForDetails(updatedSite);
       }
 
-      setSuccessMsg(res?.message || `Site #${selectedSiteForAction.unique_id} marked as ${updatedText}!`);
+      setSuccessMsg(res?.message || `Site ${selectedSiteForAction.unique_id} marked as ${updatedText}!`);
       setSelectedSiteForAction(null);
       setActionRemarks('');
     } catch (err: any) {

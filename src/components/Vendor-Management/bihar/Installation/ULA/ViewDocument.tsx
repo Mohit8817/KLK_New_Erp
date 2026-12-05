@@ -491,14 +491,14 @@ const mapDocItem = (item: any, idx: number, defaultCode = 0): UlaDocumentItem =>
   return {
     id: item.id || idx + 1,
     state: item.state || 'Bihar',
-    vendor_name:
-      typeof item.vendor_name === 'string' && item.vendor_name
-        ? item.vendor_name
-        : typeof item.vendor === 'object' && item.vendor !== null
-        ? item.vendor.name || item.vendor.firm || item.vendor.company || '-'
-        : item.inst_vendor
-        ? `Vendor #${item.inst_vendor}`
-        : '-',
+ // BAAD MEIN
+vendor_name:
+  item.vendors?.name ||
+  (typeof item.vendor_name === 'string' && item.vendor_name
+    ? item.vendor_name
+    : typeof item.vendor === 'object' && item.vendor !== null
+    ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
+    : (item.vendor || '-')),
     district: item.district || '-',
     block: item.block || '-',
     tehsil: item.tehsil || item.block || '-',

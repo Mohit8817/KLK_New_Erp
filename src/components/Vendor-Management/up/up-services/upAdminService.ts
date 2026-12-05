@@ -1167,7 +1167,7 @@ class UpKusumCAdminService {
     const json = await requestJsonWithFallback<any>(
       UP_ADMIN_KUSUMC_API.EDIT_ASSIGN_CANDIDATES(id),
       { method: 'GET', headers: buildHeaders() },
-      `Failed to fetch edit assignment #${id}`
+      `Failed to fetch edit assignment ${id}`
     );
     const data = json.data || json;
     return {
@@ -1187,7 +1187,7 @@ class UpKusumCAdminService {
     const json = await requestJsonWithFallback<any>(
       UP_ADMIN_KUSUMC_API.EDIT_REASSIGN_CANDIDATES(id),
       { method: 'GET', headers: buildHeaders() },
-      `Failed to fetch reassign data for #${id}`
+      `Failed to fetch reassign data for ${id}`
     );
     const data = json.data || json;
     return {

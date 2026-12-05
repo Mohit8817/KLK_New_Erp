@@ -507,8 +507,8 @@ export function Bihar_Installation_ULA_InstallationDetails() {
         const fetched = Array.isArray(names) ? names : [];
         if (id && !fetched.some((s) => String(s.id) === String(id))) {
           const fallbackLabel = stateSite?.beneficiary_name
-            ? `${stateSite.beneficiary_name} (Site #${id})`
-            : `Site #${id}`;
+            ? `${stateSite.beneficiary_name} (Site ${id})`
+            : `Site ${id}`;
           return [{ id: Number(id), beneficiary_name: fallbackLabel }, ...fetched];
         }
         return fetched;

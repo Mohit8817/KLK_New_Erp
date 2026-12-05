@@ -122,7 +122,7 @@ export function UPSSL18WInstallationDashboard() {
       const id = Number(v.inst_vendor);
       rowMap.set(id, {
         vendor_id: id,
-        vendor_name: v.name || nameMap.get(id) || `Vendor #${id}`,
+        vendor_name: v.name || nameMap.get(id) || `Vendor ${id}`,
         today_install: todayMap.get(id) || 0,
         site_count: Number(v.assigned ?? 0),
         complete: Number(v.complete ?? 0),
