@@ -512,9 +512,13 @@ export function AssignBiharSRT200MWSurvey() {
         }
       })
       .catch((err: any) => {
-        console.warn('Failed to load Bihar survey vendors from API, using fallback:', err);
+        console.error('Failed to load Bihar survey vendors from API:', err);
         if (isMounted) {
           setVendors([]);
+<<<<<<< HEAD
+=======
+          setErrorMsg(err?.message || 'Failed to load survey vendors from API.');
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
         }
       })
       .finally(() => {
@@ -566,9 +570,13 @@ export function AssignBiharSRT200MWSurvey() {
         }
       })
       .catch((err: any) => {
-        console.warn('Failed to load sites for district:', district, err);
+        console.error('Failed to load sites for district:', district, err);
         if (isMounted) {
           setSites([]);
+<<<<<<< HEAD
+=======
+          setErrorMsg(err?.message || `Failed to load sites for ${district}.`);
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
         }
       })
       .finally(() => {

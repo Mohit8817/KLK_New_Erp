@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent, type ReactNode, type CSSProperties } from 'react';
+=======
+import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent, type ReactNode } from 'react';
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -8,11 +12,14 @@ import {
   type UpKusumCInstalledSiteItem,
 } from '../../up-services';
 import { parseModuleSerials, getRowModuleSerials } from './ViewInstallation';
+<<<<<<< HEAD
 import {
   extractBackendError,
   formatMissingRequiredMsg,
   scrollToFirstError,
 } from '../../../common-services/vPortalFormUtils';
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
 import { DropzonePreviewButton } from '../../../../../common';
 
@@ -411,6 +418,7 @@ export function UP_Installation_KusumC_InstallSite() {
           navigate('/v/up/view-kusum-c-install-site');
         }, 1200);
       } else {
+<<<<<<< HEAD
         const extracted = extractBackendError(res, isEdit ? 'Failed to update installation.' : 'Failed to submit installation.');
         setToast({
           type: 'error',
@@ -420,6 +428,12 @@ export function UP_Installation_KusumC_InstallSite() {
           setFieldErrors((prev) => ({ ...prev, ...extracted.fieldErrors }));
           setTimeout(() => scrollToFirstError(), 50);
         }
+=======
+        setToast({
+          type: 'error',
+          message: res?.message || (isEdit ? 'Failed to update installation.' : 'Failed to submit installation.'),
+        });
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       }
     } catch (err: any) {
       const extracted = extractBackendError(err, 'Server error occurred.');

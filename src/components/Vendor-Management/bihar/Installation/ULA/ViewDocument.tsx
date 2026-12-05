@@ -495,6 +495,7 @@ const mapDocItem = (item: any, idx: number, defaultCode = 0): UlaDocumentItem =>
       typeof item.vendor_name === 'string' && item.vendor_name
         ? item.vendor_name
         : typeof item.vendor === 'object' && item.vendor !== null
+<<<<<<< HEAD
         ? item.vendor.name || item.vendor.firm || item.vendor.company || '-'
         : item.inst_vendor
         ? `Vendor #${item.inst_vendor}`
@@ -518,6 +519,31 @@ const mapDocItem = (item: any, idx: number, defaultCode = 0): UlaDocumentItem =>
     logger_no: item.loger_no || item.logger_no || '-',
     pump_capacity: item.pump_capacity || '-',
     pump_sub_type: item.pump_sub_type || '-',
+=======
+        ? item.vendor.name || item.vendor.firm || item.vendor.company || '—'
+        : item.inst_vendor
+        ? `Vendor #${item.inst_vendor}`
+        : '—',
+    district: item.district || '—',
+    block: item.block || '—',
+    tehsil: item.tehsil || item.block || '—',
+    village: item.village || '—',
+    f_post: item.f_post || item.post || '',
+    f_pincode: item.f_pincode || item.pincode || '',
+    beneficiary_name: item.beneficiary_name || item.farmer_name || '—',
+    father_name: item.father_name || item.f_father_name || '—',
+    contact_number: item.contact_no || item.contact_number || item.phone || item.contact || '—',
+    aadhar_no: item.aadhar_no || item.aadhar || '—',
+    work_order_no: item.work_order_no || item.wo_no || '—',
+    volume: item.volume || item.phase || '—',
+    work_order_date: item.work_order_date || item.wo_date || '',
+    solar_meter_no: item.solar_meter_no || item.meter_no || '—',
+    inverter_no: item.inverter_no || '—',
+    net_smart_meter_no: item.nm_sm_no || item.net_smart_meter_no || '—',
+    logger_no: item.loger_no || item.logger_no || '—',
+    pump_capacity: item.pump_capacity || '—',
+    pump_sub_type: item.pump_sub_type || '—',
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
     module_serial_no: item.module_serial_no || [],
     document_file: item.inst_doc || item.document_file || item.file || '',
     complete_photo: item.complete_photo || item.photo || '',
@@ -827,6 +853,7 @@ export function BiharULAInstallationViewDocument() {
     () => [
       { header: 'Sr. No.', accessor: (_r: UlaDocumentItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'State', accessor: () => 'BIHAR' },
+<<<<<<< HEAD
       { header: 'Vendor Name', accessor: (r: UlaDocumentItem) => r.vendor_name || '-' },
       { header: 'District', accessor: (r: UlaDocumentItem) => r.district || '-' },
       { header: 'Block', accessor: (r: UlaDocumentItem) => r.block || '-' },
@@ -838,6 +865,19 @@ export function BiharULAInstallationViewDocument() {
       { header: 'Remarks', accessor: (r: UlaDocumentItem) => r.remarks || '-' },
       { header: 'Verify Status', accessor: (r: UlaDocumentItem) => r.verify_status || 'Pending' },
       { header: 'Verify Remarks', accessor: (r: UlaDocumentItem) => r.verify_remarks || '-' },
+=======
+      { header: 'Vendor Name', accessor: (r: UlaDocumentItem) => r.vendor_name || '—' },
+      { header: 'District', accessor: (r: UlaDocumentItem) => r.district || '—' },
+      { header: 'Block', accessor: (r: UlaDocumentItem) => r.block || '—' },
+      { header: 'Village', accessor: (r: UlaDocumentItem) => r.village || '—' },
+      { header: 'Beneficiary Name', accessor: (r: UlaDocumentItem) => r.beneficiary_name || '—' },
+      { header: 'Contact Number', accessor: (r: UlaDocumentItem) => r.contact_number || '—' },
+      { header: 'Document File', accessor: (r: UlaDocumentItem) => r.document_file || '—' },
+      { header: 'Submit Date', accessor: (r: UlaDocumentItem) => fmtDate(r.submit_date) },
+      { header: 'Remarks', accessor: (r: UlaDocumentItem) => r.remarks || '—' },
+      { header: 'Verify Status', accessor: (r: UlaDocumentItem) => r.verify_status || 'Pending' },
+      { header: 'Verify Remarks', accessor: (r: UlaDocumentItem) => r.verify_remarks || '—' },
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
     ],
     []
   );
@@ -1186,10 +1226,17 @@ export function BiharULAInstallationViewDocument() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">BIHAR</td>
+<<<<<<< HEAD
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || '-'}</td>
                       <td className="ax-table__td">{row.district || '-'}</td>
                       <td className="ax-table__td">{row.block || '-'}</td>
                       <td className="ax-table__td">{row.village || '-'}</td>
+=======
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || '—'}</td>
+                      <td className="ax-table__td">{row.district || '—'}</td>
+                      <td className="ax-table__td">{row.block || '—'}</td>
+                      <td className="ax-table__td">{row.village || '—'}</td>
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.beneficiary_name}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{row.contact_number}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -1201,7 +1248,11 @@ export function BiharULAInstallationViewDocument() {
                       </td>
                       <td className="ax-table__td">{fmtDate(row.submit_date)}</td>
                       <td className="ax-table__td" style={{ whiteSpace: 'normal', minWidth: 160, maxWidth: 220, fontSize: 12 }}>
+<<<<<<< HEAD
                         {row.remarks || <span style={{ color: 'var(--ax-text-muted)' }}>-</span>}
+=======
+                        {row.remarks || <span style={{ color: 'var(--ax-text-muted)' }}>—</span>}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isApproved ? (
@@ -1219,7 +1270,11 @@ export function BiharULAInstallationViewDocument() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ whiteSpace: 'normal', minWidth: 160, maxWidth: 220, fontSize: 12 }}>
+<<<<<<< HEAD
                         {row.verify_remarks || <span style={{ color: 'var(--ax-text-muted)' }}>-</span>}
+=======
+                        {row.verify_remarks || <span style={{ color: 'var(--ax-text-muted)' }}>—</span>}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1655,7 +1710,11 @@ export function BiharULAInstallationViewDocument() {
                 <span>{selectedSiteForDetails.verify_by || '-'}</span>
 
                 <span style={{ color: '#64748b' }}>QA Verified Date:</span>
+<<<<<<< HEAD
                 <span>{selectedSiteForDetails.verify_date ? fmtDate(selectedSiteForDetails.verify_date) : '-'}</span>
+=======
+                <span>{selectedSiteForDetails.verify_date ? fmtDate(selectedSiteForDetails.verify_date) : '—'}</span>
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 
                 <span style={{ color: '#64748b' }}>QA Review Remarks:</span>
                 <span style={{ fontWeight: 600, color: selectedSiteForDetails.verify_remarks ? '#b45309' : '#64748b' }}>

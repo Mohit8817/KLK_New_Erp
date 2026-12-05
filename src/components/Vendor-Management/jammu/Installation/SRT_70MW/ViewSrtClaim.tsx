@@ -211,10 +211,14 @@ export function ViewSrtClaim() {
         accessor: (r) =>
           Number(r.inst_claim_status) === 2 ? 'Approved' : Number(r.inst_claim_status) === 3 ? 'Rejected' : 'Pending',
       },
+<<<<<<< HEAD
       {
         header: 'Document Status',
         accessor: (r) => getDocStatusLabel(r.inst_doc_submit),
       },
+=======
+    
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
     ],
     [getUpdateByLabel]
   );
@@ -323,7 +327,11 @@ export function ViewSrtClaim() {
                 <th className="ax-table__th">Claim Update Date</th>
                 <th className="ax-table__th">Claim Update by</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Claim Status</th>
+<<<<<<< HEAD
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Document Status</th>
+=======
+                
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
@@ -375,6 +383,10 @@ export function ViewSrtClaim() {
                           <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                         )}
                       </td>
+<<<<<<< HEAD
+=======
+                   
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {docSt === 2 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>

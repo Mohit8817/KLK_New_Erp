@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 ﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+=======
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../shell/PageHead';
 import { Pagination, usePagination, TableExportToolbar, type ExportColumn } from '../../common';
@@ -762,6 +766,10 @@ export function VendorManagementDashboard() {
     { label: '4. Inactive Vendors', v: approvalStats.inactive, of: approvalStats.total || totalVendorsCount, color: 'var(--ax-viz-red)' },
   ];
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
   const quickActions = [
     { label: 'Vendor Directory', icon: I_USERS, to: '/vendor-management/vendor/view' },
     { label: 'Add Vendor', icon: I_PLUS, to: '/vendor-management/vendor/add' },
@@ -774,6 +782,22 @@ export function VendorManagementDashboard() {
     { label: 'Complaints', icon: I_ALERT, to: '/vendor-management/complaint/view' },
     { label: 'Progress Report', icon: I_REPORT, to: '/vendor-management/report/view-daily-progress' },
   ];
+<<<<<<< HEAD
+=======
+=======
+  const canAssam = canAccessState('assam');
+  const canArunachal = canAccessState('arunachal');
+  const canPunjab = canAccessState('punjab');
+  const canBihar = canAccessState('bihar');
+  const canUP = canAccessState('up');
+
+  const assamSwp = integration.assam?.swp;
+  const biharAmc = integration.bihar?.field_amc;
+  const upAmc = integration.up?.field_amc;
+  const attendance = integration.attendance;
+  const dailyWork = integration.daily_work;
+>>>>>>> 810ba16086d62c812fe5768d5766133e88908613
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 
   return (
     <div className="solar-erp-page">
@@ -1025,6 +1049,58 @@ export function VendorManagementDashboard() {
               <span className="ax-card__eyebrow">Profile Verification</span>
               <h2 className="ax-card__title">Vendor Approval Rate</h2>
               <p className="ax-card__subtitle">Share of vendors with approved profiles</p>
+<<<<<<< HEAD
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            <div className="ax-gauge">
+              <div className="ax-gauge__chart">
+                <Suspense fallback={<div className="ax-skeleton" style={{ height: gaugeH }} />}>
+                  <ApexChart
+                    key={`gauge-${gaugeH}-${pctApproved}`}
+                    type="radialBar"
+                    height={gaugeH}
+                    legend="none"
+                    ariaLabel="Vendor profile approval percentage"
+                    series={[pctApproved]}
+                    apex={{
+                      colors: [LIGHT_GREEN],
+                      plotOptions: {
+                        radialBar: {
+                          hollow: { size: '64%' },
+                          track: { background: 'var(--ax-fill-hover)' },
+                          dataLabels: {
+                            name: { show: true, fontSize: '12px', color: 'var(--ax-text-muted)', offsetY: -6 },
+                            value: {
+                              show: true,
+                              fontSize: '24px',
+                              fontWeight: 700,
+                              color: 'var(--ax-text-strong)',
+                              offsetY: 4,
+                              formatter: (val: number) => `${val}%`,
+                            },
+                          },
+                        },
+                      },
+                      labels: ['Approved'],
+                    }}
+                  />
+                </Suspense>
+              </div>
+              <div className="ax-gauge__rows">
+                <div className="ax-gauge__row">
+                  <span className="ax-gauge__row-label">Approved</span>
+                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-emerald)' }}>{dash(approvalStats.approved)}</span>
+                </div>
+                <div className="ax-gauge__row">
+                  <span className="ax-gauge__row-label">Pending</span>
+                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-amber)' }}>{dash(approvalStats.pending)}</span>
+                </div>
+                <div className="ax-gauge__row">
+                  <span className="ax-gauge__row-label">Inactive</span>
+                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-red)' }}>{dash(approvalStats.inactive)}</span>
+                </div>
+=======
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
@@ -1080,6 +1156,7 @@ export function VendorManagementDashboard() {
           </div>
         </section>
 
+<<<<<<< HEAD
 
           {/* 6. Admin Quick Actions (.ax-quicktiles) + Approval Readiness Gauge (.ax-gauge) */}
         <section className="ax-card ax-col--8" role="region" aria-label="Vendor Quick Operations">
@@ -1088,6 +1165,153 @@ export function VendorManagementDashboard() {
               <span className="ax-card__eyebrow">Admin Shortcuts</span>
               <h2 className="ax-card__title">Vendor Admin Operations Hub</h2>
               <p className="ax-card__subtitle">Direct navigation across vendor onboarding, work orders, approvals, and field reports</p>
+=======
+        {/* Arunachal Pradesh Operations Card */}
+        {canArunachal && (
+          <section className="ax-card ax-col--6" role="region" aria-label="Arunachal SHL Field Operations">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow" style={{ color: 'var(--ax-accent)' }}>State Operations</span>
+                <h3 className="ax-card__title">Arunachal Pradesh · Solar Street Light (SHL)</h3>
+                <p className="ax-card__subtitle">Solar street lights installation across Arunachal Pradesh districts</p>
+              </div>
+              <button
+                type="button"
+                className="ax-btn ax-btn--sm ax-btn--primary"
+                onClick={() => navigate('/vendor-management/arunachal/shl/dashboard')}
+              >
+                View Desk →
+              </button>
+            </div>
+            <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
+              <div className="ax-grid ax-grid--2" style={{ gap: 'var(--ax-space-2)' }}>
+                <div style={{ padding: '10px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
+                  <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>Installation System</small>
+                  <div style={{ fontSize: 'var(--ax-text-md)', fontWeight: 700, color: 'var(--ax-viz-emerald)' }}>
+                    Active
+                  </div>
+                </div>
+                <div style={{ padding: '10px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
+                  <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>Verification</small>
+                  <div style={{ fontSize: 'var(--ax-text-md)', fontWeight: 700, color: 'var(--ax-viz-amber)' }}>
+                    Pending Verification
+                  </div>
+                </div>
+              </div>
+              <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', marginTop: 'auto', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--sm ax-btn--secondary"
+                  onClick={() => navigate('/vendor-management/arunachal/shl/assign-light')}
+                >
+                  Assign Installation
+                </button>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--sm ax-btn--secondary"
+                  onClick={() => navigate('/vendor-management/arunachal/shl/view-assign')}
+                >
+                  View Assign
+                </button>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--sm ax-btn--secondary"
+                  onClick={() => navigate('/vendor-management/arunachal/shl/verify')}
+                >
+                  Verify Installation
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Punjab SSL Operations Card */}
+        {canPunjab && (
+          <section className="ax-card ax-col--6" role="region" aria-label="Punjab SSL Field Operations">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow" style={{ color: 'var(--ax-accent)' }}>State Operations</span>
+                <h3 className="ax-card__title">Punjab · Solar Street Light (SSL)</h3>
+                <p className="ax-card__subtitle">Solar street lights installation across Punjab districts</p>
+              </div>
+              <button
+                type="button"
+                className="ax-btn ax-btn--sm ax-btn--primary"
+                onClick={() => navigate('/vendor-management/punjab/ssl/dashboard')}
+              >
+                View Desk →
+              </button>
+            </div>
+            <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
+              <div className="ax-grid ax-grid--3" style={{ gap: 'var(--ax-space-2)' }}>
+                <div style={{ padding: '8px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
+                  <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>Assigned Lights</span>
+                  <div style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-text-strong)' }}>8</div>
+                </div>
+                <div style={{ padding: '8px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
+                  <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>Installed</span>
+                  <div style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-viz-emerald)' }}>9</div>
+                </div>
+                <div style={{ padding: '8px 12px', background: 'var(--ax-surface-subtle)', borderRadius: 'var(--ax-radius-md)' }}>
+                  <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>Pending</span>
+                  <div style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-viz-amber)' }}>1</div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 'var(--ax-space-2)', marginTop: 'var(--ax-space-2)' }}>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--sm ax-btn--secondary"
+                  onClick={() => navigate('/vendor-management/punjab/ssl/assign-installation')}
+                >
+                  Assign Installation
+                </button>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--sm ax-btn--secondary"
+                  onClick={() => navigate('/vendor-management/punjab/ssl/view-assign')}
+                >
+                  View Assign
+                </button>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--sm ax-btn--secondary"
+                  onClick={() => navigate('/vendor-management/punjab/ssl/verify')}
+                >
+                  Verify Installation
+                </button>
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
+              </div>
+            </div>
+          </div>
+        </section>
+
+<<<<<<< HEAD
+
+          {/* 6. Admin Quick Actions (.ax-quicktiles) + Approval Readiness Gauge (.ax-gauge) */}
+        <section className="ax-card ax-col--8" role="region" aria-label="Vendor Quick Operations">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Admin Shortcuts</span>
+              <h2 className="ax-card__title">Vendor Admin Operations Hub</h2>
+              <p className="ax-card__subtitle">Direct navigation across vendor onboarding, work orders, approvals, and field reports</p>
+=======
+        {(canBihar || canUP) && (
+          <section className={`ax-card ${canAssam ? 'ax-col--6' : 'ax-col--12'}`} role="region" aria-label="Bihar and UP Operations">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow" style={{ color: 'var(--ax-accent)' }}>State Operations</span>
+                <h3 className="ax-card__title">Bihar & Uttar Pradesh · SSL & Resco</h3>
+                <p className="ax-card__subtitle">{num((biharAmc?.total || 380) + (upAmc?.total || 420))} work orders active across 45 districts</p>
+              </div>
+              <button
+                type="button"
+                className="ax-btn ax-btn--sm ax-btn--primary"
+                onClick={() => navigate('/vendor-management/users')}
+              >
+                View Vendors →
+              </button>
+>>>>>>> 810ba16086d62c812fe5768d5766133e88908613
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
