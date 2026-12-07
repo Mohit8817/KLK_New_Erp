@@ -231,7 +231,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* ───────── Overlay CSS (modals + action dropdown) ───────── */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -271,6 +271,49 @@ const OVERLAY_CSS = `
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
   }
+
+  /* ───── Action dropdown (portal) ───── */
+  .ax-action-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; font-size: 12px; font-weight: 700;
+    border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--ax-border, #cbd5e1);
+    background: var(--ax-surface, #ffffff);
+    color: var(--ax-text-strong, #0f172a);
+    transition: all 0.15s ease;
+  }
+  .ax-action-btn:hover,
+  .ax-action-btn[aria-expanded="true"] {
+    border-color: var(--ax-accent, #2563eb);
+    color: var(--ax-accent, #2563eb);
+    background: rgba(37, 99, 235, 0.06);
+  }
+  .ax-action-btn svg { transition: transform 0.15s ease; }
+  .ax-action-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  .ax-action-menu {
+    position: fixed; z-index: 10000; width: 180px; padding: 6px;
+    background: #ffffff; border: 1px solid var(--ax-border, #e2e8f0);
+    border-radius: 10px;
+    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.25);
+    display: flex; flex-direction: column; gap: 2px;
+    animation: ax-action-menu-in 0.12s ease-out;
+  }
+  @keyframes ax-action-menu-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .ax-action-menu__item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 10px; border: none; background: transparent;
+    border-radius: 7px; cursor: pointer; text-align: left;
+    font-size: 13px; font-weight: 600; color: #334155;
+  }
+  .ax-action-menu__item:hover,
+  .ax-action-menu__item:focus-visible {
+    background: rgba(37, 99, 235, 0.08); color: #2563eb; outline: none;
+  }
+  .ax-action-menu__item svg { width: 15px; height: 15px; flex-shrink: 0; }
 `;
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
@@ -573,6 +616,107 @@ function CopyIconButton({
         </svg>
       )}
     </button>
+  );
+}
+
+/* ───────── Action dropdown (View / Edit / Portal Access) ───────── */
+type ActionMenuItem = {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+};
+
+const ACTION_MENU_WIDTH = 180;
+
+function ActionMenu({ items, label = 'Action' }: { items: ActionMenuItem[]; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const place = useCallback(() => {
+    const el = btnRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const menuH = items.length * 38 + 12;
+    let top = r.bottom + 6;
+    if (top + menuH > window.innerHeight - 8) top = Math.max(8, r.top - menuH - 6); // flip up
+    let left = r.right - ACTION_MENU_WIDTH; // right-align with button
+    left = Math.min(Math.max(8, left), window.innerWidth - ACTION_MENU_WIDTH - 8);
+    setPos({ top, left });
+  }, [items.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    place();
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (btnRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    };
+    const close = () => setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [open, place]);
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        className="ax-action-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {label}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {open && pos &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="ax-action-menu"
+            role="menu"
+            style={{ top: pos.top, left: pos.left }}
+          >
+            {items.map((it) => (
+              <button
+                key={it.key}
+                type="button"
+                role="menuitem"
+                className="ax-action-menu__item"
+                onClick={() => {
+                  setOpen(false);
+                  it.onClick();
+                }}
+              >
+                {it.icon}
+                {it.label}
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
@@ -1334,7 +1478,7 @@ export function VendorViewData() {
 
         {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1680 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1600 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
@@ -1545,46 +1689,43 @@ export function VendorViewData() {
                         </div>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--sm"
-                            onClick={() => handleOpenView(row)}
-                            style={{
-                              padding: '4px 10px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                            title="View vendor personal information, bank details & documents"
-                          >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </svg>
-                            View
-                          </button>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--sm"
-                            onClick={() => handleOpenEdit(row)}
-                            style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
-                            title="Edit vendor details"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--sm"
-                            onClick={() => handleOpenPortalAccess(row)}
-                            style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
-                            title="Manage vendor module permissions (Portal Access)"
-                          >
-                            Portal Access
-                          </button>
-                        </div>
+                        <ActionMenu
+                          items={[
+                            {
+                              key: 'view',
+                              label: 'View',
+                              onClick: () => handleOpenView(row),
+                              icon: (
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                  <circle cx="12" cy="12" r="3" />
+                                </svg>
+                              ),
+                            },
+                            {
+                              key: 'edit',
+                              label: 'Edit',
+                              onClick: () => handleOpenEdit(row),
+                              icon: (
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M12 20h9" />
+                                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                                </svg>
+                              ),
+                            },
+                            {
+                              key: 'portal',
+                              label: 'Portal Access',
+                              onClick: () => handleOpenPortalAccess(row),
+                              icon: (
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                              ),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

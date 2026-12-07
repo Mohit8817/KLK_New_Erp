@@ -211,7 +211,6 @@ export function GoaSRTAMCAssignSRT() {
   // Dynamic Options from API
   const [vendorList, setVendorList] = useState<GoaAmcVendor[]>([]);
   const [districtList, setDistrictList] = useState<string[]>(['North Goa', 'South Goa']);
-  const [recentSrts, setRecentSrts] = useState<GoaAmcAssignRecord[]>([]);
 
   // Available Sites for selected AMC and District
   const [availableSites, setAvailableSites] = useState<GoaAmcSiteOption[]>([]);
@@ -257,7 +256,6 @@ export function GoaSRTAMCAssignSRT() {
           ? res.district.map((d: any) => (typeof d === 'string' ? d : d.district)).filter(Boolean)
           : [];
         setDistrictList(dists.length > 0 ? Array.from(new Set(dists)) : fallbackDists);
-        setRecentSrts(Array.isArray(res.srts) ? res.srts : []);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -364,11 +362,6 @@ export function GoaSRTAMCAssignSRT() {
 
       const msg = res?.message || `${selectedSiteIds.length} Goa SRT AMC site(s) successfully assigned!`;
       setSuccessMsg(msg);
-
-      // Refresh recent assignments table
-      goaAdminService.getAMCAssignFormData().then((fresh) => {
-        if (fresh?.srts) setRecentSrts(fresh.srts);
-      }).catch(() => {});
 
       setSelectedSiteIds([]);
 
@@ -540,7 +533,7 @@ export function GoaSRTAMCAssignSRT() {
               <span className="pill-num">3</span> Sites {selectedSiteIds.length > 0 ? `(${selectedSiteIds.length})` : ''}
             </button>
             <button type="button" className="swp-section-pill-btn" onClick={() => scrollTo(sec4)}>
-              <span className="pill-num">4</span> Recent Assignments
+              <span className="pill-num">4</span> Remarks
             </button>
           </div>
         </div>
@@ -857,18 +850,18 @@ export function GoaSRTAMCAssignSRT() {
 
           <hr className="swp-section-divider" />
 
-          {/* Section 4: Remarks & Recent Assignments */}
+          {/* Section 4: Remarks */}
           <div ref={sec4} className="swp-section-block">
             <div className="swp-section-header">
               <div className="swp-section-title-wrap">
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>4. Remarks & Recent Assignments</h3>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>4. Remarks</h3>
                 <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
-                  Optional AMC maintenance instructions and user assignment records
+                  Optional AMC maintenance instructions
                 </span>
               </div>
             </div>
 
-            <div style={{ maxWidth: '480px', marginBottom: 20 }}>
+            <div style={{ maxWidth: '480px' }}>
               <FloatingInput
                 label="Remarks"
                 name="remarks"
@@ -877,64 +870,6 @@ export function GoaSRTAMCAssignSRT() {
                 disabled={loading}
                 placeholder="Optional maintenance instructions or scheduling notes"
               />
-            </div>
-
-            {/* Recent Assignments Table */}
-            <div className="ax-table-wrap" style={{ overflowX: 'auto' }}>
-              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', width: '100%' }}>
-                <thead className="ax-table__head">
-                  <tr className="ax-table__header-row">
-                    <th className="ax-table__th ax-num">Sr. No.</th>
-                    <th className="ax-table__th">AMC Round</th>
-                    <th className="ax-table__th">Site ID</th>
-                    <th className="ax-table__th">Site Name</th>
-                    <th className="ax-table__th">Assigned Vendor</th>
-                    <th className="ax-table__th">Assigned Time</th>
-                    <th className="ax-table__th">State</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentSrts.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
-                        No recent AMC assignment records found.
-                      </td>
-                    </tr>
-                  ) : (
-                    recentSrts.map((item, idx) => (
-                      <tr key={item.id || idx} className="ax-table__row">
-                        <td className="ax-table__td ax-num">{idx + 1}</td>
-                        <td className="ax-table__td">
-                          <span
-                            className="ax-badge"
-                            style={{
-                              background: 'rgba(37, 99, 235, 0.1)',
-                              color: '#2563eb',
-                              fontWeight: 700,
-                              padding: '2px 8px',
-                              borderRadius: 4,
-                            }}
-                          >
-                            AMC {item.amc}
-                          </span>
-                        </td>
-                        <td className="ax-table__td">
-                          <b style={{ fontFamily: 'monospace' }}>{item.site_id}</b>
-                        </td>
-                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{item.site_name || `Site #${item.site_id}`}</td>
-                        <td className="ax-table__td">
-                          {vendorList.find((v) => v.id === item.amc_assigned_to)?.name ||
-                            `Vendor #${item.amc_assigned_to}`}
-                        </td>
-                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{item.amc_assigned_time || '—'}</td>
-                        <td className="ax-table__td" style={{ textTransform: 'capitalize' }}>
-                          {item.state || 'Goa'}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
             </div>
           </div>
 

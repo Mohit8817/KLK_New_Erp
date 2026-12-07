@@ -436,6 +436,30 @@ export function RescoAssignedSites() {
     return Array.from(set).sort();
   }, [records]);
 
+  // Extract site_details array & helpers
+  const getSiteDetails = (r: any): Array<{ id?: number | string; site_name?: string; inst_deadline?: string; district?: string }> =>
+    Array.isArray(r?.site_details) ? r.site_details : [];
+
+  const getSiteDisplayNames = (r: any): string => {
+    const details = getSiteDetails(r);
+    if (details.length > 0) {
+      const names = details.map((sd) => sd.site_name || (sd.id ? `Site ${sd.id}` : '')).filter(Boolean);
+      if (names.length > 0) return names.join(', ');
+    }
+    return r?.site_name || `Site ${r?.site_id || r?.id || ''}`;
+  };
+
+  const getSiteDeadline = (r: any): string => {
+    const details = getSiteDetails(r);
+    const dl = details.find((sd) => sd.inst_deadline)?.inst_deadline || r?.inst_deadline;
+    return formatDate(dl);
+  };
+
+  const getSiteCount = (r: any): number | string => {
+    const details = getSiteDetails(r);
+    return r?.count ?? r?.sitecount ?? (details.length > 0 ? details.length : 1);
+  };
+
   // Metrics
   const totalBatches = records.length;
   const acceptedBatches = useMemo(
@@ -455,7 +479,7 @@ export function RescoAssignedSites() {
         const q = search.trim().toLowerCase();
         const v = getVendorName(r).toLowerCase();
         const vId = String(r.inst_vendor || r.vendor || '').toLowerCase();
-        const s = String(r.site_name || '').toLowerCase();
+        const s = getSiteDisplayNames(r).toLowerCase();
         const d = String(r.district || '').toLowerCase();
         const rem = String(r.remarks || r.remark || '').toLowerCase();
         if (!v.includes(q) && !vId.includes(q) && !s.includes(q) && !d.includes(q) && !rem.includes(q) && !String(r.id).includes(q)) {
@@ -621,9 +645,9 @@ export function RescoAssignedSites() {
                         formatDate(r.assign_date || r.created_at),
                         r.state || 'Jammu',
                         r.district || '',
-                        r.site_name || '',
-                        formatDate(r.inst_deadline),
-                        r.count ?? 1,
+                        getSiteDisplayNames(r),
+                        getSiteDeadline(r),
+                        getSiteCount(r),
                         r.remarks || r.remark || '',
                         Number(r.status) === 2 ? 'Accepted' : 'Assigned',
                       ].join('\t')
@@ -637,7 +661,7 @@ export function RescoAssignedSites() {
                     'Sr. No.,Vendor,Assign Date,State,District,Site Name,Deadline,Count,Remarks,Status',
                     ...filtered.map(
                       (r, i) =>
-                        `"${i + 1}","${getVendorName(r)}","${formatDate(r.assign_date || r.created_at)}","${r.state || 'Jammu'}","${r.district || ''}","${r.site_name || ''}","${formatDate(r.inst_deadline)}","${r.count ?? 1}","${r.remarks || r.remark || ''}","${Number(r.status) === 2 ? 'Accepted' : 'Assigned'}"`
+                        `"${i + 1}","${getVendorName(r)}","${formatDate(r.assign_date || r.created_at)}","${r.state || 'Jammu'}","${r.district || ''}","${getSiteDisplayNames(r)}","${formatDate(r.inst_deadline)}","${r.count ?? 1}","${r.remarks || r.remark || ''}","${Number(r.status) === 2 ? 'Accepted' : 'Assigned'}"`
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -652,7 +676,7 @@ export function RescoAssignedSites() {
                     'Sr. No.,Vendor,Assign Date,State,District,Site Name,Deadline,Count,Remarks,Status',
                     ...filtered.map(
                       (r, i) =>
-                        `"${i + 1}","${getVendorName(r)}","${formatDate(r.assign_date || r.created_at)}","${r.state || 'Jammu'}","${r.district || ''}","${r.site_name || ''}","${formatDate(r.inst_deadline)}","${r.count ?? 1}","${r.remarks || r.remark || ''}","${Number(r.status) === 2 ? 'Accepted' : 'Assigned'}"`
+                        `"${i + 1}","${getVendorName(r)}","${formatDate(r.assign_date || r.created_at)}","${r.state || 'Jammu'}","${r.district || ''}","${getSiteDisplayNames(r)}","${formatDate(r.inst_deadline)}","${r.count ?? 1}","${r.remarks || r.remark || ''}","${Number(r.status) === 2 ? 'Accepted' : 'Assigned'}"`
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -710,7 +734,8 @@ export function RescoAssignedSites() {
                 paginatedData.map((row, idx) => {
                   const isAccepted = Number(row.status) === 2;
                   const assignDate = formatDate(row.assign_date || row.created_at);
-                  const deadlineDate = formatDate(row.inst_deadline);
+                  const siteDetailsList = getSiteDetails(row);
+                  const deadlineDate = getSiteDeadline(row);
                   const rowId = Number(row.id);
                   const fileUrl = row.file ? resolveJammuMediaUrl(row.file) : null;
 
@@ -728,26 +753,55 @@ export function RescoAssignedSites() {
 
                       {/* Site Name - Deadline */}
                       <td className="ax-table__td" style={{ maxWidth: 320, whiteSpace: 'normal', fontSize: 12 }}>
-                        <div
-                          style={{
-                            display: 'inline-block',
-                            background: 'var(--ax-surface-subtle, #f8fafc)',
-                            border: '1px solid var(--ax-border, #e2e8f0)',
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                          }}
-                        >
-                          <b style={{ color: 'var(--ax-text-strong)' }}>{row.site_name || `Site ${row.site_id || row.id}`}</b>
-                          {deadlineDate !== '—' && (
-                            <span style={{ color: 'var(--ax-text-muted)', fontSize: 11, marginLeft: 6 }}>
-                              (Deadline: {deadlineDate})
-                            </span>
-                          )}
-                        </div>
+                        {siteDetailsList.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {siteDetailsList.map((sd, sIdx) => {
+                              const dl = formatDate(sd.inst_deadline);
+                              return (
+                                <div
+                                  key={sd.id ?? sIdx}
+                                  style={{
+                                    display: 'inline-block',
+                                    background: 'var(--ax-surface-subtle, #f8fafc)',
+                                    border: '1px solid var(--ax-border, #e2e8f0)',
+                                    padding: '3px 8px',
+                                    borderRadius: 6,
+                                  }}
+                                >
+                                  <b style={{ color: 'var(--ax-text-strong)' }}>
+                                    {sd.site_name || `Site ${sd.id || row.id}`}
+                                  </b>
+                                  {dl !== '—' && (
+                                    <span style={{ color: 'var(--ax-text-muted)', fontSize: 11, marginLeft: 6 }}>
+                                      (Deadline: {dl})
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div
+                            style={{
+                              display: 'inline-block',
+                              background: 'var(--ax-surface-subtle, #f8fafc)',
+                              border: '1px solid var(--ax-border, #e2e8f0)',
+                              padding: '3px 8px',
+                              borderRadius: 6,
+                            }}
+                          >
+                            <b style={{ color: 'var(--ax-text-strong)' }}>{getSiteDisplayNames(row)}</b>
+                            {deadlineDate !== '—' && (
+                              <span style={{ color: 'var(--ax-text-muted)', fontSize: 11, marginLeft: 6 }}>
+                                (Deadline: {deadlineDate})
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       <td className="ax-table__td ax-num" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-                        {row.count ?? 1}
+                        {getSiteCount(row)}
                       </td>
 
                       {/* File */}
@@ -882,11 +936,11 @@ export function RescoAssignedSites() {
                 </div>
                 <div>
                   <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Site Name</span>
-                  <b>{detailModalItem.site_name || `Site ${detailModalItem.site_id || detailModalItem.id}`}</b>
+                  <b>{getSiteDisplayNames(detailModalItem)}</b>
                 </div>
                 <div>
                   <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Installation Deadline</span>
-                  <b style={{ color: '#d97706' }}>{formatDate(detailModalItem.inst_deadline)}</b>
+                  <b style={{ color: '#d97706' }}>{getSiteDeadline(detailModalItem)}</b>
                 </div>
                 <div>
                   <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Assigned On</span>
