@@ -34,6 +34,7 @@ import {
   BIHAR_SRT_CONFIG,
   BIHAR_SSL_CONFIG,
 } from './configs/biharOtherConfigs';
+<<<<<<< HEAD
 import {
   KARNATAKA_SWP_CONFIG,
   TRIPURA_SHL_CONFIG,
@@ -43,6 +44,8 @@ import {
   HIMACHAL_SSL_CONFIG,
 } from './configs/himachalConfigs';
 import { JHARKHAND_SHL_CONFIG } from './configs/jharkhandConfig';
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 
 /* ───────── Shared Status Helpers ───────── */
 const isResolved = (r: ComplaintRecord) => {
@@ -298,6 +301,7 @@ function getPresetFormSections(preset: SchemePreset, stateLabel: string, categor
 function getPresetColumns(preset: SchemePreset, stateLabel: string): ComplaintColumnConfig[] {
   if (preset === 'ssl') {
     return [
+<<<<<<< HEAD
       {
         key: 'raised_by',
         header: 'Raised BY',
@@ -305,13 +309,21 @@ function getPresetColumns(preset: SchemePreset, stateLabel: string): ComplaintCo
         keys: ['complaint_raised_by', 'raised_complaint', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
         badgeMap: SOURCE_BADGE_MAP,
       },
+=======
+      { key: 'raised_by', header: 'Raised BY', keys: ['raised_by', 'raisedBy'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
       { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
       { key: 'complaint_issue', header: 'Complaint Issue', keys: ['complaint_issue', 'issue'] },
       { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
       { key: 'complaint_source', header: 'Complaint Source', kind: 'badge', keys: ['complaint_source', 'source'], badgeMap: SOURCE_BADGE_MAP },
+<<<<<<< HEAD
       { key: 'state', header: 'State', keys: ['state'] },
       { key: 'type', header: 'Type', keys: ['type', 'project_type'] },
+=======
+      { key: 'state', header: 'State', keys: ['state'], fallback: stateLabel.toLowerCase() },
+      { key: 'type', header: 'Type', keys: ['type', 'project_type'], fallback: 'SSL' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
       { key: 'block', header: 'Block', keys: ['block'] },
       { key: 'panchayat', header: 'Panchayat', keys: ['panchayat'] },
@@ -346,7 +358,11 @@ function getPresetColumns(preset: SchemePreset, stateLabel: string): ComplaintCo
   const baseHead: ComplaintColumnConfig[] = [
     { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'unique_id', 'id'] },
     { key: 'complaint_date', header: 'Complaint Date', kind: 'date', keys: ['complaint_date', 'created_date', 'created_at'] },
+<<<<<<< HEAD
     { key: 'state', header: 'State', keys: ['state'] },
+=======
+    { key: 'state', header: 'State', keys: ['state'], fallback: stateLabel.toUpperCase() },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     { key: 'district', header: 'District', kind: 'strong', keys: ['district', 'f_district'] },
   ];
 
@@ -521,6 +537,7 @@ export const COMPLAINT_MODULES = {
   'bihar.ssl': BIHAR_SSL_CONFIG,
 
   /* ─── KARNATAKA ─── */
+<<<<<<< HEAD
   'karnataka.swp': KARNATAKA_SWP_CONFIG,
 
   /* ─── HIMACHAL ─── */
@@ -532,6 +549,84 @@ export const COMPLAINT_MODULES = {
 
   /* ─── TRIPURA ─── */
   'tripura.shl': TRIPURA_SHL_CONFIG,
+=======
+  'karnataka.swp': createModuleConfig({
+    id: 'karnataka.swp',
+    state: 'karnataka',
+    stateLabel: 'Karnataka',
+    category: 'swp',
+    categoryLabel: 'SWP Complaint',
+    preset: 'swp',
+    routes: {
+      dashboard: '/swp-complaint-dashboard/karnataka',
+      add: '/karnataka-swp-complaint',
+      view: '/view-karnataka-swp-complaint',
+    },
+    api: COMPLAINT_APIS.KARNATAKA.SWP,
+  }),
+
+  /* ─── HIMACHAL ─── */
+  'himachal.shl': createModuleConfig({
+    id: 'himachal.shl',
+    state: 'himachal',
+    stateLabel: 'Himachal',
+    category: 'shl',
+    categoryLabel: 'SHL Complaint',
+    preset: 'shl',
+    routes: {
+      dashboard: '/shl-complaint-dashboard/himachal',
+      add: '/himachal-shl-complaint',
+      view: '/view-himachal-shl-complaint',
+    },
+    api: COMPLAINT_APIS.HIMACHAL.SHL,
+  }),
+  'himachal.ssl': createModuleConfig({
+    id: 'himachal.ssl',
+    state: 'himachal',
+    stateLabel: 'Himachal',
+    category: 'ssl',
+    categoryLabel: 'SSL Complaint',
+    preset: 'ssl',
+    routes: {
+      dashboard: '/ssl-complaint-dashboard/himachal',
+      add: '/himachal-ssl-complaint',
+      view: '/view-himachal-ssl-complaint',
+    },
+    api: COMPLAINT_APIS.HIMACHAL.SSL,
+  }),
+
+  /* ─── JHARKHAND ─── */
+  'jharkhand.shl': createModuleConfig({
+    id: 'jharkhand.shl',
+    state: 'jharkhand',
+    stateLabel: 'Jharkhand',
+    category: 'shl',
+    categoryLabel: 'SHL Complaint',
+    preset: 'shl',
+    routes: {
+      dashboard: '/shl-complaint-dashboard/jharkhand',
+      add: '/jharkhand-shl-complaint',
+      view: '/view-jharkhand-shl-complaint',
+    },
+    api: COMPLAINT_APIS.JHARKHAND.SHL,
+  }),
+
+  /* ─── TRIPURA ─── */
+  'tripura.shl': createModuleConfig({
+    id: 'tripura.shl',
+    state: 'tripura',
+    stateLabel: 'Tripura',
+    category: 'shl',
+    categoryLabel: 'SHL Complaint',
+    preset: 'shl',
+    routes: {
+      dashboard: '/shl-complaint-dashboard/tripura',
+      add: '/tripura-shl-complaint',
+      view: '/view-tripura-shl-complaint',
+    },
+    api: COMPLAINT_APIS.TRIPURA.SHL,
+  }),
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 } as const satisfies Record<string, ComplaintModuleConfig>;
 
 export type ComplaintModuleId = keyof typeof COMPLAINT_MODULES;

@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 ﻿import { useEffect, useMemo, useState, useCallback } from 'react';
+=======
+import { useEffect, useMemo, useState, useCallback } from 'react';
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -143,7 +147,11 @@ export function UPSSLAMCClaimRequest() {
     });
   }, [claims, searchQuery, statusFilter]);
 
+<<<<<<< HEAD
   const pagination = usePagination(filteredClaims, { initialPageSize: 100 });
+=======
+  const pagination = usePagination(filteredClaims, { initialPageSize: 50 });
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 
   const exportCols = useMemo<ExportColumn<UpSslAmcClaimRecord>[]>(
     () => [

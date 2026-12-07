@@ -10,9 +10,12 @@ import {
   opts,
   getTodayFormatted,
   formatDateForInput,
+<<<<<<< HEAD
   extractBackendError,
   formatMissingRequiredMsg,
   scrollToFirstError,
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   type SectionItem,
 } from '../CommonSharedComplaints';
 import { getMediaUrl, upComplaintService, type UpSslBeneficiaryDetails } from '../../up-services';
@@ -432,10 +435,14 @@ useEffect(() => {
           navigate('/v/complaint/up/ssl-view-complaint');
         }, 1200);
       } else {
+<<<<<<< HEAD
         const extracted = extractBackendError(res, isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.');
         setErrors((prev) => ({ ...prev, ...extracted.fieldErrors }));
         setToast({ type: 'error', message: extracted.message });
         setTimeout(() => scrollToFirstError(), 50);
+=======
+        setToast({ type: 'error', message: res.message || (isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.') });
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       }
     } catch (err: any) {
       const extracted = extractBackendError(err, 'Error occurred.');

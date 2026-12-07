@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+=======
+﻿import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -17,6 +21,7 @@ import {
 // Code-split ApexCharts so the dashboard shell renders instantly
 const ApexChart = lazy(() => import('../../../../charts/ApexChart').then((m) => ({ default: m.ApexChart })));
 
+<<<<<<< HEAD
 // Palette constants matching Karnataka SWP / DLE / Solar ERP design language
 const LIGHT_BLUE = '#2563eb';
 const LIGHT_GREEN = '#10b981';
@@ -26,6 +31,14 @@ const LIGHT_VIOLET = '#7c3aed';
 const LIGHT_RED = '#ef4444';
 
 /* ───────── Types ───────── */
+=======
+/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Colors ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+const LIGHT_BLUE = '#4992ff';
+const LIGHT_GREEN = '#86DDB2';
+const LIGHT_AMBER = '#F6D68A';
+
+/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Summary & District Types ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 interface SslSummary {
   site_count: number;
   complete: number;
@@ -64,6 +77,7 @@ interface DistrictRow {
   payment_pending?: number;
 }
 
+<<<<<<< HEAD
 /* ───────── Helpers ───────── */
 const num = (x: number) => (x || 0).toLocaleString('en-IN');
 const cur = (x: number) => `₹${(x || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
@@ -71,6 +85,17 @@ const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0
 const n = (v: unknown) => Number(v ?? 0) || 0;
 const pad = (x: number) => String(x).padStart(2, '0');
 const fmtDate = (d: Date) => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
+=======
+/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Helpers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+const num = (x: number) => (x ?? 0).toLocaleString('en-IN');
+const cur = (x: number) => `Γé╣${(x ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+const n = (v: unknown) => Number(v ?? 0) || 0;
+const pad = (x: number) => String(x).padStart(2, '0');
+const fmtDate = (d: Date | null) => (d ? `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}` : 'ΓÇö');
+const fmtTime = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+const cv = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmtMonth = (s: string) => {
   const [y, m] = String(s || '').split('-');
@@ -97,7 +122,11 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
+<<<<<<< HEAD
 /* ───────── Responsive page CSS (same as Karnataka SWP dashboard) ───────── */
+=======
+/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ DLE Layout CSS ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -113,6 +142,10 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ssl-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
+<<<<<<< HEAD
+=======
+  /* ΓöÇΓöÇΓöÇΓöÇΓöÇ Card header: title fixed, actions squeeze ΓöÇΓöÇΓöÇΓöÇΓöÇ */
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   .solar-erp-page .ax-card__header {
     display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px;
   }
@@ -206,8 +239,32 @@ const PAGE_CSS = `
   }
 `;
 
+<<<<<<< HEAD
 /* ───────── SVG Icons ───────── */
 const svg = (children: ReactNode) => (
+=======
+/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Icons (Tabler design) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+const ICON_REFRESH = (
+  <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
+);
+const ICON_PLUS = (
+  <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
+);
+const ICON_FILTER = (
+  <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
+);
+const ARROW_UP = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6 -6l6 6" /></svg>
+);
+const ICON_EYE = (
+  <svg style={{ width: 13, height: 13 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="2" />
+    <path d="M22 12c-2.667 4.667 -6 7 -10 7s-7.333 -2.333 -10 -7c2.667 -4.667 6 -7 10 -7s7.333 2.333 10 7" />
+  </svg>
+);
+
+const svg = (children: React.ReactNode) => (
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
 const I_PIN = svg(<><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0" /></>);
@@ -225,7 +282,11 @@ const ICON_REFRESH = (
   <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
 );
 
+<<<<<<< HEAD
 /* ───────── KPI card (Karnataka design) ───────── */
+=======
+/* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ DLE Exact KPI Card ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -393,7 +454,7 @@ export function Bihar_Installation_SSL_Dashboard() {
 
   useEffect(() => { loadDashboardData(); }, [loadDashboardData]);
 
-  /* ───────── Raw API resolution ───────── */
+  /* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Raw API resolution ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
   const rawApiSsl: any = (data as any)?.ssl || {};
   const pickVal = (...keys: string[]) => {
     for (const k of keys) {
@@ -526,8 +587,13 @@ export function Bihar_Installation_SSL_Dashboard() {
     setPage(1);
   }, [tableQuery, selectedDistrict, selectedStatus]);
 
+<<<<<<< HEAD
   /* ───────── Derived values ───────── */
   const dash = (v: number) => (loading && !data ? '…' : num(v));
+=======
+  /* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Derived Values ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+  const dash = (v: number) => (loading && !data ? 'ΓÇª' : num(v));
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   const instPct = pctOf(ssl.complete, ssl.site_count);
   const pendingPct = pctOf(ssl.pending, ssl.site_count);
   const approvedPct = pctOf(ssl.verify_approved, ssl.site_count);
@@ -566,6 +632,7 @@ export function Bihar_Installation_SSL_Dashboard() {
     { label: 'Install Pending', sub: 'In progress', v: ssl.pending, color: LIGHT_AMBER, key: 'not-installed-light' },
   ];
 
+<<<<<<< HEAD
   /* ───────── Export ───────── */
   const districtCols: ExportColumn<DistrictRow>[] = useMemo(() => [
     { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : 1) },
@@ -584,6 +651,24 @@ export function Bihar_Installation_SSL_Dashboard() {
     { header: 'Payment Done', accessor: (r) => n(r.payment_done) },
     { header: 'Payment Pending', accessor: (r) => n(r.payment_pending) },
   ], []);
+=======
+  /* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Export Columns & Helpers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+  const [hiddenDistrictColumns, setHiddenDistrictColumns] = useState<string[]>([]);
+
+  const districtCols: ExportColumn<DistrictRow>[] = useMemo(
+    () => [
+      { header: 'District', accessor: (r) => r.district || '' },
+      { header: 'Total Lights', accessor: (r) => n(r.total_light) },
+      { header: 'Installed Done', accessor: (r) => n(r.inst_complete) },
+      { header: 'Install Pending', accessor: (r) => n(r.inst_pending) },
+      { header: 'Approved', accessor: (r) => n(r.verify_approved) },
+      { header: 'Claim Raised', accessor: (r) => n(r.claim_raised) },
+      { header: 'Payment Done', accessor: (r) => n(r.payment_done) },
+      { header: 'Completion %', accessor: (r) => `${pctOf(n(r.inst_complete), n(r.total_light))}%` },
+    ],
+    []
+  );
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
   const stamp = new Date().toISOString().slice(0, 10);
   const fileBase = 'Bihar_SSL_District_Overview';
@@ -661,6 +746,7 @@ export function Bihar_Installation_SSL_Dashboard() {
     w.focus();
   };
 
+<<<<<<< HEAD
   // Clickable numeric cell used in the district table
   const cell = (color: string | undefined, value: number, title: string, status: string, district?: string, hash?: string) => (
     <td
@@ -672,6 +758,33 @@ export function Bihar_Installation_SSL_Dashboard() {
       {num(value)}
     </td>
   );
+=======
+  const makeToolbarColumns = <T,>(columns: ExportColumn<T>[], hidden: string[]) =>
+    columns.map((column, index) => ({
+      key: `${column.header}-${index}`,
+      label: column.header,
+      visible: !hidden.includes(`${column.header}-${index}`),
+    }));
+
+  const visibleColumns = <T,>(columns: ExportColumn<T>[], hidden: string[]) =>
+    columns.filter((column, index) => !hidden.includes(`${column.header}-${index}`));
+
+  const districtToolbarColumns = makeToolbarColumns(districtCols, hiddenDistrictColumns);
+  const toggleIn = (setter: React.Dispatch<React.SetStateAction<string[]>>) => (key: string) =>
+    setter((prev) => (prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]));
+
+  /* ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Chart Options ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+  const instStatusSeries = [ssl.verify_approved, ssl.verify_pending, ssl.verify_reject, ssl.pending];
+  const instStatusLabels = ['Approved', 'Verify Pending', 'Rejected', 'Install Pending'];
+
+  const milestones = [
+    { label: '1. Sanctioned SSL Lights', v: ssl.site_count, of: ssl.site_count, color: 'var(--ax-viz-cyan)' },
+    { label: '2. Installed & Commissioned', v: ssl.complete, of: ssl.site_count, color: 'var(--ax-accent)' },
+    { label: '3. Physically Verified (Breda)', v: ssl.verify_approved, of: ssl.site_count, color: 'var(--ax-viz-emerald)' },
+    { label: '4. Claim Raised (Min 100 Sites)', v: ssl.claim_raised, of: ssl.site_count, color: 'var(--ax-viz-violet)' },
+    { label: '5. Payment Disbursed', v: ssl.inst_pay_done, of: ssl.site_count, color: 'var(--ax-viz-amber)' },
+  ];
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
   return (
     <div className="solar-erp-page">
@@ -682,8 +795,12 @@ export function Bihar_Installation_SSL_Dashboard() {
         title="Bihar SSL Installation Dashboard"
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
+<<<<<<< HEAD
             Solar Street Light (SSL) Operations, District Analysis & Execution Throughput
             {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+=======
+            Bihar State Operations ┬╖ SSL installation tracking ΓÇö last updated {updatedAt ? fmtTime(updatedAt) : 'ΓÇö'}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           </span>
         }
         breadcrumbs={[
@@ -786,7 +903,15 @@ export function Bihar_Installation_SSL_Dashboard() {
 
             <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', alignItems: 'center' }}>
               <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-subtle)' }}>
+<<<<<<< HEAD
                 Company <b style={{ color: 'var(--asw-primary)' }}>#{activeCompanyId}</b> · Showing <b style={{ color: 'var(--ax-text-strong)' }}>{dash(ssl.site_count)}</b> Lights across <b style={{ color: 'var(--ax-text-strong)' }}>{filteredDistricts.length}</b> {filteredDistricts.length === 1 ? 'District' : 'Districts'} · Live: <b style={{ color: 'var(--ax-text-strong)' }}>{todayLabel}</b>
+=======
+<<<<<<< HEAD
+                Showing <b style={{ color: 'var(--ax-text-strong)' }}>{dash(ssl.site_count)}</b> lights · Live: <b style={{ color: 'var(--ax-text-strong)' }}>{todayLabel}</b>
+=======
+                Showing Company <b style={{ color: 'var(--ax-accent)' }}>#{activeCompanyId}</b> ┬╖ <b style={{ color: 'var(--ax-text-strong)' }}>{dash(ssl.site_count)}</b> lights ┬╖ Live: <b style={{ color: 'var(--ax-text-strong)' }}>{todayLabel}</b>
+>>>>>>> 2f0aa566777502bc3b3e798fde4619376ae6a976
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
               </span>
             </div>
           </div>
@@ -796,11 +921,19 @@ export function Bihar_Installation_SSL_Dashboard() {
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Bihar SSL Installation Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
+<<<<<<< HEAD
               <p className="ax-welcome__eyebrow">Bihar Solar Street Light System</p>
               <h2 className="ax-card__title">Welcome to Bihar SSL Operations Dashboard</h2>
               <p className="ax-welcome__lede">
                 Bihar SSL execution overview for Company #{activeCompanyId}: <b>{dash(ssl.site_count)} street lights</b> allocated across <b>{districtOptions.length} districts</b>.
                 <b> {dash(ssl.complete)} ({instPct}%)</b> installed, with <b>{dash(ssl.verify_approved)} ({approvedPct}%)</b> verified by BREDA inspectors, <b>{dash(ssl.claim_raised)}</b> claims raised and <b>{dash(ssl.inst_pay_done)}</b> payments disbursed.
+=======
+              <p className="ax-welcome__eyebrow">Solar Street Light Installation Management System ┬╖ Bihar State Hub</p>
+              <h2 className="ax-card__title">Welcome to Bihar SSL Installation Dashboard</h2>
+              <p className="ax-welcome__lede">
+                Bihar state solar street light installation overview: <b>{dash(ssl.site_count)} lights</b> allocated across <b>{dash(filtersActive ? 1 : districtwise.length)} districts</b>.
+                <b> {dash(ssl.complete)} ({instPct}%)</b> lights installed, with <b>{dash(ssl.verify_approved)} ({approvedPct}%)</b> verified and approved by BREDA inspectors.
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
               </p>
             </div>
 
@@ -829,6 +962,7 @@ export function Bihar_Installation_SSL_Dashboard() {
           </div>
         </section>
 
+<<<<<<< HEAD
         {/* 4. Core KPI Cards — click a number to open that status */}
         <KpiCard
           icon={I_PIN}
@@ -839,10 +973,29 @@ export function Bihar_Installation_SSL_Dashboard() {
           sub="Sanctioned SSL lights"
           spark={spk((d) => n(d.total_light))}
           onClick={() => openStatusView('total-light')}
+=======
+        {/* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+            4. THE 13 EXACT DLE-STYLE KPI CARDS (ALL REQUIRED METRICS)
+            ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ */}
+
+
+
+        {/* 2. Installation Status: Installed / Pending */}
+        <KpiCard
+          icon={I_BOLT}
+          tone="cyan"
+          label="Installation Status"
+          value={loading && !data ? 'ΓÇª' : `${ssl.complete} / ${ssl.pending}`}
+          sub="Installed / Pending"
+          badge={`${instPct}% Done`}
+          spark={spk((d) => n(d.inst_complete))}
+          onClick={() => navigate('/v/bihar/ssl/view-ssl-complete-site#completed')}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         />
         <KpiCard
           icon={I_DONE}
           tone="emerald"
+<<<<<<< HEAD
           label="Installation Status"
           sub="Installed / Pending"
           badge={`${instPct}%`}
@@ -866,11 +1019,23 @@ export function Bihar_Installation_SSL_Dashboard() {
             { label: 'Verify Pending', count: num(ssl.verify_pending), onClick: () => openStatusView('verify-pending-light', undefined, 'pending') },
             { label: 'Rejected', count: num(ssl.verify_reject), onClick: () => openStatusView('verify-reject-light') },
           ]}
+=======
+          label="Verification Status"
+          value={loading && !data ? 'ΓÇª' : `${ssl.verify_approved} / ${ssl.verify_pending} / ${ssl.verify_reject}`}
+          sub="Approved / Pending / Rejected"
+          badge={`${approvedPct}% Approved`}
+          spark={spk((d) => n(d.verify_approved))}
+          onClick={() => navigate('/v/bihar/ssl/view-ssl-complete-site?verify=approved#completed')}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         />
         <KpiCard
           icon={I_LIST}
           tone="amber"
           label="Site Assignment Status"
+<<<<<<< HEAD
+=======
+          value={loading && !data ? 'ΓÇª' : `${ssl.site_assigned} / ${ssl.site_not_assigned}`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           sub="Assigned / Not Assigned"
           onClick={() => openStatusView('assign-light')}
           pills={[
@@ -882,6 +1047,10 @@ export function Bihar_Installation_SSL_Dashboard() {
           icon={I_DOC}
           tone="violet"
           label="CMS Upload Status"
+<<<<<<< HEAD
+=======
+          value={loading && !data ? 'ΓÇª' : `${Math.max(0, ssl.complete - ssl.cms_upload_pending)} / ${ssl.cms_upload_pending}`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           sub="Uploaded / Pending"
           badge={ssl.cms_upload_pending > 0 ? `${num(ssl.cms_upload_pending)} Pending` : 'Up-to-date'}
           onClick={() => openStatusView('cms-upload-pending', undefined, 'pending')}
@@ -894,6 +1063,10 @@ export function Bihar_Installation_SSL_Dashboard() {
           icon={I_LIST}
           tone="amber"
           label="Claim Status"
+<<<<<<< HEAD
+=======
+          value={loading && !data ? 'ΓÇª' : `${ssl.claim_applicable} / ${ssl.claim_raised}`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           sub="Applicable / Raised"
           badge={ssl.claim_raised > 0 ? `${num(ssl.claim_raised)} Raised` : undefined}
           spark={spk((d) => n(d.claim_raised))}
@@ -907,6 +1080,10 @@ export function Bihar_Installation_SSL_Dashboard() {
           icon={I_DONE}
           tone="emerald"
           label="Claim Verification"
+<<<<<<< HEAD
+=======
+          value={loading && !data ? 'ΓÇª' : `${ssl.claim_verify_approved} / ${ssl.claim_verify_pending} / ${ssl.claim_verify_reject}`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           sub="Approved / Pending / Rejected"
           onClick={() => openStatusView('claim-verify-approved')}
           pills={[
@@ -919,6 +1096,10 @@ export function Bihar_Installation_SSL_Dashboard() {
           icon={I_COIN}
           tone="cyan"
           label="Payment Status"
+<<<<<<< HEAD
+=======
+          value={loading && !data ? 'ΓÇª' : `${ssl.inst_pay_done} / ${ssl.inst_pay_pending}`}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           sub="Paid / Pending"
           badge={ssl.inst_pay_done > 0 ? 'Disbursed' : undefined}
           spark={spk((d) => n(d.payment_done))}
@@ -950,8 +1131,13 @@ export function Bihar_Installation_SSL_Dashboard() {
           icon={I_COIN}
           tone="emerald"
           label="Disbursed Billing Amount"
+<<<<<<< HEAD
           value={loading && !data ? '…' : cur(ssl.payment_amount)}
           sub="Vendor billing disbursed"
+=======
+          value={loading && !data ? 'ΓÇª' : cur(ssl.payment_amount || ssl.inst_pay_done * 12500)}
+          sub="Vendor Billing Disbursed"
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           badge="Verified"
           onClick={() => openStatusView('pay-done', undefined, 'payment')}
         />
@@ -985,6 +1171,7 @@ export function Bihar_Installation_SSL_Dashboard() {
         <section className="ax-card ax-col--12" role="region" aria-label="Bihar SSL Operations Overview">
           <div className="ax-card__header">
             <div className="ax-card__titles">
+<<<<<<< HEAD
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
               <h3 className="ax-card__title">Bihar · Solar Street Light (SSL) Operations</h3>
               <p className="ax-card__subtitle">{num(ssl.complete)} lights installed across {districtOptions.length} districts in Bihar · {num(todayTotal)} installed today</p>
@@ -1050,6 +1237,11 @@ export function Bihar_Installation_SSL_Dashboard() {
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
               <h2 className="ax-card__title">District Wise Installations</h2>
               <p className="ax-card__subtitle">{num(ssl.complete)} installed of {num(ssl.site_count)} allocated across {districtOptions.length} districts</p>
+=======
+              <span className="ax-card__eyebrow">Execution Throughput</span>
+              <h2 className="ax-card__title">Monthly Installation Trend</h2>
+              <p className="ax-card__subtitle">{num(monthTotal)} installations across {monthly.length} month{monthly.length === 1 ? '' : 's'} ┬╖ {num(todayTotal)} today</p>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
@@ -1173,9 +1365,15 @@ export function Bihar_Installation_SSL_Dashboard() {
         <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Monthly installation throughput">
           <div className="ax-card__header">
             <div className="ax-card__titles">
+<<<<<<< HEAD
               <span className="ax-card__eyebrow">Monthly Execution</span>
               <h2 className="ax-card__title">Monthly Installation Trend</h2>
               <p className="ax-card__subtitle">{num(monthTotal)} installations across {monthly.length} month{monthly.length === 1 ? '' : 's'} · {num(todayTotal)} today</p>
+=======
+              <span className="ax-card__eyebrow">Geographic Breakdown</span>
+              <h2 className="ax-card__title">District-wise Installation Statistics</h2>
+              <p className="ax-card__subtitle">Installations by progress across Bihar districts ┬╖ click bar to filter</p>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             </div>
             <div className="ax-card__actions">
               <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">
@@ -1252,8 +1450,15 @@ export function Bihar_Installation_SSL_Dashboard() {
           </div>
         </section>
 
+<<<<<<< HEAD
         {/* 8. District Wise Detailed Table (12) */}
         <section className="ax-card ax-col--12" role="region" aria-label="District wise summary table">
+=======
+        {/* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+            7. DISTRICT WISE DATA TABLE (EXACT DLE STYLING & TOOLBAR)
+            ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District wise data">
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
@@ -1300,6 +1505,7 @@ export function Bihar_Installation_SSL_Dashboard() {
                 </tr>
               </thead>
               <tbody>
+<<<<<<< HEAD
                 {pagedDistricts.map((d, idx) => (
                   <tr
                     key={d.district}
@@ -1337,6 +1543,77 @@ export function Bihar_Installation_SSL_Dashboard() {
                       {apiError ? 'Could not load districts from server.' : 'No districts match the filter criteria.'}
                     </td>
                   </tr>
+=======
+                {loading && !data ? (
+                  <tr><td className="ax-table__td" colSpan={8} style={emptyCellStyle}><span className="ax-spinner" /> Loading district recordsΓÇª</td></tr>
+                ) : pD.paginatedData.length === 0 ? (
+                  <tr><td className="ax-table__td" colSpan={8} style={emptyCellStyle}>No districts match the filters.</td></tr>
+                ) : (
+                  pD.paginatedData.map((d) => {
+                    const total = n(d.total_light);
+                    const installed = n(d.inst_complete);
+                    const rowPct = pctOf(installed, total);
+                    const isSelected = selectedDistrict.toLowerCase() === d.district.toLowerCase();
+
+                    return (
+                      <tr
+                        key={d.district}
+                        className="ax-table__row"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedDistrict(d.district)}
+                        onKeyDown={onActivate(() => setSelectedDistrict(d.district))}
+                        style={{ cursor: 'pointer', background: isSelected ? 'rgba(var(--ax-accent-rgb), 0.05)' : undefined }}
+                      >
+                        <td className="ax-table__td">
+                          <div className="ax-cluster" style={{ gap: '6px', alignItems: 'center' }}>
+                            <span style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>{d.district}</span>
+                            {isSelected && (
+                              <span className="ax-badge ax-badge--soft ax-badge--accent ax-badge--pill" style={{ fontSize: '10px', padding: '1px 6px' }}>Active</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(total)}</td>
+                        <td className="ax-table__td ax-table__td--num">
+                          <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
+                            <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontWeight: 600, padding: '2px 7px' }}>{num(d.inst_complete)}</span>
+                            <span style={{ color: 'var(--ax-text-muted)', fontSize: '11px' }}>/</span>
+                            <span className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontWeight: 600, padding: '2px 7px' }}>{num(d.inst_pending)}</span>
+                          </div>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num">
+                          <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '2px 6px', fontSize: '11px' }} title="Approved">
+                            <span className="ax-badge__dot" />{num(d.verify_approved)}
+                          </span>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600, color: 'var(--ax-accent)' }}>
+                          {num(d.claim_raised)}
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600, color: 'var(--ax-viz-emerald)' }}>
+                          {num(d.payment_done)}
+                        </td>
+                        <td className="ax-table__td">
+                          <Bar pct={rowPct} />
+                        </td>
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            style={{ height: 26, padding: '0 8px', fontSize: '11px', gap: '4px' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/v/bihar/ssl/view-ssl-complete-site?district=${encodeURIComponent(d.district)}#completed`);
+                            }}
+                            title={`Inspect lights in ${d.district}`}
+                          >
+                            {ICON_EYE}
+                            <span className="ax-btn__label">Sites</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
@@ -1375,6 +1652,107 @@ export function Bihar_Installation_SSL_Dashboard() {
             </div>
           </div>
         </section>
+<<<<<<< HEAD
+=======
+
+        {/* 8. Today's Installation Activity (8 col) & Operations Telemetry (4 col) */}
+        <section className="ax-card ax-col--8" role="region" aria-label="Today's installations">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Site Operations ┬╖ Live {todayLabel}</span>
+              <h2 className="ax-card__title">Today&apos;s Installation Activity</h2>
+              <p className="ax-card__subtitle">{todayTotal} solar street lights installed today across field execution partners</p>
+            </div>
+          </div>
+          <div className="ax-table-wrap">
+            <table className="ax-table ax-table--hover ssl-table--sm ">
+              <thead className="ax-table__head">
+                <tr>
+                  <th className="ax-table__th" scope="col">Sr.</th>
+                  <th className="ax-table__th" scope="col">Installation Partner</th>
+                  <th className="ax-table__th" scope="col">Role</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Today Installed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {today.length === 0 ? (
+                  <tr><td className="ax-table__td" colSpan={4} style={emptyCellStyle}>{loading ? 'LoadingΓÇª' : 'No installations reported today yet.'}</td></tr>
+                ) : (
+                  today.map((t, idx) => (
+                    <tr key={idx} className="ax-table__row">
+                      <td className="ax-table__td" style={{ color: 'var(--ax-text-muted)' }}>{idx + 1}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                        {t.name || `Partner Team #${t.inst_vendor || idx + 1}`}
+                      </td>
+                      <td className="ax-table__td"><span className="ax-badge ax-badge--soft ax-badge--info ax-badge--pill">Installation Partner</span></td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 700 }}>
+                        +{t.today_install} Lights
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="ax-card ax-col--4" role="region" aria-label="Operations Telemetry">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Real-Time Telemetry</span>
+              <h2 className="ax-card__title">Operations Overview</h2>
+              <p className="ax-card__subtitle">Field activity and verification status</p>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            <div>
+              <div className="ax-cluster" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 'var(--ax-space-2)' }}>
+                <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 600, color: 'var(--ax-text-strong)' }}>Top Installation Partners</span>
+                <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill">{today.length} Active Today</span>
+              </div>
+              <div className="ax-statgroup ax-statgroup--stack" style={{ gap: 'var(--ax-space-3)' }}>
+                {today.length === 0 && <div style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>{loading ? 'LoadingΓÇª' : 'No partner data today.'}</div>}
+                {today.map((s, i) => {
+                  const c = AVATAR_COLORS[i % AVATAR_COLORS.length];
+                  const partnerName = s.name || `Team #${s.inst_vendor || i + 1}`;
+                  return (
+                    <div
+                      key={i}
+                      className="ax-cluster"
+                      style={{ width: '100%', gap: 'var(--ax-space-3)', flexWrap: 'nowrap', padding: 0 }}
+                    >
+                      <span className="ax-avatar ax-avatar--sm" style={{ background: `color-mix(in oklab,${c} 22%,transparent)`, color: c, fontWeight: 600 }}>{initials(partnerName)}</span>
+                      <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+                        <div className="ax-truncate" style={{ fontWeight: 'var(--ax-weight-medium)', color: 'var(--ax-text-strong)', fontSize: 'var(--ax-text-sm)' }}>{partnerName}</div>
+                        <div style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-subtle)' }}>Field Installation Partner</div>
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <b className="ax-num" style={{ color: 'var(--ax-viz-emerald)' }}>+{s.today_install}</b>
+                        <span className="ax-kpi__delta ax-kpi__delta--up" style={{ display: 'flex', justifyContent: 'flex-end' }}>{ARROW_UP}today</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="ax-divider" style={{ marginBlock: 'var(--ax-space-4)' }} />
+
+            <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>Quick Actions</span>
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary ax-btn--sm"
+                onClick={() => navigate('/v/ssl/view-ssl-complete-site')}
+              >
+                View Installations ΓåÆ
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       </div>
     </div>
   );

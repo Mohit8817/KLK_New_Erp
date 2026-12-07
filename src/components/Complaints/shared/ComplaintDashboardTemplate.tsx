@@ -11,7 +11,10 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
 import {
+<<<<<<< HEAD
   DashboardSkeleton,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   Pagination,
   usePagination,
   TableExportToolbar,
@@ -366,7 +369,11 @@ const footerStyle = { borderTop: '1px solid var(--ax-border, #e2e8f0)', padding:
 type CloserBucket = 'approved' | 'pending' | 'rejected';
 
 function getCloserBucket(r: ComplaintRecord): CloserBucket {
+<<<<<<< HEAD
   const st = String(r.closer_approved ?? r.status ?? r.complaint_status ?? r.close_status ?? '0')
+=======
+  const st = String(r.closer_approved ?? r.close_status ?? r.status ?? r.complaint_status ?? '0')
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     .toLowerCase()
     .trim();
   if (st === '1' || st === 'approved' || st === 'resolved' || st === 'closed') return 'approved';
@@ -375,7 +382,11 @@ function getCloserBucket(r: ComplaintRecord): CloserBucket {
 }
 
 function isRowAssigned(r: ComplaintRecord): boolean {
+<<<<<<< HEAD
   const v = r.assign_to ?? r.assigned_to ?? r.assign ?? r.vendor_name ?? r.assigned_vendor;
+=======
+  const v = r.assign_to ?? r.assigned_to ?? r.vendor_name ?? r.assigned_vendor;
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   return Boolean(v !== undefined && v !== null && String(v).trim() !== '');
 }
 
@@ -471,6 +482,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
   }, [load]);
 
   /* ───────── Derived Metrics Strictly from Live API Data ───────── */
+<<<<<<< HEAD
   const hasApiDistrictBreakdown = useMemo(
     () =>
       Object.entries(breakdowns).some(
@@ -512,6 +524,27 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
       });
     } else if (rows.length > 0) {
       // Aggregate from live complaint rows only when dashboard API lacks district breakdown
+=======
+  const districtSummaryRows = useMemo<DistrictSummaryRow[]>(() => {
+    const map = new Map<string, DistrictSummaryRow>();
+
+    // Seed from API dashboard district breakdown if available
+    Object.entries(breakdowns).forEach(([k, list]) => {
+      if (!k.startsWith('district_')) return;
+      list.forEach((item) => {
+        const dName = pickRowValue(item, ['district', 'name'], '');
+        if (!dName) return;
+        const tot = Number(pickRowValue(item, ['total', 'total_complaint', 'count'], '0')) || 0;
+        const op = Number(pickRowValue(item, ['open', 'open_count', 'pending'], '0')) || 0;
+        const cl = Number(pickRowValue(item, ['closed', 'close_count', 'resolved'], '0')) || 0;
+        map.set(dName, { district: dName, total: tot, open: op, approved: cl, rejected: 0 });
+      });
+    });
+
+    // Aggregate from live complaint rows
+    if (rows.length > 0) {
+      map.clear();
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       rows.forEach((r) => {
         const dName = pickRowValue(r, ['district', 'f_district'], 'Unknown');
         const entry = map.get(dName) || { district: dName, total: 0, open: 0, approved: 0, rejected: 0 };
@@ -527,7 +560,11 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
     const all = [...map.values()].sort((a, b) => b.total - a.total || a.district.localeCompare(b.district));
     if (selectedDistrict === 'All') return all;
     return all.filter((r) => r.district === selectedDistrict);
+<<<<<<< HEAD
   }, [breakdowns, hasApiDistrictBreakdown, rows, selectedDistrict]);
+=======
+  }, [breakdowns, rows, selectedDistrict]);
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 
   const districtOptions = useMemo(() => {
     const set = new Set<string>();
@@ -536,7 +573,11 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
       if (d) set.add(d);
     });
     Object.entries(breakdowns).forEach(([k, list]) => {
+<<<<<<< HEAD
       if (!k.startsWith('district_') && k !== 'districts') return;
+=======
+      if (!k.startsWith('district_')) return;
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       list.forEach((item) => {
         const d = pickRowValue(item, ['district', 'name'], '');
         if (d) set.add(d);
@@ -551,6 +592,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
   }, [rows, selectedDistrict]);
 
   const stats = useMemo(() => {
+<<<<<<< HEAD
     const useRootApiSummary = selectedDistrict === 'All' && hasApiSummary;
     const selectedApiDist =
       selectedDistrict !== 'All' && hasApiDistrictBreakdown ? districtSummaryRows[0] : undefined;
@@ -583,6 +625,25 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
 
     return { total, open, assigned, unassigned, pending, approved, rejected };
   }, [districtSummaryRows, hasApiDistrictBreakdown, hasApiSummary, scopedRows, selectedDistrict, summary]);
+=======
+    const useApiSummary = selectedDistrict === 'All' && rows.length === 0;
+    const total = useApiSummary
+      ? Number(summary.total_complaint ?? summary.total ?? 0)
+      : scopedRows.length || Number(summary.total_complaint ?? 0);
+    const approved = useApiSummary
+      ? Number(summary.close_complaint ?? summary.closed ?? 0)
+      : scopedRows.filter((r) => getCloserBucket(r) === 'approved').length;
+    const rejected = scopedRows.filter((r) => getCloserBucket(r) === 'rejected').length;
+    const open = useApiSummary
+      ? Number(summary.open_complaint ?? summary.open ?? 0)
+      : scopedRows.filter((r) => getCloserBucket(r) !== 'approved').length;
+    const assigned = scopedRows.filter((r) => isRowAssigned(r) && getCloserBucket(r) !== 'approved').length;
+    const unassigned = Math.max(0, open - assigned);
+    const pending = scopedRows.filter((r) => getCloserBucket(r) === 'pending').length;
+
+    return { total, open, assigned, unassigned, pending, approved, rejected };
+  }, [rows.length, scopedRows, selectedDistrict, summary]);
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 
   const deferredQuery = useDeferredValue(registerQuery);
   const filteredRegisterRows = useMemo(() => {
@@ -628,6 +689,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-12);
   }, [scopedRows]);
 
+<<<<<<< HEAD
   // Village / Block / Panchayat hotspot breakdown (prefer API breakdown when viewing All districts)
   const topVillages = useMemo(() => {
     const apiLocEntries = Object.entries(breakdowns).filter(
@@ -694,12 +756,39 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
       })
       .filter((bd) => bd.rowsData.length > 0);
   }, [breakdowns, config.dashboard.breakdowns]);
+=======
+  // Village breakdown (from API village_* or rows)
+  const topVillages = useMemo(() => {
+    const map = new Map<string, number>();
+    Object.entries(breakdowns).forEach(([k, list]) => {
+      if (!k.startsWith('village_')) return;
+      list.forEach((item) => {
+        const vName = pickRowValue(item, ['village', 'name'], '');
+        if (!vName) return;
+        const cnt = Number(pickRowValue(item, ['total', 'total_complaint', 'count'], '0')) || 0;
+        map.set(vName, (map.get(vName) || 0) + cnt);
+      });
+    });
+    if (scopedRows.length > 0) {
+      map.clear();
+      scopedRows.forEach((r) => {
+        const vName = pickRowValue(r, ['village', 'block', 'panchayat', 'location'], '');
+        if (vName) map.set(vName, (map.get(vName) || 0) + 1);
+      });
+    }
+    return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [breakdowns, scopedRows]);
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 
   // Top Assigned Vendors
   const topVendors = useMemo(() => {
     const map = new Map<string, number>();
     scopedRows.forEach((r) => {
+<<<<<<< HEAD
       const raw = r.assign_to ?? r.assigned_to ?? r.assign ?? r.vendor_name ?? r.assigned_vendor;
+=======
+      const raw = r.assign_to ?? r.assigned_to ?? r.vendor_name ?? r.assigned_vendor;
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       if (raw === undefined || raw === null || String(raw).trim() === '') return;
       const key = String(raw).trim();
       const label = vendorsMap[key] || key;
@@ -781,6 +870,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
 
   const stamp = new Date().toISOString().slice(0, 10);
 
+<<<<<<< HEAD
   if (
     loading &&
     rows.length === 0 &&
@@ -790,6 +880,8 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
     return <DashboardSkeleton />;
   }
 
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
@@ -1453,6 +1545,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
           </div>
         </section>
 
+<<<<<<< HEAD
         {/* 9b. Additional API Breakdown Tables (e.g. Block SSL, Panchayat SSL, Village / Taluka) */}
         {extraBreakdownTables.map((bd, bdIdx) => {
           const isEvenCount = extraBreakdownTables.length % 2 === 0;
@@ -1536,6 +1629,8 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
           );
         })}
 
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         {/* 10. Complaint Register (8 col) + Recent Complaints Timeline (4 col) */}
         <section className="ax-card ax-col--8" role="region" aria-label="Complaint Register">
           <div className="ax-card__header">
@@ -1590,6 +1685,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
                       {registerPreviewCols.map((col) => {
                         const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
                         const val = pickRowValue(row, keys, col.fallback ?? '—');
+<<<<<<< HEAD
                         const isCompact = col.key === 'site_name' || col.key === 'location' || col.kind === 'clamp';
                         return (
                           <td key={col.key} className="ax-table__td" style={col.kind === 'accent' ? { fontWeight: 700, color: 'var(--ax-accent)' } : undefined}>
@@ -1612,6 +1708,11 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
                             ) : (
                               val
                             )}
+=======
+                        return (
+                          <td key={col.key} className="ax-table__td" style={col.kind === 'accent' ? { fontWeight: 700, color: 'var(--ax-accent)' } : undefined}>
+                            {val}
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
                           </td>
                         );
                       })}

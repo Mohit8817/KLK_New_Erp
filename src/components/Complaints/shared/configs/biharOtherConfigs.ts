@@ -1,4 +1,5 @@
 import { COMPLAINT_APIS } from '../../Complaint_APIS';
+<<<<<<< HEAD
 import {
   complaintPortalService,
   normalizeOptions,
@@ -127,6 +128,22 @@ function buildBiharSrtColumns(isOpenTab: boolean): ComplaintColumnConfig[] {
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * BIHAR SRT (LIVE API)
+=======
+import type { ComplaintModuleConfig } from '../complaintTypes';
+import {
+  buildSrtColumns,
+  buildSslColumns,
+  CLOSE_STATUS_MODAL,
+  CLOSURE_FIELDS_OPTIONAL_FILES,
+  LIVE_KPIS,
+  LIVE_TABS,
+  SSL_COMPLAINT_ISSUES,
+  SSL_SOURCE_OPTIONS,
+} from './sharedHelpers';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * BIHAR SRT
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
  * ═══════════════════════════════════════════════════════════════════════════ */
 export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
   id: 'bihar.srt',
@@ -150,7 +167,11 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
     title: 'Add Bihar SRT Complaint',
     editTitle: 'Edit Bihar SRT Complaint',
     subtitle: 'The field labels marked with * are required input fields.',
+<<<<<<< HEAD
     cardSubtitle: 'Select District and Site Name to auto-populate DISCOM, CA No & technical details.',
+=======
+    cardSubtitle: 'The field labels marked with * are required input fields.',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     submitLabel: 'Submit Bihar SRT Complaint →',
     editSubmitLabel: 'Update Bihar SRT Complaint',
     sections: [
@@ -158,6 +179,7 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
         id: 'bsrt-sec-1',
         title: 'District & Site Information',
         pillLabel: 'District & Site',
+<<<<<<< HEAD
         description: 'Select District and Site Name to fetch rooftop installation details',
         fields: [
           { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
@@ -202,6 +224,14 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
           },
           { name: 'discom', label: 'DISCOM', type: 'text' },
           { name: 'dept_name', label: 'Department', type: 'text', hydrateKeys: ['dept_name', 'department'] },
+=======
+        description: 'Select District and enter rooftop site, DISCOM, department, location & firm',
+        fields: [
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'site_name', label: 'Name of the Site', type: 'text', required: true },
+          { name: 'discom', label: 'DISCOM', type: 'text' },
+          { name: 'department', label: 'Department', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { name: 'location', label: 'Location', type: 'text' },
           { name: 'firm_name', label: 'Firm Name', type: 'text' },
         ],
@@ -224,12 +254,21 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
         id: 'bsrt-sec-3',
         title: 'Upload Files (1 to 4)',
         pillLabel: 'Attachments',
+<<<<<<< HEAD
         description: 'Attach up to 4 supporting documents or site photos (Max 10 MB each)',
         fields: [
           { name: 'file', label: 'Upload File - 1', type: 'file', accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file_url', 'file', 'document'] },
           { name: 'file2', label: 'Upload File - 2', type: 'file', accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file2_url', 'file2'] },
           { name: 'file3', label: 'Upload File - 3', type: 'file', accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file3_url', 'file3'] },
           { name: 'file4', label: 'Upload File - 4', type: 'file', accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file4_url', 'file4'] },
+=======
+        description: 'Attach up to 4 supporting documents or site photos (Max 5 MB each)',
+        fields: [
+          { name: 'file1', label: 'Upload File - 1', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+          { name: 'file2', label: 'Upload File - 2', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+          { name: 'file3', label: 'Upload File - 3', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+          { name: 'file4', label: 'Upload File - 4', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
@@ -261,6 +300,7 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
     exportFileBase: 'Bihar_SRT_Complaints',
     exportTitle: 'Bihar SRT Complaints',
     kpis: LIVE_KPIS,
+<<<<<<< HEAD
     tabs: [
       LIVE_TABS[0],
       {
@@ -278,11 +318,18 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign',
       payloadStatusKey: '',
     },
+=======
+    tabs: LIVE_TABS,
+    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
+    columns: buildSrtColumns('bihar'),
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close Bihar SRT Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_BIHAR_SRT,
     },
     actionModal: {
@@ -330,10 +377,23 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file2', keys: ['r_file2_url', 'r_file2'], label: 'Resolved Doc 2' },
       { key: 'r_file3', keys: ['r_file3_url', 'r_file3'], label: 'Resolved Doc 3' },
       { key: 'r_file4', keys: ['r_file4_url', 'r_file4'], label: 'Resolved Doc 4' },
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+    },
+    actionModal: CLOSE_STATUS_MODAL,
+    allowEdit: true,
+    allowDelete: true,
+    detailTitle: 'Bihar SRT Complaint Details',
+    photoFields: [
+      { key: 'file1', keys: ['document', 'file1', 'file'], label: 'Document 1' },
+      { key: 'file2', keys: ['file2'], label: 'Document 2' },
+      { key: 'r_file', keys: ['r_file', 'resolved_document'], label: 'Resolved Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'Bihar SRT Complaint Dashboard',
+<<<<<<< HEAD
     subtitle: 'Live Bihar SRT complaint counts and district breakdown from API',
     breakdowns: [
       {
@@ -344,11 +404,18 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total', 'count'],
       },
     ],
+=======
+    subtitle: 'Overview of open and resolved Bihar SRT complaints',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
+<<<<<<< HEAD
  * BIHAR SSL (LIVE API + VIEW + VIEW ALL)
+=======
+ * BIHAR SSL (VIEW + VIEW ALL)
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
  * ═══════════════════════════════════════════════════════════════════════════ */
 export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
   id: 'bihar.ssl',
@@ -373,12 +440,17 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
     title: 'Add Bihar SSL Complaint',
     editTitle: 'Edit Bihar SSL Complaint',
     subtitle: 'The field labels marked with * are required input fields.',
+<<<<<<< HEAD
     cardSubtitle: 'Select District → Block → Panchayat → Ward → Pole to auto-fill pole hardware details.',
+=======
+    cardSubtitle: 'The field labels marked with * are required input fields.',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     submitLabel: 'Submit Bihar SSL Complaint →',
     editSubmitLabel: 'Update Bihar SSL Complaint',
     sections: [
       {
         id: 'bssl-sec-1',
+<<<<<<< HEAD
         title: 'Complaint Date & Pole Lookup',
         pillLabel: 'Date & Location',
         description: 'Cascading District, Block, Panchyat, Ward and Pole lookup',
@@ -485,6 +557,18 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
               };
             },
           },
+=======
+        title: 'Complaint Date & Location',
+        pillLabel: 'Date & Location',
+        description: 'Complaint Date, District, Block, Panchyat, Ward No, Pole No & Light No',
+        fields: [
+          { name: 'complaint_date', label: 'Complaint Date', type: 'date', required: true },
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'block', label: 'Block', type: 'text' },
+          { name: 'panchyat', label: 'Panchyat', type: 'text', hydrateKeys: ['panchayat', 'panchyat'] },
+          { name: 'ward_no', label: 'Ward No', type: 'text' },
+          { name: 'pole_no', label: 'Pole No', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { name: 'light_no', label: 'Light No', type: 'text' },
         ],
       },
@@ -492,12 +576,21 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
         id: 'bssl-sec-2',
         title: 'Beneficiary, GPS & Luminary Hardware',
         pillLabel: 'Hardware & GPS',
+<<<<<<< HEAD
         description: 'Auto-populated Beneficiary, Contact, GPS, Luminary, SIM, Battery & Module details',
         fields: [
           { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
           { name: 'contact_no', label: 'Contact No.', type: 'tel', required: true, exactDigits: 10, placeholder: '10-digit mobile number' },
           { name: 'latitude', label: 'Latitude', type: 'text', numericOnly: true },
           { name: 'longitude', label: 'Longitude', type: 'text', numericOnly: true },
+=======
+        description: 'Beneficiary Name, Contact No., GPS, Along With Pole, Luminary, SIM, Battery, Module & Installation Date',
+        fields: [
+          { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
+          { name: 'contact_no', label: 'Contact No.', type: 'tel' },
+          { name: 'latitude', label: 'Latitude', type: 'text' },
+          { name: 'longitude', label: 'Longitude', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { name: 'along_with_pole', label: 'Along With Pole', type: 'text' },
           { name: 'luminary_no', label: 'Luminary No.', type: 'text' },
           { name: 'sim_no', label: 'SIM No.', type: 'text' },
@@ -510,15 +603,25 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
         id: 'bssl-sec-3',
         title: 'Upload File, Source, Issue & Send SMS',
         pillLabel: 'Issue & File',
+<<<<<<< HEAD
         description: 'Upload File (Required, Max 5 MB), Complaint Source, Complaint Issue, Complaint & Send SMS',
         fields: [
           { name: 'complaint_source', label: 'Complaint Source', type: 'text', placeholder: 'e.g. Phone / Self / Onsite' },
           { name: 'complaint_issue', label: 'Complaint Issue', type: 'select', required: true, options: SSL_COMPLAINT_ISSUES },
+=======
+        description: 'Upload File, Complaint Source (Self/Onsite), Complaint Issue, Complaint & Send SMS',
+        fields: [
+          { name: 'complaint_source', label: 'Complaint Source', type: 'select', options: SSL_SOURCE_OPTIONS },
+          { name: 'complaint_issue', label: 'Complaint Issue', type: 'select', options: SSL_COMPLAINT_ISSUES },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           {
             name: 'sms',
             label: 'Send SMS',
             type: 'radio',
+<<<<<<< HEAD
             required: true,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             defaultValue: 'No',
             options: [
               { value: 'Yes', label: 'Yes' },
@@ -526,6 +629,7 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
             ],
           },
           { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the Bihar SSL complaint...' },
+<<<<<<< HEAD
           {
             name: 'file',
             label: 'Upload File',
@@ -535,20 +639,31 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
             helperText: 'JPG, JPEG, PNG or PDF (Max 5 MB)',
             existingFileKeys: ['file_url', 'file', 'document'],
           },
+=======
+          { name: 'file', label: 'Upload File', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
   },
   table: {
+<<<<<<< HEAD
     title: 'View Bihar SSL Complaints',
     subtitle: 'Manage Bihar SSL complaints, source (Self/Onsite), assignment & closer approval',
     cardTitle: 'Bihar SSL Complaints',
     viewAllTitle: 'View Bihar SSL All Complaints',
+=======
+    title: 'View bihar SSL Complaints',
+    subtitle: 'Manage Bihar SSL complaints, source (Self/Onsite), assignment & closer approval',
+    cardTitle: 'Bihar SSL Complaints',
+    viewAllTitle: 'View bihar SSL All Complaints',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     viewAllSubtitle: 'Complete Bihar SSL complaint register across all districts & blocks',
     searchPlaceholder: 'Search complaint ID, district, block, pole no, luminary, beneficiary...',
     exportFileBase: 'Bihar_SSL_Complaints',
     exportTitle: 'Bihar SSL Complaints',
     kpis: LIVE_KPIS,
+<<<<<<< HEAD
     tabs: [
       LIVE_TABS[0],
       {
@@ -568,11 +683,19 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign',
       payloadStatusKey: '',
     },
+=======
+    tabs: LIVE_TABS,
+    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
+    columns: buildSslColumns('bihar', true),
+    viewAllColumns: buildSslColumns('bihar', false),
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close Bihar SSL Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_BIHAR_SSL,
     },
     actionModal: {
@@ -610,10 +733,23 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
       { key: 'document', keys: ['file_url', 'document', 'file'], label: 'Document' },
       { key: 'r_file', keys: ['r_file_url', 'r_file', 'resolved_image'], label: 'Resolved Image' },
       { key: 'r_file2', keys: ['r_file2_url', 'r_file2', 'resolved_document'], label: 'Resolved Document' },
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+    },
+    actionModal: CLOSE_STATUS_MODAL,
+    allowEdit: true,
+    allowDelete: true,
+    detailTitle: 'Bihar SSL Complaint Details',
+    photoFields: [
+      { key: 'document', keys: ['document', 'file'], label: 'Document' },
+      { key: 'r_file', keys: ['r_file', 'resolved_image'], label: 'Resolved Image' },
+      { key: 'r_file2', keys: ['r_file2', 'resolved_document'], label: 'Resolved Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'Bihar SSL Complaint Dashboard',
+<<<<<<< HEAD
     subtitle: 'Live Bihar SSL complaint counts and district / block / panchayat breakdown from API',
     breakdowns: [
       {
@@ -638,5 +774,8 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total', 'count'],
       },
     ],
+=======
+    subtitle: 'Overview of open and resolved Bihar SSL complaints',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };

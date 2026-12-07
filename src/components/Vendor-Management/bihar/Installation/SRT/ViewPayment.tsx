@@ -353,7 +353,11 @@ interface StatusMeta {
   tone: BadgeTone;
 }
 
+<<<<<<< HEAD
 // Verify inst_pay*_status mapping against backend response
+=======
+// ⚠️ Mapping guess hai (inst_pay*_status) — backend ke hisaab se confirm kar lena
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 const PAY_STATUS: Record<number, StatusMeta> = {
   0: { label: 'Pending', tone: 'warning' },
   1: { label: 'Complete', tone: 'success' },
@@ -447,7 +451,11 @@ export function BiharSRTInstallationViewPayment() {
       setLoading(true);
       setErrorMsg('');
 
+<<<<<<< HEAD
       // Vendor is filtered client-side by id rather than sent to the server
+=======
+      // vendor server ko nahi bhej rahe (client-side filter by id)
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
       const res = await biharAdminService.getViewSrtPayments({
         from: appliedFilters.fromDate || undefined,
         to: appliedFilters.toDate || undefined,
@@ -473,15 +481,26 @@ export function BiharSRTInstallationViewPayment() {
           return {
             id: item.id ?? idx + 1,
             vendor_id: vId,
+<<<<<<< HEAD
             vendor_name: vMap.get(vId) || vId || '-',
             state: item.state || '-',
             district: item.district || '-',
             site_name: item.site_name || '-',
+=======
+            vendor_name: vMap.get(vId) || vId || '—',
+            state: item.state || '—',
+            district: item.district || '—',
+            site_name: item.site_name || '—',
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             claim_raised_date: item.inst_claim_date || '',
             claim_invoice: item.inst_claim_invoice || '',
             claim_amount: num(item.inst_claim_amount),
             claim_approved_date: item.inst_claim_update_date || '',
+<<<<<<< HEAD
             // API only returns ID; display logged-in user name when ID matches
+=======
+            // API sirf ID deti hai; login user ki ID match ho to naam dikhao
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             claim_approved_by: apprBy ? (apprBy === loginId ? d.loginName || apprBy : apprBy) : '',
             pay_date: item[`inst_pay${k}_date`] || '',
             pay_amount: num(item[`inst_pay${k}`]),
@@ -542,6 +561,7 @@ export function BiharSRTInstallationViewPayment() {
     [payments]
   );
 
+<<<<<<< HEAD
   const normalizeYmd = (raw?: string | null): string => {
     if (!raw) return '';
     const s = String(raw).trim();
@@ -571,6 +591,18 @@ export function BiharSRTInstallationViewPayment() {
       if (appliedFilters.payStatus !== 'All' && Number(item.pay_status ?? 0) !== Number(appliedFilters.payStatus)) {
         return false;
       }
+=======
+  // Filtered list
+  const filteredPayments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return payments.filter((item) => {
+      if (item.milestone !== activeMilestone) return false;
+      const day = (item.claim_raised_date || '').slice(0, 10);
+      if (appliedFilters.fromDate && day && day < appliedFilters.fromDate) return false;
+      if (appliedFilters.toDate && day && day > appliedFilters.toDate) return false;
+      if (appliedFilters.vendor && item.vendor_id !== appliedFilters.vendor) return false;
+      if (appliedFilters.payStatus !== 'All' && item.pay_status !== Number(appliedFilters.payStatus)) return false;
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
       if (q) {
         return (
           item.vendor_name.toLowerCase().includes(q) ||
@@ -609,6 +641,7 @@ export function BiharSRTInstallationViewPayment() {
       { header: 'District', accessor: (r) => r.district },
       { header: 'Site Name', accessor: (r) => r.site_name },
       { header: 'Claim Raised Date', accessor: (r) => fmtDate(r.claim_raised_date) },
+<<<<<<< HEAD
       { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || '-' },
       { header: 'Claim Amount (₹)', accessor: (r) => r.claim_amount },
       { header: 'Claim Approved Date', accessor: (r) => fmtDate(r.claim_approved_date) },
@@ -616,6 +649,15 @@ export function BiharSRTInstallationViewPayment() {
       { header: `${tabLabel} Date`, accessor: (r) => fmtDate(r.pay_date) },
       { header: `${tabLabel} Amount (₹)`, accessor: (r) => r.pay_amount },
       { header: 'Remarks', accessor: (r) => r.remarks || '-' },
+=======
+      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || '—' },
+      { header: 'Claim Amount (₹)', accessor: (r) => r.claim_amount },
+      { header: 'Claim Approved Date', accessor: (r) => fmtDate(r.claim_approved_date) },
+      { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by || '—' },
+      { header: `${tabLabel} Date`, accessor: (r) => fmtDate(r.pay_date) },
+      { header: `${tabLabel} Amount (₹)`, accessor: (r) => r.pay_amount },
+      { header: 'Remarks', accessor: (r) => r.remarks || '—' },
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
       { header: `${tabLabel} Status`, accessor: (r) => (PAY_STATUS[r.pay_status] ?? PAY_STATUS[0]).label },
     ],
     [tabLabel]
@@ -876,7 +918,11 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="accent"
           label="Total Requests"
+<<<<<<< HEAD
           value={loading ? '-' : kpi.total}
+=======
+          value={loading ? '—' : kpi.total}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
           sub={`${tabLabel} claims`}
         />
         <KpiCard
@@ -888,7 +934,11 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="emerald"
           label="Payment Complete"
+<<<<<<< HEAD
           value={loading ? '-' : kpi.complete}
+=======
+          value={loading ? '—' : kpi.complete}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
           sub={`${tabLabel} released`}
         />
         <KpiCard
@@ -900,7 +950,11 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="amber"
           label="Payment Pending"
+<<<<<<< HEAD
           value={loading ? '-' : kpi.pending}
+=======
+          value={loading ? '—' : kpi.pending}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
           sub="Awaiting release"
         />
         <KpiCard
@@ -912,7 +966,11 @@ export function BiharSRTInstallationViewPayment() {
           }
           tone="cyan"
           label="Amount Paid"
+<<<<<<< HEAD
           value={loading ? '-' : rupee(kpi.paidAmount)}
+=======
+          value={loading ? '—' : rupee(kpi.paidAmount)}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
           sub={`Total ${tabLabel} released`}
         />
       </div>
@@ -1128,6 +1186,7 @@ export function BiharSRTInstallationViewPayment() {
                         <MediaFileThumbnail file={r.claim_invoice} onClick={openMedia} />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#047857' }}>
+<<<<<<< HEAD
                         {r.claim_amount ? rupee(r.claim_amount) : '-'}
                       </td>
                       <td className="ax-table__td ax-num">{fmtDate(r.claim_approved_date)}</td>
@@ -1138,6 +1197,18 @@ export function BiharSRTInstallationViewPayment() {
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.remarks}>
                         {r.remarks || '-'}
+=======
+                        {r.claim_amount ? rupee(r.claim_amount) : '—'}
+                      </td>
+                      <td className="ax-table__td ax-num">{fmtDate(r.claim_approved_date)}</td>
+                      <td className="ax-table__td">{r.claim_approved_by || '—'}</td>
+                      <td className="ax-table__td ax-num">{fmtDate(r.pay_date)}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 700, color: '#2563eb' }}>
+                        {r.pay_amount ? rupee(r.pay_amount) : '—'}
+                      </td>
+                      <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.remarks}>
+                        {r.remarks || '—'}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {r.pay_status === 1 ? (

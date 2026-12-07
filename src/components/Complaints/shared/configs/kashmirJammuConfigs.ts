@@ -1,4 +1,5 @@
 import { COMPLAINT_APIS } from '../../Complaint_APIS';
+<<<<<<< HEAD
 import { complaintPortalService, normalizeOptions } from '../complaintPortalService';
 import type {
   ComplaintActionFieldConfig,
@@ -8,16 +9,24 @@ import type {
   ComplaintRecord,
 } from '../complaintTypes';
 import {
+=======
+import type { ComplaintColumnConfig, ComplaintFormSectionConfig, ComplaintModuleConfig } from '../complaintTypes';
+import {
+  buildSrtColumns,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   buildSslColumns,
   CLOSER_BADGE_MAP,
   CLOSE_STATUS_MODAL,
   CLOSURE_FIELDS_OPTIONAL_FILES,
   LIVE_KPIS,
   LIVE_TABS,
+<<<<<<< HEAD
   pickDetailValue,
   renderSummaryCell,
   SOURCE_BADGE_MAP,
   SSL_CLOSE_STATUS_MODAL,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 } from './sharedHelpers';
 
 function buildSwpModule(state: 'kashmir' | 'jammu', stateLabel: string): ComplaintModuleConfig {
@@ -47,7 +56,11 @@ function buildSwpModule(state: 'kashmir' | 'jammu', stateLabel: string): Complai
     { key: 'r_file', header: 'Resolved Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
     { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] },
     { key: 'status', header: 'Closer Aproved', kind: 'badge', keys: ['status', 'closer_approved', 'close_status'], badgeMap: CLOSER_BADGE_MAP },
+<<<<<<< HEAD
     { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
+=======
+    { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   ];
 
   const sections: ComplaintFormSectionConfig[] = [
@@ -191,7 +204,11 @@ function buildSwpModule(state: 'kashmir' | 'jammu', stateLabel: string): Complai
             { label: 'Resolved By', keys: ['resolved_by'] },
             { label: 'Resolved Date', keys: ['resolved_date', 'manual_close_date'] },
             { label: 'Resolved Remark', keys: ['remarks', 'resolved_remark'] },
+<<<<<<< HEAD
             { label: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
+=======
+            { label: 'Created By', keys: ['created_by_name', 'created_by'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           ],
         },
       ],
@@ -207,6 +224,7 @@ function buildSwpModule(state: 'kashmir' | 'jammu', stateLabel: string): Complai
   };
 }
 
+<<<<<<< HEAD
 const CLOSURE_FIELDS_KASHMIR_SWP: ComplaintActionFieldConfig[] = [
   { name: 'assign', label: 'Assign To Vendor', type: 'select', required: false, useVendorsList: true },
   { name: 'resolved_by', label: 'Resolved By', type: 'text', required: true, placeholder: 'Technician / Engineer Name' },
@@ -633,6 +651,13 @@ const JAMMU_SHL_CLOSED_COLUMNS: ComplaintColumnConfig[] = [
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * JAMMU SHL (LIVE API)
+=======
+export const KASHMIR_SWP_CONFIG = buildSwpModule('kashmir', 'Kashmir');
+export const JAMMU_SWP_CONFIG = buildSwpModule('jammu', 'Jammu');
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * JAMMU SHL
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
  * ═══════════════════════════════════════════════════════════════════════════ */
 export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
   id: 'jammu.shl',
@@ -653,17 +678,27 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
     { label: 'SHL Complaint', href: '/shl-complaint-dashboard/jammu' },
   ],
   form: {
+<<<<<<< HEAD
     title: 'Add Jammu SHL Complaint',
     editTitle: 'Edit Jammu SHL Complaint',
     subtitle: 'The field labels marked with * are required input fields.',
     cardSubtitle: 'Select District → Block → Location → Beneficiary Name to auto-populate SHL details.',
     submitLabel: 'Submit Jammu SHL Complaint →',
     editSubmitLabel: 'Update Jammu SHL Complaint',
+=======
+    title: 'Add Jammu SHL Complaints',
+    editTitle: 'Edit Jammu SHL Complaint',
+    subtitle: 'The field labels marked with * are required input fields.',
+    cardSubtitle: 'The field labels marked with * are required input fields.',
+    submitLabel: 'Submit SHL Complaint →',
+    editSubmitLabel: 'Update SHL Complaint',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     sections: [
       {
         id: 'jshl-sec-1',
         title: 'Location & Beneficiary Selection',
         pillLabel: 'Location & Beneficiary',
+<<<<<<< HEAD
         description: 'Cascading District, Block, Location (Address) and Beneficiary Name lookup',
         fields: [
           { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
@@ -730,10 +765,19 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
               };
             },
           },
+=======
+        description: 'Select District, Block, Location and Beneficiary Name',
+        fields: [
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'block', label: 'Block', type: 'select', optionsKey: 'block', dependsOn: ['district'], required: true },
+          { name: 'location', label: 'Location', type: 'select', optionsKey: 'location', dependsOn: ['block'], required: true },
+          { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'select', optionsKey: 'beneficiary_name', dependsOn: ['location'], required: true },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
         id: 'jshl-sec-2',
+<<<<<<< HEAD
         title: 'Project, Contact & Installation Details',
         pillLabel: 'Project Details',
         description: 'UID, Contact No, Phase, Project, Application No and Installation date',
@@ -752,12 +796,24 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
             visibleWhen: (_vals, editing) => editing,
             hydrateKeys: ['complaint_date', 'created_at'],
           },
+=======
+        title: 'Project & Installation Details',
+        pillLabel: 'Project Details',
+        description: 'Phase, Mobile, Project, Application No and Installation status',
+        fields: [
+          { name: 'phase', label: 'Phase', type: 'text' },
+          { name: 'mobile', label: 'Mobile', type: 'tel' },
+          { name: 'project', label: 'Project', type: 'text' },
+          { name: 'application_no', label: 'Application No', type: 'text' },
+          { name: 'installation', label: 'Installation', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
         id: 'jshl-sec-3',
         title: 'Document, Complaint & Send SMS',
         pillLabel: 'Complaint & File',
+<<<<<<< HEAD
         description: 'Upload supporting document (max 5 MB), enter complaint details, and choose Send SMS option',
         fields: [
           {
@@ -777,11 +833,21 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
             required: true,
             defaultValue: 'No',
             hydrateKeys: ['send_sms', 'sms'],
+=======
+        description: 'Upload supporting document, enter complaint details, and choose Send SMS option',
+        fields: [
+          {
+            name: 'sms',
+            label: 'Send SMS',
+            type: 'radio',
+            defaultValue: 'No',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             options: [
               { value: 'Yes', label: 'Yes' },
               { value: 'No', label: 'No' },
             ],
           },
+<<<<<<< HEAD
           {
             name: 'complaint',
             label: 'Complaint',
@@ -789,6 +855,15 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
             required: true,
             colSpan: 'full',
             placeholder: 'Describe the Jammu SHL complaint in detail...',
+=======
+          { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the SHL complaint...' },
+          {
+            name: 'document',
+            label: 'Document',
+            type: 'file',
+            accept: '.jpg,.jpeg,.png,.pdf',
+            helperText: 'JPG, JPEG, PNG or PDF (Max 5 MB)',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           },
         ],
       },
@@ -798,6 +873,7 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
     title: 'View Jammu SHL Complaints',
     subtitle: 'Manage Jammu SHL complaints, assignment, closure & approval status',
     cardTitle: 'Jammu SHL Complaints',
+<<<<<<< HEAD
     searchPlaceholder: 'Search complaint ID, beneficiary, district, block, location, application...',
     exportFileBase: 'Jammu_SHL_Complaints',
     exportTitle: 'Jammu SHL Complaints',
@@ -846,11 +922,45 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign_to',
       payloadStatusKey: '',
     },
+=======
+    searchPlaceholder: 'Search complaint ID, district, block, location, application, luminary...',
+    exportFileBase: 'Jammu_SHL_Complaints',
+    exportTitle: 'Jammu SHL Complaints',
+    kpis: LIVE_KPIS,
+    tabs: LIVE_TABS,
+    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
+    columns: [
+      { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+      { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
+      { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+      { key: 'complaint_by', header: 'Complaint By', keys: ['complaint_by', 'created_by'] },
+      { key: 'state', header: 'State', keys: ['state'], fallback: 'jammu' },
+      { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
+      { key: 'block', header: 'Block', keys: ['block'] },
+      { key: 'location', header: 'Location', keys: ['location'] },
+      { key: 'phase', header: 'Phase', keys: ['phase'] },
+      { key: 'application_no', header: 'Application', kind: 'monospace', keys: ['application_no', 'application'] },
+      { key: 'luminary_no', header: 'Luminary No', kind: 'monospace', keys: ['luminary_no'] },
+      { key: 'contact_no', header: 'Contact No', kind: 'monospace', keys: ['contact_no', 'mobile'] },
+      { key: 'document', header: 'Complaint Document', kind: 'image', keys: ['document', 'file'] },
+      { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
+      { key: 'assigned_date', header: 'Assigned Date', keys: ['assigned_date'] },
+      { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
+      { key: 'closed_date', header: 'Closed Date', keys: ['closed_date', 'manual_close_date', 'close_date'] },
+      { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
+      { key: 'remarks', header: 'Resolver Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
+      { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
+      { key: 'r_file', header: 'Resolver Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
+      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['status', 'closer_approval', 'close_status'], badgeMap: CLOSER_BADGE_MAP },
+    ],
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close Jammu SHL Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_JAMMU_SHL,
     },
     actionModal: {
@@ -870,6 +980,11 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
         },
       ],
     },
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+    },
+    actionModal: CLOSE_STATUS_MODAL,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     allowEdit: true,
     allowDelete: true,
     detailTitle: 'Jammu SHL Complaint Details',
@@ -877,12 +992,20 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
       {
         title: 'Location & Application',
         fields: [
+<<<<<<< HEAD
           { label: 'Beneficiary Name', keys: ['beneficiary_name'] },
           { label: 'UID', keys: ['uid'], type: 'monospace' },
           { label: 'District', keys: ['district'] },
           { label: 'Block / Location', keys: ['block', 'location', 'address'] },
           { label: 'Phase', keys: ['phase'] },
           { label: 'Application No', keys: ['application_no', 'application'], type: 'monospace' },
+=======
+          { label: 'District', keys: ['district'] },
+          { label: 'Block / Location', keys: ['block', 'location'] },
+          { label: 'Phase', keys: ['phase'] },
+          { label: 'Application No', keys: ['application_no', 'application'], type: 'monospace' },
+          { label: 'Luminary No', keys: ['luminary_no'], type: 'monospace' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { label: 'Contact No', keys: ['contact_no', 'mobile'], type: 'phone' },
         ],
       },
@@ -890,6 +1013,7 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
         title: 'Complaint & Resolution',
         fields: [
           { label: 'Complaint', keys: ['complaint'] },
+<<<<<<< HEAD
           { label: 'Complaint By', keys: ['created_by_name', 'user.name', 'complaint_by', 'created_by'] },
           { label: 'Assigned Date', keys: ['assigned_date'] },
           { label: 'Resolved By', keys: ['resolved_by'] },
@@ -897,16 +1021,28 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
           { label: 'Resolver Phone', keys: ['resolver_contact', 'r_mobile'], type: 'phone' },
           { label: 'Resolver Email', keys: ['resolver_email', 'r_email'] },
           { label: 'Resolver Remark', keys: ['resolved', 'remarks'] },
+=======
+          { label: 'Assigned Date', keys: ['assigned_date'] },
+          { label: 'Resolved By', keys: ['resolved_by'] },
+          { label: 'Closed Date', keys: ['closed_date', 'manual_close_date'] },
+          { label: 'Resolver Remark', keys: ['remarks'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
     photoFields: [
+<<<<<<< HEAD
       { key: 'complaint_image', keys: ['complaint_image', 'complaint_document', 'document'], label: 'Complaint Document' },
       { key: 'resolved_image', keys: ['resolved_image', 'resolved_document'], label: 'Resolver Document' },
+=======
+      { key: 'document', keys: ['document', 'file'], label: 'Complaint Document' },
+      { key: 'r_file', keys: ['r_file', 'resolved_document'], label: 'Resolver Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'Jammu SHL Complaint Dashboard',
+<<<<<<< HEAD
     subtitle: 'Live Jammu SHL complaint counts and district / block / village breakdown from API',
     cardTitle: 'Jammu SHL Complaints Summary',
     breakdowns: [
@@ -1017,6 +1153,14 @@ function buildJammuSrtColumns(isOpenTab: boolean): ComplaintColumnConfig[] {
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * JAMMU SRT 70MW (LIVE API)
+=======
+    subtitle: 'Overview of open and resolved Jammu SHL complaints',
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * JAMMU SRT 70MW
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
  * ═══════════════════════════════════════════════════════════════════════════ */
 export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
   id: 'jammu.srt_70mw',
@@ -1040,7 +1184,11 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
     title: 'Add Jammu SRT Complaint',
     editTitle: 'Edit Jammu SRT Complaint',
     subtitle: 'The field labels marked with * are required input fields.',
+<<<<<<< HEAD
     cardSubtitle: 'Select District and Site Name to auto-populate rooftop installation details.',
+=======
+    cardSubtitle: 'The field labels marked with * are required input fields.',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     submitLabel: 'Submit Jammu SRT Complaint →',
     editSubmitLabel: 'Update Jammu SRT Complaint',
     sections: [
@@ -1048,6 +1196,7 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
         id: 'jsrt-sec-1',
         title: 'District & Site Information',
         pillLabel: 'District & Site',
+<<<<<<< HEAD
         description: 'Select District and Site Name to auto-populate site & department details',
         fields: [
           { name: 'district', label: 'District', type: 'select', optionsKey: 'districts', required: true },
@@ -1088,12 +1237,23 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
           { name: 'dept_name', label: 'Department', type: 'text', required: false, hydrateKeys: ['dept_name', 'department'] },
           { name: 'location', label: 'Location', type: 'text', required: false },
           { name: 'firm_name', label: 'Firm Name', type: 'text', required: false },
+=======
+        description: 'Select District and enter rooftop site & department details',
+        fields: [
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'site_name', label: 'Name of the Site', type: 'text', required: true },
+          { name: 'discom', label: 'DISCOM', type: 'text' },
+          { name: 'department', label: 'Department', type: 'text' },
+          { name: 'location', label: 'Location', type: 'text' },
+          { name: 'firm_name', label: 'Firm Name', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
         id: 'jsrt-sec-2',
         title: 'Technical & Work Order Details',
         pillLabel: 'Technical & WO',
+<<<<<<< HEAD
         description: 'CA No., Sanction Load, Plant SPP Capacity, Work Order No., Phase and WhatsApp Contact',
         fields: [
           { name: 'ca_no', label: 'CA no.', type: 'text', required: false },
@@ -1102,18 +1262,37 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
           { name: 'wo_no', label: 'Work Order No.', type: 'text', required: false },
           { name: 'phase', label: 'Phase', type: 'text', required: false },
           { name: 'mobile', label: 'Contact Mobile (WhatsApp)', type: 'tel', required: false, placeholder: 'Optional WhatsApp number' },
+=======
+        description: 'CA No., Sanction Load, Plant SPP Capacity, Work Order No., Phase and Vendor',
+        fields: [
+          { name: 'ca_no', label: 'CA no.', type: 'text' },
+          { name: 'sanction_load', label: 'Sanction load in kwp', type: 'text' },
+          { name: 'plant_sc', label: 'PLANT SPP Capacity', type: 'text' },
+          { name: 'wo_no', label: 'Work Order No.', type: 'text' },
+          { name: 'phase', label: 'Phase', type: 'text' },
+          { name: 'vendor', label: 'Vendor', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
         id: 'jsrt-sec-3',
         title: 'Upload Files (1 to 4)',
         pillLabel: 'Attachments',
+<<<<<<< HEAD
         description: 'Attach supporting documents or site photos (File 1 required, max 10 MB each)',
         fields: [
           { name: 'file', label: 'Upload File - 1', type: 'file', required: true, accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file_url', 'file', 'document'] },
           { name: 'file2', label: 'Upload File - 2', type: 'file', required: false, accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file2_url', 'file2'] },
           { name: 'file3', label: 'Upload File - 3', type: 'file', required: false, accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file3_url', 'file3'] },
           { name: 'file4', label: 'Upload File - 4', type: 'file', required: false, accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', maxSizeMb: 10, existingFileKeys: ['file4_url', 'file4'] },
+=======
+        description: 'Attach up to 4 supporting documents or site photos (Max 5 MB each)',
+        fields: [
+          { name: 'file1', label: 'Upload File - 1', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+          { name: 'file2', label: 'Upload File - 2', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+          { name: 'file3', label: 'Upload File - 3', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+          { name: 'file4', label: 'Upload File - 4', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
@@ -1126,14 +1305,21 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
             name: 'sms',
             label: 'Send SMS',
             type: 'radio',
+<<<<<<< HEAD
             required: false,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             defaultValue: 'No',
             options: [
               { value: 'Yes', label: 'Yes' },
               { value: 'No', label: 'No' },
             ],
           },
+<<<<<<< HEAD
           { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the Jammu SRT complaint...' },
+=======
+          { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the SRT complaint...' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
@@ -1146,6 +1332,7 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
     exportFileBase: 'Jammu_SRT_Complaints',
     exportTitle: 'Jammu SRT Complaints',
     kpis: LIVE_KPIS,
+<<<<<<< HEAD
     tabs: [
       LIVE_TABS[0],
       {
@@ -1163,17 +1350,29 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign',
       payloadStatusKey: '',
     },
+=======
+    tabs: LIVE_TABS,
+    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
+    columns: buildSrtColumns('jammu'),
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close Jammu SRT Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_JAMMU_SRT,
     },
     actionModal: {
       ...SSL_CLOSE_STATUS_MODAL,
       title: 'Change Jammu SRT Closer Status',
     },
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+    },
+    actionModal: CLOSE_STATUS_MODAL,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     allowEdit: true,
     allowDelete: true,
     detailTitle: 'Jammu SRT 70MW Complaint Details',
@@ -1197,13 +1396,18 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
           { label: 'WO No', keys: ['wo_no'], type: 'monospace' },
           { label: 'Complaint', keys: ['complaint'] },
           { label: 'Resolved By', keys: ['resolved_by'] },
+<<<<<<< HEAD
           { label: 'Closed Date', keys: ['close_date', 'manual_close_date'] },
           { label: 'Resolver Remark', keys: ['remarks'] },
           { label: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
+=======
+          { label: 'Resolved Remark', keys: ['remarks'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
     photoFields: [
+<<<<<<< HEAD
       { key: 'file', keys: ['file_url', 'file', 'document', 'file1'], label: 'Document 1' },
       { key: 'file2', keys: ['file2_url', 'file2'], label: 'Document 2' },
       { key: 'file3', keys: ['file3_url', 'file3'], label: 'Document 3' },
@@ -1212,10 +1416,16 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file2', keys: ['r_file2_url', 'r_file2'], label: 'Resolved Doc 2' },
       { key: 'r_file3', keys: ['r_file3_url', 'r_file3'], label: 'Resolved Doc 3' },
       { key: 'r_file4', keys: ['r_file4_url', 'r_file4'], label: 'Resolved Doc 4' },
+=======
+      { key: 'file1', keys: ['document', 'file1', 'file'], label: 'Document 1' },
+      { key: 'file2', keys: ['file2'], label: 'Document 2' },
+      { key: 'r_file', keys: ['r_file', 'resolved_document'], label: 'Resolved Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'Jammu SRT 70MW Complaint Dashboard',
+<<<<<<< HEAD
     subtitle: 'Live Jammu SRT 70MW complaint counts and district breakdown from API',
     cardTitle: 'Jammu SRT Complaints Summary',
     breakdowns: [
@@ -1227,6 +1437,9 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total', 'count'],
       },
     ],
+=======
+    subtitle: 'Overview of open and resolved Jammu SRT 70MW complaints',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };
 

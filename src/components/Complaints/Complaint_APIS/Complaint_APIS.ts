@@ -14,6 +14,7 @@ export const COMPLAINT_API_BASE_URL = RAW_BASE.endsWith('/api')
  */
 
 export const KASHMIR_COMPLAINT_APIS = {
+<<<<<<< HEAD
   SWP: {
     formInit: `${COMPLAINT_API_BASE_URL}/kashmir/swp/add-complaint`,
     create: `${COMPLAINT_API_BASE_URL}/kashmir/swp/store-complaint`,
@@ -34,10 +35,14 @@ export const KASHMIR_COMPLAINT_APIS = {
         `${COMPLAINT_API_BASE_URL}/kashmir/swp/get-details?id=${encodeURIComponent(params.id || '')}`,
     },
   } satisfies ComplaintApiEndpoints,
+=======
+  SWP: {} as ComplaintApiEndpoints,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 };
 
 export const JAMMU_COMPLAINT_APIS = {
   SWP: {} as ComplaintApiEndpoints,
+<<<<<<< HEAD
   SHL: {
     formInit: `${COMPLAINT_API_BASE_URL}/jammu/shl/add-complaint`,
     create: `${COMPLAINT_API_BASE_URL}/jammu/shl/store-complaint`,
@@ -86,6 +91,10 @@ export const JAMMU_COMPLAINT_APIS = {
         `${COMPLAINT_API_BASE_URL}/jammu/srt/site-details?district=${encodeURIComponent(params.district || '')}&sid=${encodeURIComponent(params.sid || '')}`,
     },
   } satisfies ComplaintApiEndpoints,
+=======
+  SHL: {} as ComplaintApiEndpoints,
+  SRT_70MW: {} as ComplaintApiEndpoints,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   SSL: {} as ComplaintApiEndpoints,
 };
 
@@ -165,6 +174,7 @@ export const UP_COMPLAINT_APIS = {
     },
   } satisfies ComplaintApiEndpoints,
 
+<<<<<<< HEAD
   OFFGRID: {
     formInit: `${COMPLAINT_API_BASE_URL}/up/offgrid/add-complaint`,
     create: `${COMPLAINT_API_BASE_URL}/up/offgrid/store-complaint`,
@@ -482,6 +492,35 @@ export const TRIPURA_COMPLAINT_APIS = {
         `${COMPLAINT_API_BASE_URL}/tripura/shl/fetch-luminary?id=${encodeURIComponent(params.id || '')}`,
     },
   } satisfies ComplaintApiEndpoints,
+=======
+  OFFGRID: {} as ComplaintApiEndpoints,
+  POWER_PACK: {} as ComplaintApiEndpoints,
+  SSL: {} as ComplaintApiEndpoints,
+  RESCO: {} as ComplaintApiEndpoints,
+  SRLMSRT: {} as ComplaintApiEndpoints,
+};
+
+export const BIHAR_COMPLAINT_APIS = {
+  SRT: {} as ComplaintApiEndpoints,
+  SSL: {} as ComplaintApiEndpoints,
+};
+
+export const KARNATAKA_COMPLAINT_APIS = {
+  SWP: {} as ComplaintApiEndpoints,
+};
+
+export const HIMACHAL_COMPLAINT_APIS = {
+  SHL: {} as ComplaintApiEndpoints,
+  SSL: {} as ComplaintApiEndpoints,
+};
+
+export const JHARKHAND_COMPLAINT_APIS = {
+  SHL: {} as ComplaintApiEndpoints,
+};
+
+export const TRIPURA_COMPLAINT_APIS = {
+  SHL: {} as ComplaintApiEndpoints,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 };
 
 export const COMPLAINT_APIS = {

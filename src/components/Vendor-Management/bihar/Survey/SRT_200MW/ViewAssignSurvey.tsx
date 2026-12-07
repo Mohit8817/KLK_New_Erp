@@ -486,7 +486,10 @@ export function fmtSiteName(sn: any): string {
   return String(sn);
 }
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 export function ViewAssignBiharSRT200MWSurvey() {
   const [records, setRecords] = useState<BiharSRTAssignRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -512,13 +515,11 @@ export function ViewAssignBiharSRT200MWSurvey() {
 
     let list: any[] = [];
     let summary: any = null;
-    let apiCallSucceeded = false;
 
     // 1. Dedicated Page API: Fetch View Assign SRT 200MW Survey data only
     try {
       const res = await biharAdminService.getViewAssignSrt200mwSurveys();
       if (res && (res.status === true || res.data || res.srtRecords)) {
-        apiCallSucceeded = true;
         const d = res?.data;
         const rawList =
           (Array.isArray(d?.srtRecords) && d.srtRecords) ||
@@ -558,6 +559,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
         }
       }
     } catch (err: any) {
+<<<<<<< HEAD
       console.warn('[ViewAssignSurvey] View-assign fetch encountered error:', err);
     }
 
@@ -565,6 +567,10 @@ export function ViewAssignBiharSRT200MWSurvey() {
     // 3. Fallback: If network failed completely and no local records, use fallback
     if (!apiCallSucceeded && list.length === 0) {
       list = [];
+=======
+      console.error('[ViewAssignSurvey] View-assign fetch encountered error:', err);
+      setErrorMsg(err?.message || 'Failed to load survey assignments.');
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
     }
 
     // Map and sanitize records safely
@@ -633,6 +639,26 @@ export function ViewAssignBiharSRT200MWSurvey() {
 
   const { totalSites, totalAssignSites, pendingAssignSite, completeSurvey, pendingSurvey } = kpiCounts;
 
+<<<<<<< HEAD
+=======
+  const handleApprove = async (id: number) => {
+    setApprovingId(id);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await biharAdminService.approveSrt200mwAssign(id);
+      setRecords((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status: 1 } : r))
+      );
+      setSuccessMsg(`Assignment #${id} approved successfully!`);
+    } catch (err: any) {
+      console.error(`Approval failed for #${id}:`, err);
+      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+    } finally {
+      setApprovingId(null);
+    }
+  };
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 
   // Filtered records
   const filtered = useMemo(() => {
