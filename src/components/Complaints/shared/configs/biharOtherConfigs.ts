@@ -10,15 +10,16 @@ import type {
   ComplaintModuleConfig,
 } from '../complaintTypes';
 import {
+  buildSslClosedColumns,
   buildSslColumns,
   CLOSER_BADGE_MAP,
   CLOSURE_FIELDS_STRICT,
   LIVE_KPIS,
   LIVE_TABS,
   pickDetailValue,
+  SOURCE_BADGE_MAP,
   SSL_CLOSE_STATUS_MODAL,
   SSL_COMPLAINT_ISSUES,
-  SSL_SOURCE_OPTIONS,
 } from './sharedHelpers';
 
 const CLOSURE_FIELDS_BIHAR_SRT: ComplaintActionFieldConfig[] = [
@@ -64,6 +65,64 @@ function withCloserApprovalColumn(cols: ComplaintColumnConfig[]): ComplaintColum
         }
       : col
   );
+}
+
+function buildBiharSrtColumns(isOpenTab: boolean): ComplaintColumnConfig[] {
+  const cols: ComplaintColumnConfig[] = [
+    {
+      key: 'raised_complaint',
+      header: 'Raised BY',
+      kind: 'badge',
+      keys: ['raised_complaint', 'complaint_raised_by', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
+      badgeMap: SOURCE_BADGE_MAP,
+    },
+    { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+    { key: 'start_date', header: 'Complaint Date', keys: ['start_date', 'complaint_date', 'created_date'] },
+    { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+    { key: 'state', header: 'State', keys: ['state'] },
+    { key: 'discom', header: 'Discom', keys: ['discom'] },
+    { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
+    { key: 'dept_name', header: 'Dept Name', keys: ['dept_name', 'department'] },
+    { key: 'site_name', header: 'Site Name', kind: 'strong', keys: ['site_name'] },
+    { key: 'location', header: 'Location', keys: ['location'] },
+    { key: 'firm_name', header: 'Firm Name', keys: ['firm_name'] },
+    { key: 'contact_person', header: 'Contact Person', keys: ['contact_person'] },
+    { key: 'contact_number', header: 'Contact No', kind: 'monospace', keys: ['contact_number', 'contact_no'] },
+    { key: 'ca_no', header: 'CA No', kind: 'monospace', keys: ['ca_no'] },
+    { key: 'sanction_load', header: 'Sanction Load', keys: ['sanction_load'] },
+    { key: 'plant_sc', header: 'Plant SC', keys: ['plant_sc', 'plant_capacity', 'plant_spp_capacity'] },
+    { key: 'wo_no', header: 'WO No', kind: 'monospace', keys: ['wo_no', 'work_order_no'] },
+    { key: 'phase', header: 'Phase', keys: ['phase'] },
+    { key: 'file', header: 'Document 1', kind: 'image', keys: ['file_url', 'file', 'document', 'file1'] },
+    { key: 'file2', header: 'Document 2', kind: 'image', keys: ['file2_url', 'file2'] },
+    { key: 'file3', header: 'Document 3', kind: 'image', keys: ['file3_url', 'file3'] },
+    { key: 'file4', header: 'Document 4', kind: 'image', keys: ['file4_url', 'file4'] },
+  ];
+  if (isOpenTab) {
+    cols.push({ key: 'assigned_to', header: 'Assign Complaint', kind: 'assignSelect' });
+  }
+  cols.push(
+    { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
+    { key: 'close_date', header: 'Closed Date', keys: ['close_date', 'manual_close_date', 'resolved_date'] },
+    { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
+    { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
+    { key: 'r_file', header: 'Resolved Doc 1', kind: 'image', keys: ['r_file_url', 'r_file', 'resolved_document'] },
+    { key: 'r_file2', header: 'Resolved Doc 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
+    { key: 'r_file3', header: 'Resolved Doc 3', kind: 'image', keys: ['r_file3_url', 'r_file3'] },
+    { key: 'r_file4', header: 'Resolved Doc 4', kind: 'image', keys: ['r_file4_url', 'r_file4'] },
+    { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] },
+    { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] }
+  );
+  if (isOpenTab) {
+    cols.push({
+      key: 'close_status',
+      header: 'Closer Approval',
+      kind: 'closerApproval',
+      keys: ['close_status', 'closer_approved', 'status'],
+      badgeMap: CLOSER_BADGE_MAP,
+    });
+  }
+  return cols;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -123,18 +182,21 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
                   sid,
                 })
               );
+              const rawDigits = pickDetailValue(d, ['contact_number', 'contact_no']).replace(/\D/g, '');
+              const cleanContactNumber = rawDigits.length >= 10 ? rawDigits.slice(-10) : '';
               return {
                 discom: pickDetailValue(d, ['discom']),
                 dept_name: pickDetailValue(d, ['dept_name', 'department']),
                 location: pickDetailValue(d, ['location']),
                 firm_name: pickDetailValue(d, ['firm_name']),
                 contact_person: pickDetailValue(d, ['contact_person']),
-                contact_number: pickDetailValue(d, ['contact_number', 'contact_no']),
+                contact_number: cleanContactNumber,
                 ca_no: pickDetailValue(d, ['ca_no']),
                 sanction_load: pickDetailValue(d, ['sanction_load']),
                 plant_sc: pickDetailValue(d, ['plant_sc', 'plant_capacity']),
                 wo_no: pickDetailValue(d, ['wo_no', 'work_order_no']),
                 phase: pickDetailValue(d, ['phase']),
+                vendor: pickDetailValue(d, ['vendor']),
               };
             },
           },
@@ -142,22 +204,20 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
           { name: 'dept_name', label: 'Department', type: 'text', hydrateKeys: ['dept_name', 'department'] },
           { name: 'location', label: 'Location', type: 'text' },
           { name: 'firm_name', label: 'Firm Name', type: 'text' },
-          { name: 'contact_person', label: 'Contact Person', type: 'text' },
-          { name: 'contact_number', label: 'Contact Number (10 Digits)', type: 'tel', hydrateKeys: ['contact_number', 'contact_no'] },
-          { name: 'mobile', label: 'WhatsApp Mobile (Optional)', type: 'tel' },
         ],
       },
       {
         id: 'bsrt-sec-2',
         title: 'Technical & Work Order Details',
         pillLabel: 'Technical & WO',
-        description: 'CA No., Sanction load in kwp, PLANT SPP Capacity, Work Order No. & Phase',
+        description: 'CA No., Sanction load in kwp, PLANT SPP Capacity, Work Order No., Phase & Vendor',
         fields: [
-          { name: 'ca_no', label: 'CA No.', type: 'text' },
-          { name: 'sanction_load', label: 'Sanction Load (kwp)', type: 'text' },
-          { name: 'plant_sc', label: 'Plant SPP Capacity', type: 'text' },
+          { name: 'ca_no', label: 'CA no.', type: 'text' },
+          { name: 'sanction_load', label: 'Sanction load in kwp', type: 'text' },
+          { name: 'plant_sc', label: 'PLANT SPP Capacity', type: 'text' },
           { name: 'wo_no', label: 'Work Order No.', type: 'text' },
           { name: 'phase', label: 'Phase', type: 'text' },
+          { name: 'vendor', label: 'Vendor', type: 'text' },
         ],
       },
       {
@@ -201,39 +261,15 @@ export const BIHAR_SRT_CONFIG: ComplaintModuleConfig = {
     exportFileBase: 'Bihar_SRT_Complaints',
     exportTitle: 'Bihar SRT Complaints',
     kpis: LIVE_KPIS,
-    tabs: LIVE_TABS,
-    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
-    columns: [
-      { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
-      { key: 'start_date', header: 'Complaint Date', keys: ['start_date', 'complaint_date', 'created_date'] },
-      { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
-      { key: 'state', header: 'State', keys: ['state'], fallback: 'bihar' },
-      { key: 'discom', header: 'Discom', keys: ['discom'] },
-      { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
-      { key: 'dept_name', header: 'Dept Name', keys: ['dept_name', 'department'] },
-      { key: 'site_name', header: 'Site Name', kind: 'strong', keys: ['site_name'] },
-      { key: 'location', header: 'Location', keys: ['location'] },
-      { key: 'firm_name', header: 'Firm Name', keys: ['firm_name'] },
-      { key: 'contact_person', header: 'Contact Person', keys: ['contact_person'] },
-      { key: 'contact_number', header: 'Contact No', kind: 'monospace', keys: ['contact_number', 'contact_no'] },
-      { key: 'ca_no', header: 'CA No', kind: 'monospace', keys: ['ca_no'] },
-      { key: 'sanction_load', header: 'Sanction Load', keys: ['sanction_load'] },
-      { key: 'plant_sc', header: 'Plant SC', keys: ['plant_sc', 'plant_capacity', 'plant_spp_capacity'] },
-      { key: 'wo_no', header: 'WO No', kind: 'monospace', keys: ['wo_no', 'work_order_no'] },
-      { key: 'phase', header: 'Phase', keys: ['phase'] },
-      { key: 'file', header: 'Document 1', kind: 'image', keys: ['file_url', 'file', 'document', 'file1'] },
-      { key: 'file2', header: 'Document 2', kind: 'image', keys: ['file2_url', 'file2'] },
-      { key: 'assigned_to', header: 'Assign Complaint', kind: 'assignSelect' },
-      { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
-      { key: 'close_date', header: 'Closed Date', keys: ['close_date', 'manual_close_date', 'resolved_date'] },
-      { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
-      { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
-      { key: 'r_file', header: 'Resolved Doc 1', kind: 'image', keys: ['r_file_url', 'r_file', 'resolved_document'] },
-      { key: 'r_file2', header: 'Resolved Doc 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
-      { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] },
-      { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-      { key: 'close_status', header: 'Closer Approval', kind: 'closerApproval', keys: ['close_status', 'closer_approved', 'status'], badgeMap: CLOSER_BADGE_MAP },
+    tabs: [
+      LIVE_TABS[0],
+      {
+        ...LIVE_TABS[1],
+        columns: buildBiharSrtColumns(false),
+      },
     ],
+    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
+    columns: buildBiharSrtColumns(true),
     inlineAssign: {
       enabled: true,
       includeSelf: true,
@@ -427,12 +463,19 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
                 })
               );
               const rawInst = pickDetailValue(d, ['date_of_installation', 'installation_date']);
+              const digitsPhone = pickDetailValue(d, ['contact_no']).replace(/\D/g, '');
+              const cleanPhone = digitsPhone.length >= 10 ? digitsPhone.slice(-10) : '';
+              const rawLat = pickDetailValue(d, ['latitude']);
+              const cleanLat = /^-?\d+(\.\d+)?$/.test(rawLat) ? rawLat : '';
+              const rawLng = pickDetailValue(d, ['longitude']);
+              const cleanLng = /^-?\d+(\.\d+)?$/.test(rawLng) ? rawLng : '';
               return {
                 uid: pickDetailValue(d, ['id', 'uid']),
                 beneficiary_name: pickDetailValue(d, ['beneficiary_name']),
-                contact_no: pickDetailValue(d, ['contact_no']),
-                latitude: pickDetailValue(d, ['latitude']),
-                longitude: pickDetailValue(d, ['longitude']),
+                contact_no: cleanPhone,
+                latitude: cleanLat,
+                longitude: cleanLng,
+                along_with_pole: pickDetailValue(d, ['along_with_pole', 'along_pole']),
                 light_no: pickDetailValue(d, ['light_no']),
                 luminary_no: pickDetailValue(d, ['luminary_no']),
                 sim_no: pickDetailValue(d, ['sim_no']),
@@ -452,9 +495,10 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
         description: 'Auto-populated Beneficiary, Contact, GPS, Luminary, SIM, Battery & Module details',
         fields: [
           { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
-          { name: 'contact_no', label: 'Contact No. (10 Digits)', type: 'tel', required: true },
-          { name: 'latitude', label: 'Latitude', type: 'text' },
-          { name: 'longitude', label: 'Longitude', type: 'text' },
+          { name: 'contact_no', label: 'Contact No.', type: 'tel', required: true, exactDigits: 10, placeholder: '10-digit mobile number' },
+          { name: 'latitude', label: 'Latitude', type: 'text', numericOnly: true },
+          { name: 'longitude', label: 'Longitude', type: 'text', numericOnly: true },
+          { name: 'along_with_pole', label: 'Along With Pole', type: 'text' },
           { name: 'luminary_no', label: 'Luminary No.', type: 'text' },
           { name: 'sim_no', label: 'SIM No.', type: 'text' },
           { name: 'battery_serial_no', label: 'Battery Serial No.', type: 'text' },
@@ -468,7 +512,7 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
         pillLabel: 'Issue & File',
         description: 'Upload File (Required, Max 5 MB), Complaint Source, Complaint Issue, Complaint & Send SMS',
         fields: [
-          { name: 'complaint_source', label: 'Complaint Source', type: 'select', options: SSL_SOURCE_OPTIONS },
+          { name: 'complaint_source', label: 'Complaint Source', type: 'text', placeholder: 'e.g. Phone / Self / Onsite' },
           { name: 'complaint_issue', label: 'Complaint Issue', type: 'select', required: true, options: SSL_COMPLAINT_ISSUES },
           {
             name: 'sms',
@@ -505,7 +549,14 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
     exportFileBase: 'Bihar_SSL_Complaints',
     exportTitle: 'Bihar SSL Complaints',
     kpis: LIVE_KPIS,
-    tabs: LIVE_TABS,
+    tabs: [
+      LIVE_TABS[0],
+      {
+        ...LIVE_TABS[1],
+        columns: buildSslClosedColumns('bihar', false),
+        viewAllColumns: buildSslClosedColumns('bihar', true),
+      },
+    ],
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: withCloserApprovalColumn(buildSslColumns('bihar', true)),
     viewAllColumns: withCloserApprovalColumn(buildSslColumns('bihar', false)),
@@ -582,7 +633,7 @@ export const BIHAR_SSL_CONFIG: ComplaintModuleConfig = {
       {
         key: 'panchyat_ssl',
         title: 'Panchayat Wise Bihar SSL Complaints',
-        labelColumnHeader: 'Panchyat',
+        labelColumnHeader: 'Panchayat',
         labelKeys: ['panchyat', 'panchayat', 'name'],
         countKeys: ['total_complaints', 'total', 'count'],
       },

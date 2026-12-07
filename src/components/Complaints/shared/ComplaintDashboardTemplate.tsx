@@ -11,6 +11,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
 import {
+  DashboardSkeleton,
   Pagination,
   usePagination,
   TableExportToolbar,
@@ -470,28 +471,47 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
   }, [load]);
 
   /* ───────── Derived Metrics Strictly from Live API Data ───────── */
+  const hasApiDistrictBreakdown = useMemo(
+    () =>
+      Object.entries(breakdowns).some(
+        ([k, list]) => (k.startsWith('district_') || k === 'districts') && Array.isArray(list) && list.length > 0
+      ),
+    [breakdowns]
+  );
+
+  const hasApiSummary = useMemo(
+    () => summary.total_complaint !== undefined || summary.total !== undefined,
+    [summary]
+  );
+
   const districtSummaryRows = useMemo<DistrictSummaryRow[]>(() => {
     const map = new Map<string, DistrictSummaryRow>();
 
-    // Seed from API dashboard district breakdown if available
-    Object.entries(breakdowns).forEach(([k, list]) => {
-      if (!k.startsWith('district_') && k !== 'districts') return;
-      list.forEach((item) => {
-        const dName = pickRowValue(item, ['district', 'name'], '');
-        if (!dName) return;
-        const tot =
-          Number(pickRowValue(item, ['total', 'total_complaint', 'total_complaints', 'count'], '0')) || 0;
-        const op =
-          Number(pickRowValue(item, ['open', 'open_complaint', 'open_count', 'pending'], '0')) || 0;
-        const cl =
-          Number(pickRowValue(item, ['closed', 'close_complaint', 'close_count', 'resolved'], '0')) || 0;
-        map.set(dName, { district: dName, total: tot, open: op, approved: cl, rejected: 0 });
+    // Seed from API dashboard district breakdown if available (e.g. district_srt, district_ssl)
+    if (hasApiDistrictBreakdown) {
+      Object.entries(breakdowns).forEach(([k, list]) => {
+        if (!k.startsWith('district_') && k !== 'districts') return;
+        list.forEach((item) => {
+          const dName = pickRowValue(item, ['district', 'name'], '') || 'Not Specified';
+          const tot =
+            Number(pickRowValue(item, ['total', 'total_complaint', 'total_complaints', 'count'], '0')) || 0;
+          const op =
+            Number(pickRowValue(item, ['open', 'open_complaint', 'open_count', 'pending'], '0')) || 0;
+          const cl =
+            Number(pickRowValue(item, ['closed', 'close_complaint', 'close_count', 'resolved'], '0')) || 0;
+          map.set(dName, { district: dName, total: tot, open: op, approved: cl, rejected: 0 });
+        });
       });
-    });
 
-    // Aggregate from live complaint rows
-    if (rows.length > 0) {
-      map.clear();
+      // Supplement per-district rejected counts from live rows without overwriting API totals
+      rows.forEach((r) => {
+        if (getCloserBucket(r) !== 'rejected') return;
+        const dName = pickRowValue(r, ['district', 'f_district'], 'Unknown');
+        const existing = map.get(dName);
+        if (existing) existing.rejected += 1;
+      });
+    } else if (rows.length > 0) {
+      // Aggregate from live complaint rows only when dashboard API lacks district breakdown
       rows.forEach((r) => {
         const dName = pickRowValue(r, ['district', 'f_district'], 'Unknown');
         const entry = map.get(dName) || { district: dName, total: 0, open: 0, approved: 0, rejected: 0 };
@@ -507,7 +527,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
     const all = [...map.values()].sort((a, b) => b.total - a.total || a.district.localeCompare(b.district));
     if (selectedDistrict === 'All') return all;
     return all.filter((r) => r.district === selectedDistrict);
-  }, [breakdowns, rows, selectedDistrict]);
+  }, [breakdowns, hasApiDistrictBreakdown, rows, selectedDistrict]);
 
   const districtOptions = useMemo(() => {
     const set = new Set<string>();
@@ -531,23 +551,38 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
   }, [rows, selectedDistrict]);
 
   const stats = useMemo(() => {
-    const useApiSummary = selectedDistrict === 'All' && rows.length === 0;
-    const total = useApiSummary
+    const useRootApiSummary = selectedDistrict === 'All' && hasApiSummary;
+    const selectedApiDist =
+      selectedDistrict !== 'All' && hasApiDistrictBreakdown ? districtSummaryRows[0] : undefined;
+
+    const total = useRootApiSummary
       ? Number(summary.total_complaint ?? summary.total ?? 0)
+      : selectedApiDist
+      ? selectedApiDist.total
       : scopedRows.length || Number(summary.total_complaint ?? 0);
-    const approved = useApiSummary
+
+    const approved = useRootApiSummary
       ? Number(summary.close_complaint ?? summary.closed ?? 0)
+      : selectedApiDist
+      ? selectedApiDist.approved
       : scopedRows.filter((r) => getCloserBucket(r) === 'approved').length;
-    const rejected = scopedRows.filter((r) => getCloserBucket(r) === 'rejected').length;
-    const open = useApiSummary
+
+    const open = useRootApiSummary
       ? Number(summary.open_complaint ?? summary.open ?? 0)
+      : selectedApiDist
+      ? selectedApiDist.open
       : scopedRows.filter((r) => getCloserBucket(r) !== 'approved').length;
+
+    const rejected = scopedRows.filter((r) => getCloserBucket(r) === 'rejected').length;
     const assigned = scopedRows.filter((r) => isRowAssigned(r) && getCloserBucket(r) !== 'approved').length;
     const unassigned = Math.max(0, open - assigned);
-    const pending = scopedRows.filter((r) => getCloserBucket(r) === 'pending').length;
+    const pending =
+      useRootApiSummary || selectedApiDist
+        ? Math.max(0, open - (scopedRows.length > 0 ? Math.min(rejected, open) : 0))
+        : scopedRows.filter((r) => getCloserBucket(r) === 'pending').length;
 
     return { total, open, assigned, unassigned, pending, approved, rejected };
-  }, [rows.length, scopedRows, selectedDistrict, summary]);
+  }, [districtSummaryRows, hasApiDistrictBreakdown, hasApiSummary, scopedRows, selectedDistrict, summary]);
 
   const deferredQuery = useDeferredValue(registerQuery);
   const filteredRegisterRows = useMemo(() => {
@@ -593,36 +628,72 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-12);
   }, [scopedRows]);
 
-  // Village breakdown (from API village_* or rows)
+  // Village / Block / Panchayat hotspot breakdown (prefer API breakdown when viewing All districts)
   const topVillages = useMemo(() => {
-    const map = new Map<string, number>();
-    Object.entries(breakdowns).forEach(([k, list]) => {
-      if (
-        !k.startsWith('village_') &&
-        !k.startsWith('block_') &&
-        !k.startsWith('panchyat_') &&
-        !k.startsWith('panchayat_') &&
-        k !== 'blocks'
-      ) {
-        return;
-      }
+    const apiLocEntries = Object.entries(breakdowns).filter(
+      ([k, list]) =>
+        Array.isArray(list) &&
+        list.length > 0 &&
+        (k.startsWith('village_') ||
+          k.startsWith('block_') ||
+          k.startsWith('panchyat_') ||
+          k.startsWith('panchayat_') ||
+          k.startsWith('taluka_') ||
+          k.startsWith('tehsil_') ||
+          k === 'blocks')
+    );
+
+    if (selectedDistrict === 'All' && apiLocEntries.length > 0) {
+      // Pick the primary non-district breakdown (avoid double-counting block + panchayat in top-6 list)
+      const [, list] = apiLocEntries[0];
+      const map = new Map<string, number>();
       list.forEach((item) => {
-        const vName = pickRowValue(item, ['village', 'block', 'panchyat', 'panchayat', 'name'], '');
-        if (!vName) return;
+        const vName =
+          pickRowValue(item, ['village', 'block', 'panchyat', 'panchayat', 'taluka', 'tehsil', 'name'], '') ||
+          'Not Specified';
         const cnt =
           Number(pickRowValue(item, ['total', 'total_complaint', 'total_complaints', 'count'], '0')) || 0;
         map.set(vName, (map.get(vName) || 0) + cnt);
       });
-    });
-    if (scopedRows.length > 0) {
-      map.clear();
-      scopedRows.forEach((r) => {
-        const vName = pickRowValue(r, ['village', 'block', 'panchayat', 'location'], '');
-        if (vName) map.set(vName, (map.get(vName) || 0) + 1);
-      });
+      return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
     }
+
+    const map = new Map<string, number>();
+    scopedRows.forEach((r) => {
+      const vName = pickRowValue(r, ['village', 'block', 'panchyat', 'panchayat', 'taluka', 'tehsil', 'location'], '');
+      if (vName) map.set(vName, (map.get(vName) || 0) + 1);
+    });
     return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-  }, [breakdowns, scopedRows]);
+  }, [breakdowns, scopedRows, selectedDistrict]);
+
+  // Additional API breakdowns configured on module (e.g. block_ssl, panchyat_ssl, taluka_swp, village_swp)
+  const extraBreakdownTables = useMemo(() => {
+    const configured = config.dashboard.breakdowns || [];
+    return configured
+      .filter((bd) => !bd.key.startsWith('district_') && bd.key !== 'districts')
+      .map((bd) => {
+        const rawList = Array.isArray(breakdowns[bd.key]) ? breakdowns[bd.key] : [];
+        const hasOpenClose = rawList.some(
+          (item) =>
+            item.open_complaint !== undefined ||
+            item.open !== undefined ||
+            item.close_complaint !== undefined ||
+            item.closed !== undefined
+        );
+        const rowsData = rawList
+          .map((item) => {
+            const name = pickRowValue(item, bd.labelKeys, '') || 'Not Specified';
+            const total = Number(pickRowValue(item, bd.countKeys, '0')) || 0;
+            const openCount = Number(pickRowValue(item, ['open_complaint', 'open', 'open_count', 'pending'], '0')) || 0;
+            const closeCount =
+              Number(pickRowValue(item, ['close_complaint', 'closed', 'close_count', 'resolved'], '0')) || 0;
+            return { name, total, open: openCount, closed: closeCount };
+          })
+          .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+        return { ...bd, hasOpenClose, rowsData };
+      })
+      .filter((bd) => bd.rowsData.length > 0);
+  }, [breakdowns, config.dashboard.breakdowns]);
 
   // Top Assigned Vendors
   const topVendors = useMemo(() => {
@@ -709,6 +780,15 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
+
+  if (
+    loading &&
+    rows.length === 0 &&
+    Object.keys(summary).length === 0 &&
+    Object.keys(breakdowns).length === 0
+  ) {
+    return <DashboardSkeleton />;
+  }
 
   return (
     <div className="solar-erp-page">
@@ -1373,6 +1453,89 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
           </div>
         </section>
 
+        {/* 9b. Additional API Breakdown Tables (e.g. Block SSL, Panchayat SSL, Village / Taluka) */}
+        {extraBreakdownTables.map((bd, bdIdx) => {
+          const isEvenCount = extraBreakdownTables.length % 2 === 0;
+          const colClass = isEvenCount || bdIdx < extraBreakdownTables.length - 1 ? 'ax-col--6' : 'ax-col--12';
+          const exportCols: ExportColumn<(typeof bd.rowsData)[number]>[] = [
+            { header: bd.labelColumnHeader, accessor: 'name' },
+            { header: 'Total Complaints', accessor: 'total' },
+            ...(bd.hasOpenClose
+              ? [
+                  { header: 'Open', accessor: 'open' as const },
+                  { header: 'Closed', accessor: 'closed' as const },
+                ]
+              : []),
+          ];
+          return (
+            <section key={bd.key} className={`ax-card ${colClass}`} role="region" aria-label={bd.title}>
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Geographic Breakdown</span>
+                  <h2 className="ax-card__title">{bd.title}</h2>
+                  <p className="ax-card__subtitle">
+                    {bd.rowsData.length} entries from live dashboard API
+                  </p>
+                </div>
+                <div className="ax-card__actions">
+                  <TableExportToolbar
+                    onCopy={() => copyRowsToClipboard(bd.rowsData, exportCols)}
+                    onExportCSV={() =>
+                      exportRowsCSV(bd.rowsData, exportCols, `${config.table.exportFileBase}_${bd.key}_${stamp}`)
+                    }
+                    onExportExcel={() =>
+                      exportRowsExcel(bd.rowsData, exportCols, `${config.table.exportFileBase}_${bd.key}_${stamp}`)
+                    }
+                    onExportPDF={() =>
+                      exportRowsPDF(bd.rowsData, exportCols, `${config.dashboard.title} — ${bd.title}`)
+                    }
+                  />
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover">
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">{bd.labelColumnHeader}</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total</th>
+                      {bd.hasOpenClose && (
+                        <>
+                          <th className="ax-table__th ax-table__th--num" scope="col">Open</th>
+                          <th className="ax-table__th ax-table__th--num" scope="col">Closed</th>
+                        </>
+                      )}
+                      <th className="ax-table__th ax-table__th--num" scope="col">Share (%)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bd.rowsData.map((row) => (
+                      <tr key={row.name} className="ax-table__row">
+                        <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                          {row.name}
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 700, color: 'var(--ax-accent)' }}>
+                          {num(row.total)}
+                        </td>
+                        {bd.hasOpenClose && (
+                          <>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber)' }}>
+                              {num(row.open)}
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }}>
+                              {num(row.closed)}
+                            </td>
+                          </>
+                        )}
+                        <td className="ax-table__td ax-table__td--num ax-num">{pctOf(row.total, stats.total)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
+
         {/* 10. Complaint Register (8 col) + Recent Complaints Timeline (4 col) */}
         <section className="ax-card ax-col--8" role="region" aria-label="Complaint Register">
           <div className="ax-card__header">
@@ -1427,9 +1590,28 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
                       {registerPreviewCols.map((col) => {
                         const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
                         const val = pickRowValue(row, keys, col.fallback ?? '—');
+                        const isCompact = col.key === 'site_name' || col.key === 'location' || col.kind === 'clamp';
                         return (
                           <td key={col.key} className="ax-table__td" style={col.kind === 'accent' ? { fontWeight: 700, color: 'var(--ax-accent)' } : undefined}>
-                            {val}
+                            {isCompact ? (
+                              <span
+                                title={val === '—' ? undefined : val}
+                                style={{
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: 'vertical',
+                                  overflow: 'hidden',
+                                  whiteSpace: 'normal',
+                                  maxWidth: 210,
+                                  lineHeight: 1.35,
+                                  wordBreak: 'break-word',
+                                }}
+                              >
+                                {val}
+                              </span>
+                            ) : (
+                              val
+                            )}
                           </td>
                         );
                       })}

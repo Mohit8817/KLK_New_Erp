@@ -1,9 +1,7 @@
-import { createElement, type ReactNode } from 'react';
 import { COMPLAINT_APIS } from '../../Complaint_APIS';
 import {
   complaintPortalService,
   normalizeOptions,
-  resolveComplaintMediaUrl,
   toInputDate,
 } from '../complaintPortalService';
 import type { ComplaintModuleConfig, ComplaintRecord } from '../complaintTypes';
@@ -12,100 +10,57 @@ import {
   LIVE_KPIS,
   LIVE_TABS,
   pickDetailValue,
+  renderSummaryCell,
   SSL_CLOSE_STATUS_MODAL,
 } from './sharedHelpers';
-
-type DetailLine = {
-  label: string;
-  value?: unknown;
-  imagePath?: unknown;
-  badgeKey?: unknown;
-};
-
-function renderSummaryCell(
-  lines: DetailLine[],
-  openLightbox: (url: string, title?: string) => void
-): ReactNode {
-  return createElement(
-    'div',
-    {
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 4,
-        minWidth: 260,
-        maxWidth: 420,
-        fontSize: 12,
-        lineHeight: 1.45,
-        whiteSpace: 'normal',
-      },
-    },
-    lines.map((item, idx) => {
-      if (item.imagePath !== undefined) {
-        const url = resolveComplaintMediaUrl(item.imagePath ? String(item.imagePath) : '');
-        if (!url) return null;
-        return createElement(
-          'div',
-          { key: idx, style: { display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 } },
-          createElement('strong', { style: { color: '#475569' } }, `${item.label}:`),
-          createElement(
-            'button',
-            {
-              type: 'button',
-              onClick: () => openLightbox(url, item.label),
-              style: {
-                padding: '2px 8px',
-                fontSize: 11,
-                fontWeight: 600,
-                borderRadius: 5,
-                border: '1px solid #cbd5e1',
-                background: '#f8fafc',
-                color: '#2563eb',
-                cursor: 'pointer',
-              },
-            },
-            'View Document'
-          )
-        );
-      }
-
-      if (item.badgeKey !== undefined) {
-        const norm = String(item.badgeKey ?? '0').toLowerCase().trim();
-        const meta = CLOSER_BADGE_MAP?.[norm] || { label: norm || 'Pending', tone: 'neutral' as const };
-        return createElement(
-          'div',
-          { key: idx, style: { display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 } },
-          createElement('strong', { style: { color: '#475569' } }, `${item.label}:`),
-          createElement(
-            'span',
-            {
-              className: `ax-badge ax-badge--soft ax-badge--${meta.tone}`,
-              style: { padding: '2px 8px', fontSize: 11, fontWeight: 700 },
-            },
-            meta.label
-          )
-        );
-      }
-
-      const raw = item.value;
-      const text =
-        raw !== undefined && raw !== null && String(raw).trim() !== '' && String(raw).toLowerCase() !== 'null'
-          ? String(raw).trim()
-          : '';
-      if (!text) return null;
-      return createElement(
-        'div',
-        { key: idx },
-        createElement('strong', { style: { color: '#475569' } }, `${item.label}: `),
-        createElement('span', { style: { color: '#0f172a' } }, text)
-      );
-    })
-  );
-}
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * KARNATAKA SWP (LIVE API)
  * ═══════════════════════════════════════════════════════════════════════════ */
+function buildKarnatakaColumns(
+  includeCloserApproval: boolean
+): ComplaintModuleConfig['table']['columns'] {
+  const cols: ComplaintModuleConfig['table']['columns'] = [
+    { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+    { key: 'customer_no', header: 'Customer Number', kind: 'monospace', keys: ['customer_no'] },
+    { key: 'name', header: 'Name', kind: 'strong', keys: ['name', 'farmer_name'] },
+    { key: 'email', header: 'Email', keys: ['email'] },
+    { key: 'mobile', header: 'Mobile', kind: 'monospace', keys: ['mobile', 'contact_no'] },
+    { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
+    { key: 'taluka', header: 'Taluka', keys: ['taluka', 'tehsil'] },
+    { key: 'land_address', header: 'Address', kind: 'clamp', keys: ['land_address'] },
+    { key: 'village', header: 'Village', keys: ['village'] },
+    { key: 'pump_type', header: 'Pump Type', keys: ['pump_type'] },
+    { key: 'pump_capacity', header: 'Pump Capacity', keys: ['pump_capacity'] },
+    { key: 'pump_subtype', header: 'Pump Subtype', keys: ['pump_subtype'] },
+    { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+    { key: 'image', header: 'Document', kind: 'image', keys: ['image_url', 'image', 'document'] },
+    { key: 'start_date', header: 'Complaint Date', keys: ['start_date', 'complaint_date', 'created_date'] },
+    { key: 'assigned_to', header: 'Assign Complaint', kind: 'assignSelect' },
+    { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
+    { key: 'close_date', header: 'Resolved Date', keys: ['close_date'] },
+    { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
+    { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
+    { key: 'file', header: 'Resolved Document', kind: 'image', keys: ['file_url', 'file', 'r_file'] },
+    { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks'] },
+  ];
+  if (includeCloserApproval) {
+    cols.push({
+      key: 'close_status',
+      header: 'Closer Aproved',
+      kind: 'closerApproval',
+      keys: ['close_status', 'status'],
+      badgeMap: CLOSER_BADGE_MAP,
+    });
+  }
+  cols.push({
+    key: 'created_by',
+    header: 'Created By',
+    keys: ['created_by_name', 'user.name', 'created_by'],
+  });
+  return cols;
+}
+
 export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
   id: 'karnataka.swp',
   state: 'karnataka',
@@ -223,7 +178,7 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
           },
           { name: 'land_address', label: 'Address', type: 'text', required: false },
           { name: 'village', label: 'Village', type: 'text', required: false },
-          { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'number', required: false },
+          { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'text', required: false },
           { name: 'pump_type', label: 'Pump Type', type: 'text', required: false },
           { name: 'pump_subtype', label: 'Pump Subtype', type: 'text', required: false },
         ],
@@ -241,7 +196,7 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
             required: true,
             accept: '.jpg,.jpeg,.png,.webp,.pdf',
             helperText: 'JPG, JPEG, PNG, WEBP or PDF (Max 5 MB)',
-            existingFileKeys: ['image', 'document', 'file'],
+            existingFileKeys: ['image_url', 'image', 'document', 'file'],
           },
           {
             name: 'sms',
@@ -274,35 +229,15 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
     exportFileBase: 'Karnataka_SWP_Complaints',
     exportTitle: 'Karnataka SWP Complaints',
     kpis: LIVE_KPIS,
-    tabs: LIVE_TABS,
-    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
-    columns: [
-      { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
-      { key: 'start_date', header: 'Complaint Date', keys: ['start_date', 'complaint_date', 'created_date'] },
-      { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
-      { key: 'state', header: 'State', keys: ['state'], fallback: 'karnataka' },
-      { key: 'customer_no', header: 'Customer No', kind: 'monospace', keys: ['customer_no'] },
-      { key: 'name', header: 'Beneficiary Name', kind: 'strong', keys: ['name', 'farmer_name'] },
-      { key: 'mobile', header: 'Mobile', kind: 'monospace', keys: ['mobile', 'contact_no'] },
-      { key: 'email', header: 'Email', keys: ['email'] },
-      { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
-      { key: 'taluka', header: 'Block', keys: ['taluka', 'tehsil'] },
-      { key: 'village', header: 'Village', keys: ['village'] },
-      { key: 'land_address', header: 'Address', kind: 'clamp', keys: ['land_address'] },
-      { key: 'pump_capacity', header: 'Pump Capacity/Kw', keys: ['pump_capacity'] },
-      { key: 'pump_type', header: 'Pump Type', keys: ['pump_type'] },
-      { key: 'pump_subtype', header: 'Pump Subtype', keys: ['pump_subtype'] },
-      { key: 'image', header: 'Document', kind: 'image', keys: ['image', 'document'] },
-      { key: 'assigned_to', header: 'Assign Complaint', kind: 'assignSelect' },
-      { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
-      { key: 'close_date', header: 'Closed Date', keys: ['close_date'] },
-      { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
-      { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
-      { key: 'remarks', header: 'Remarks', kind: 'clamp', keys: ['remarks'] },
-      { key: 'file', header: 'Resolved Document', kind: 'image', keys: ['file', 'r_file'] },
-      { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-      { key: 'close_status', header: 'Closer Approval', kind: 'closerApproval', keys: ['close_status', 'status'], badgeMap: CLOSER_BADGE_MAP },
+    tabs: [
+      LIVE_TABS[0],
+      {
+        ...LIVE_TABS[1],
+        columns: buildKarnatakaColumns(false),
+      },
     ],
+    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
+    columns: buildKarnatakaColumns(true),
     inlineAssign: {
       enabled: true,
       includeSelf: true,
@@ -355,7 +290,9 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
           { label: 'Email', keys: ['email'] },
           { label: 'District', keys: ['district'] },
           { label: 'Block / Taluka', keys: ['taluka', 'tehsil'] },
+          { label: 'Tehsil', keys: ['tehsil'] },
           { label: 'Village', keys: ['village'] },
+          { label: 'PIN', keys: ['pin'], type: 'monospace' },
           { label: 'Address', keys: ['land_address'] },
         ],
       },
@@ -368,13 +305,16 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
           { label: 'Complaint', keys: ['complaint'] },
           { label: 'Resolved By', keys: ['resolved_by'] },
           { label: 'Closed Date', keys: ['close_date'] },
+          { label: 'Resolver Phone', keys: ['r_mobile'], type: 'phone' },
+          { label: 'Resolver Email', keys: ['r_email'] },
           { label: 'Resolver Remark', keys: ['remarks'] },
+          { label: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
         ],
       },
     ],
     photoFields: [
-      { key: 'image', keys: ['image', 'document'], label: 'Complaint Document' },
-      { key: 'file', keys: ['file', 'r_file'], label: 'Resolved Document' },
+      { key: 'image', keys: ['image_url', 'image', 'document'], label: 'Complaint Document' },
+      { key: 'file', keys: ['file_url', 'file', 'r_file'], label: 'Resolved Document' },
     ],
   },
   dashboard: {
@@ -486,9 +426,11 @@ export const TRIPURA_SHL_CONFIG: ComplaintModuleConfig = {
   ],
   form: {
     title: 'Add Tripura SHL Complaint',
+    editTitle: 'Edit Tripura SHL Complaint',
     subtitle: 'The field labels marked with * are required input fields.',
     cardSubtitle: 'Select District → Block → Location to auto-populate hardware & luminary details.',
     submitLabel: 'Submit SHL Complaint →',
+    editSubmitLabel: 'Update Tripura SHL Complaint',
     sections: [
       {
         id: 'tr-shl-sec-1',
@@ -550,11 +492,11 @@ export const TRIPURA_SHL_CONFIG: ComplaintModuleConfig = {
               };
             },
           },
-          { name: 'mobile', label: 'Mobile', type: 'tel', required: false, placeholder: '10-digit mobile number' },
+          { name: 'mobile', label: 'Mobile', type: 'tel', required: false, hydrateKeys: ['mobile', 'contact_no'], placeholder: '10-digit mobile number' },
           { name: 'department', label: 'Department', type: 'text', required: false },
           { name: 'project', label: 'Project', type: 'text', required: false },
           { name: 'qty', label: 'Qty', type: 'number', required: false },
-          { name: 'luminary_no', label: 'Luminary No', type: 'text', required: false },
+          { name: 'luminary_no', label: 'Luminary No', type: 'text', required: false, hydrateKeys: ['luminary_no', 'luminiary_no'] },
           { name: 'panel_no', label: 'Panel No', type: 'text', required: false },
           { name: 'battery_no', label: 'Battery No', type: 'text', required: false },
           { name: 'installation_date', label: 'Installation Date', type: 'date', required: false },
@@ -581,6 +523,7 @@ export const TRIPURA_SHL_CONFIG: ComplaintModuleConfig = {
             type: 'radio',
             required: false,
             defaultValue: 'No',
+            hydrateKeys: ['send_sms', 'sms'],
             options: [
               { value: 'Yes', label: 'Yes' },
               { value: 'No', label: 'No' },
@@ -615,7 +558,7 @@ export const TRIPURA_SHL_CONFIG: ComplaintModuleConfig = {
       { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_at'] },
       { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
       { key: 'complaint_by', header: 'Complaint By', keys: ['created_by_name', 'user.name', 'complaint_by'] },
-      { key: 'state', header: 'State', keys: ['state'], fallback: 'tripura' },
+      { key: 'state', header: 'State', keys: ['state'] },
       { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
       { key: 'block', header: 'Block', keys: ['block'] },
       { key: 'location', header: 'Location', keys: ['location'] },
@@ -681,8 +624,8 @@ export const TRIPURA_SHL_CONFIG: ComplaintModuleConfig = {
         },
       ],
     },
-    allowEdit: false,
-    allowDelete: false,
+    allowEdit: true,
+    allowDelete: true,
     detailTitle: 'Tripura SHL Complaint Details',
     detailGroups: [
       {
@@ -731,6 +674,13 @@ export const TRIPURA_SHL_CONFIG: ComplaintModuleConfig = {
         title: 'Block Wise Tripura SHL Complaints',
         labelColumnHeader: 'Block',
         labelKeys: ['block', 'name'],
+        countKeys: ['total_complaints', 'total', 'count'],
+      },
+      {
+        key: 'village_shl',
+        title: 'Village Wise Tripura SHL Complaints',
+        labelColumnHeader: 'Village',
+        labelKeys: ['village', 'name'],
         countKeys: ['total_complaints', 'total', 'count'],
       },
     ],

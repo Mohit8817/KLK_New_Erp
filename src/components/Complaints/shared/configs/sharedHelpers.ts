@@ -1,3 +1,5 @@
+import { createElement, type ReactNode } from 'react';
+import { resolveComplaintMediaUrl } from '../complaintPortalService';
 import type {
   ComplaintActionFieldConfig,
   ComplaintColumnConfig,
@@ -59,6 +61,7 @@ export const SOURCE_BADGE_MAP: ComplaintColumnConfig['badgeMap'] = {
   self: { label: 'Self', tone: 'info' },
   '1': { label: 'Onsite', tone: 'accent' },
   onsite: { label: 'Onsite', tone: 'accent' },
+  '2': { label: 'Portal', tone: 'neutral' },
 };
 
 export const CLOSER_BADGE_MAP: ComplaintColumnConfig['badgeMap'] = {
@@ -192,16 +195,22 @@ export const SSL_SOURCE_OPTIONS = [
   { value: '1', label: 'Onsite (1)' },
 ];
 
-export function buildSslColumns(stateFallback: string, includeCreatedBy: boolean): ComplaintColumnConfig[] {
+export function buildSslColumns(_stateFallback: string, includeCreatedBy: boolean): ComplaintColumnConfig[] {
   const cols: ComplaintColumnConfig[] = [
-    { key: 'raised_by', header: 'Raised BY', keys: ['raised_by', 'raisedBy'] },
+    {
+      key: 'raised_by',
+      header: 'Raised BY',
+      kind: 'badge',
+      keys: ['complaint_raised_by', 'raised_complaint', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
+      badgeMap: SOURCE_BADGE_MAP,
+    },
     { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
-    { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
+    { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'start_date', 'created_date'] },
     { key: 'complaint_issue', header: 'Complaint Issue', keys: ['complaint_issue', 'issue'] },
     { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
     { key: 'complaint_source', header: 'Complaint Source', kind: 'badge', keys: ['complaint_source', 'source'], badgeMap: SOURCE_BADGE_MAP },
-    { key: 'state', header: 'State', keys: ['state'], fallback: stateFallback },
-    { key: 'type', header: 'Type', keys: ['ssl_type', 'type', 'project_type'], fallback: 'SSL' },
+    { key: 'state', header: 'State', keys: ['state'] },
+    { key: 'type', header: 'Type', keys: ['ssl_type', 'type', 'project_type'] },
     { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
     { key: 'block', header: 'Block', keys: ['block'] },
     { key: 'panchayat', header: 'Panchayat', keys: ['panchyat', 'panchayat', 'village'] },
@@ -223,7 +232,7 @@ export function buildSslColumns(stateFallback: string, includeCreatedBy: boolean
     { key: 'document', header: 'Document', kind: 'image', keys: ['file_url', 'document', 'file', 'file1'] },
     { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
     { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
-    { key: 'closed_date', header: 'Closed Date', keys: ['closed_date', 'manual_close_date', 'close_date'] },
+    { key: 'closed_date', header: 'Closed Date', keys: ['close_date', 'closed_date', 'manual_close_date'] },
     { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile', 'resolver_phone'] },
     { key: 'r_file', header: 'Resolved Image', kind: 'image', keys: ['r_file_url', 'r_file', 'resolved_image'] },
     { key: 'r_file2', header: 'Resolved Document', kind: 'image', keys: ['r_file2_url', 'r_file2', 'resolved_document'] },
@@ -243,13 +252,19 @@ export function buildSslColumns(stateFallback: string, includeCreatedBy: boolean
   return cols;
 }
 
-export function buildSrtColumns(stateFallback: string): ComplaintColumnConfig[] {
+export function buildSrtColumns(_stateFallback: string): ComplaintColumnConfig[] {
   return [
-    { key: 'raised_by', header: 'Raised BY', keys: ['raised_by'] },
+    {
+      key: 'raised_by',
+      header: 'Raised BY',
+      kind: 'badge',
+      keys: ['raised_complaint', 'complaint_raised_by', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
+      badgeMap: SOURCE_BADGE_MAP,
+    },
     { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
     { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
     { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
-    { key: 'state', header: 'State', keys: ['state'], fallback: stateFallback },
+    { key: 'state', header: 'State', keys: ['state'] },
     { key: 'discom', header: 'Discom', keys: ['discom'] },
     { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
     { key: 'dept_name', header: 'Dept Name', keys: ['dept_name', 'department'] },
@@ -269,7 +284,7 @@ export function buildSrtColumns(stateFallback: string): ComplaintColumnConfig[] 
     { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
     { key: 'r_file', header: 'Resolved Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
     { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] },
-    { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] },
+    { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
     { key: 'closer_approved', header: 'Closer Aproved', kind: 'badge', keys: ['closer_approved', 'close_status', 'status'], badgeMap: CLOSER_BADGE_MAP },
   ];
 }
@@ -284,4 +299,141 @@ export function pickDetailValue(details: any, keys: string[]): string {
     }
   }
   return '';
+}
+
+export type DetailSummaryLine = {
+  label: string;
+  value?: unknown;
+  imagePath?: unknown;
+  badgeKey?: unknown;
+};
+
+export function renderSummaryCell(
+  lines: DetailSummaryLine[],
+  openLightbox: (url: string, title?: string) => void
+): ReactNode {
+  return createElement(
+    'div',
+    {
+      style: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 4,
+        minWidth: 260,
+        maxWidth: 420,
+        fontSize: 12,
+        lineHeight: 1.45,
+        whiteSpace: 'normal',
+      },
+    },
+    lines.map((item, idx) => {
+      if (item.imagePath !== undefined) {
+        const url = resolveComplaintMediaUrl(item.imagePath ? String(item.imagePath) : '');
+        if (!url) return null;
+        return createElement(
+          'div',
+          { key: idx, style: { display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 } },
+          createElement('strong', { style: { color: '#475569' } }, `${item.label}:`),
+          createElement(
+            'button',
+            {
+              type: 'button',
+              onClick: () => openLightbox(url, item.label),
+              style: {
+                padding: '2px 8px',
+                fontSize: 11,
+                fontWeight: 600,
+                borderRadius: 5,
+                border: '1px solid #cbd5e1',
+                background: '#f8fafc',
+                color: '#2563eb',
+                cursor: 'pointer',
+              },
+            },
+            'View Document'
+          )
+        );
+      }
+
+      if (item.badgeKey !== undefined) {
+        const norm = String(item.badgeKey ?? '0').toLowerCase().trim();
+        const meta = CLOSER_BADGE_MAP?.[norm] || { label: norm || 'Pending', tone: 'neutral' as const };
+        return createElement(
+          'div',
+          { key: idx, style: { display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 } },
+          createElement('strong', { style: { color: '#475569' } }, `${item.label}:`),
+          createElement(
+            'span',
+            {
+              className: `ax-badge ax-badge--soft ax-badge--${meta.tone}`,
+              style: { padding: '2px 8px', fontSize: 11, fontWeight: 700 },
+            },
+            meta.label
+          )
+        );
+      }
+
+      const raw = item.value;
+      const str =
+        raw !== undefined && raw !== null && String(raw).trim() !== '' && String(raw).toLowerCase() !== 'null'
+          ? String(raw).trim()
+          : '';
+      const isCreatorSummary = item.label === 'Complaint By' || item.label === 'Created By';
+      const text = isCreatorSummary && /^\d+$/.test(str) ? '' : str;
+      if (!text) return null;
+      return createElement(
+        'div',
+        { key: idx },
+        createElement('strong', { style: { color: '#475569' } }, `${item.label}: `),
+        createElement('span', { style: { color: '#0f172a' } }, text)
+      );
+    })
+  );
+}
+
+export function buildSslClosedColumns(_stateFallback: string, isViewAll: boolean): ComplaintColumnConfig[] {
+  const cols: ComplaintColumnConfig[] = [
+    {
+      key: 'raised_by',
+      header: 'Raised BY',
+      kind: 'badge',
+      keys: ['complaint_raised_by', 'raised_complaint', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
+      badgeMap: SOURCE_BADGE_MAP,
+    },
+    { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+    { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'start_date', 'created_date'] },
+    { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+    { key: 'complaint_source', header: 'Complaint Source', kind: 'badge', keys: ['complaint_source', 'source'], badgeMap: SOURCE_BADGE_MAP },
+    { key: 'state', header: 'State', keys: ['state'] },
+    { key: 'type', header: 'Type', keys: ['ssl_type', 'type', 'project_type'] },
+    { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
+    { key: 'block', header: 'Block', keys: ['block'] },
+    { key: 'panchyat', header: 'Panchyat', keys: ['panchyat', 'panchayat', 'village'] },
+    { key: 'ward_no', header: 'Ward No', keys: ['ward_no'] },
+    { key: 'pole_no', header: 'Pole No', kind: 'monospace', keys: ['pole_no', 'uid'] },
+    { key: 'light_no', header: 'Light No', kind: 'monospace', keys: ['light_no'] },
+    { key: 'beneficiary_name', header: 'Beneficiary Name', kind: 'strong', keys: ['beneficiary_name', 'name'] },
+    { key: 'contact_no', header: 'Contact No', kind: 'monospace', keys: ['contact_no', 'contact_number', 'mobile'] },
+    { key: 'latitude', header: 'Latitude', kind: 'monospace', keys: ['latitude'] },
+    { key: 'longitude', header: 'Longitude', kind: 'gps', keys: ['longitude'], latKey: 'latitude', lngKey: 'longitude' },
+    { key: 'along_with_pole', header: 'Along with Pole', keys: ['along_with_pole', 'along_pole'] },
+    { key: 'luminary_no', header: 'Luminary No', kind: 'monospace', keys: ['luminary_no'] },
+    { key: 'sim_no', header: 'SIM No', kind: 'monospace', keys: ['sim_no'] },
+    { key: 'battery_serial_no', header: 'Battery Serial No', kind: 'monospace', keys: ['battery_serial_no', 'battery_no'] },
+    { key: 'module_no', header: 'Module No', kind: 'monospace', keys: ['module_no', 'panel_no'] },
+    { key: 'date_of_installation', header: 'Date of Installation', keys: ['date_of_installation', 'installation_date', 'inst_date'] },
+    { key: 'document', header: 'Document', kind: 'image', keys: ['file_url', 'document', 'file', 'file1'] },
+    { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
+    { key: 'closed_date', header: 'Closed Date', keys: ['close_date', 'closed_date', 'manual_close_date'] },
+  ];
+  if (!isViewAll) {
+    cols.push({ key: 'complaint_type', header: 'Complaint Type', keys: ['complaint_type', 'complaint_issue'] });
+  }
+  cols.push(
+    { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile', 'resolver_phone'] },
+    { key: 'r_file', header: 'Resolved Image', kind: 'image', keys: ['r_file_url', 'r_file', 'resolved_image'] },
+    { key: 'r_file2', header: 'Resolved Document', kind: 'image', keys: ['r_file2_url', 'r_file2', 'resolved_document'] },
+    { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] }
+  );
+  return cols;
 }

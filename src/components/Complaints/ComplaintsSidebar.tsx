@@ -228,6 +228,7 @@ const COMPLAINTS_NAVIGATION: ComplaintStateSection[] = [
           { title: 'Dashboard', to: '/ssl-complaint-dashboard/himachal' },
           { title: 'Add SSL Complaint', to: '/himachal-ssl-complaint' },
           { title: 'View SSL Complaint', to: '/view-himachal-ssl-complaint' },
+          { title: 'View All SSL Complaint', to: '/view-all-himachal-ssl-complaint' },
         ],
       },
     ],

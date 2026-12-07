@@ -6,8 +6,11 @@ import {
   Pagination,
   usePagination,
   SearchInput,
+  SkeletonLine,
+  SkeletonRect,
   TableExportToolbar,
   TableEmptyState,
+  TableSkeleton,
   type ExportColumn,
 } from '../../../common';
 import {
@@ -93,13 +96,35 @@ export function pickRowValue(row: ComplaintRecord, keys: string[], fallback = '�
     const v = getValueByPath(row, k);
     if (v !== null && v !== undefined && v !== '' && typeof v !== 'object') {
       let s = String(v).trim();
-      if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
+      while ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
         s = s.slice(1, -1).trim();
       }
       if (s && s.toLowerCase() !== 'null' && s.toLowerCase() !== 'undefined') {
         return s;
       }
     }
+  }
+  return fallback;
+}
+
+const CREATOR_COLUMN_KEYS = new Set(['created_by', 'complaint_by']);
+
+export function resolveCreatorDisplay(row: ComplaintRecord, keys: string[], fallback = '—'): string {
+  if (!row) return fallback;
+  const nameKeys = keys.filter((k) => k !== 'created_by' && k !== 'complaint_by');
+  if (nameKeys.length > 0) {
+    const resolvedName = pickRowValue(row, nameKeys, '');
+    if (resolvedName) return resolvedName;
+  }
+  const hasExplicitNullUser = 'user' in row && row.user === null;
+  for (const k of keys) {
+    if (k !== 'created_by' && k !== 'complaint_by') continue;
+    const raw = pickRowValue(row, [k], '');
+    if (!raw || /^\d+$/.test(raw)) continue;
+    if (hasExplicitNullUser && k === 'created_by') {
+      return raw;
+    }
+    return raw;
   }
   return fallback;
 }
@@ -438,12 +463,15 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   const pagination = usePagination(filteredRows, { initialPageSize: 100 });
 
   const activeColumns = useMemo<ComplaintColumnConfig[]>(() => {
-    const configuredCols =
-      isViewAll && config.table.viewAllColumns && config.table.viewAllColumns.length > 0
+    const configuredCols = isViewAll
+      ? activeTabConfig?.viewAllColumns && activeTabConfig.viewAllColumns.length > 0
+        ? activeTabConfig.viewAllColumns
+        : config.table.viewAllColumns && config.table.viewAllColumns.length > 0
         ? config.table.viewAllColumns
-        : activeTabConfig?.columns && activeTabConfig.columns.length > 0
-        ? activeTabConfig.columns
-        : config.table.columns;
+        : config.table.columns
+      : activeTabConfig?.columns && activeTabConfig.columns.length > 0
+      ? activeTabConfig.columns
+      : config.table.columns;
     const base =
       dynamicColumns && dynamicColumns.length > 0
         ? dynamicColumns
@@ -476,10 +504,19 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
             return sid;
           }
           const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
-          const val = pickRowValue(row, keys, col.fallback ?? '—');
+          const isCreatorCol = CREATOR_COLUMN_KEYS.has(col.key);
+          const val = isCreatorCol
+            ? resolveCreatorDisplay(row, keys, col.fallback ?? '—')
+            : pickRowValue(row, keys, col.fallback ?? '—');
           if (col.kind === 'badge' || col.kind === 'closerApproval') {
+            const isStatusBadge =
+              col.kind === 'closerApproval' ||
+              col.key === 'status' ||
+              col.key === 'close_status' ||
+              col.key === 'closer_approved';
             const map = col.badgeMap || DEFAULT_BADGE_MAP;
             const norm = val.toLowerCase().trim();
+            if (val === '—' && !isStatusBadge) return '—';
             return map[norm]?.label || (val === '—' ? 'Pending' : val);
           }
           if (col.kind === 'image' && val !== '—') {
@@ -601,7 +638,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     config.table.closeModal?.fields.forEach((f) => {
       if (f.defaultValue !== undefined) {
         init[f.name] = f.defaultValue;
-      } else if (f.name === 'manual_close_date' || f.name === 'close_date') {
+      } else if (f.name === 'manual_close_date' || f.name === 'close_date' || f.name === 'close_complaint_date') {
         init[f.name] = new Date().toISOString().slice(0, 10);
       } else if (f.name === 'assign_to' || f.name === 'assign') {
         init[f.name] = rowAssigned;
@@ -641,7 +678,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
             ...('resolver_contact' in prev
               ? { resolver_contact: String(c.resolver_contact || c.r_mobile || prev.resolver_contact || '') }
               : {}),
-            ...('remarks' in prev ? { remarks: String(c.remarks || prev.remarks || '') } : {}),
+            ...('remarks' in prev ? { remarks: String(c.remarks || c.resolved || prev.remarks || '') } : {}),
             ...('resolved' in prev ? { resolved: String(c.resolved || c.remarks || prev.resolved || '') } : {}),
           }));
         }
@@ -999,7 +1036,9 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       const meta = map[norm] || { label: rawStatus === '—' ? 'Pending' : rawStatus, tone: 'neutral' as const };
       const cid = String(row.id ?? row.complaint_id ?? '');
       const isApproving = approvingRowId === cid;
-      const canInlineApprove = activeTab !== 'closed' && Number(row.close_status) === 1;
+      const canInlineApprove =
+        activeTab !== 'closed' &&
+        (Number(row.close_status) === 1 || Number(row.status) === 1);
       const selectVal = norm === '1' || norm === '2' ? norm : '';
       const hasEndpoint = Boolean(config.api.closeStatus || config.api.actionSubmit);
 
@@ -1033,13 +1072,18 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     }
 
     const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
-    const rawVal = pickRowValue(row, keys, col.fallback ?? '—');
+    const isCreatorCol = CREATOR_COLUMN_KEYS.has(col.key);
+    const rawVal = isCreatorCol
+      ? resolveCreatorDisplay(row, keys, col.fallback ?? '—')
+      : pickRowValue(row, keys, col.fallback ?? '—');
 
     if (col.kind === 'image') {
       if (rawVal === '—' || rawVal.toLowerCase() === 'no file available') {
         return <span style={{ color: 'var(--ax-text-muted)', fontSize: 11 }}>No file available</span>;
       }
       const fullUrl = resolveComplaintMediaUrl(rawVal);
+      const isPdf = /\.pdf($|\?)/i.test(fullUrl);
+      const isVideo = /\.(mp4|webm|mov|avi|mkv)($|\?)/i.test(fullUrl);
       return (
         <button
           type="button"
@@ -1047,8 +1091,11 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           style={{
             border: '1px solid #cbd5e1',
             borderRadius: 6,
-            padding: 2,
-            background: '#ffffff',
+            padding: isPdf || isVideo ? '4px 8px' : 2,
+            background: isPdf || isVideo ? '#f8fafc' : '#ffffff',
+            color: '#2563eb',
+            fontSize: 11,
+            fontWeight: 600,
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
@@ -1056,19 +1103,36 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           }}
           title={`Click to view ${col.header}`}
         >
-          <img
-            src={fullUrl}
-            alt={col.header}
-            style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 4 }}
-            onError={(e) => {
-              (e.currentTarget as HTMLElement).style.display = 'none';
-            }}
-          />
+          {isPdf ? (
+            'View PDF'
+          ) : isVideo ? (
+            'Play Video'
+          ) : (
+            <>
+              <img
+                src={fullUrl}
+                alt={col.header}
+                style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 4 }}
+                onError={(e) => {
+                  const img = e.currentTarget as HTMLElement;
+                  img.style.display = 'none';
+                  const fallbackSpan = img.nextElementSibling as HTMLElement | null;
+                  if (fallbackSpan) fallbackSpan.style.display = 'inline';
+                }}
+              />
+              <span style={{ display: 'none', padding: '2px 6px' }}>Open File</span>
+            </>
+          )}
         </button>
       );
     }
 
     if (col.kind === 'badge') {
+      const isStatusBadge =
+        col.key === 'status' || col.key === 'close_status' || col.key === 'closer_approved';
+      if (rawVal === '—' && !isStatusBadge) {
+        return <span style={{ color: '#94a3b8' }}>—</span>;
+      }
       const map = col.badgeMap || DEFAULT_BADGE_MAP;
       const norm = rawVal.toLowerCase().trim();
       const meta = map[norm] || { label: rawVal === '—' ? 'Pending' : rawVal, tone: 'neutral' as const };
@@ -1133,7 +1197,12 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     if (col.kind === 'gps') {
       const lat = row[col.latKey || 'latitude'];
       const lng = row[col.lngKey || 'longitude'];
-      const hasGps = lat && lng && String(lat) !== '0.0' && String(lng) !== '0.0';
+      const hasGps =
+        Boolean(lat && lng) &&
+        !Number.isNaN(Number(lat)) &&
+        !Number.isNaN(Number(lng)) &&
+        Number(lat) !== 0 &&
+        Number(lng) !== 0;
       if (rawVal === '—') return '—';
       if (!hasGps) return <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{rawVal}</span>;
       return (
@@ -1181,15 +1250,67 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
 
     if (col.kind === 'strong' || col.subKey) {
       const subVal = col.subKey ? row[col.subKey] : undefined;
+      const isCompactWrap = col.key === 'site_name' || col.key === 'location';
       return (
-        <div>
-          <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{rawVal}</div>
+        <div
+          title={rawVal === '—' ? undefined : rawVal}
+          style={
+            isCompactWrap
+              ? {
+                  width: 210,
+                  maxWidth: 210,
+                  minWidth: 160,
+                  whiteSpace: 'normal',
+                }
+              : undefined
+          }
+        >
+          <div
+            style={
+              isCompactWrap
+                ? {
+                    fontWeight: 600,
+                    color: 'var(--ax-text-strong)',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    lineHeight: 1.35,
+                    wordBreak: 'break-word',
+                  }
+                : { fontWeight: 600, color: 'var(--ax-text-strong)' }
+            }
+          >
+            {rawVal}
+          </div>
           {subVal && (
             <div style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace' }}>
               {col.subPrefix ? `${col.subPrefix} ` : ''}
               {subVal}
             </div>
           )}
+        </div>
+      );
+    }
+
+    if (col.key === 'site_name' || col.key === 'location') {
+      return (
+        <div
+          title={rawVal === '—' ? undefined : rawVal}
+          style={{
+            width: 210,
+            maxWidth: 210,
+            minWidth: 160,
+            whiteSpace: 'normal',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+            lineHeight: 1.35,
+            wordBreak: 'break-word',
+          }}
+        >
+          {rawVal}
         </div>
       );
     }
@@ -1256,23 +1377,40 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
               : ''
           }`}
         >
-          {config.table.kpis.map((kpi) => {
-            const val = kpi.getValue
-              ? kpi.getValue(summary, rows)
-              : summary[kpi.key] ?? 0;
-            const subText =
-              typeof kpi.sub === 'function' ? kpi.sub(summary, rows) : kpi.sub;
-            return (
-              <KpiCard
-                key={kpi.key}
-                icon={KPI_ICONS[kpi.icon || 'total']}
-                tone={kpi.tone}
-                label={kpi.label}
-                value={val}
-                sub={subText}
-              />
-            );
-          })}
+          {loading && rows.length === 0 && Object.keys(summary).length === 0
+            ? config.table.kpis.map((kpi) => (
+                <div
+                  key={kpi.key}
+                  className="ax-card"
+                  style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}
+                  aria-busy="true"
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <SkeletonRect width={36} height={36} borderRadius="var(--ax-radius-md)" />
+                    <SkeletonRect width={56} height={18} borderRadius="var(--ax-radius-pill)" />
+                  </div>
+                  <SkeletonLine width="55%" height="0.8em" />
+                  <SkeletonLine width="40%" height="1.5em" />
+                  <SkeletonLine width="75%" height="0.7em" />
+                </div>
+              ))
+            : config.table.kpis.map((kpi) => {
+                const val = kpi.getValue
+                  ? kpi.getValue(summary, rows)
+                  : summary[kpi.key] ?? 0;
+                const subText =
+                  typeof kpi.sub === 'function' ? kpi.sub(summary, rows) : kpi.sub;
+                return (
+                  <KpiCard
+                    key={kpi.key}
+                    icon={KPI_ICONS[kpi.icon || 'total']}
+                    tone={kpi.tone}
+                    label={kpi.label}
+                    value={val}
+                    sub={subText}
+                  />
+                );
+              })}
         </div>
       )}
 
@@ -1390,60 +1528,58 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         </div>
 
         {/* ── Responsive Horizontal Scroll Table ── */}
-        <div className="ax-table-wrap">
-          <table
-            className="ax-table ax-table--hover ula-table--wide"
-            style={{ whiteSpace: 'nowrap', minWidth: Math.max(1400, activeColumns.length * 135) }}
-          >
-            <thead className="ax-table__head">
-              <tr>
-                <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>
-                  Sr. No.
-                </th>
-                {activeColumns.map((col) => (
-                  <th
-                    key={col.key}
-                    className="ax-table__th"
-                    style={{
-                      textAlign: col.align || (col.kind === 'image' || col.kind === 'badge' ? 'center' : 'left'),
-                      width: col.width,
-                    }}
-                  >
-                    {col.header}
-                  </th>
-                ))}
-                {showActionCol && (
-                  <th className="ax-table__th" style={{ textAlign: 'center', width: 110 }}>
-                    Action
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
+        {loading ? (
+          <TableSkeleton
+            showCard={false}
+            columns={Math.min(Math.max(totalColSpan, 6), 10)}
+            rows={8}
+          />
+        ) : (
+          <div className="ax-table-wrap">
+            <table
+              className="ax-table ax-table--hover ula-table--wide"
+              style={{ whiteSpace: 'nowrap', minWidth: Math.max(1400, activeColumns.length * 135) }}
+            >
+              <thead className="ax-table__head">
                 <tr>
-                  <td colSpan={totalColSpan} style={centerCell}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                      <span className="ax-spinner" aria-hidden="true" />
-                      <span>Loading {config.categoryLabel.toLowerCase()} records...</span>
-                    </div>
-                  </td>
+                  <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>
+                    Sr. No.
+                  </th>
+                  {activeColumns.map((col) => (
+                    <th
+                      key={col.key}
+                      className="ax-table__th"
+                      style={{
+                        textAlign: col.align || (col.kind === 'image' || col.kind === 'badge' ? 'center' : 'left'),
+                        width: col.width,
+                      }}
+                    >
+                      {col.header}
+                    </th>
+                  ))}
+                  {showActionCol && (
+                    <th className="ax-table__th" style={{ textAlign: 'center', width: 110 }}>
+                      Action
+                    </th>
+                  )}
                 </tr>
-              ) : pagination.paged.length === 0 ? (
-                <tr>
-                  <td colSpan={totalColSpan} style={centerCell}>
-                    <TableEmptyState
-                      title="No complaint records found"
-                      description={
-                        searchQuery
-                          ? 'Try adjusting your search criteria or filters'
-                          : 'No records returned from API for this view'
-                      }
-                    />
-                  </td>
-                </tr>
-              ) : (
-                pagination.paged.map((row, idx) => {
+              </thead>
+              <tbody>
+                {pagination.paged.length === 0 ? (
+                  <tr>
+                    <td colSpan={totalColSpan} style={centerCell}>
+                      <TableEmptyState
+                        title="No complaint records found"
+                        description={
+                          searchQuery
+                            ? 'Try adjusting your search criteria or filters'
+                            : 'No records returned from API for this view'
+                        }
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  pagination.paged.map((row, idx) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const rowKey = row.id ?? row.complaint_id ?? globalIdx;
                   return (
@@ -1491,7 +1627,11 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                           });
                         }
 
-                        if (config.table.actionModal && activeTab !== 'closed' && Number(row.close_status) === 1) {
+                        if (
+                          config.table.actionModal &&
+                          activeTab !== 'closed' &&
+                          (Number(row.close_status) === 1 || Number(row.status) === 1)
+                        ) {
                           rowActions.push({
                             key: 'action',
                             label: config.table.actionModal.buttonLabel,
@@ -1548,9 +1688,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
@@ -1595,7 +1736,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                   {config.table.closeModal.buttonLabel || 'Close Complaint'}
                 </button>
               )}
-              {selectedForDetails && config.table.actionModal && activeTab !== 'closed' && Number(selectedForDetails.close_status) === 1 && (
+              {selectedForDetails &&
+                config.table.actionModal &&
+                activeTab !== 'closed' &&
+                (Number(selectedForDetails.close_status) === 1 || Number(selectedForDetails.status) === 1) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1691,7 +1835,15 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                     <div style={{ display: 'grid', gridTemplateColumns: '125px 1fr', rowGap: 6, fontSize: 12 }}>
                       {grp.fields.map((f) => {
                         const keys = f.keys && f.keys.length > 0 ? f.keys : f.key ? [f.key] : [];
-                        const val = keys.length ? pickRowValue(selectedForDetails, keys) : '—';
+                        const isCreatorField =
+                          f.label === 'Created By' ||
+                          f.label === 'Complaint By' ||
+                          keys.some((k) => CREATOR_COLUMN_KEYS.has(k));
+                        const val = keys.length
+                          ? isCreatorField
+                            ? resolveCreatorDisplay(selectedForDetails, keys)
+                            : pickRowValue(selectedForDetails, keys)
+                          : '—';
                         return (
                           <div key={f.label} style={{ display: 'contents' }}>
                             <span style={{ color: '#64748b' }}>{f.label}:</span>
@@ -1734,13 +1886,23 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                             style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
                             onClick={() => setLightbox({ url: imgUrl, title: pf.label })}
                           >
-                            <img
-                              src={imgUrl}
-                              alt={pf.label}
-                              style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
-                            />
+                            {/\.pdf($|\?)/i.test(imgUrl) ? (
+                              <div style={{ padding: '28px 12px', fontSize: 12, fontWeight: 700, color: '#2563eb' }}>
+                                PDF Document — Click to View
+                              </div>
+                            ) : /\.(mp4|webm|mov|avi|mkv)($|\?)/i.test(imgUrl) ? (
+                              <div style={{ padding: '28px 12px', fontSize: 12, fontWeight: 700, color: '#2563eb' }}>
+                                Video Attachment — Click to Play
+                              </div>
+                            ) : (
+                              <img
+                                src={imgUrl}
+                                alt={pf.label}
+                                style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
+                              />
+                            )}
                             <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>
-                              Click to view full image
+                              Click to open full preview
                             </div>
                           </div>
                         ) : (
@@ -1935,7 +2097,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                   <span style={{ color: '#0f172a' }}>{pickRowValue(selectedForClose, ['complaint'])}</span>
                 </div>
                 {(() => {
-                  const rawImg = pickRowValue(selectedForClose, ['file_url', 'file', 'file1', 'document', 'complaint_image', 'image'], '');
+                  const rawImg = pickRowValue(selectedForClose, ['image_url', 'complaint_image', 'file_url', 'file', 'file1', 'document', 'image'], '');
                   const imgUrl = rawImg ? resolveComplaintMediaUrl(rawImg) : '';
                   if (!imgUrl) return null;
                   return (
@@ -2044,6 +2206,12 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                 src={lightbox.url}
                 title={lightbox.title}
                 style={{ width: '100%', height: '62vh', border: 'none', borderRadius: 8 }}
+              />
+            ) : /\.(mp4|webm|mov|avi|mkv)($|\?)/i.test(lightbox.url) ? (
+              <video
+                src={lightbox.url}
+                controls
+                style={{ maxWidth: '100%', maxHeight: '62vh', borderRadius: 8, background: '#000' }}
               />
             ) : (
               <img

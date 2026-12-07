@@ -42,6 +42,10 @@ export interface ComplaintFormFieldConfig {
   helperText?: string;
   accept?: string;
   maxSizeMb?: number;
+  /** Optional exact digit count validation (e.g. 10 for contact_no) */
+  exactDigits?: number;
+  /** Optional numeric validation (e.g. latitude / longitude) */
+  numericOnly?: boolean;
   colSpan?: 1 | 2 | 'full';
   maxWidth?: number;
   rows?: number;
@@ -106,6 +110,8 @@ export interface ComplaintTabConfig {
   responseListKey?: string;
   /** Optional full column override when this tab is active */
   columns?: ComplaintColumnConfig[];
+  /** Optional full column override when this tab is active in viewAll mode */
+  viewAllColumns?: ComplaintColumnConfig[];
   /** Optional extra columns appended when this tab is active */
   extraColumns?: ComplaintColumnConfig[];
   hideActionColumn?: boolean;

@@ -14,13 +14,78 @@ export const COMPLAINT_API_BASE_URL = RAW_BASE.endsWith('/api')
  */
 
 export const KASHMIR_COMPLAINT_APIS = {
-  SWP: {} as ComplaintApiEndpoints,
+  SWP: {
+    formInit: `${COMPLAINT_API_BASE_URL}/kashmir/swp/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/kashmir/swp/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/kashmir/swp/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/kashmir/swp/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/kashmir/swp/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/kashmir/swp/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/kashmir/swp/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/kashmir/swp/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/kashmir/swp/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/kashmir/swp/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/kashmir/swp/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/kashmir/swp/get-details?id=${encodeURIComponent(params.id || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const JAMMU_COMPLAINT_APIS = {
   SWP: {} as ComplaintApiEndpoints,
-  SHL: {} as ComplaintApiEndpoints,
-  SRT_70MW: {} as ComplaintApiEndpoints,
+  SHL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/jammu/shl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/jammu/shl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/shl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/jammu/shl/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/jammu/shl/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/jammu/shl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/shl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/jammu/shl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/jammu/shl/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/jammu/shl/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/shl/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/shl/fetch-block?district=${encodeURIComponent(params.district || '')}`,
+      locations: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/shl/fetch-location?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      beneficiaries: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/shl/fetch-beneficiary-name?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&address=${encodeURIComponent(params.address || '')}`,
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/shl/fetch-details?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&address=${encodeURIComponent(params.address || '')}&sid=${encodeURIComponent(params.sid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+  SRT_70MW: {
+    formInit: `${COMPLAINT_API_BASE_URL}/jammu/srt/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/jammu/srt/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/srt/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/jammu/srt/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/jammu/srt/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/jammu/srt/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/srt/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/jammu/srt/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/jammu/srt/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/jammu/srt/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/srt/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      siteNames: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/srt/site-names?district=${encodeURIComponent(params.district || '')}`,
+      siteDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/srt/site-details?district=${encodeURIComponent(params.district || '')}&sid=${encodeURIComponent(params.sid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
   SSL: {} as ComplaintApiEndpoints,
 };
 
@@ -309,18 +374,96 @@ export const KARNATAKA_COMPLAINT_APIS = {
 };
 
 export const HIMACHAL_COMPLAINT_APIS = {
-  SHL: {} as ComplaintApiEndpoints,
-  SSL: {} as ComplaintApiEndpoints,
+  SHL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/himachal/shl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/himachal/shl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/himachal/shl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/himachal/shl/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/himachal/shl/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/himachal/shl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/himachal/shl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/himachal/shl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/himachal/shl/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/himachal/shl/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/himachal/shl/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/shl/fetch-block?district=${encodeURIComponent(params.district || '')}`,
+      villages: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/shl/fetch-village?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      beneficiaries: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/shl/fetch-beneficiary-name?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&village=${encodeURIComponent(params.village || '')}`,
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/shl/fetch-details?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&village=${encodeURIComponent(params.village || '')}&sid=${encodeURIComponent(params.sid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+
+  SSL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/himachal/ssl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/himachal/ssl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/himachal/ssl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/himachal/ssl/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/himachal/ssl/view-complaint`,
+    viewAllList: `${COMPLAINT_API_BASE_URL}/himachal/ssl/view-all-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/himachal/ssl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/himachal/ssl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/himachal/ssl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/himachal/ssl/assign-vendors`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/himachal/ssl/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/himachal/ssl/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/ssl/blocks?district=${encodeURIComponent(params.district || '')}`,
+      panchyats: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/ssl/panchyats?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      villages: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/ssl/village?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&panchyat=${encodeURIComponent(params.panchyat || '')}`,
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/himachal/ssl/get-details?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&panchyat=${encodeURIComponent(params.panchyat || '')}&sid=${encodeURIComponent(params.sid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const JHARKHAND_COMPLAINT_APIS = {
-  SHL: {} as ComplaintApiEndpoints,
+  SHL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jharkhand/shl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jharkhand/shl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/jharkhand/shl/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jharkhand/shl/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jharkhand/shl/fetch-block?district=${encodeURIComponent(params.district || '')}`,
+      locations: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jharkhand/shl/fetch-location?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jharkhand/shl/fetch-details?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&sid=${encodeURIComponent(params.sid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const TRIPURA_COMPLAINT_APIS = {
   SHL: {
     formInit: `${COMPLAINT_API_BASE_URL}/tripura/shl/add-complaint`,
     create: `${COMPLAINT_API_BASE_URL}/tripura/shl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/tripura/shl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/tripura/shl/update-complaint`,
     list: `${COMPLAINT_API_BASE_URL}/tripura/shl/view-complaint`,
     dashboard: `${COMPLAINT_API_BASE_URL}/tripura/shl/dashboard`,
     closeFetch: (id: string) =>
@@ -328,6 +471,8 @@ export const TRIPURA_COMPLAINT_APIS = {
     closeSubmit: `${COMPLAINT_API_BASE_URL}/tripura/shl/store-complaint-closure`,
     assignVendor: `${COMPLAINT_API_BASE_URL}/tripura/shl/assign-vendor`,
     closeStatus: `${COMPLAINT_API_BASE_URL}/tripura/shl/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/tripura/shl/delete-complaint?id=${encodeURIComponent(id)}`,
     lookups: {
       blocks: (params: Record<string, any>) =>
         `${COMPLAINT_API_BASE_URL}/tripura/shl/fetch-block?district=${encodeURIComponent(params.district || '')}`,

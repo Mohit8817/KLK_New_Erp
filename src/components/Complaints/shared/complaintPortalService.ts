@@ -26,8 +26,10 @@ export function resolveComplaintMediaUrl(path?: string | null): string {
   ) {
     return '';
   }
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  const clean = trimmed.replace(/^\/+/, '');
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed.replace(/\/uploads\/image\/uploads\//i, '/uploads/');
+  }
+  const clean = trimmed.replace(/^\/+/, '').replace(/^uploads\/image\/uploads\//i, 'uploads/');
   return `${MEDIA_ROOT}/${clean}`;
 }
 
@@ -149,6 +151,7 @@ export function normalizeOptions(raw: unknown): SelectOption[] {
         const lbl =
           obj.label ??
           farmerDisplay ??
+          obj.f_customer_no ??
           obj.name ??
           obj.beneficiary_name ??
           obj.farmer_name ??
@@ -315,6 +318,8 @@ export const complaintPortalService = {
             k.startsWith('block_') ||
             k.startsWith('panchyat_') ||
             k.startsWith('panchayat_') ||
+            k.startsWith('taluka_') ||
+            k.startsWith('tehsil_') ||
             k === 'districts' ||
             k === 'blocks'
           ) {
@@ -388,7 +393,7 @@ export const complaintPortalService = {
     const res = await apiRequest<any>(url, { method: 'GET' });
     const root = unwrapApiData(res);
     return {
-      complaint: root?.complaint || root || {},
+      complaint: root?.complaint || root?.$complaint || root || {},
       vendors: normalizeOptions(root?.vendors || root?.vendor || []),
     };
   },
