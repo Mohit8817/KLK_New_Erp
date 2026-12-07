@@ -42,14 +42,24 @@ export interface ComplaintFormFieldConfig {
   helperText?: string;
   accept?: string;
   maxSizeMb?: number;
+  /** Optional exact digit count validation (e.g. 10 for contact_no) */
+  exactDigits?: number;
+  /** Optional numeric validation (e.g. latitude / longitude) */
+  numericOnly?: boolean;
   colSpan?: 1 | 2 | 'full';
   maxWidth?: number;
   rows?: number;
   /** For date fields: backend expected format (defaults to yyyy-mm-dd) */
   submitDateFormat?: 'dd-mm-yyyy' | 'yyyy-mm-dd';
+  /** Optional alternate FormData key used when editing/updating (e.g. 'start_date') */
+  editSubmitKey?: string;
   options?: SelectOption[] | string[];
+  /** Optional static options prepended before dynamic options (e.g. [{ value: 'new', label: 'New' }]) */
+  prependOptions?: SelectOption[];
   /** Key in initial API response or cascading response that holds options */
   optionsKey?: string;
+  /** Optional visibility predicate; hidden fields skip required validation */
+  visibleWhen?: (values: Record<string, any>, isEditing: boolean) => boolean;
   /** Field names this field depends on; changing parent clears & reloads this field */
   dependsOn?: string[];
   /** Dynamic loader called when parent dependency changes (or on mount if no dependsOn) */
@@ -100,6 +110,8 @@ export interface ComplaintTabConfig {
   responseListKey?: string;
   /** Optional full column override when this tab is active */
   columns?: ComplaintColumnConfig[];
+  /** Optional full column override when this tab is active in viewAll mode */
+  viewAllColumns?: ComplaintColumnConfig[];
   /** Optional extra columns appended when this tab is active */
   extraColumns?: ComplaintColumnConfig[];
   hideActionColumn?: boolean;
@@ -121,6 +133,7 @@ export type ComplaintColumnKind =
   | 'monospace'
   | 'date'
   | 'badge'
+  | 'closerApproval'
   | 'image'
   | 'serialChips'
   | 'gps'
@@ -180,6 +193,10 @@ export interface ComplaintActionFieldConfig {
   options?: SelectOption[];
   /** Populate options from vendors list returned by API */
   useVendorsList?: boolean;
+  /** Optional alternate FormData keys to also populate on submit when value is non-empty */
+  alsoSubmitKeys?: string[];
+  /** Optional alternate FormData array keys (`${key}[]`) for multiselect fields */
+  alsoSubmitArrayKeys?: string[];
 }
 
 export interface ComplaintApiEndpoints {

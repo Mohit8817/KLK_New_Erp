@@ -99,6 +99,7 @@ const HimachalSHLView = lazy(() => import('../components/Complaints/himachal/SHL
 const HimachalSSLDashboard = lazy(() => import('../components/Complaints/himachal/SSL/Dashboard'));
 const HimachalSSLAdd = lazy(() => import('../components/Complaints/himachal/SSL/AddComplaint'));
 const HimachalSSLView = lazy(() => import('../components/Complaints/himachal/SSL/ViewComplaint'));
+const HimachalSSLViewAll = lazy(() => import('../components/Complaints/himachal/SSL/ViewAllComplaint'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // COMPLAINTS PORTAL: JHARKHAND
@@ -198,6 +199,7 @@ const complaintsRoutesMap: Record<string, PageComponent> = {
   'ssl-complaint-dashboard/himachal': HimachalSSLDashboard,
   'himachal-ssl-complaint': HimachalSSLAdd,
   'view-himachal-ssl-complaint': HimachalSSLView,
+  'view-all-himachal-ssl-complaint': HimachalSSLViewAll,
 
   // Jharkhand
   'shl-complaint-dashboard/jharkhand': JharkhandSHLDashboard,

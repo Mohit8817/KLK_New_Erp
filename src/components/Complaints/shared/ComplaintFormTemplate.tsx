@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
+import { SkeletonLine, SkeletonRect } from '../../../common';
 import {
   SINGLE_CARD_FORM_CSS,
   FloatingInput,
@@ -182,8 +183,12 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
                 const keys = [f.name, ...(f.hydrateKeys || [])];
                 for (const k of keys) {
                   if (rec[k] !== undefined && rec[k] !== null && String(rec[k]).trim() !== '') {
+                    let s = String(rec[k]).trim();
+                    while ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
+                      s = s.slice(1, -1).trim();
+                    }
                     hydrated[f.name] =
-                      f.type === 'date' ? toInputDate(rec[k]) || String(rec[k]) : String(rec[k]);
+                      f.type === 'date' ? toInputDate(s) || s : s;
                     break;
                   }
                 }
@@ -198,10 +203,18 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
                 try {
                   const loaded = await f.loadOptions(hydrated);
                   if (!cancelled && Array.isArray(loaded) && loaded.length > 0) {
+                    const normalized = normalizeOptions(loaded);
                     setDynamicOptions((p) => ({
                       ...p,
-                      [f.name]: normalizeOptions(loaded),
+                      [f.name]: normalized,
                     }));
+                    if (!hydrated[f.name] && f.alsoSubmitOptionLabelAs && hydrated[f.alsoSubmitOptionLabelAs]) {
+                      const targetLbl = String(hydrated[f.alsoSubmitOptionLabelAs]).trim().toLowerCase();
+                      const match = normalized.find((o) => o.label.trim().toLowerCase() === targetLbl);
+                      if (match) {
+                        setValues((p) => ({ ...p, [f.name]: match.value }));
+                      }
+                    }
                   }
                 } catch {
                   // keep edit response options
@@ -281,11 +294,12 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
   };
 
   const getFieldOptions = (field: ComplaintFormFieldConfig): SelectOption[] => {
-    if (dynamicOptions[field.name]?.length) return dynamicOptions[field.name];
+    const prep = field.prependOptions || [];
+    if (dynamicOptions[field.name]?.length) return [...prep, ...dynamicOptions[field.name]];
     if (field.optionsKey && dynamicOptions[field.optionsKey]?.length) {
-      return dynamicOptions[field.optionsKey];
+      return [...prep, ...dynamicOptions[field.optionsKey]];
     }
-    return toOptionList(field.options);
+    return [...prep, ...toOptionList(field.options)];
   };
 
   const handleFieldChange = async (field: ComplaintFormFieldConfig, nextVal: string) => {
@@ -413,6 +427,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
 
     for (const f of allFields) {
       if (!f.required) continue;
+      if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
       if (f.type === 'file') {
         if (!isEditing && !files[f.name] && !existingFiles[f.name]) {
           setErrorMsg(`${f.label} is required.`);
@@ -437,6 +452,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
     }
 
     for (const f of allFields) {
+      if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
       if (f.type === 'file' && files[f.name]) {
         const maxMb = f.maxSizeMb ?? 5;
         if (files[f.name]!.size > maxMb * 1024 * 1024) {
@@ -444,6 +460,18 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
+      }
+      const raw = values[f.name];
+      const str = raw !== undefined && raw !== null ? String(raw).trim() : '';
+      if (str && f.exactDigits && (!/^\d+$/.test(str) || str.length !== f.exactDigits)) {
+        setErrorMsg(`${f.label} must be exactly ${f.exactDigits} digits.`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (str && f.numericOnly && !/^-?\d+(\.\d+)?$/.test(str)) {
+        setErrorMsg(`${f.label} must be a valid number.`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
       }
     }
 
@@ -475,7 +503,9 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
             if (f.type === 'date' && f.submitDateFormat === 'dd-mm-yyyy') {
               formatted = toDdMmYyyy(formatted);
             }
-            fd.append(f.name, formatted);
+            const targetKey = isEditing && f.editSubmitKey ? f.editSubmitKey : f.name;
+            fd.append(targetKey, formatted);
+            submittedKeys.add(targetKey);
             submittedKeys.add(f.name);
           }
         }
@@ -521,6 +551,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
   };
 
   const renderField = (field: ComplaintFormFieldConfig) => {
+    if (field.visibleWhen && !field.visibleWhen(values, isEditing)) return null;
     const val = values[field.name] ?? '';
     const spanClass =
       field.colSpan === 'full'
@@ -865,75 +896,116 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
         </div>
 
         <div className="ax-card__body">
-          {sections.map((sec, idx) => (
-            <div key={sec.id}>
-              {idx > 0 && <hr className="swp-section-divider" />}
-
-              <div
-                ref={(el) => {
-                  sectionRefs.current[sec.id] = el;
-                }}
-                className="swp-section-block"
-              >
-                <div className="swp-section-header">
-                  <div className="swp-section-title-wrap">
-                    <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
-                      {idx + 1}. {sec.title}
-                    </h3>
-                    {sec.description && (
-                      <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
-                        {sec.description}
-                      </span>
-                    )}
+          {initialLoading ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }} aria-busy="true" aria-label="Loading form">
+              {sections.map((sec, idx) => (
+                <div key={sec.id}>
+                  {idx > 0 && <hr className="swp-section-divider" />}
+                  <div style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <SkeletonLine width={220} height="1.05em" />
+                    <SkeletonLine width={340} height="0.8em" />
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns:
+                        sec.columns === 1 ? '1fr' : 'repeat(auto-fit, minmax(260px, 1fr))',
+                      gap: 16,
+                    }}
+                  >
+                    {Array.from({ length: Math.min(sec.fields.length || 4, 8) }).map((_, fIdx) => (
+                      <SkeletonRect key={fIdx} width="100%" height={44} borderRadius="var(--ax-radius-md)" />
+                    ))}
                   </div>
                 </div>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns:
-                      sec.columns === 1
-                        ? '1fr'
-                        : 'repeat(auto-fit, minmax(260px, 1fr))',
-                    gap: 16,
-                  }}
-                >
-                  {sec.fields.map((field) => renderField(field))}
-                </div>
+              ))}
+              <div
+                style={{
+                  marginTop: 12,
+                  paddingTop: 20,
+                  borderTop: '1px solid #e2e8f0',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 12,
+                }}
+              >
+                <SkeletonRect width={96} height={38} borderRadius="var(--ax-radius-md)" />
+                <SkeletonRect width={200} height={38} borderRadius="var(--ax-radius-md)" />
               </div>
             </div>
-          ))}
+          ) : (
+            <>
+              {sections.map((sec, idx) => (
+                <div key={sec.id}>
+                  {idx > 0 && <hr className="swp-section-divider" />}
 
-          <div
-            style={{
-              marginTop: 32,
-              paddingTop: 20,
-              borderTop: '1px solid #e2e8f0',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: 12,
-            }}
-          >
-            <Link to={config.routes.view} className="ax-btn ax-btn--secondary">
-              Cancel
-            </Link>
-            <button
-              type="submit"
-              className="ax-btn ax-btn--primary"
-              disabled={loading}
-              style={{ minWidth: 200, fontWeight: 700 }}
-            >
-              {loading ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <span className="ax-spinner" /> {isEditing ? 'Updating...' : 'Submitting...'}
-                </span>
-              ) : isEditing ? (
-                config.form.editSubmitLabel || `Update ${config.categoryLabel}`
-              ) : (
-                config.form.submitLabel || `Submit ${config.categoryLabel} →`
-              )}
-            </button>
-          </div>
+                  <div
+                    ref={(el) => {
+                      sectionRefs.current[sec.id] = el;
+                    }}
+                    className="swp-section-block"
+                  >
+                    <div className="swp-section-header">
+                      <div className="swp-section-title-wrap">
+                        <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                          {idx + 1}. {sec.title}
+                        </h3>
+                        {sec.description && (
+                          <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
+                            {sec.description}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          sec.columns === 1
+                            ? '1fr'
+                            : 'repeat(auto-fit, minmax(260px, 1fr))',
+                        gap: 16,
+                      }}
+                    >
+                      {sec.fields.map((field) => renderField(field))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <div
+                style={{
+                  marginTop: 32,
+                  paddingTop: 20,
+                  borderTop: '1px solid #e2e8f0',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 12,
+                }}
+              >
+                <Link to={config.routes.view} className="ax-btn ax-btn--secondary">
+                  Cancel
+                </Link>
+                <button
+                  type="submit"
+                  className="ax-btn ax-btn--primary"
+                  disabled={loading}
+                  style={{ minWidth: 200, fontWeight: 700 }}
+                >
+                  {loading ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <span className="ax-spinner" /> {isEditing ? 'Updating...' : 'Submitting...'}
+                    </span>
+                  ) : isEditing ? (
+                    config.form.editSubmitLabel || `Update ${config.categoryLabel}`
+                  ) : (
+                    config.form.submitLabel || `Submit ${config.categoryLabel} →`
+                  )}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </form>
     </div>

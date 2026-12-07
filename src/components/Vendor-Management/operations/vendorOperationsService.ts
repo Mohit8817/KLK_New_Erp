@@ -705,11 +705,16 @@ class VendorOperationsService {
 
   /** 5. Update Vendor: POST /api/vendor/update (application/json) */
   async updateVendor(payload: UpdateVendorPayload): Promise<VendorMasterItem> {
+    const trimmedState = (payload.state || '').trim();
+    const apiPayload: UpdateVendorPayload = {
+      ...payload,
+      state: trimmedState.toLowerCase() === 'uttar pradesh' ? 'up' : trimmedState,
+    };
     const json = await this.requestJson<any>(VENDOR_MANAGEMENT_COMMON_API.UPDATE_VENDOR, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(apiPayload),
     });
-    const raw = json?.data ?? payload;
+    const raw = json?.data ?? apiPayload;
     return normalizeVendorItem(raw);
   }
 

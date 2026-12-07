@@ -470,6 +470,9 @@ const INDIAN_STATES = [
 function matchOptionCaseInsensitive(val: string | undefined, options: string[]): string {
   const raw = (val || '').trim();
   if (!raw) return '';
+  if (raw.toLowerCase() === 'up' && options.includes('Uttar Pradesh')) {
+    return 'Uttar Pradesh';
+  }
   const found = options.find((opt) => opt.toLowerCase() === raw.toLowerCase());
   return found || raw;
 }

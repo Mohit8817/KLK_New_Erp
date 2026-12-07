@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
 import {
   Pagination,
   usePagination,
   SearchInput,
+  SkeletonLine,
+  SkeletonRect,
   TableExportToolbar,
   TableEmptyState,
+  TableSkeleton,
   type ExportColumn,
 } from '../../../common';
 import {
@@ -92,13 +96,35 @@ export function pickRowValue(row: ComplaintRecord, keys: string[], fallback = '�
     const v = getValueByPath(row, k);
     if (v !== null && v !== undefined && v !== '' && typeof v !== 'object') {
       let s = String(v).trim();
-      if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
+      while ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
         s = s.slice(1, -1).trim();
       }
       if (s && s.toLowerCase() !== 'null' && s.toLowerCase() !== 'undefined') {
         return s;
       }
     }
+  }
+  return fallback;
+}
+
+const CREATOR_COLUMN_KEYS = new Set(['created_by', 'complaint_by']);
+
+export function resolveCreatorDisplay(row: ComplaintRecord, keys: string[], fallback = '—'): string {
+  if (!row) return fallback;
+  const nameKeys = keys.filter((k) => k !== 'created_by' && k !== 'complaint_by');
+  if (nameKeys.length > 0) {
+    const resolvedName = pickRowValue(row, nameKeys, '');
+    if (resolvedName) return resolvedName;
+  }
+  const hasExplicitNullUser = 'user' in row && row.user === null;
+  for (const k of keys) {
+    if (k !== 'created_by' && k !== 'complaint_by') continue;
+    const raw = pickRowValue(row, [k], '');
+    if (!raw || /^\d+$/.test(raw)) continue;
+    if (hasExplicitNullUser && k === 'created_by') {
+      return raw;
+    }
+    return raw;
   }
   return fallback;
 }
@@ -141,6 +167,145 @@ const DEFAULT_BADGE_MAP: Record<string, { label: string; tone: 'success' | 'warn
   onsite: { label: 'Onsite', tone: 'accent' },
 };
 
+export interface RowDropdownAction {
+  key: string;
+  label: string;
+  icon?: ReactNode;
+  danger?: boolean;
+  onClick: () => void;
+}
+
+function RowActionDropdown({ actions }: { actions: RowDropdownAction[] }) {
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; openUp: boolean }>({
+    top: 0,
+    left: 0,
+    openUp: false,
+  });
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (btnRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const handleScroll = () => setOpen(false);
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
+  }, [open]);
+
+  const toggleMenu = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const estHeight = actions.length * 36 + 16;
+      const openUp = rect.bottom + estHeight > window.innerHeight - 16 && rect.top > estHeight;
+      setCoords({
+        top: openUp ? rect.top - 4 : rect.bottom + 4,
+        left: Math.max(12, Math.min(rect.right - 172, window.innerWidth - 184)),
+        openUp,
+      });
+    }
+    setOpen(true);
+  };
+
+  if (!actions.length) return null;
+
+  return (
+    <div style={{ display: 'inline-block', position: 'relative' }}>
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={toggleMenu}
+        className="ax-btn ax-btn--secondary ax-btn--sm"
+        style={{ padding: '4px 10px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <span>Actions</span>
+        <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{
+              position: 'fixed',
+              top: coords.top,
+              left: coords.left,
+              transform: coords.openUp ? 'translateY(-100%)' : undefined,
+              zIndex: 9999,
+              minWidth: 172,
+              background: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 8,
+              boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+              padding: '4px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+            }}
+          >
+            {actions.map((act) => (
+              <button
+                key={act.key}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  act.onClick();
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '7px 10px',
+                  border: 'none',
+                  borderRadius: 6,
+                  background: 'transparent',
+                  color: act.danger ? '#dc2626' : '#1e293b',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = act.danger ? '#fef2f2' : '#f1f5f9';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'transparent';
+                }}
+              >
+                {act.icon}
+                <span>{act.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}
+
 export interface ComplaintTableTemplateProps {
   config: ComplaintModuleConfig;
   mode?: 'view' | 'viewAll';
@@ -164,6 +329,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [assigningRowId, setAssigningRowId] = useState<string | null>(null);
+  const [approvingRowId, setApprovingRowId] = useState<string | null>(null);
 
   // Modals
   const [selectedForDetails, setSelectedForDetails] = useState<ComplaintRecord | null>(null);
@@ -171,12 +337,14 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   const [selectedForAction, setSelectedForAction] = useState<ComplaintRecord | null>(null);
   const [actionForm, setActionForm] = useState<Record<string, any>>({});
   const [submittingAction, setSubmittingAction] = useState<boolean>(false);
+  const [actionErrorMsg, setActionErrorMsg] = useState<string>('');
 
   const [selectedForClose, setSelectedForClose] = useState<ComplaintRecord | null>(null);
   const [closeVendors, setCloseVendors] = useState<SelectOption[]>([]);
   const [closeForm, setCloseForm] = useState<Record<string, any>>({});
   const [loadingClosePrefetch, setLoadingClosePrefetch] = useState<boolean>(false);
   const [submittingClose, setSubmittingClose] = useState<boolean>(false);
+  const [closeErrorMsg, setCloseErrorMsg] = useState<string>('');
 
   const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
 
@@ -297,12 +465,15 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   const pagination = usePagination(filteredRows, { initialPageSize: 100 });
 
   const activeColumns = useMemo<ComplaintColumnConfig[]>(() => {
-    const configuredCols =
-      isViewAll && config.table.viewAllColumns && config.table.viewAllColumns.length > 0
+    const configuredCols = isViewAll
+      ? activeTabConfig?.viewAllColumns && activeTabConfig.viewAllColumns.length > 0
+        ? activeTabConfig.viewAllColumns
+        : config.table.viewAllColumns && config.table.viewAllColumns.length > 0
         ? config.table.viewAllColumns
-        : activeTabConfig?.columns && activeTabConfig.columns.length > 0
-        ? activeTabConfig.columns
-        : config.table.columns;
+        : config.table.columns
+      : activeTabConfig?.columns && activeTabConfig.columns.length > 0
+      ? activeTabConfig.columns
+      : config.table.columns;
     const base =
       dynamicColumns && dynamicColumns.length > 0
         ? dynamicColumns
@@ -329,15 +500,25 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
             const sid = rawAssigned !== undefined && rawAssigned !== null ? String(rawAssigned).trim() : '';
             if (!sid) return 'Unassigned';
             if (sid === '0') return 'Self';
+            if (sid === '1') return 'Onsite';
             if (vendorLookup.has(sid)) return vendorLookup.get(sid)!;
             if (row.vendors && typeof row.vendors === 'object' && row.vendors.name) return String(row.vendors.name);
             return sid;
           }
           const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
-          const val = pickRowValue(row, keys, col.fallback ?? '—');
-          if (col.kind === 'badge') {
+          const isCreatorCol = CREATOR_COLUMN_KEYS.has(col.key);
+          const val = isCreatorCol
+            ? resolveCreatorDisplay(row, keys, col.fallback ?? '—')
+            : pickRowValue(row, keys, col.fallback ?? '—');
+          if (col.kind === 'badge' || col.kind === 'closerApproval') {
+            const isStatusBadge =
+              col.kind === 'closerApproval' ||
+              col.key === 'status' ||
+              col.key === 'close_status' ||
+              col.key === 'closer_approved';
             const map = col.badgeMap || DEFAULT_BADGE_MAP;
             const norm = val.toLowerCase().trim();
+            if (val === '—' && !isStatusBadge) return '—';
             return map[norm]?.label || (val === '—' ? 'Pending' : val);
           }
           if (col.kind === 'image' && val !== '—') {
@@ -368,7 +549,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     try {
       const cKey = config.table.inlineAssign?.payloadComplaintKey || 'id';
       const vKey = config.table.inlineAssign?.payloadVendorKey || 'assign_to';
-      const sKey = config.table.inlineAssign?.payloadStatusKey;
+      const sKey = config.table.inlineAssign?.payloadStatusKey ?? 'status';
       const payload: Record<string, any> = {
         [cKey]: cid,
         [vKey]: assignTo,
@@ -391,6 +572,34 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     }
   };
 
+  const handleInlineCloseStatus = async (row: ComplaintRecord, newStatus: string) => {
+    if (!newStatus) return;
+    const cid = row.id ?? row.complaint_id;
+    const endpoint = config.api.closeStatus || config.api.actionSubmit;
+    if (!cid || !endpoint) return;
+    const rowIdStr = String(cid);
+    setApprovingRowId(rowIdStr);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const statusKey = config.table.actionModal?.fields?.[0]?.name || 'status';
+      const res = await complaintPortalService.submitAction(endpoint, {
+        id: cid,
+        [statusKey]: newStatus,
+      });
+      if (res.success) {
+        setSuccessMsg(res.message || 'Closer approval status updated successfully!');
+        await fetchData();
+      } else {
+        setErrorMsg(res.message);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to update closer approval status.');
+    } finally {
+      setApprovingRowId(null);
+    }
+  };
+
   const buildCloseVendorOptions = (
     baseList: SelectOption[],
     assignedVal: string,
@@ -398,8 +607,12 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   ): SelectOption[] => {
     const out: SelectOption[] = [];
     const includeSelf = config.table.inlineAssign?.includeSelf !== false;
+    const includeOnsite = config.table.inlineAssign?.includeOnsite !== false;
     if (includeSelf && !baseList.some((v) => v.value === '0' || v.label.toLowerCase() === 'self')) {
       out.push({ value: '0', label: 'Self' });
+    }
+    if (includeOnsite && !baseList.some((v) => v.value === '1' || v.label.toLowerCase() === 'onsite')) {
+      out.push({ value: '1', label: 'Onsite' });
     }
     baseList.forEach((v) => {
       if (!out.some((x) => x.value === v.value)) out.push(v);
@@ -408,20 +621,36 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       const vObj = record?.vendors && typeof record.vendors === 'object' ? record.vendors : null;
       out.push({
         value: assignedVal,
-        label: vObj?.name ? String(vObj.name) : `Vendor #${assignedVal}`,
+        label: vObj?.name
+          ? String(vObj.name)
+          : assignedVal === '0'
+          ? 'Self'
+          : assignedVal === '1'
+          ? 'Onsite'
+          : `Vendor #${assignedVal}`,
       });
     }
     return out;
   };
 
+  const toDateInputStr = (raw: any): string => {
+    const s = String(raw ?? '').trim();
+    if (!s || s.toLowerCase() === 'null') return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+    if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+    return '';
+  };
+
   const openCloseModal = async (row: ComplaintRecord) => {
+    setCloseErrorMsg('');
     const cid = row.id ?? row.complaint_id;
-    const rowAssigned = String(row.assign_to ?? row.assigned_to ?? row.assign ?? '').trim();
+    const rowAssigned = String(row.assign_to ?? row.assigned_to ?? row.assign ?? row.vendor_id ?? '').trim();
     const init: Record<string, any> = {};
     config.table.closeModal?.fields.forEach((f) => {
       if (f.defaultValue !== undefined) {
         init[f.name] = f.defaultValue;
-      } else if (f.name === 'manual_close_date') {
+      } else if (f.type === 'date') {
         init[f.name] = new Date().toISOString().slice(0, 10);
       } else if (f.name === 'assign_to' || f.name === 'assign') {
         init[f.name] = rowAssigned;
@@ -444,19 +673,48 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           const mergedRecord = { ...row, ...c };
           setSelectedForClose(mergedRecord);
           const resolvedAssigned = String(
-            c.assign_to ?? c.assigned_to ?? c.assign ?? rowAssigned ?? ''
+            c.assign_to ?? c.assigned_to ?? c.assign ?? c.vendor_id ?? rowAssigned ?? ''
           ).trim();
           const baseVendors = fetched.vendors.length > 0 ? fetched.vendors : vendors;
           setCloseVendors(buildCloseVendorOptions(baseVendors, resolvedAssigned, mergedRecord));
-          setCloseForm((prev) => ({
-            ...prev,
-            ...('assign_to' in prev ? { assign_to: resolvedAssigned } : {}),
-            ...('assign' in prev ? { assign: resolvedAssigned } : {}),
-            resolved_by: String(c.resolved_by || prev.resolved_by || ''),
-            r_email: String(c.r_email || prev.r_email || ''),
-            r_mobile: String(c.r_mobile || prev.r_mobile || ''),
-            remarks: String(c.remarks || prev.remarks || ''),
-          }));
+          setCloseForm((prev) => {
+            const next: Record<string, any> = {
+              ...prev,
+              ...('assign_to' in prev ? { assign_to: resolvedAssigned } : {}),
+              ...('assign' in prev ? { assign: resolvedAssigned } : {}),
+              ...('resolved_by' in prev ? { resolved_by: String(c.resolved_by || prev.resolved_by || '') } : {}),
+              ...('r_email' in prev ? { r_email: String(c.r_email || c.email || prev.r_email || '') } : {}),
+              ...('resolver_email' in prev
+                ? { resolver_email: String(c.resolver_email || c.r_email || c.email || prev.resolver_email || '') }
+                : {}),
+              ...('r_mobile' in prev ? { r_mobile: String(c.r_mobile || c.mobile || prev.r_mobile || '') } : {}),
+              ...('resolver_contact' in prev
+                ? { resolver_contact: String(c.resolver_contact || c.r_mobile || c.mobile || prev.resolver_contact || '') }
+                : {}),
+              ...('remarks' in prev ? { remarks: String(c.remarks || c.close_remarks || c.resolved || prev.remarks || '') } : {}),
+              ...('resolved' in prev ? { resolved: String(c.resolved || c.remarks || prev.resolved || '') } : {}),
+              ...('close_sms' in prev && (c.close_sms || c.sms) ? { close_sms: String(c.close_sms || c.sms) } : {}),
+            };
+            const fetchedDate = toDateInputStr(c.manual_close_date || c.closing_date || c.close_date || c.close_complaint_date);
+            if (fetchedDate) {
+              config.table.closeModal?.fields.forEach((f) => {
+                if (f.type === 'date' && f.name in next) next[f.name] = fetchedDate;
+              });
+            }
+            config.table.closeModal?.fields.forEach((f) => {
+              if (f.type !== 'multiselect' || !(f.name in next)) return;
+              const rawMulti = c[f.name] ?? c.material_type;
+              const parsed = Array.isArray(rawMulti)
+                ? rawMulti.map((x) => String(x).trim())
+                : typeof rawMulti === 'string' && rawMulti.trim()
+                ? rawMulti.split(',').map((x) => x.trim())
+                : [];
+              const allowed = new Set((f.options || []).map((o) => o.value));
+              const valid = parsed.filter((v) => allowed.has(v));
+              if (valid.length > 0) next[f.name] = valid;
+            });
+            return next;
+          });
         }
       } catch {
         // non-blocking prefetch
@@ -470,21 +728,22 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     e.preventDefault();
     if (!selectedForClose || !config.table.closeModal) return;
 
+    setCloseErrorMsg('');
     for (const f of config.table.closeModal.fields) {
       if (!f.required) continue;
       const val = closeForm[f.name];
       if (f.type === 'file') {
         if (!(val instanceof File)) {
-          setErrorMsg(`${f.label} is required.`);
+          setCloseErrorMsg(`${f.label} is required.`);
           return;
         }
       } else if (f.type === 'multiselect') {
         if (!Array.isArray(val) || val.length === 0) {
-          setErrorMsg(`${f.label} is required.`);
+          setCloseErrorMsg(`${f.label} is required.`);
           return;
         }
       } else if (!String(val ?? '').trim()) {
-        setErrorMsg(`${f.label} is required.`);
+        setCloseErrorMsg(`${f.label} is required.`);
         return;
       }
     }
@@ -494,35 +753,81 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     setSuccessMsg('');
     try {
       const fd = new FormData();
-      fd.append('id', String(selectedForClose.id ?? selectedForClose.complaint_id ?? ''));
+      const primaryId = String(selectedForClose.id ?? selectedForClose.complaint_id ?? '');
+      fd.append('id', primaryId);
+      const fieldMetaByName = new Map(
+        config.table.closeModal.fields.map((f) => [f.name, f] as const)
+      );
+
       Object.entries(closeForm).forEach(([k, v]) => {
+        const meta = fieldMetaByName.get(k);
         if (v instanceof File) {
           fd.append(k, v);
+          meta?.alsoSubmitKeys?.forEach((alias) => {
+            if (!fd.has(alias)) fd.append(alias, v);
+          });
         } else if (Array.isArray(v)) {
-          v.forEach((item) => {
-            if (String(item ?? '').trim() !== '') fd.append(`${k}[]`, String(item).trim());
+          const cleaned = v.map((item) => String(item ?? '').trim()).filter(Boolean);
+          cleaned.forEach((item) => {
+            fd.append(`${k}[]`, item);
+            meta?.alsoSubmitArrayKeys?.forEach((alias) => fd.append(`${alias}[]`, item));
           });
         } else if (v !== undefined && v !== null && String(v).trim() !== '') {
-          fd.append(k, String(v).trim());
+          const trimmed = String(v).trim();
+          fd.append(k, trimmed);
+          meta?.alsoSubmitKeys?.forEach((alias) => {
+            if (!fd.has(alias)) fd.append(alias, trimmed);
+          });
         }
       });
+
+      // Ensure UP backend controllers receive expected ID & field aliases without overwriting explicit fields
+      if (config.state === 'up') {
+        if (primaryId && !fd.has('complain_id')) fd.append('complain_id', primaryId);
+        if (selectedForClose.complaint_id && !fd.has('complaint_id')) {
+          fd.append('complaint_id', String(selectedForClose.complaint_id));
+        }
+        if (config.id === 'up.ssl') {
+          const rawSslType = String(selectedForClose.ssl_type ?? selectedForClose.type ?? '').trim();
+          if (rawSslType && !fd.has('ssl_type')) fd.append('ssl_type', rawSslType);
+          if (rawSslType && !fd.has('type')) fd.append('type', rawSslType);
+        }
+        const appendIfPresent = (sourceKey: string, aliasKeys: string[]) => {
+          const val = fd.get(sourceKey);
+          if (val !== null && (val instanceof File || String(val).trim() !== '')) {
+            aliasKeys.forEach((alias) => {
+              if (!fd.has(alias)) fd.append(alias, val);
+            });
+          }
+        };
+        appendIfPresent('assign_to', ['assign']);
+        appendIfPresent('assign', ['assign_to']);
+        appendIfPresent('manual_close_date', ['closing_date', 'close_date']);
+        appendIfPresent('close_sms', ['sms']);
+        appendIfPresent('r_email', ['email']);
+        appendIfPresent('r_mobile', ['mobile']);
+        appendIfPresent('r_file', ['r_file1']);
+        appendIfPresent('r_file1', ['r_file']);
+      }
 
       const res = await complaintPortalService.submitAction(config.api.closeSubmit, fd);
       if (res.success) {
         setSuccessMsg(res.message || 'Complaint closed successfully!');
+        setCloseErrorMsg('');
         setSelectedForClose(null);
         await fetchData();
       } else {
-        setErrorMsg(res.message);
+        setCloseErrorMsg(res.message || 'Failed to close complaint.');
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to close complaint.');
+      setCloseErrorMsg(err?.message || 'Failed to close complaint.');
     } finally {
       setSubmittingClose(false);
     }
   };
 
   const openActionModal = (row: ComplaintRecord) => {
+    setActionErrorMsg('');
     const init: Record<string, any> = {};
     config.table.actionModal?.fields.forEach((f) => {
       init[f.name] = row[f.name] !== undefined && row[f.name] !== null ? String(row[f.name]) : '';
@@ -535,9 +840,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     e.preventDefault();
     if (!selectedForAction || !config.table.actionModal) return;
 
+    setActionErrorMsg('');
     for (const f of config.table.actionModal.fields) {
       if (f.required && !String(actionForm[f.name] ?? '').trim()) {
-        setErrorMsg(`${f.label} is required.`);
+        setActionErrorMsg(`${f.label} is required.`);
         return;
       }
     }
@@ -568,13 +874,14 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       const res = await complaintPortalService.submitAction(targetEndpoint, payload);
       if (res.success) {
         setSuccessMsg(res.message);
+        setActionErrorMsg('');
         setSelectedForAction(null);
         await fetchData();
       } else {
-        setErrorMsg(res.message);
+        setActionErrorMsg(res.message || 'Failed to update status.');
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to update status.');
+      setActionErrorMsg(err?.message || 'Failed to update status.');
     } finally {
       setSubmittingAction(false);
     }
@@ -752,14 +1059,14 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
 
       const assignOptions: SelectOption[] = [];
       const includeSelf = config.table.inlineAssign?.includeSelf !== false;
-      const includeOnsite = config.table.inlineAssign?.includeOnsite === true || vendors.length === 0;
+      const includeOnsite = config.table.inlineAssign?.includeOnsite !== false;
       const hasSelf = vendors.some((v) => v.value === '0' || v.label.toLowerCase() === 'self');
       const hasOnsite = vendors.some((v) => v.value === '1' || v.label.toLowerCase() === 'onsite');
 
       if (includeSelf && !hasSelf) {
         assignOptions.push({ value: '0', label: 'Self' });
       }
-      if (includeOnsite && !hasOnsite && vendors.length === 0) {
+      if (includeOnsite && !hasOnsite) {
         assignOptions.push({ value: '1', label: 'Onsite' });
       }
       vendors.forEach((v) => assignOptions.push(v));
@@ -770,6 +1077,16 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           value: currentAssigned,
           label: rowVendorName ? String(rowVendorName) : `Vendor #${currentAssigned}`,
         });
+      }
+
+      if (activeTab === 'closed') {
+        if (!currentAssigned) return <span style={{ color: '#94a3b8' }}>—</span>;
+        const matched = assignOptions.find((v) => v.value === currentAssigned);
+        return (
+          <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+            {matched ? matched.label : currentAssigned}
+          </span>
+        );
       }
 
       return (
@@ -794,14 +1111,62 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       );
     }
 
+    if (col.kind === 'closerApproval') {
+      const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
+      const rawStatus = pickRowValue(row, keys, col.fallback ?? '0');
+      const map = col.badgeMap || DEFAULT_BADGE_MAP;
+      const norm = (rawStatus === '—' ? '0' : rawStatus).toLowerCase().trim();
+      const meta = map[norm] || { label: rawStatus === '—' ? 'Pending' : rawStatus, tone: 'neutral' as const };
+      const cid = String(row.id ?? row.complaint_id ?? '');
+      const isApproving = approvingRowId === cid;
+      const canInlineApprove =
+        activeTab !== 'closed' &&
+        (Number(row.close_status) === 1 || Number(row.status) === 1);
+      const selectVal = norm === '1' || norm === '2' ? norm : '';
+      const hasEndpoint = Boolean(config.api.closeStatus || config.api.actionSubmit);
+
+      return (
+        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, minWidth: canInlineApprove ? 130 : undefined }}>
+          {canInlineApprove && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, width: '100%' }}>
+              <select
+                className="ax-input ax-input--sm"
+                style={{ width: '100%', height: 28, fontSize: 12, borderRadius: 6 }}
+                value={selectVal}
+                disabled={isApproving || !hasEndpoint}
+                onChange={(e) => handleInlineCloseStatus(row, e.target.value)}
+                aria-label="Closer Approval Status"
+              >
+                <option value="">--select--</option>
+                <option value="1">Approved</option>
+                <option value="2">Rejected</option>
+              </select>
+              {isApproving && <span className="ax-spinner" style={{ width: 14, height: 14 }} />}
+            </div>
+          )}
+          <span
+            className={`ax-badge ax-badge--soft ax-badge--${meta.tone}`}
+            style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}
+          >
+            {meta.label}
+          </span>
+        </div>
+      );
+    }
+
     const keys = col.keys && col.keys.length > 0 ? col.keys : [col.key];
-    const rawVal = pickRowValue(row, keys, col.fallback ?? '—');
+    const isCreatorCol = CREATOR_COLUMN_KEYS.has(col.key);
+    const rawVal = isCreatorCol
+      ? resolveCreatorDisplay(row, keys, col.fallback ?? '—')
+      : pickRowValue(row, keys, col.fallback ?? '—');
 
     if (col.kind === 'image') {
       if (rawVal === '—' || rawVal.toLowerCase() === 'no file available') {
         return <span style={{ color: 'var(--ax-text-muted)', fontSize: 11 }}>No file available</span>;
       }
       const fullUrl = resolveComplaintMediaUrl(rawVal);
+      const isPdf = /\.pdf($|\?)/i.test(fullUrl);
+      const isVideo = /\.(mp4|webm|mov|avi|mkv)($|\?)/i.test(fullUrl);
       return (
         <button
           type="button"
@@ -809,8 +1174,11 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           style={{
             border: '1px solid #cbd5e1',
             borderRadius: 6,
-            padding: 2,
-            background: '#ffffff',
+            padding: isPdf || isVideo ? '4px 8px' : 2,
+            background: isPdf || isVideo ? '#f8fafc' : '#ffffff',
+            color: '#2563eb',
+            fontSize: 11,
+            fontWeight: 600,
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
@@ -818,19 +1186,36 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           }}
           title={`Click to view ${col.header}`}
         >
-          <img
-            src={fullUrl}
-            alt={col.header}
-            style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 4 }}
-            onError={(e) => {
-              (e.currentTarget as HTMLElement).style.display = 'none';
-            }}
-          />
+          {isPdf ? (
+            'View PDF'
+          ) : isVideo ? (
+            'Play Video'
+          ) : (
+            <>
+              <img
+                src={fullUrl}
+                alt={col.header}
+                style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 4 }}
+                onError={(e) => {
+                  const img = e.currentTarget as HTMLElement;
+                  img.style.display = 'none';
+                  const fallbackSpan = img.nextElementSibling as HTMLElement | null;
+                  if (fallbackSpan) fallbackSpan.style.display = 'inline';
+                }}
+              />
+              <span style={{ display: 'none', padding: '2px 6px' }}>Open File</span>
+            </>
+          )}
         </button>
       );
     }
 
     if (col.kind === 'badge') {
+      const isStatusBadge =
+        col.key === 'status' || col.key === 'close_status' || col.key === 'closer_approved';
+      if (rawVal === '—' && !isStatusBadge) {
+        return <span style={{ color: '#94a3b8' }}>—</span>;
+      }
       const map = col.badgeMap || DEFAULT_BADGE_MAP;
       const norm = rawVal.toLowerCase().trim();
       const meta = map[norm] || { label: rawVal === '—' ? 'Pending' : rawVal, tone: 'neutral' as const };
@@ -895,7 +1280,12 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     if (col.kind === 'gps') {
       const lat = row[col.latKey || 'latitude'];
       const lng = row[col.lngKey || 'longitude'];
-      const hasGps = lat && lng && String(lat) !== '0.0' && String(lng) !== '0.0';
+      const hasGps =
+        Boolean(lat && lng) &&
+        !Number.isNaN(Number(lat)) &&
+        !Number.isNaN(Number(lng)) &&
+        Number(lat) !== 0 &&
+        Number(lng) !== 0;
       if (rawVal === '—') return '—';
       if (!hasGps) return <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{rawVal}</span>;
       return (
@@ -943,15 +1333,67 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
 
     if (col.kind === 'strong' || col.subKey) {
       const subVal = col.subKey ? row[col.subKey] : undefined;
+      const isCompactWrap = col.key === 'site_name' || col.key === 'location';
       return (
-        <div>
-          <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{rawVal}</div>
+        <div
+          title={rawVal === '—' ? undefined : rawVal}
+          style={
+            isCompactWrap
+              ? {
+                  width: 210,
+                  maxWidth: 210,
+                  minWidth: 160,
+                  whiteSpace: 'normal',
+                }
+              : undefined
+          }
+        >
+          <div
+            style={
+              isCompactWrap
+                ? {
+                    fontWeight: 600,
+                    color: 'var(--ax-text-strong)',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    lineHeight: 1.35,
+                    wordBreak: 'break-word',
+                  }
+                : { fontWeight: 600, color: 'var(--ax-text-strong)' }
+            }
+          >
+            {rawVal}
+          </div>
           {subVal && (
             <div style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace' }}>
               {col.subPrefix ? `${col.subPrefix} ` : ''}
               {subVal}
             </div>
           )}
+        </div>
+      );
+    }
+
+    if (col.key === 'site_name' || col.key === 'location') {
+      return (
+        <div
+          title={rawVal === '—' ? undefined : rawVal}
+          style={{
+            width: 210,
+            maxWidth: 210,
+            minWidth: 160,
+            whiteSpace: 'normal',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+            lineHeight: 1.35,
+            wordBreak: 'break-word',
+          }}
+        >
+          {rawVal}
         </div>
       );
     }
@@ -973,6 +1415,11 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
     <div className="solar-erp-page">
       <style>{TABLE_PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
+      <style>{`
+        .solar-erp-page .asw-cards-row.asw-cards-row--3 {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      `}</style>
 
       <PageHead
         title={pageTitle}
@@ -1005,25 +1452,48 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       {/* ── Top KPI Metric Cards ── */}
       {config.table.kpis.length > 0 && (
         <div
-          className={`asw-cards-row ${config.table.kpis.length >= 5 ? 'asw-cards-row--5' : ''}`}
+          className={`asw-cards-row ${
+            config.table.kpis.length === 3
+              ? 'asw-cards-row--3'
+              : config.table.kpis.length >= 5
+              ? 'asw-cards-row--5'
+              : ''
+          }`}
         >
-          {config.table.kpis.map((kpi) => {
-            const val = kpi.getValue
-              ? kpi.getValue(summary, rows)
-              : summary[kpi.key] ?? 0;
-            const subText =
-              typeof kpi.sub === 'function' ? kpi.sub(summary, rows) : kpi.sub;
-            return (
-              <KpiCard
-                key={kpi.key}
-                icon={KPI_ICONS[kpi.icon || 'total']}
-                tone={kpi.tone}
-                label={kpi.label}
-                value={val}
-                sub={subText}
-              />
-            );
-          })}
+          {loading && rows.length === 0 && Object.keys(summary).length === 0
+            ? config.table.kpis.map((kpi) => (
+                <div
+                  key={kpi.key}
+                  className="ax-card"
+                  style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}
+                  aria-busy="true"
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <SkeletonRect width={36} height={36} borderRadius="var(--ax-radius-md)" />
+                    <SkeletonRect width={56} height={18} borderRadius="var(--ax-radius-pill)" />
+                  </div>
+                  <SkeletonLine width="55%" height="0.8em" />
+                  <SkeletonLine width="40%" height="1.5em" />
+                  <SkeletonLine width="75%" height="0.7em" />
+                </div>
+              ))
+            : config.table.kpis.map((kpi) => {
+                const val = kpi.getValue
+                  ? kpi.getValue(summary, rows)
+                  : summary[kpi.key] ?? 0;
+                const subText =
+                  typeof kpi.sub === 'function' ? kpi.sub(summary, rows) : kpi.sub;
+                return (
+                  <KpiCard
+                    key={kpi.key}
+                    icon={KPI_ICONS[kpi.icon || 'total']}
+                    tone={kpi.tone}
+                    label={kpi.label}
+                    value={val}
+                    sub={subText}
+                  />
+                );
+              })}
         </div>
       )}
 
@@ -1066,7 +1536,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
       )}
 
       {/* ── Main Data Card ── */}
-      <section className="ax-card ax-col--12">
+     <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
             <h2 className="ax-card__title">
@@ -1141,60 +1611,58 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         </div>
 
         {/* ── Responsive Horizontal Scroll Table ── */}
-        <div className="ax-table-wrap">
-          <table
-            className="ax-table ax-table--hover ula-table--wide"
-            style={{ whiteSpace: 'nowrap', minWidth: Math.max(1400, activeColumns.length * 135) }}
-          >
-            <thead className="ax-table__head">
-              <tr>
-                <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>
-                  Sr. No.
-                </th>
-                {activeColumns.map((col) => (
-                  <th
-                    key={col.key}
-                    className="ax-table__th"
-                    style={{
-                      textAlign: col.align || (col.kind === 'image' || col.kind === 'badge' ? 'center' : 'left'),
-                      width: col.width,
-                    }}
-                  >
-                    {col.header}
-                  </th>
-                ))}
-                {showActionCol && (
-                  <th className="ax-table__th" style={{ textAlign: 'center', width: 220 }}>
-                    Action
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
+        {loading ? (
+          <TableSkeleton
+            showCard={false}
+            columns={Math.min(Math.max(totalColSpan, 6), 10)}
+            rows={8}
+          />
+        ) : (
+          <div className="ax-table-wrap">
+            <table
+              className="ax-table ax-table--hover ula-table--wide"
+              style={{ whiteSpace: 'nowrap', minWidth: Math.max(1400, activeColumns.length * 135) }}
+            >
+              <thead className="ax-table__head">
                 <tr>
-                  <td colSpan={totalColSpan} style={centerCell}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                      <span className="ax-spinner" aria-hidden="true" />
-                      <span>Loading {config.categoryLabel.toLowerCase()} records...</span>
-                    </div>
-                  </td>
+                  <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>
+                    Sr. No.
+                  </th>
+                  {activeColumns.map((col) => (
+                    <th
+                      key={col.key}
+                      className="ax-table__th"
+                      style={{
+                        textAlign: col.align || (col.kind === 'image' || col.kind === 'badge' ? 'center' : 'left'),
+                        width: col.width,
+                      }}
+                    >
+                      {col.header}
+                    </th>
+                  ))}
+                  {showActionCol && (
+                    <th className="ax-table__th" style={{ textAlign: 'center', width: 110 }}>
+                      Action
+                    </th>
+                  )}
                 </tr>
-              ) : pagination.paged.length === 0 ? (
-                <tr>
-                  <td colSpan={totalColSpan} style={centerCell}>
-                    <TableEmptyState
-                      title="No complaint records found"
-                      description={
-                        searchQuery
-                          ? 'Try adjusting your search criteria or filters'
-                          : 'No records returned from API for this view'
-                      }
-                    />
-                  </td>
-                </tr>
-              ) : (
-                pagination.paged.map((row, idx) => {
+              </thead>
+              <tbody>
+                {pagination.paged.length === 0 ? (
+                  <tr>
+                    <td colSpan={totalColSpan} style={centerCell}>
+                      <TableEmptyState
+                        title="No complaint records found"
+                        description={
+                          searchQuery
+                            ? 'Try adjusting your search criteria or filters'
+                            : 'No records returned from API for this view'
+                        }
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  pagination.paged.map((row, idx) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const rowKey = row.id ?? row.complaint_id ?? globalIdx;
                   return (
@@ -1213,74 +1681,100 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                           {renderCell(col, row)}
                         </td>
                       ))}
-                      {showActionCol && (
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedForDetails(row)}
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600 }}
-                              title="View details"
-                            >
-                              Details
-                            </button>
+                      {showActionCol && (() => {
+                        const rowActions: RowDropdownAction[] = [
+                          {
+                            key: 'details',
+                            label: 'Details',
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#475569', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                            ),
+                            onClick: () => setSelectedForDetails(row),
+                          },
+                        ];
 
-                            {config.table.closeModal?.enabled && activeTab !== 'closed' && (
-                              <button
-                                type="button"
-                                onClick={() => openCloseModal(row)}
-                                className="ax-btn ax-btn--primary ax-btn--sm"
-                                style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
-                              >
-                                {config.table.closeModal.buttonLabel || 'Close'}
-                              </button>
-                            )}
+                        if (config.table.closeModal?.enabled && activeTab !== 'closed') {
+                          rowActions.push({
+                            key: 'close',
+                            label: config.table.closeModal.buttonLabel || 'Close',
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#059669', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                <polyline points="22 4 12 14.01 9 11.01" />
+                              </svg>
+                            ),
+                            onClick: () => openCloseModal(row),
+                          });
+                        }
 
-                            {config.table.actionModal && (
-                              <button
-                                type="button"
-                                onClick={() => openActionModal(row)}
-                                className="ax-btn ax-btn--secondary ax-btn--sm"
-                                style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
-                              >
-                                {config.table.actionModal.buttonLabel}
-                              </button>
-                            )}
+                        if (
+                          config.table.actionModal &&
+                          activeTab !== 'closed' &&
+                          (Number(row.close_status) === 1 || Number(row.status) === 1)
+                        ) {
+                          rowActions.push({
+                            key: 'action',
+                            label: config.table.actionModal.buttonLabel,
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#7c3aed', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                <path d="m9 12 2 2 4-4" />
+                              </svg>
+                            ),
+                            onClick: () => openActionModal(row),
+                          });
+                        }
 
-                            {config.table.allowEdit && (row.id || row.complaint_id) && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(`${config.routes.add}?edit=${encodeURIComponent(String(row.id ?? row.complaint_id))}`)
-                                }
-                                className="ax-btn ax-btn--secondary ax-btn--sm"
-                                style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600 }}
-                              >
-                                Edit
-                              </button>
-                            )}
+                        if (config.table.allowEdit && (row.id || row.complaint_id)) {
+                          rowActions.push({
+                            key: 'edit',
+                            label: 'Edit',
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: '#2563eb', flexShrink: 0 }} aria-hidden="true">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              </svg>
+                            ),
+                            onClick: () =>
+                              navigate(`${config.routes.add}?edit=${encodeURIComponent(String(row.id ?? row.complaint_id))}`),
+                          });
+                        }
 
-                            {config.table.allowDelete && (row.id || row.complaint_id) && (
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(row)}
-                                className="ax-btn ax-btn--ghost ax-btn--sm"
-                                style={{ padding: '4px 8px', fontSize: 11, color: '#dc2626', fontWeight: 600 }}
-                              >
-                                Delete
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      )}
+                        if (config.table.allowDelete && (row.id || row.complaint_id)) {
+                          rowActions.push({
+                            key: 'delete',
+                            label: 'Delete',
+                            danger: true,
+                            icon: (
+                              <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--ax-danger, #dc2626)', flexShrink: 0 }} aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                <path d="M10 11v6" />
+                                <path d="M14 11v6" />
+                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                              </svg>
+                            ),
+                            onClick: () => handleDelete(row),
+                          });
+                        }
+
+                        return (
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <RowActionDropdown actions={rowActions} />
+                          </td>
+                        );
+                      })()}
                     </tr>
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
@@ -1325,7 +1819,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                   {config.table.closeModal.buttonLabel || 'Close Complaint'}
                 </button>
               )}
-              {selectedForDetails && config.table.actionModal && (
+              {selectedForDetails &&
+                config.table.actionModal &&
+                activeTab !== 'closed' &&
+                (Number(selectedForDetails.close_status) === 1 || Number(selectedForDetails.status) === 1) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1421,7 +1918,15 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                     <div style={{ display: 'grid', gridTemplateColumns: '125px 1fr', rowGap: 6, fontSize: 12 }}>
                       {grp.fields.map((f) => {
                         const keys = f.keys && f.keys.length > 0 ? f.keys : f.key ? [f.key] : [];
-                        const val = keys.length ? pickRowValue(selectedForDetails, keys) : '—';
+                        const isCreatorField =
+                          f.label === 'Created By' ||
+                          f.label === 'Complaint By' ||
+                          keys.some((k) => CREATOR_COLUMN_KEYS.has(k));
+                        const val = keys.length
+                          ? isCreatorField
+                            ? resolveCreatorDisplay(selectedForDetails, keys)
+                            : pickRowValue(selectedForDetails, keys)
+                          : '—';
                         return (
                           <div key={f.label} style={{ display: 'contents' }}>
                             <span style={{ color: '#64748b' }}>{f.label}:</span>
@@ -1464,13 +1969,23 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                             style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
                             onClick={() => setLightbox({ url: imgUrl, title: pf.label })}
                           >
-                            <img
-                              src={imgUrl}
-                              alt={pf.label}
-                              style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
-                            />
+                            {/\.pdf($|\?)/i.test(imgUrl) ? (
+                              <div style={{ padding: '28px 12px', fontSize: 12, fontWeight: 700, color: '#2563eb' }}>
+                                PDF Document — Click to View
+                              </div>
+                            ) : /\.(mp4|webm|mov|avi|mkv)($|\?)/i.test(imgUrl) ? (
+                              <div style={{ padding: '28px 12px', fontSize: 12, fontWeight: 700, color: '#2563eb' }}>
+                                Video Attachment — Click to Play
+                              </div>
+                            ) : (
+                              <img
+                                src={imgUrl}
+                                alt={pf.label}
+                                style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
+                              />
+                            )}
                             <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>
-                              Click to view full image
+                              Click to open full preview
                             </div>
                           </div>
                         ) : (
@@ -1493,7 +2008,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         <Modal
           open={Boolean(selectedForClose)}
           onClose={() => {
-            if (!submittingClose) setSelectedForClose(null);
+            if (!submittingClose) {
+              setCloseErrorMsg('');
+              setSelectedForClose(null);
+            }
           }}
           title={config.table.closeModal.title || `Close ${config.categoryLabel}`}
           subtitle={
@@ -1507,7 +2025,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
               <button
                 type="button"
                 className="ax-btn ax-btn--secondary"
-                onClick={() => setSelectedForClose(null)}
+                onClick={() => {
+                  setCloseErrorMsg('');
+                  setSelectedForClose(null);
+                }}
                 disabled={submittingClose}
                 style={{ padding: '6px 14px', fontSize: 13 }}
               >
@@ -1526,6 +2047,23 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
             </>
           }
         >
+          {closeErrorMsg && (
+            <div
+              role="alert"
+              style={{
+                padding: '10px 14px',
+                borderRadius: 8,
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: 13,
+                fontWeight: 600,
+                marginBottom: 14,
+              }}
+            >
+              {closeErrorMsg}
+            </div>
+          )}
           {selectedForClose && (
             <div
               style={{
@@ -1578,7 +2116,12 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                   <span style={{ color: '#64748b' }}>Beneficiary / Site: </span>
                   <strong>
                     {(() => {
-                      const flat = selectedForClose.beneficiary_name ?? selectedForClose.site_name ?? selectedForClose.customer_name ?? selectedForClose.farmer_name;
+                      const flat =
+                        selectedForClose.beneficiary_name ??
+                        selectedForClose.name ??
+                        selectedForClose.site_name ??
+                        selectedForClose.customer_name ??
+                        selectedForClose.farmer_name;
                       const flatStr = flat !== null && flat !== undefined ? String(flat).trim() : '';
                       if (flatStr && !/^\d+$/.test(flatStr) && flatStr.toLowerCase() !== 'null') return flatStr;
                       return pickRowValue(selectedForClose, [
@@ -1589,6 +2132,8 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                         'customer_name',
                         'farmer_name',
                         'beneficiary_name',
+                        'name',
+                        'location',
                       ]);
                     })()}
                   </strong>
@@ -1605,12 +2150,12 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                 </div>
                 <div>
                   <span style={{ color: '#64748b' }}>Village / Block: </span>
-                  <strong>{pickRowValue(selectedForClose, ['village', 'block', 'panchyat', 'panchayat', 'location', 'kusum.installation_village'])}</strong>
+                  <strong>{pickRowValue(selectedForClose, ['village', 'block', 'taluka', 'panchyat', 'panchayat', 'location', 'kusum.installation_village'])}</strong>
                 </div>
                 <div>
                   <span style={{ color: '#64748b' }}>Saral / CA / UID: </span>
                   <strong style={{ fontFamily: 'monospace' }}>
-                    {pickRowValue(selectedForClose, ['saral_id', 'ca_no', 'uid', 'application_no', 'kusum.saral_id'])}
+                    {pickRowValue(selectedForClose, ['saral_id', 'ca_no', 'uid', 'customer_no', 'application_no', 'kusum.saral_id'])}
                   </strong>
                 </div>
                 <div>
@@ -1627,7 +2172,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                       ).trim();
                       if (!aVal) return 'Unassigned';
                       const match = closeVendors.find((v) => v.value === aVal);
-                      return match ? match.label : aVal === '0' ? 'Self' : `Vendor #${aVal}`;
+                      return match ? match.label : aVal === '0' ? 'Self' : aVal === '1' ? 'Onsite' : `Vendor #${aVal}`;
                     })()}
                   </strong>
                 </div>
@@ -1635,9 +2180,54 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                   <span style={{ color: '#64748b' }}>Assigned Date: </span>
                   <strong>{pickRowValue(selectedForClose, ['assigned_date'])}</strong>
                 </div>
+                {(() => {
+                  const typeVal = pickRowValue(selectedForClose, ['ssl_type', 'type'], '');
+                  return typeVal ? (
+                    <div>
+                      <span style={{ color: '#64748b' }}>Type: </span>
+                      <strong>{typeVal}</strong>
+                    </div>
+                  ) : null;
+                })()}
+                {(() => {
+                  const stateVal = pickRowValue(selectedForClose, ['state'], '');
+                  return stateVal ? (
+                    <div>
+                      <span style={{ color: '#64748b' }}>State: </span>
+                      <strong>{stateVal}</strong>
+                    </div>
+                  ) : null;
+                })()}
+                {(() => {
+                  const panVal = pickRowValue(selectedForClose, ['panchyat', 'panchayat', 'panchayt'], '');
+                  return panVal ? (
+                    <div>
+                      <span style={{ color: '#64748b' }}>Panchayat: </span>
+                      <strong>{panVal}</strong>
+                    </div>
+                  ) : null;
+                })()}
+                {(() => {
+                  const wardVal = pickRowValue(selectedForClose, ['ward_no'], '');
+                  return wardVal ? (
+                    <div>
+                      <span style={{ color: '#64748b' }}>Ward No: </span>
+                      <strong>{wardVal}</strong>
+                    </div>
+                  ) : null;
+                })()}
+                {(() => {
+                  const poleVal = pickRowValue(selectedForClose, ['pole_no'], '');
+                  return poleVal ? (
+                    <div>
+                      <span style={{ color: '#64748b' }}>Pole No: </span>
+                      <strong style={{ fontFamily: 'monospace' }}>{poleVal}</strong>
+                    </div>
+                  ) : null;
+                })()}
                 <div>
                   <span style={{ color: '#64748b' }}>Created By: </span>
-                  <strong>{pickRowValue(selectedForClose, ['created_by_name', 'user.name', 'created_by'])}</strong>
+                  <strong>{resolveCreatorDisplay(selectedForClose, ['created_by_name', 'user.name', 'created_by', 'complaint_by'])}</strong>
                 </div>
               </div>
 
@@ -1658,7 +2248,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                   <span style={{ color: '#0f172a' }}>{pickRowValue(selectedForClose, ['complaint'])}</span>
                 </div>
                 {(() => {
-                  const rawImg = pickRowValue(selectedForClose, ['file_url', 'file', 'file1', 'document'], '');
+                  const rawImg = pickRowValue(selectedForClose, ['image_url', 'complaint_image', 'file_url', 'file', 'file1', 'document', 'image'], '');
                   const imgUrl = rawImg ? resolveComplaintMediaUrl(rawImg) : '';
                   if (!imgUrl) return null;
                   return (
@@ -1689,7 +2279,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         <Modal
           open={Boolean(selectedForAction)}
           onClose={() => {
-            if (!submittingAction) setSelectedForAction(null);
+            if (!submittingAction) {
+              setActionErrorMsg('');
+              setSelectedForAction(null);
+            }
           }}
           title={config.table.actionModal.title}
           subtitle={
@@ -1703,7 +2296,10 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
               <button
                 type="button"
                 className="ax-btn ax-btn--secondary"
-                onClick={() => setSelectedForAction(null)}
+                onClick={() => {
+                  setActionErrorMsg('');
+                  setSelectedForAction(null);
+                }}
                 disabled={submittingAction}
                 style={{ padding: '6px 14px', fontSize: 13 }}
               >
@@ -1722,6 +2318,23 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
             </>
           }
         >
+          {actionErrorMsg && (
+            <div
+              role="alert"
+              style={{
+                padding: '10px 14px',
+                borderRadius: 8,
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: 13,
+                fontWeight: 600,
+                marginBottom: 14,
+              }}
+            >
+              {actionErrorMsg}
+            </div>
+          )}
           <form onSubmit={handleActionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {config.table.actionModal.fields.map((f) =>
               renderModalField(f, actionForm, setActionForm, vendors)
@@ -1767,6 +2380,12 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
                 src={lightbox.url}
                 title={lightbox.title}
                 style={{ width: '100%', height: '62vh', border: 'none', borderRadius: 8 }}
+              />
+            ) : /\.(mp4|webm|mov|avi|mkv)($|\?)/i.test(lightbox.url) ? (
+              <video
+                src={lightbox.url}
+                controls
+                style={{ maxWidth: '100%', maxHeight: '62vh', borderRadius: 8, background: '#000' }}
               />
             ) : (
               <img
