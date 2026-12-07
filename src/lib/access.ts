@@ -12,7 +12,7 @@ export type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 
 export const ACCESS: { role: string; states: string[]; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
-  states: ['up', 'bihar', 'haryana', 'punjab', 'jharkhand', 'assam', 'kashmir', 'goa', 'karnataka'],
+  states: ['up', 'bihar', 'haryana', 'punjab', 'jharkhand', 'assam', 'kashmir', 'jammu', 'goa', 'karnataka'],
   modules: { dle: true, vendor: true, gallery: true, complaints: true },
 };
 

@@ -89,6 +89,7 @@ export const appShellRoutes: ReactElement[] = Object.entries(appShellRoutesMap).
 // MAIN ERP PORTAL & DLE PORTAL
 // ═══════════════════════════════════════════════════════════════════════════
 const ErpMainDashboard = lazy(() => import('../pages/dashboards/ErpMainDashboard'));
+const StateOverview = lazy(() => import('../pages/dashboards/StateOverview'));
 const ModulePlaceholder = lazy(() => import('../pages/dashboards/ModulePlaceholder'));
 const DashboardsAnalytics = lazy(() => import('../pages/dashboards/Analytics'));
 const MapsLeaflet = lazy(() => import('../pages/maps/Leaflet'));
@@ -143,6 +144,8 @@ export const mainPortalRoutes: ReactElement[] = [
   <Route key="main.index" index element={wrap(ErpMainDashboard)} />,
   <Route key="main.dashboard" path="dashboard" element={wrap(ErpMainDashboard)} />,
   <Route key="main.erp-dashboard" path="erp-dashboard" element={wrap(ErpMainDashboard)} />,
+  <Route key="main.state" path="state" element={wrap(StateOverview)} />,
+  <Route key="main.state.detail" path="state/:stateId" element={wrap(StateOverview)} />,
 
   // ERP General Modules
   <Route key="main.gallery" path="gallery" element={wrap(AppsGallery)} />,

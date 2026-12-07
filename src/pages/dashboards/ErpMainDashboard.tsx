@@ -88,7 +88,7 @@ type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 /* ───────── Access Settings ───────── */
 const ACCESS: { role: string; states: string[]; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
-  states: ['up', 'bihar', 'haryana', 'punjab', 'jharkhand', 'assam', 'kashmir', 'goa', 'karnataka'],
+  states: ['up', 'bihar', 'haryana', 'punjab', 'jharkhand', 'assam', 'kashmir', 'jammu', 'goa', 'karnataka'],
   modules: { dle: true, vendor: true, gallery: true, complaints: true },
 };
 const hasStateAccess = (id: string) => ACCESS.states.includes(id);
@@ -542,7 +542,7 @@ export function ErpMainDashboard() {
     const next = [s.id, ...recentIds.filter((id) => id !== s.id)].slice(0, 4);
     setRecentIds(next);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-    navigate(s.route);
+    navigate(`/state/${s.id}`);
   }, [navigate, recentIds, notify]);
 
   const openModule = useCallback((key: ModuleKey, label: string, route: string) => {
