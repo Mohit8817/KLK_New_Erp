@@ -950,8 +950,8 @@ class KarnatakaSwpService {
             doc_status: s.doc_status ?? s.inst_doc_status ?? s.document_status,
             inst_claim_status: s.inst_claim_status ?? s.claim_status,
             claim_status: s.claim_status ?? s.inst_claim_status,
-            amount: Number((s as any).amount || (s as any).total_amount || 50000),
-            total_amount: Number((s as any).total_amount || (s as any).amount || 50000),
+            amount: Number((s as any).amount ?? (s as any).total_amount ?? 0),
+            total_amount: Number((s as any).total_amount ?? (s as any).amount ?? 0),
           });
         }
       }
@@ -994,8 +994,8 @@ class KarnatakaSwpService {
               doc_status: merged.doc_status,
               inst_claim_status: merged.inst_claim_status,
               claim_status: merged.claim_status,
-              amount: Number((merged as any).amount || (merged as any).total_amount || 50000),
-              total_amount: Number((merged as any).total_amount || (merged as any).amount || 50000),
+              amount: Number((merged as any).amount ?? (merged as any).total_amount ?? 0),
+              total_amount: Number((merged as any).total_amount ?? (merged as any).amount ?? 0),
             });
           }
         }

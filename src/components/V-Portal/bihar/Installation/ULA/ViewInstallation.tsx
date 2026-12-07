@@ -638,9 +638,17 @@ function RowActionDropdown({
   const canEditInstallation = !isInstallationApproved && !isOverallApproved;
 
   const hasAnyEdit = canEditStructure || canEditInstallation;
-  const isLocked = !hasAnyEdit;
+  const isDocSubmitted =
+    Number((site as any).inst_doc_submit) === 1 ||
+    Boolean((site as any).inst_doc && String((site as any).inst_doc).trim() !== '');
+  const canUploadDoc = !isDocSubmitted;
+  const isLocked = !hasAnyEdit && !canUploadDoc;
 
-  const totalItems = (canEditStructure ? 1 : 0) + (canEditInstallation ? 1 : 0) + 1 + (!hasAnyEdit || !canEditStructure ? 1 : 0);
+  const totalItems =
+    (canEditStructure ? 1 : 0) +
+    (canEditInstallation ? 1 : 0) +
+    (canUploadDoc ? 1 : 0) +
+    (!hasAnyEdit || !canEditStructure || !canUploadDoc ? 1 : 0);
   const estimatedH = totalItems * 36 + 12;
 
   const toggle = () => {
@@ -680,6 +688,44 @@ function RowActionDropdown({
       window.removeEventListener('resize', close);
     };
   }, [open]);
+
+  if (isLocked) {
+    return (
+      <span
+        className="ax-badge ax-badge--soft"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: '5px 11px',
+          fontSize: '11.5px',
+          fontWeight: 600,
+          color: 'var(--ax-text-muted, #64748b)',
+          background: 'var(--ax-surface-subtle, #f1f5f9)',
+          border: '1px solid var(--ax-border, #cbd5e1)',
+          borderRadius: 6,
+          cursor: 'not-allowed',
+          userSelect: 'none',
+        }}
+        title="Installation approved & document already submitted — Actions locked"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ width: 13, height: 13, color: '#64748b' }}
+          aria-hidden="true"
+        >
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        <span>Locked</span>
+      </span>
+    );
+  }
 
   return (
     <>
@@ -742,17 +788,19 @@ function RowActionDropdown({
                 Pending Installation
               </Link>
             )}
-            <button
-              type="button"
-              className="ula-menu__item"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onOpenDoc();
-              }}
-            >
-              Document
-            </button>
+            {canUploadDoc && (
+              <button
+                type="button"
+                className="ula-menu__item"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenDoc();
+                }}
+              >
+                Document
+              </button>
+            )}
 
             {(!canEditStructure || !canEditInstallation) && (
               <div

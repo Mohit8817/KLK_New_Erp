@@ -91,8 +91,46 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
   const [claimRemarks, setClaimRemarks] = useState('');
   const [claimFile, setClaimFile] = useState<File | null>(null);
   const [submittingClaim, setSubmittingClaim] = useState(false);
+  const [viewPayment, setViewPayment] = useState<any | null>(null);
 
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const formatSitesList = (raw: unknown): string => {
+    if (raw === null || raw === undefined || raw === '') return DASH;
+    if (Array.isArray(raw)) return raw.length ? raw.join(', ') : DASH;
+    const str = String(raw).trim();
+    if (str.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(str);
+        if (Array.isArray(parsed)) return parsed.length ? parsed.join(', ') : DASH;
+      } catch {
+        // fallback to raw string
+      }
+    }
+    return str || DASH;
+  };
+
+  const renderClaimStatusBadge = (raw: unknown) => {
+    const val = Number(raw ?? 1);
+    if (val === 2) {
+      return <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>;
+    }
+    if (val === 3) {
+      return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
+    }
+    return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
+  };
+
+  const renderStatusBadge = (raw: unknown) => {
+    const val = Number(raw ?? 0);
+    if (val === 1) {
+      return <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>;
+    }
+    if (val === 2) {
+      return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
+    }
+    return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -412,28 +450,35 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
                 </tbody>
               </table>
             ) : (
-              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 900 }}>
+              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1200 }}>
                 <thead className="ax-table__head">
                   <tr>
-                    <th className="ax-table__th">Claim ID</th>
-                    <th className="ax-table__th">Claim Amount (₹)</th>
-                    <th className="ax-table__th">Sites Included</th>
+                    <th className="ax-table__th">S.No.</th>
+                    <th className="ax-table__th">Date</th>
+                    <th className="ax-table__th">Sites</th>
+                    <th className="ax-table__th">Invoice</th>
+                    <th className="ax-table__th">Amount</th>
                     <th className="ax-table__th">Remarks</th>
-                    <th className="ax-table__th">Invoice Document</th>
-                    <th className="ax-table__th">Status</th>
+                    <th className="ax-table__th">Claim Status</th>
+                    <th className="ax-table__th">Payment Amount</th>
+                    <th className="ax-table__th">Payment Balance</th>
+                    <th className="ax-table__th">Payment Date</th>
+                    <th className="ax-table__th">Payment Remarks</th>
+                    <th className="ax-table__th">Payment Status</th>
+                    <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: 24 }}>
+                      <td colSpan={13} style={{ textAlign: 'center', padding: 24 }}>
                         <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading claims…
                       </td>
                     </tr>
                   )}
                   {!loading && filteredPayments.length === 0 && (
                     <tr>
-                      <td colSpan={6} style={{ padding: 0 }}>
+                      <td colSpan={13} style={{ padding: 0 }}>
                         <TableEmptyState
                           title="No payment claims found"
                           message="No payment claims have been raised yet."
@@ -442,35 +487,62 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
                     </tr>
                   )}
                   {!loading &&
-                    filteredPayments.map((p) => (
-                      <tr key={p.id} className="ax-table__row">
-                        <td className="ax-table__td ax-num">#{p.id}</td>
-                        <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-primary-default, #2563eb)' }}>
-                          ₹{Number(p.amount || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="ax-table__td">{p.site_id || DASH}</td>
-                        <td className="ax-table__td">{p.remarks || DASH}</td>
-                        <td className="ax-table__td">
-                          {p.file ? (
-                            <a
-                              href={resolveUpMediaUrl(p.file)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="ax-btn ax-btn--ghost ax-btn--sm"
+                    filteredPayments.map((p, idx) => {
+                      const payAmtRaw = p.payment_amount ?? p.paid_amount ?? p.pay_amount ?? p.grand_total ?? p.total_amount;
+                      const payBalRaw = p.payment_balance ?? p.balance_amount ?? p.balance ?? p.remaining_amount;
+                      const payDate = p.payment_date ?? p.pay_date ?? p.approved_date;
+                      const payRemarks = p.payment_remarks ?? p.pay_remarks ?? p.approved_remarks;
+                      const payStatusVal = p.pay_status ?? p.payment_status ?? 0;
+
+                      return (
+                        <tr key={p.id} className="ax-table__row">
+                          <td className="ax-table__td ax-num">{idx + 1}</td>
+                          <td className="ax-table__td">{p.date || (p.created_at ? String(p.created_at).slice(0, 10) : DASH)}</td>
+                          <td className="ax-table__td">{formatSitesList(p.site_id)}</td>
+                          <td className="ax-table__td">
+                            {p.file ? (
+                              <a
+                                href={resolveUpMediaUrl(p.file)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="ax-btn ax-btn--ghost ax-btn--sm"
+                              >
+                                View Invoice ↗
+                              </a>
+                            ) : (
+                              DASH
+                            )}
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-primary-default, #2563eb)' }}>
+                            ₹{Number(p.amount || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td">{p.remarks || DASH}</td>
+                          <td className="ax-table__td">{renderClaimStatusBadge(p.claim_status)}</td>
+                          <td className="ax-table__td ax-num">
+                            {payAmtRaw !== null && payAmtRaw !== undefined && payAmtRaw !== ''
+                              ? `₹${Number(payAmtRaw).toLocaleString('en-IN')}`
+                              : DASH}
+                          </td>
+                          <td className="ax-table__td ax-num">
+                            {payBalRaw !== null && payBalRaw !== undefined && payBalRaw !== ''
+                              ? `₹${Number(payBalRaw).toLocaleString('en-IN')}`
+                              : DASH}
+                          </td>
+                          <td className="ax-table__td">{payDate || DASH}</td>
+                          <td className="ax-table__td">{payRemarks || DASH}</td>
+                          <td className="ax-table__td">{renderStatusBadge(payStatusVal)}</td>
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--secondary ax-btn--sm"
+                              onClick={() => setViewPayment(p)}
                             >
-                              View Invoice ↗
-                            </a>
-                          ) : (
-                            DASH
-                          )}
-                        </td>
-                        <td className="ax-table__td">
-                          <span className={`ax-badge ax-badge--soft ${Number(p.claim_status) === 1 ? 'ax-badge--success' : Number(p.claim_status) === 2 ? 'ax-badge--danger' : 'ax-badge--info'}`}>
-                            {Number(p.claim_status) === 1 ? 'Approved' : Number(p.claim_status) === 2 ? 'Rejected' : 'Submitted'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                              View
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             )}
@@ -592,24 +664,88 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
               >
                 Invoice <span style={{ color: '#ef4444' }}>*</span>
               </label>
-              <input
-                id="amc-claim-invoice-file"
-                type="file"
-                accept="image/*,.pdf,.doc,.docx"
-                className="ax-input"
-                onChange={(e) => setClaimFile(e.target.files?.[0] || null)}
-                required
-                style={{ width: '100%', height: 42, padding: '8px 12px', borderRadius: 6, fontSize: 13 }}
-              />
-              <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 4 }}>
+              <label
+                htmlFor="amc-claim-invoice-file"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) setClaimFile(f);
+                }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: '22px 16px',
+                  border: claimFile ? '1.5px dashed #2563eb' : '1.5px dashed #cbd5e1',
+                  borderRadius: 12,
+                  background: claimFile ? '#f8faff' : '#ffffff',
+                  cursor: 'pointer',
+                  textAlign: 'center',
+                  transition: 'border-color 0.15s ease, background 0.15s ease',
+                }}
+              >
+                <input
+                  id="amc-claim-invoice-file"
+                  type="file"
+                  accept="image/*,.pdf,.doc,.docx"
+                  onChange={(e) => setClaimFile(e.target.files?.[0] || null)}
+                  style={{ display: 'none' }}
+                />
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    background: '#eff6ff',
+                    color: '#2563eb',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1" />
+                    <path d="M9 15l3 -3l3 3" />
+                    <path d="M12 12l0 9" />
+                  </svg>
+                </div>
                 {claimFile ? (
-                  <span style={{ color: '#059669', fontWeight: 600 }}>
-                    Selected: {claimFile.name} ({(claimFile.size / 1024).toFixed(0)} KB)
-                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
+                      {claimFile.name}
+                    </span>
+                    <span style={{ fontSize: 12, color: '#059669', fontWeight: 600 }}>
+                      {(claimFile.size / 1024).toFixed(0)} KB selected — Click to replace
+                    </span>
+                    <button
+                      type="button"
+                      className="ax-btn ax-btn--ghost ax-btn--sm"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setClaimFile(null);
+                      }}
+                      style={{ color: '#dc2626', fontSize: 12, marginTop: 2 }}
+                    >
+                      Remove file
+                    </button>
+                  </div>
                 ) : (
-                  'No file chosen'
+                  <>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: '#1e293b' }}>
+                      Click to upload or drag &amp; drop invoice document
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>
+                      PDF, JPG, JPEG or PNG (Max 5 MB)
+                    </div>
+                  </>
                 )}
-              </div>
+              </label>
             </div>
 
             {/* Field 3: Amount */}
@@ -681,6 +817,94 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* ── View Payment Details Modal ── */}
+      <Modal open={Boolean(viewPayment)} onClose={() => setViewPayment(null)} labelledBy="view-payment-modal-title">
+        {viewPayment && (
+          <div>
+            <div
+              className="ax-modal__header"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '16px 20px',
+                borderBottom: '1px solid var(--ax-border, #e2e8f0)',
+              }}
+            >
+              <div>
+                <h2 className="ax-modal__title" id="view-payment-modal-title" style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+                  Claim #{viewPayment.id} Details
+                </h2>
+                <p style={{ fontSize: 12, color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0 0' }}>
+                  {projectName} • {viewPayment.date || DASH}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="ax-modal__close"
+                onClick={() => setViewPayment(null)}
+                aria-label="Close"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: 4,
+                  color: 'var(--ax-text-muted, #64748b)',
+                }}
+              >
+                <span style={{ width: 20, height: 20, display: 'block' }}>{X_ICON}</span>
+              </button>
+            </div>
+            <div className="ax-modal__body" style={{ padding: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Date</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{viewPayment.date || DASH}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Sites</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{formatSitesList(viewPayment.site_id)}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Claim Amount</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#2563eb' }}>₹{Number(viewPayment.amount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Claim Status</div>
+                <div>{renderClaimStatusBadge(viewPayment.claim_status)}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Payment Status</div>
+                <div>{renderStatusBadge(viewPayment.pay_status ?? viewPayment.payment_status ?? 0)}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Payment Date</div>
+                <div style={{ fontSize: 13 }}>{viewPayment.payment_date ?? viewPayment.pay_date ?? viewPayment.approved_date ?? DASH}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Remarks</div>
+                <div style={{ fontSize: 13 }}>{viewPayment.remarks || DASH}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>Payment Remarks</div>
+                <div style={{ fontSize: 13 }}>{viewPayment.payment_remarks ?? viewPayment.pay_remarks ?? viewPayment.approved_remarks ?? DASH}</div>
+              </div>
+              {viewPayment.file && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <a href={resolveUpMediaUrl(viewPayment.file)} target="_blank" rel="noreferrer" className="ax-btn ax-btn--secondary ax-btn--sm">
+                    View Invoice Document ↗
+                  </a>
+                </div>
+              )}
+            </div>
+            <div className="ax-modal__footer" style={{ display: 'flex', justifyContent: 'flex-end', padding: '14px 20px', borderTop: '1px solid var(--ax-border, #e2e8f0)' }}>
+              <button type="button" className="ax-btn ax-btn--secondary" onClick={() => setViewPayment(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

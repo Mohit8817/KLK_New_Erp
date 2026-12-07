@@ -599,7 +599,7 @@ export function KarnatakaAddPayment() {
           // Initialize amounts map
           const amountsMap: Record<number, number> = {};
           strictlyEligible.forEach((s) => {
-            amountsMap[s.id] = Number(s.amount || s.total_amount || 50000);
+            amountsMap[s.id] = Number(s.amount ?? s.total_amount ?? 0);
           });
           setSiteAmounts(amountsMap);
         }
@@ -673,7 +673,7 @@ export function KarnatakaAddPayment() {
   // Calculate live total amount of selected sites
   const totalCalculatedAmount = useMemo(() => {
     return selectedSiteIds.reduce((sum, siteId) => {
-      const base = siteAmounts[siteId] ?? 50000;
+      const base = siteAmounts[siteId] ?? 0;
       const calc = (base * currentPercentage) / 100;
       return sum + calc;
     }, 0);
@@ -753,8 +753,8 @@ export function KarnatakaAddPayment() {
       return;
     }
 
-    if (totalCalculatedAmount <= 0) {
-      setServerError('Total calculated claim amount must be greater than zero.');
+    if (totalCalculatedAmount < 0) {
+      setServerError('Total calculated claim amount cannot be negative.');
       return;
     }
 
@@ -997,23 +997,22 @@ export function KarnatakaAddPayment() {
                           style={{ cursor: 'pointer' }}
                         />
                       </th>
-                      <th>Applicant Details</th>
-                      <th style={{ width: 220, textAlign: 'center' }}>Verify &amp; Doc Status</th>
-                      <th style={{ width: 160 }}>Base Amount (₹)</th>
-                      <th style={{ width: 130, textAlign: 'center' }}>Milestone (%)</th>
-                      <th style={{ width: 180, textAlign: 'right' }}>Calculated Claim (₹)</th>
+                      <th>Applicant Name</th>
+                      <th style={{ width: 160 }}>Amount</th>
+                      <th style={{ width: 130, textAlign: 'center' }}>Percentage (%)</th>
+                      <th style={{ width: 180, textAlign: 'right' }}>Calculated Amount</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loadingSites ? (
                       <tr>
-                        <td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--ax-text-muted)' }}>
+                        <td colSpan={5} style={{ textAlign: 'center', padding: 32, color: 'var(--ax-text-muted)' }}>
                           <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading verified eligible sites from server…
                         </td>
                       </tr>
                     ) : filteredSites.length === 0 ? (
                       <tr>
-                        <td colSpan={6} style={{ padding: 0 }}>
+                        <td colSpan={5} style={{ padding: 0 }}>
                           <TableEmptyState
                             title="No eligible sites found"
                             message={
@@ -1029,7 +1028,7 @@ export function KarnatakaAddPayment() {
                     ) : (
                       paginatedSites.map((site) => {
                         const isSelected = selectedSiteIds.includes(site.id);
-                        const baseAmt = siteAmounts[site.id] ?? 50000;
+                        const baseAmt = siteAmounts[site.id] ?? 0;
                         const calcAmt = (baseAmt * currentPercentage) / 100;
                         const farmerTitle = site.f_farmer_name || site.farmer_name || `Farmer ${site.id}`;
 
@@ -1066,30 +1065,24 @@ export function KarnatakaAddPayment() {
                               </div>
                             </td>
 
-                            {/* 3. Verification & Doc Approval Status */}
-                            <td style={{ textAlign: 'center' }}>
-                              <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
-                                <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px' }}>
-                                  ✓ Verify: Approved
-                                </span>
-                                <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px' }}>
-                                  ✓ Doc: Approved
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* 4. Base Amount */}
+                            {/* 3. Amount (locked / read-only from API) */}
                             <td onClick={(e) => e.stopPropagation()}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                                 <span style={{ fontSize: 13, color: 'var(--ax-text-muted)' }}>₹</span>
                                 <input
                                   type="number"
                                   className="ax-input"
-                                  style={{ height: 32, fontSize: 12.5, width: 110 }}
+                                  style={{
+                                    height: 32,
+                                    fontSize: 12.5,
+                                    width: 110,
+                                    background: 'var(--ax-surface-subtle, #f1f5f9)',
+                                    color: 'var(--ax-text-muted, #64748b)',
+                                    cursor: 'not-allowed',
+                                  }}
                                   value={baseAmt}
-                                  onChange={(e) => handleSiteAmountChange(site.id, e.target.value)}
-                                  min="0"
-                                  step="100"
+                                  readOnly
+                                  disabled
                                 />
                               </div>
                             </td>
