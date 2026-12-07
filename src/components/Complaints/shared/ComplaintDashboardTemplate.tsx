@@ -365,7 +365,7 @@ const footerStyle = { borderTop: '1px solid var(--ax-border, #e2e8f0)', padding:
 type CloserBucket = 'approved' | 'pending' | 'rejected';
 
 function getCloserBucket(r: ComplaintRecord): CloserBucket {
-  const st = String(r.closer_approved ?? r.close_status ?? r.status ?? r.complaint_status ?? '0')
+  const st = String(r.closer_approved ?? r.status ?? r.complaint_status ?? r.close_status ?? '0')
     .toLowerCase()
     .trim();
   if (st === '1' || st === 'approved' || st === 'resolved' || st === 'closed') return 'approved';

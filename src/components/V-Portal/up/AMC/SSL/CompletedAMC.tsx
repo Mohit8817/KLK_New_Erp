@@ -1,8 +1,8 @@
 import {
   UpAmcTablePage,
   amcTextCol,
-  amcStatusCol,
   amcMediaCol,
+  type AmcColumn,
   type DetailField,
   resolveUpMediaUrl,
 } from '../CommonSharedAMC';
@@ -30,36 +30,86 @@ export function UP_AMC_SSL_CompletedAMC() {
     return rawList;
   };
 
-  const columns = [
-    amcTextCol('Beneficiary', ['beneficiary_name'], { strong: true }),
+  const columns: AmcColumn<any>[] = [
+    amcTextCol('AMC Type', ['amc_type']),
+    amcTextCol('Months', ['month_year']),
+    {
+      header: 'State',
+      cell: (r) => (r.state ? String(r.state).toUpperCase() : '—'),
+      exportValue: (r) => (r.state ? String(r.state).toUpperCase() : '—'),
+    },
     amcTextCol('District', ['district']),
     amcTextCol('Block', ['block']),
     amcTextCol('Village', ['village']),
-    amcTextCol('Contact', ['beneficiary_contact']),
-    amcTextCol('Period', ['month_year']),
-    amcTextCol('AMC Date', ['date']),
-    amcMediaCol('Maintenance Photo', (r: any) => resolveUpMediaUrl(r.image1)),
-    amcStatusCol('Status'),
+    amcTextCol('Beneficiary Name', ['beneficiary_name'], { strong: true }),
+    amcTextCol('Beneficiary Contact', ['beneficiary_contact']),
+    amcTextCol('Latitude', ['latitude']),
+    amcTextCol('Longitude', ['longitude']),
+    amcTextCol('Remarks', ['remark', 'remarks'], { clamp: true }),
+    amcTextCol('AMC Date', ['date', 'amc_date']),
+    amcMediaCol('AMC Image-1', (r: any) => resolveUpMediaUrl(r.image1)),
+    amcMediaCol('AMC Image-2', (r: any) => resolveUpMediaUrl(r.image2)),
+    amcMediaCol('AMC Image-3', (r: any) => resolveUpMediaUrl(r.image3)),
+    amcMediaCol('AMC Image-4', (r: any) => resolveUpMediaUrl(r.image4)),
+    {
+      header: 'AMC Status',
+      cell: (r) => {
+        const s = String(r.amc_status ?? r.status ?? '').trim();
+        if (s === '1' || s.toLowerCase() === 'completed') {
+          return <span className="ax-badge ax-badge--soft ax-badge--info">Completed</span>;
+        }
+        return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
+      },
+      exportValue: (r) => {
+        const s = String(r.amc_status ?? r.status ?? '').trim();
+        return s === '1' || s.toLowerCase() === 'completed' ? 'Completed' : 'Pending';
+      },
+    },
+    {
+      header: 'Verify Status',
+      cell: (r) => {
+        const v = String(r.verify_status ?? r.amcverify_status ?? '').trim();
+        if (v === '1') {
+          return <span className="ax-badge ax-badge--soft ax-badge--success">Verified</span>;
+        }
+        if (v === '2') {
+          return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
+        }
+        return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
+      },
+      exportValue: (r) => {
+        const v = String(r.verify_status ?? r.amcverify_status ?? '').trim();
+        return v === '1' ? 'Verified' : v === '2' ? 'Rejected' : 'Pending';
+      },
+    },
   ];
 
   const searchFields = (r: any) => [
-    r.beneficiary_name,
+    r.amc_type,
+    r.month_year,
+    r.state,
     r.district,
     r.block,
     r.village,
+    r.beneficiary_name,
     r.beneficiary_contact,
-    r.month_year,
+    r.remark,
+    r.date,
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Beneficiary Name', value: r.beneficiary_name || '—' },
-    { label: 'Beneficiary Contact', value: r.beneficiary_contact || '—' },
+    { label: 'AMC Type', value: r.amc_type || '—' },
+    { label: 'Months (MM-YYYY)', value: r.month_year || '—' },
+    { label: 'State', value: r.state ? String(r.state).toUpperCase() : '—' },
     { label: 'District', value: r.district || '—' },
     { label: 'Block', value: r.block || '—' },
     { label: 'Village', value: r.village || '—' },
-    { label: 'Period (MM-YYYY)', value: r.month_year || '—' },
-    { label: 'Maintenance Date', value: r.date || '—' },
+    { label: 'Beneficiary Name', value: r.beneficiary_name || '—' },
+    { label: 'Beneficiary Contact', value: r.beneficiary_contact || '—' },
     { label: 'Latitude / Longitude', value: `${r.latitude || '—'}, ${r.longitude || '—'}` },
+    { label: 'Remarks', value: r.remark || r.remarks || '—' },
+    { label: 'AMC Date', value: r.date || r.amc_date || '—' },
+    { label: 'Volume', value: r.volume || '—' },
     { label: 'Report ID', value: `#${r.id}` },
   ];
 
@@ -76,7 +126,7 @@ export function UP_AMC_SSL_CompletedAMC() {
       addLink="/v/up-ssl-amc-create-light"
       addLabel="New AMC Report"
       cardTitle="Submitted SSL AMC Reports"
-      searchPlaceholder="Search beneficiary, district, village, contact…"
+      searchPlaceholder="Search beneficiary, district, village, contact, remarks…"
       loadingText="Loading completed SSL AMC reports…"
       emptyMessage="No completed SSL reports found."
       fetchData={fetchCompleted}

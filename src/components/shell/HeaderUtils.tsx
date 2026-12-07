@@ -51,7 +51,7 @@ const APP_TILES: Array<[string, string]> = [
 
 
 const SHED_LG = ['lang', 'fullscreen', 'apps'];
-const SHED_MD = ['cart', 'customizer'];
+const SHED_MD = ['cart'];
 
 function useShed(): string[] {
   const belowLg = useMediaQuery('(max-width: 991.98px)');
@@ -273,19 +273,6 @@ export function HeaderUtils({ onCustomizer }: { onCustomizer: () => void }) {
         </button>
       </Dropdown>
 
-      {/* 11 · CUSTOMIZER TRIGGER */}
-      <button
-        type="button"
-        className="ax-cog ax-icon-btn"
-        data-ax-toggle="customizer"
-        onClick={onCustomizer}
-        aria-haspopup="dialog"
-        aria-controls="ax-customizer"
-        aria-label="Open theme customizer"
-      >
-        {ICON.cog}
-      </button>
-
       {/* OVERFLOW (mobile / tablet shed) — always LAST in the utility run.
           Rendered only when a band is actually shedding something, so the wide
           bar keeps its ten controls and gains no dead trigger. The five rows are
@@ -365,21 +352,6 @@ export function HeaderUtils({ onCustomizer }: { onCustomizer: () => void }) {
                 <span>Cart</span>
                 <span className="ax-overflow__count ax-mono" aria-hidden="true">3</span>
               </Link>
-
-              {/* CUSTOMIZER (shed < md) */}
-              <button
-                type="button"
-                className="ax-dropdown__item"
-                role="menuitem"
-                data-ax-shed="customizer"
-                onClick={() => {
-                  close();
-                  onCustomizer();
-                }}
-              >
-                {ICON.cogLead}
-                <span>Customize theme</span>
-              </button>
             </>
           )}
         </Dropdown>

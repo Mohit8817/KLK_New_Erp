@@ -13,9 +13,10 @@ import {
   vendorCommonService,
   type VendorSubUserItem,
   type SubUserPermissionModule,
+  type VendorRolePermissionsData,
 } from '../common-services/vendorCommonService';
 
-/* ───────── Responsive page CSS (Matching Reference Code) ───────── */
+
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -331,8 +332,9 @@ const X_ICON = (
   </svg>
 );
 
-/* ───────── 22 Projects Permission Matrix Specification ───────── */
+/* ───────── Dynamic Project Permission Matrix Helpers ───────── */
 interface ProjectPermissionRow {
+  module_key?: string;
   module_name: string;
   hasSurvey: boolean;
   hasInstallation: boolean;
@@ -343,30 +345,126 @@ interface ProjectPermissionRow {
   complaint?: boolean;
 }
 
-const DEFAULT_PROJECT_PERMISSIONS: ProjectPermissionRow[] = [
-  { module_name: 'Assam SWP', hasSurvey: false, hasInstallation: true, hasAmc: false, survey: false, installation: false, amc: false },
-  { module_name: 'Bihar SSL', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Bihar SRT', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Jammu SSL', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Jammu SRT-70MW', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Jammu SWP', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP RESCO', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP SSL', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP SWP', hasSurvey: false, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'JK Resco', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Karnataka SWP', hasSurvey: false, hasInstallation: true, hasAmc: false, survey: false, installation: false, amc: false },
-  { module_name: 'Goa SRT', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP KusumB', hasSurvey: false, hasInstallation: false, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP Ongrid', hasSurvey: false, hasInstallation: false, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP Offgrid', hasSurvey: false, hasInstallation: false, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP Powerpack', hasSurvey: false, hasInstallation: false, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Bihar ULA', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Kashmir SRT-70MW', hasSurvey: true, hasInstallation: true, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'UP SSL18W', hasSurvey: false, hasInstallation: false, hasAmc: true, survey: false, installation: false, amc: false },
-  { module_name: 'Arunachal Pradesh SHL', hasSurvey: false, hasInstallation: true, hasAmc: false, survey: false, installation: false, amc: false },
-  { module_name: 'Punjab SSL', hasSurvey: false, hasInstallation: true, hasAmc: false, survey: false, installation: false, amc: false },
-  { module_name: 'UP SRT', hasSurvey: true, hasInstallation: false, hasAmc: false, survey: false, installation: false, amc: false },
-];
+const toPermFlag = (val: unknown): boolean =>
+  val === true || val === 1 || val === '1';
+
+const normalizePermKey = (val: unknown): string =>
+  String(val ?? '')
+    .toLowerCase()
+    .replace(/[\s\-_]+/g, '');
+
+const parsePermissionJson = (raw: unknown): Record<string, any> => {
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof raw === 'object' ? (raw as Record<string, any>) : {};
+};
+
+const findPermissionEntry = (
+  map: Record<string, any>,
+  candidates: Array<string | undefined>
+): Record<string, any> | undefined => {
+  const keys = Object.keys(map);
+  if (!keys.length) return undefined;
+
+  for (const cand of candidates) {
+    if (!cand) continue;
+    if (map[cand] && typeof map[cand] === 'object') return map[cand];
+    const normCand = normalizePermKey(cand);
+    const matchedKey = keys.find(
+      (k) => k.toLowerCase() === cand.toLowerCase() || normalizePermKey(k) === normCand
+    );
+    if (matchedKey && map[matchedKey] && typeof map[matchedKey] === 'object') {
+      return map[matchedKey];
+    }
+  }
+  return undefined;
+};
+
+const buildPermissionRowsFromResponse = (
+  res: VendorRolePermissionsData | null
+): ProjectPermissionRow[] => {
+  if (!res) return [];
+
+  const parentMap = parsePermissionJson(res.parent_permissions);
+  const childMap = parsePermissionJson(res.child_permissions);
+
+  if (Array.isArray(res.modules) && res.modules.length > 0) {
+    return res.modules
+      .map((mod) => {
+        const displayName = String(mod.label || mod.module_name || mod.name || '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!displayName) return null;
+
+        const parentEntry = findPermissionEntry(parentMap, [
+          mod.name,
+          mod.label,
+          displayName,
+          mod.module_name,
+        ]);
+        const childEntry = findPermissionEntry(childMap, [
+          displayName,
+          mod.label,
+          mod.name,
+          mod.module_name,
+        ]);
+
+        const hasSurvey =
+          toPermFlag(mod.survey) &&
+          (parentEntry && parentEntry.survey !== undefined ? toPermFlag(parentEntry.survey) : true);
+        const hasInstallation =
+          toPermFlag(mod.installation) &&
+          (parentEntry && parentEntry.installation !== undefined
+            ? toPermFlag(parentEntry.installation)
+            : true);
+        const hasAmc =
+          toPermFlag(mod.amc) &&
+          (parentEntry && parentEntry.amc !== undefined ? toPermFlag(parentEntry.amc) : true);
+
+        return {
+          module_key: mod.name || displayName,
+          module_name: displayName,
+          hasSurvey,
+          hasInstallation,
+          hasAmc,
+          survey: hasSurvey && childEntry ? toPermFlag(childEntry.survey) : false,
+          installation: hasInstallation && childEntry ? toPermFlag(childEntry.installation) : false,
+          amc: hasAmc && childEntry ? toPermFlag(childEntry.amc) : false,
+          complaint:
+            childEntry && childEntry.complaint !== undefined ? toPermFlag(childEntry.complaint) : false,
+        } as ProjectPermissionRow;
+      })
+      .filter((row): row is ProjectPermissionRow => row !== null);
+  }
+
+  const fallbackKeys = Object.keys(childMap).length > 0 ? Object.keys(childMap) : Object.keys(parentMap);
+  return fallbackKeys.map((key) => {
+    const childEntry = childMap[key] || {};
+    const parentEntry = findPermissionEntry(parentMap, [key]);
+    const hasSurvey = parentEntry ? toPermFlag(parentEntry.survey) : true;
+    const hasInstallation = parentEntry ? toPermFlag(parentEntry.installation) : true;
+    const hasAmc = parentEntry ? toPermFlag(parentEntry.amc) : true;
+
+    return {
+      module_key: key,
+      module_name: key.replace(/\s+/g, ' ').trim(),
+      hasSurvey,
+      hasInstallation,
+      hasAmc,
+      survey: hasSurvey && toPermFlag(childEntry.survey),
+      installation: hasInstallation && toPermFlag(childEntry.installation),
+      amc: hasAmc && toPermFlag(childEntry.amc),
+      complaint: toPermFlag(childEntry.complaint),
+    };
+  });
+};
 
 export function ViewUsers() {
   const [loading, setLoading] = useState(true);
@@ -387,9 +485,8 @@ export function ViewUsers() {
 
   // Role Permissions Modal State (B9 & B10)
   const [permModalUser, setPermModalUser] = useState<VendorSubUserItem | null>(null);
-  const [permModules, setPermModules] = useState<ProjectPermissionRow[]>(() =>
-    DEFAULT_PROJECT_PERMISSIONS.map((item) => ({ ...item }))
-  );
+  const [permVendor, setPermVendor] = useState<VendorRolePermissionsData['vendor'] | null>(null);
+  const [permModules, setPermModules] = useState<ProjectPermissionRow[]>([]);
   const [loadingPerms, setLoadingPerms] = useState(false);
   const [savingPerms, setSavingPerms] = useState(false);
   const permDialogRef = useRef<HTMLDivElement>(null);
@@ -512,56 +609,32 @@ export function ViewUsers() {
     }
   };
 
+  const closePermissionsModal = () => {
+    setPermModalUser(null);
+    setPermVendor(null);
+    setPermModules([]);
+  };
+
   // Open Permissions Modal (B9: GET /vendor-role-permission-user/{id})
   const handleOpenPermissions = async (u: VendorSubUserItem) => {
     setPermModalUser(u);
+    setPermVendor(null);
+    setPermModules([]);
     setLoadingPerms(true);
-
-    // Initialize with fresh default matrix
-    const freshRows = DEFAULT_PROJECT_PERMISSIONS.map((row) => ({ ...row }));
-    setPermModules(freshRows);
 
     try {
       // Attempt B9 fetch using server-provided encrypted ID when available
       const permissionTargetId =
-        u.enc_id||
+        u.enc_id ||
         u.encrypted_id ||
         (u as any).encryptedId ||
         (u as any).encId ||
         u.id;
       const res = await vendorCommonService.getSubUserRolePermissions(permissionTargetId);
-      if (res?.child_permissions) {
-        try {
-          const parsed = typeof res.child_permissions === 'string'
-            ? JSON.parse(res.child_permissions)
-            : res.child_permissions;
-
-          if (parsed && typeof parsed === 'object') {
-            setPermModules((prev) =>
-              prev.map((item) => {
-                const normName = item.module_name.toLowerCase().replace(/[\s\-_]+/g, '');
-                const matchKey = Object.keys(parsed).find((k) => {
-                  const normKey = k.toLowerCase().replace(/[\s\-_]+/g, '');
-                  return normKey === normName || k.toLowerCase() === item.module_name.toLowerCase();
-                });
-
-                if (matchKey && parsed[matchKey]) {
-                  const entry = parsed[matchKey];
-                  return {
-                    ...item,
-                    survey: item.hasSurvey ? Boolean(entry.survey) : false,
-                    installation: item.hasInstallation ? Boolean(entry.installation) : false,
-                    amc: item.hasAmc ? Boolean(entry.amc) : false,
-                  };
-                }
-                return item;
-              })
-            );
-          }
-        } catch (e) {
-          console.warn('[ViewUsers] failed to parse child_permissions:', e);
-        }
+      if (res?.vendor) {
+        setPermVendor(res.vendor);
       }
+      setPermModules(buildPermissionRowsFromResponse(res));
     } catch (err: any) {
       console.warn('[ViewUsers] role permissions fetch note:', err);
       setToastMsg({
@@ -622,16 +695,16 @@ export function ViewUsers() {
         survey: p.hasSurvey ? Boolean(p.survey) : false,
         installation: p.hasInstallation ? Boolean(p.installation) : false,
         amc: p.hasAmc ? Boolean(p.amc) : false,
-        complaint: false,
+        complaint: Boolean(p.complaint),
       }));
 
       const res = await vendorCommonService.saveSubUserPermissions({
-        vendor_id: Number(permModalUser.id),
+        vendor_id: Number(permVendor?.id ?? permModalUser.id),
         permissions: formattedPermissions,
       });
 
       setToastMsg({ type: 'success', text: res?.message || 'Permissions Saved Successfully!' });
-      setPermModalUser(null);
+      closePermissionsModal();
     } catch (err: any) {
       console.error('[ViewUsers] save permissions error:', err);
       setToastMsg({ type: 'danger', text: err?.message || 'Failed to update permissions.' });
@@ -1043,15 +1116,17 @@ export function ViewUsers() {
       )}
 
       {/* ── Modal 2: Role Permissions Modal (B9 & B10) ── */}
-      {permModalUser && (
+      {permModalUser && (() => {
+        const displayVendor = permVendor || permModalUser;
+        return (
         <div className="ax-modal" role="dialog" aria-modal="true" aria-labelledby="perm-user-title">
-          <div className="ax-modal__backdrop" onClick={() => !savingPerms && setPermModalUser(null)} />
+          <div className="ax-modal__backdrop" onClick={() => !savingPerms && closePermissionsModal()} />
           <div ref={permDialogRef} className="ax-modal__dialog" style={{ maxWidth: 740 }}>
             <form onSubmit={handleSavePermissions}>
               <div className="ax-modal__header">
                 <div>
                   <h3 id="perm-user-title" style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-                    User Permissions: {permModalUser.name}
+                    User Permissions: {displayVendor.name}
                   </h3>
                   <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
                     Configure project module permissions for Survey, Installation, and AMC operations.
@@ -1060,7 +1135,7 @@ export function ViewUsers() {
                 <button
                   type="button"
                   className="ax-modal__close"
-                  onClick={() => setPermModalUser(null)}
+                  onClick={closePermissionsModal}
                   disabled={savingPerms}
                   aria-label="Close dialog"
                 >
@@ -1076,7 +1151,7 @@ export function ViewUsers() {
                       User Name
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)', marginTop: 2 }}>
-                      {permModalUser.name || '—'}
+                      {displayVendor.name || '—'}
                     </div>
                   </div>
                   <div>
@@ -1084,7 +1159,7 @@ export function ViewUsers() {
                       Mobile
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ax-text-strong, #0f172a)', marginTop: 2 }}>
-                      {permModalUser.contact || '—'}
+                      {displayVendor.contact || '—'}
                     </div>
                   </div>
                   <div>
@@ -1092,7 +1167,7 @@ export function ViewUsers() {
                       User Id
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'monospace', color: 'var(--asw-primary, #2563eb)', marginTop: 2 }}>
-                      {permModalUser.vendor_id || `#${permModalUser.id}`}
+                      {displayVendor.vendor_id || `#${displayVendor.id}`}
                     </div>
                   </div>
                   <div>
@@ -1109,9 +1184,9 @@ export function ViewUsers() {
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
                       }}
-                      title={permModalUser.email}
+                      title={displayVendor.email}
                     >
-                      {permModalUser.email || '—'}
+                      {displayVendor.email || '—'}
                     </div>
                   </div>
                 </div>
@@ -1160,8 +1235,15 @@ export function ViewUsers() {
                         </tr>
                       </thead>
                       <tbody>
-                        {permModules.map((row, idx) => (
-                          <tr key={row.module_name || idx}>
+                        {permModules.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} style={{ textAlign: 'center', padding: 24, color: 'var(--ax-text-muted)' }}>
+                              No project modules available from server response.
+                            </td>
+                          </tr>
+                        ) : (
+                          permModules.map((row, idx) => (
+                          <tr key={row.module_key || row.module_name || idx}>
                             <td style={{ fontWeight: 600, color: 'var(--ax-text-strong, #0f172a)' }}>
                               {row.module_name}
                             </td>
@@ -1217,7 +1299,8 @@ export function ViewUsers() {
                               )}
                             </td>
                           </tr>
-                        ))}
+                        ))
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -1228,7 +1311,7 @@ export function ViewUsers() {
                 <button
                   type="button"
                   className="ax-btn ax-btn--secondary"
-                  onClick={() => setPermModalUser(null)}
+                  onClick={closePermissionsModal}
                   disabled={savingPerms}
                 >
                   Cancel
@@ -1236,7 +1319,7 @@ export function ViewUsers() {
                 <button
                   type="submit"
                   className="ax-btn ax-btn--primary"
-                  disabled={savingPerms || loadingPerms}
+                  disabled={savingPerms || loadingPerms || permModules.length === 0}
                 >
                   {savingPerms ? 'Saving…' : 'Save Permissions'}
                 </button>
@@ -1244,7 +1327,8 @@ export function ViewUsers() {
             </form>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

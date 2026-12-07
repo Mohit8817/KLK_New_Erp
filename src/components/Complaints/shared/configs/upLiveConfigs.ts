@@ -98,7 +98,7 @@ const KUSUM_B_OPEN_COLUMNS: ComplaintColumnConfig[] = [
   { key: 'remarks', header: 'Resolver Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
   { key: 'r_file', header: 'Resolver Document', kind: 'image', keys: ['r_file_url', 'r_file', 'r_file2_url', 'r_file2'] },
   { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-  { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['close_status', 'status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+  { key: 'status', header: 'Closer Approval', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
 ];
 
 const KUSUM_B_CLOSED_COLUMNS: ComplaintColumnConfig[] = [
@@ -110,7 +110,7 @@ const KUSUM_B_CLOSED_COLUMNS: ComplaintColumnConfig[] = [
   { key: 'r_file2', header: 'Document', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
   { key: 'remarks', header: 'Resolver Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
   { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-  { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['close_status', 'status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+  { key: 'status', header: 'Closer Approval', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
 ];
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -295,7 +295,14 @@ export const UP_KUSUM_B_CONFIG: ComplaintModuleConfig = {
     ),
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: KUSUM_B_OPEN_COLUMNS,
-    inlineAssign: { enabled: true, includeSelf: true, payloadComplaintKey: 'id', payloadVendorKey: 'assign_to' },
+    inlineAssign: {
+      enabled: true,
+      includeSelf: true,
+      includeOnsite: true,
+      payloadComplaintKey: 'id',
+      payloadVendorKey: 'assign_to',
+      payloadStatusKey: 'status',
+    },
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
@@ -574,9 +581,16 @@ export const UP_KUSUM_C_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file2', header: 'Resolved Doc 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
       { key: 'remarks', header: 'Resolver Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['close_status', 'status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+      { key: 'status', header: 'Closer Approval', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
     ],
-    inlineAssign: { enabled: true, includeSelf: true, payloadComplaintKey: 'id', payloadVendorKey: 'assign_to' },
+    inlineAssign: {
+      enabled: true,
+      includeSelf: true,
+      includeOnsite: true,
+      payloadComplaintKey: 'id',
+      payloadVendorKey: 'assign_to',
+      payloadStatusKey: 'status',
+    },
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
@@ -810,9 +824,16 @@ export const UP_ONGRID_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file', header: 'Resolver Doc 1', kind: 'image', keys: ['r_file_url', 'r_file'] },
       { key: 'r_file2', header: 'Resolver Doc 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['close_status', 'status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+      { key: 'status', header: 'Closer Approval', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
     ],
-    inlineAssign: { enabled: true, includeSelf: true, payloadComplaintKey: 'id', payloadVendorKey: 'assign_to' },
+    inlineAssign: {
+      enabled: true,
+      includeSelf: true,
+      includeOnsite: true,
+      payloadComplaintKey: 'id',
+      payloadVendorKey: 'assign_to',
+      payloadStatusKey: 'status',
+    },
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',

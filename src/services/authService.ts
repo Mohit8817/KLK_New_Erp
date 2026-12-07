@@ -513,7 +513,12 @@ export function getCurrentUser(): UserSession | null {
 }
 
 export function isVendorUser(
-  user: Pick<UserSession, 'role' | 'vendor_id' | 'user_type'> | null | undefined
+  user:
+    | (Partial<Pick<UserSession, 'role' | 'vendor_id'>> & {
+        user_type?: string | null;
+      })
+    | null
+    | undefined
 ): boolean {
   if (!user) return false;
   if (String(user.role ?? '').toLowerCase() === 'vendor') return true;

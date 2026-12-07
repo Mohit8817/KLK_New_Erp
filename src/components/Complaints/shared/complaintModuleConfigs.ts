@@ -34,6 +34,10 @@ import {
   BIHAR_SRT_CONFIG,
   BIHAR_SSL_CONFIG,
 } from './configs/biharOtherConfigs';
+import {
+  KARNATAKA_SWP_CONFIG,
+  TRIPURA_SHL_CONFIG,
+} from './configs/karnatakaTripuraConfigs';
 
 /* ───────── Shared Status Helpers ───────── */
 const isResolved = (r: ComplaintRecord) => {
@@ -506,20 +510,7 @@ export const COMPLAINT_MODULES = {
   'bihar.ssl': BIHAR_SSL_CONFIG,
 
   /* ─── KARNATAKA ─── */
-  'karnataka.swp': createModuleConfig({
-    id: 'karnataka.swp',
-    state: 'karnataka',
-    stateLabel: 'Karnataka',
-    category: 'swp',
-    categoryLabel: 'SWP Complaint',
-    preset: 'swp',
-    routes: {
-      dashboard: '/swp-complaint-dashboard/karnataka',
-      add: '/karnataka-swp-complaint',
-      view: '/view-karnataka-swp-complaint',
-    },
-    api: COMPLAINT_APIS.KARNATAKA.SWP,
-  }),
+  'karnataka.swp': KARNATAKA_SWP_CONFIG,
 
   /* ─── HIMACHAL ─── */
   'himachal.shl': createModuleConfig({
@@ -568,20 +559,7 @@ export const COMPLAINT_MODULES = {
   }),
 
   /* ─── TRIPURA ─── */
-  'tripura.shl': createModuleConfig({
-    id: 'tripura.shl',
-    state: 'tripura',
-    stateLabel: 'Tripura',
-    category: 'shl',
-    categoryLabel: 'SHL Complaint',
-    preset: 'shl',
-    routes: {
-      dashboard: '/shl-complaint-dashboard/tripura',
-      add: '/tripura-shl-complaint',
-      view: '/view-tripura-shl-complaint',
-    },
-    api: COMPLAINT_APIS.TRIPURA.SHL,
-  }),
+  'tripura.shl': TRIPURA_SHL_CONFIG,
 } as const satisfies Record<string, ComplaintModuleConfig>;
 
 export type ComplaintModuleId = keyof typeof COMPLAINT_MODULES;

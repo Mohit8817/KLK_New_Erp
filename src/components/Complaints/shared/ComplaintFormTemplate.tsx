@@ -182,8 +182,12 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
                 const keys = [f.name, ...(f.hydrateKeys || [])];
                 for (const k of keys) {
                   if (rec[k] !== undefined && rec[k] !== null && String(rec[k]).trim() !== '') {
+                    let s = String(rec[k]).trim();
+                    if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
+                      s = s.slice(1, -1).trim();
+                    }
                     hydrated[f.name] =
-                      f.type === 'date' ? toInputDate(rec[k]) || String(rec[k]) : String(rec[k]);
+                      f.type === 'date' ? toInputDate(s) || s : s;
                     break;
                   }
                 }
@@ -281,11 +285,12 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
   };
 
   const getFieldOptions = (field: ComplaintFormFieldConfig): SelectOption[] => {
-    if (dynamicOptions[field.name]?.length) return dynamicOptions[field.name];
+    const prep = field.prependOptions || [];
+    if (dynamicOptions[field.name]?.length) return [...prep, ...dynamicOptions[field.name]];
     if (field.optionsKey && dynamicOptions[field.optionsKey]?.length) {
-      return dynamicOptions[field.optionsKey];
+      return [...prep, ...dynamicOptions[field.optionsKey]];
     }
-    return toOptionList(field.options);
+    return [...prep, ...toOptionList(field.options)];
   };
 
   const handleFieldChange = async (field: ComplaintFormFieldConfig, nextVal: string) => {
@@ -413,6 +418,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
 
     for (const f of allFields) {
       if (!f.required) continue;
+      if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
       if (f.type === 'file') {
         if (!isEditing && !files[f.name] && !existingFiles[f.name]) {
           setErrorMsg(`${f.label} is required.`);
@@ -475,7 +481,9 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
             if (f.type === 'date' && f.submitDateFormat === 'dd-mm-yyyy') {
               formatted = toDdMmYyyy(formatted);
             }
-            fd.append(f.name, formatted);
+            const targetKey = isEditing && f.editSubmitKey ? f.editSubmitKey : f.name;
+            fd.append(targetKey, formatted);
+            submittedKeys.add(targetKey);
             submittedKeys.add(f.name);
           }
         }
@@ -521,6 +529,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
   };
 
   const renderField = (field: ComplaintFormFieldConfig) => {
+    if (field.visibleWhen && !field.visibleWhen(values, isEditing)) return null;
     const val = values[field.name] ?? '';
     const spanClass =
       field.colSpan === 'full'

@@ -183,7 +183,7 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file', header: 'Resolver Document 1', kind: 'image', keys: ['r_file_url', 'r_file', 'resolved_document'] },
       { key: 'r_file2', header: 'Resolver Document 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['status', 'close_status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+      { key: 'status', header: 'Closer Approval', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
     ],
     inlineAssign: {
       enabled: true,
@@ -191,6 +191,7 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
       includeOnsite: true,
       payloadComplaintKey: 'id',
       payloadVendorKey: 'assign_to',
+      payloadStatusKey: 'status',
     },
     closeModal: {
       enabled: true,
@@ -456,7 +457,7 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file', header: 'Resolved File', kind: 'image', keys: ['r_file_url', 'r_file'] },
       { key: 'r_file1', header: 'Resolved Document', kind: 'image', keys: ['r_file1_url', 'r_file1', 'r_file2', 'resolved_document'] },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['status', 'close_status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+      { key: 'status', header: 'Closer Approval', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
     ],
     inlineAssign: {
       enabled: true,
@@ -464,6 +465,7 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
       includeOnsite: true,
       payloadComplaintKey: 'id',
       payloadVendorKey: 'assign_to',
+      payloadStatusKey: 'status',
     },
     closeModal: {
       enabled: true,
@@ -704,9 +706,10 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
     inlineAssign: {
       enabled: true,
       includeSelf: true,
-      includeOnsite: false,
+      includeOnsite: true,
       payloadComplaintKey: 'id',
       payloadVendorKey: 'assign',
+      payloadStatusKey: 'status',
     },
     closeModal: {
       enabled: true,
@@ -938,7 +941,7 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file1', header: 'Resolved Doc 1', kind: 'image', keys: ['r_file1_url', 'r_file_url', 'r_file1', 'r_file', 'resolved_document'] },
       { key: 'r_file2', header: 'Resolved Doc 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
       { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
-      { key: 'close_status', header: 'Closer Aproved', kind: 'badge', keys: ['close_status', 'closer_approved', 'status'], badgeMap: CLOSER_BADGE_MAP },
+      { key: 'status', header: 'Closer Aproved', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
     ],
     inlineAssign: {
@@ -947,6 +950,7 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
       includeOnsite: true,
       payloadComplaintKey: 'id',
       payloadVendorKey: 'assign',
+      payloadStatusKey: 'status',
     },
     closeModal: {
       enabled: true,
@@ -1195,7 +1199,7 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
       { key: 'r_file1', header: 'Resolver Doc 1', kind: 'image', keys: ['r_file1_url', 'r_file1', 'r_file', 'resolved_document'] },
       { key: 'r_file2', header: 'Resolver Doc 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-      { key: 'close_status', header: 'Closer Approval', kind: 'badge', keys: ['close_status', 'status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+      { key: 'status', header: 'Closer Approval', kind: 'closerApproval', keys: ['status', 'closer_approved', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
     ],
     inlineAssign: {
       enabled: true,
@@ -1203,6 +1207,7 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
       includeOnsite: true,
       payloadComplaintKey: 'id',
       payloadVendorKey: 'assign_to',
+      payloadStatusKey: 'status',
     },
     closeModal: {
       enabled: true,

@@ -231,12 +231,81 @@ export const UP_COMPLAINT_APIS = {
 };
 
 export const BIHAR_COMPLAINT_APIS = {
-  SRT: {} as ComplaintApiEndpoints,
-  SSL: {} as ComplaintApiEndpoints,
+  SRT: {
+    formInit: `${COMPLAINT_API_BASE_URL}/bihar/srt/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/bihar/srt/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/bihar/srt/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/bihar/srt/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/bihar/srt/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/bihar/srt/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/bihar/srt/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/bihar/srt/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/bihar/srt/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/bihar/srt/update-close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/bihar/srt/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      siteNames: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/bihar/srt/site-names?district=${encodeURIComponent(params.district || '')}`,
+      siteDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/bihar/srt/site-details?district=${encodeURIComponent(params.district || '')}&sid=${encodeURIComponent(params.sid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+
+  SSL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/bihar/ssl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/bihar/ssl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/bihar/ssl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/bihar/ssl/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/bihar/ssl/view-complaint`,
+    viewAllList: `${COMPLAINT_API_BASE_URL}/bihar/ssl/view-all-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/bihar/ssl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/bihar/ssl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/bihar/ssl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/bihar/ssl/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/bihar/ssl/update-close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/bihar/ssl/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/bihar/ssl/get-blocks?district=${encodeURIComponent(params.district || '')}`,
+      panchyats: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/bihar/ssl/get-panchyats?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      wards: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/bihar/ssl/get-wards?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&panchyat=${encodeURIComponent(params.panchyat || '')}`,
+      poles: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/bihar/ssl/get-poles?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&panchyat=${encodeURIComponent(params.panchyat || '')}&ward_no=${encodeURIComponent(params.ward_no || '')}`,
+      poleDetails: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/bihar/ssl/pole-details?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&panchyat=${encodeURIComponent(params.panchyat || '')}&ward_no=${encodeURIComponent(params.ward_no || '')}&pid=${encodeURIComponent(params.pid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const KARNATAKA_COMPLAINT_APIS = {
-  SWP: {} as ComplaintApiEndpoints,
+  SWP: {
+    formInit: `${COMPLAINT_API_BASE_URL}/karnataka/swp/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/karnataka/swp/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/karnataka/swp/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/karnataka/swp/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/karnataka/swp/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/karnataka/swp/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/karnataka/swp/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/karnataka/swp/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/karnataka/swp/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/karnataka/swp/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/karnataka/swp/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/karnataka/swp/get-details?id=${encodeURIComponent(params.id || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const HIMACHAL_COMPLAINT_APIS = {
@@ -249,7 +318,25 @@ export const JHARKHAND_COMPLAINT_APIS = {
 };
 
 export const TRIPURA_COMPLAINT_APIS = {
-  SHL: {} as ComplaintApiEndpoints,
+  SHL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/tripura/shl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/tripura/shl/store-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/tripura/shl/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/tripura/shl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/tripura/shl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/tripura/shl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/tripura/shl/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/tripura/shl/close-status`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/tripura/shl/fetch-block?district=${encodeURIComponent(params.district || '')}`,
+      locations: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/tripura/shl/fetch-location?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      luminary: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/tripura/shl/fetch-luminary?id=${encodeURIComponent(params.id || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const COMPLAINT_APIS = {

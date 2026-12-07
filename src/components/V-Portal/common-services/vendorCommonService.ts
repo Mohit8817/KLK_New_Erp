@@ -236,16 +236,32 @@ export interface SubUserPermissionModule {
   complaint: boolean;
 }
 
+export interface VendorRoleModuleItem {
+  id: number;
+  company_id?: string | null;
+  label?: string;
+  name?: string;
+  module_name?: string;
+  survey?: number | boolean;
+  installation?: number | boolean;
+  amc?: number | boolean;
+  complaint?: number | boolean;
+  [key: string]: any;
+}
+
 export interface VendorRolePermissionsData {
   vendor: {
     id: number;
+    vendor_id?: string;
     name: string;
-    parent_id?: number;
+    contact?: string;
+    email?: string;
+    parent_id?: number | string;
     [key: string]: any;
   };
-  parent_permissions?: string | null;
-  child_permissions?: string | null;
-  modules?: Array<{ id: number; module_name: string }>;
+  parent_permissions?: string | Record<string, any> | null;
+  child_permissions?: string | Record<string, any> | null;
+  modules?: VendorRoleModuleItem[];
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

@@ -104,8 +104,9 @@ export function CustomizerProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CustomizerState>(() => read());
   const sync = useCallback(() => setState(read()), []);
 
-  // Wire the live system-theme listener once; re-sync on any ax:change.
+  // Wire the live system-theme listener once; lock accent to cobalt; re-sync on any ax:change.
   useEffect(() => {
+    theme.setAccent('cobalt');
     theme.listenSystem();
     const onChange = () => sync();
     document.addEventListener('ax:change', onChange);

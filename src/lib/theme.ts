@@ -236,31 +236,17 @@ function clearCustomAccentProps(): void {
   D.style.removeProperty('--ax-accent-150');
 }
 
-export function setAccent(name: string): string {
+export function setAccent(_name: string): string {
   clearCustomAccentProps();
   store.remove('ax:accent-custom');
-  if (name === 'verdigris') {
-    D.removeAttribute('data-ax-accent');
-    store.remove('ax:accent');
-  } else {
-    D.setAttribute('data-ax-accent', name);
-    store.set('ax:accent', name);
-  }
+  D.setAttribute('data-ax-accent', 'cobalt');
+  store.set('ax:accent', 'cobalt');
   emitChange('accent');
-  return name;
+  return 'cobalt';
 }
 
-export function setCustomAccent(hex: string): string | null {
-  if (!parseHex(hex)) return null;
-  const ramp = deriveRamp(hex);
-  Object.entries(ramp).forEach(([prop, val]) => D.style.setProperty(prop, val));
-  D.style.setProperty('--ax-on-accent', onColor(hex));
-  D.setAttribute('data-ax-accent', 'custom');
-  store.set('ax:accent', 'custom');
-  store.set('ax:accent-custom', hex);
-  pushRecentSwatch(hex);
-  emitChange('accent');
-  return hex;
+export function setCustomAccent(_hex: string): string | null {
+  return setAccent('cobalt');
 }
 
 export function setCustomBg(hex: string): boolean {

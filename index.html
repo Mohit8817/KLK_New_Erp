@@ -30,10 +30,8 @@
   var resolved = (theme === 'system') ? (sysDark ? 'dark' : 'light') : theme;
   D.setAttribute('data-ax-theme', resolved);  /* always written so CSS [data-ax-theme] selectors match */
 
-  /* ---- ACCENT ---- */
-  var accent = get('ax:accent') || 'verdigris';
-  if (accent === 'verdigris') D.removeAttribute('data-ax-accent');
-  else D.setAttribute('data-ax-accent', accent);
+  /* ---- ACCENT (fixed to Cobalt Blue) ---- */
+  D.setAttribute('data-ax-accent', 'cobalt');
 
   /* ---- FONT (any Google family; the default, Inter, needs no attr + no link) ----
      Mirrors lib/fonts.ts. Injected here rather than after boot so the face
@@ -87,19 +85,7 @@
   if (behavior === 'collapsible' && get('ax:collapsed') === '1') D.setAttribute('data-ax-collapsed', '');
   else D.removeAttribute('data-ax-collapsed');
 
-  /* ---- CUSTOM COLOR PICKERS (inline style; re-derive ramp deterministically) ---- */
-  var customAccent = get('ax:accent-custom');
-  if (accent === 'custom' && customAccent) {
-    /* full ramp derivation lives in customizer module; head script sets at least
-       --ax-accent + --ax-on-accent so first paint is correct. */
-    D.style.setProperty('--ax-accent', customAccent);
-    /* on-accent by luminance (sRGB approx) */
-    var h = customAccent.replace('#','');
-    var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);
-    var L = (0.2126*r + 0.7152*g + 0.0722*b)/255;
-    D.style.setProperty('--ax-on-accent', L > 0.62 ? '#1F1602' : '#FFFFFF');
-    D.setAttribute('data-ax-accent','custom');
-  }
+  /* ---- CUSTOM ACCENT DISABLED (locked to cobalt) ---- */
   var bg = get(resolved === 'dark' ? 'ax:bg-custom-dark' : 'ax:bg-custom');
   if (bg) D.style.setProperty('--ax-canvas', bg);
 })();

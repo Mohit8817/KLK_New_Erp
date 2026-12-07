@@ -47,9 +47,15 @@ export interface ComplaintFormFieldConfig {
   rows?: number;
   /** For date fields: backend expected format (defaults to yyyy-mm-dd) */
   submitDateFormat?: 'dd-mm-yyyy' | 'yyyy-mm-dd';
+  /** Optional alternate FormData key used when editing/updating (e.g. 'start_date') */
+  editSubmitKey?: string;
   options?: SelectOption[] | string[];
+  /** Optional static options prepended before dynamic options (e.g. [{ value: 'new', label: 'New' }]) */
+  prependOptions?: SelectOption[];
   /** Key in initial API response or cascading response that holds options */
   optionsKey?: string;
+  /** Optional visibility predicate; hidden fields skip required validation */
+  visibleWhen?: (values: Record<string, any>, isEditing: boolean) => boolean;
   /** Field names this field depends on; changing parent clears & reloads this field */
   dependsOn?: string[];
   /** Dynamic loader called when parent dependency changes (or on mount if no dependsOn) */
@@ -121,6 +127,7 @@ export type ComplaintColumnKind =
   | 'monospace'
   | 'date'
   | 'badge'
+  | 'closerApproval'
   | 'image'
   | 'serialChips'
   | 'gps'
