@@ -997,13 +997,10 @@ export function UP_Installation_SSL_InstallLight() {
           <div className="ax-card__header">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <div>
-                <span className="ax-card__eyebrow" style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ax-accent, #2563eb)', fontWeight: 700 }}>
-                  Installation
-                </span>
-                <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: '2px 0 0' }}>
+                <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                   {isAlreadyInstalled ? 'Edit / Update UP SSL 18w Light Installation' : 'UP SSL 18w Light Installation'}
                 </h2>
-                <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '4px 0 0' }}>
+                <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                   All installation fields organized inside one main card across 5 dedicated sections.
                 </p>
               </div>

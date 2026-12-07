@@ -65,6 +65,79 @@ export const getAuthHeaders = (isMultipart = false): Record<string, string> => {
   return headers;
 };
 
+const bytesToBase64 = (bytes: Uint8Array): string => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+};
+
+const bytesToHex = (bytes: Uint8Array): string => {
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+};
+
+const decodeLaravelAppKey = (rawKey: string): Uint8Array<ArrayBuffer> => {
+  const trimmed = rawKey.trim();
+  if (trimmed.startsWith('base64:')) {
+    const bin = atob(trimmed.slice(7));
+    const buf = new ArrayBuffer(bin.length);
+    const out = new Uint8Array(buf);
+    for (let i = 0; i < bin.length; i++) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  }
+  const encoded = new TextEncoder().encode(trimmed);
+  const buf = new ArrayBuffer(encoded.length);
+  const out = new Uint8Array(buf);
+  out.set(encoded);
+  return out;
+};
+
+/**
+ * Encrypts a scalar ID into Laravel `Illuminate\Encryption\Encrypter` (`encrypt()`) payload format
+ * (AES-256-CBC + HMAC-SHA256 with PHP-serialized string payload).
+ */
+export async function encryptLaravelId(id: string | number): Promise<string> {
+  const rawKey = (import.meta.env.VITE_LARAVEL_APP_KEY as string | undefined) || '';
+  if (!rawKey.trim() || typeof crypto === 'undefined' || !crypto.subtle) {
+    return String(id);
+  }
+
+  const keyBytes = decodeLaravelAppKey(rawKey);
+  const strVal = String(id);
+  const valBytes = new TextEncoder().encode(strVal);
+  const serialized = `s:${valBytes.length}:"${strVal}";`;
+  const plainBytes = new TextEncoder().encode(serialized);
+  const plainBuf = new ArrayBuffer(plainBytes.length);
+  new Uint8Array(plainBuf).set(plainBytes);
+
+  const ivBuf = new ArrayBuffer(16);
+  const ivBytes = new Uint8Array(ivBuf);
+  crypto.getRandomValues(ivBytes);
+
+  const aesKey = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-CBC' }, false, ['encrypt']);
+  const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-CBC', iv: ivBytes }, aesKey, plainBuf);
+
+  const ivB64 = bytesToBase64(ivBytes);
+  const valueB64 = bytesToBase64(new Uint8Array(cipherBuf));
+
+  const macInput = new TextEncoder().encode(`${ivB64}${valueB64}`);
+  const macInputBuf = new ArrayBuffer(macInput.length);
+  new Uint8Array(macInputBuf).set(macInput);
+
+  const hmacKey = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const macBuf = await crypto.subtle.sign('HMAC', hmacKey, macInputBuf);
+  const macHex = bytesToHex(new Uint8Array(macBuf));
+
+  return btoa(JSON.stringify({ iv: ivB64, value: valueB64, mac: macHex, tag: '' }));
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    TypeScript Interfaces: Reports (Vendor Progress)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -141,6 +214,8 @@ export interface VendorProfileResponse {
 
 export interface VendorSubUserItem {
   id: number;
+  enc_id?: string;
+  encrypted_id?: string;
   parent_id?: number;
   vendor_id?: string;
   name: string;
@@ -477,10 +552,12 @@ class VendorCommonService {
   /**
    * B9. Fetch sub-user permissions
    * GET /vendor-role-permission-user/{id}
-   * Note: $id must be encrypted Laravel string, or string passed from server
+   * Note: Laravel decrypt($id) expects a serialized payload encrypted with APP_KEY
    */
   async getSubUserRolePermissions(encryptedOrPlainId: string | number): Promise<VendorRolePermissionsData | null> {
-    const res = await fetch(VENDOR_COMMON_API.USERS.ROLE_PERMISSIONS(String(encryptedOrPlainId)), {
+    const rawId = String(encryptedOrPlainId ?? '').trim();
+    const targetId = /^\d+$/.test(rawId) ? await encryptLaravelId(rawId) : rawId;
+    const res = await fetch(VENDOR_COMMON_API.USERS.ROLE_PERMISSIONS(targetId), {
       method: 'GET',
       headers: getAuthHeaders(),
     });

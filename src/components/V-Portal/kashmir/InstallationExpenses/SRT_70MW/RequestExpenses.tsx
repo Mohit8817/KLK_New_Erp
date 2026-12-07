@@ -330,11 +330,11 @@ export function Kashmir_Expenses_RequestExpenses() {
         <div className="ax-card">
           <div className="ax-card__header">
             <div>
-              <span className="ax-card__eyebrow">{isEditMode ? 'Edit Mode' : 'Expense Request'}</span>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>
+
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                 {isEditMode ? `Edit Expense Claim #${claimId}` : 'Installation Expenses'}
               </h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 The field labels marked with <span style={{ color: 'var(--ax-danger-500)', fontWeight: 700 }}>*</span> are required fields.
               </p>
             </div>

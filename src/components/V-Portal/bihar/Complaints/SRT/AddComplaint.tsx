@@ -469,10 +469,10 @@ export function Bihar_Complaint_SRT_AddComplaint() {
         <div className="ax-card">
           <div className="ax-card__header">
             <div>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                 {isEdit ? 'Edit Vendor SRT Rooftop Complaint' : 'Add Vendor SRT Rooftop Complaint'}
               </h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 {loadingEdit
                   ? 'Loading complaint data...'
                   : 'Select District and Site Name to auto-populate plant specifications from the database.'}

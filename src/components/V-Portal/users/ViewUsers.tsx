@@ -522,8 +522,14 @@ export function ViewUsers() {
     setPermModules(freshRows);
 
     try {
-      // Attempt B9 fetch
-      const res = await vendorCommonService.getSubUserRolePermissions(u.id);
+      // Attempt B9 fetch using server-provided encrypted ID when available
+      const permissionTargetId =
+        u.enc_id||
+        u.encrypted_id ||
+        (u as any).encryptedId ||
+        (u as any).encId ||
+        u.id;
+      const res = await vendorCommonService.getSubUserRolePermissions(permissionTargetId);
       if (res?.child_permissions) {
         try {
           const parsed = typeof res.child_permissions === 'string'
@@ -558,6 +564,10 @@ export function ViewUsers() {
       }
     } catch (err: any) {
       console.warn('[ViewUsers] role permissions fetch note:', err);
+      setToastMsg({
+        type: 'danger',
+        text: err?.message || 'Failed to load existing sub-user permissions from server.',
+      });
     } finally {
       setLoadingPerms(false);
     }

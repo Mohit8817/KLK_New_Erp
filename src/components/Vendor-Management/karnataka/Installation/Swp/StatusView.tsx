@@ -250,7 +250,7 @@ export function StatusView() {
         title={pageTitle}
         subtitle="Detailed status drilldown of Karnataka SWP site records"
         breadcrumbs={[
-          { label: 'Home', href: '/v-dashboard' },
+          { label: 'Home', href: '/vendor-management' },
           { label: 'Karnataka SWP Dashboard', href: '/vendor-management/karnataka/swp/dashboard' },
           { label: 'Status Drilldown' },
         ]}

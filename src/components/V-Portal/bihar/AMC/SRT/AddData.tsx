@@ -509,7 +509,7 @@ export function Bihar_AMC_SRT_AddData() {
       }
 
       const res = await biharAmcService.updateSrtSite(fd);
-      setSuccessMsg(res.message || 'Update SRT AMC Successfully');
+      setSuccessMsg(res.message || 'ADD SRT AMC Successfully');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(() => {
         navigate('/v/bihar-view-srt-amc');
@@ -581,11 +581,10 @@ export function Bihar_AMC_SRT_AddData() {
         <div className="ax-card">
           <div className="ax-card__header">
             <div>
-              <span className="ax-card__eyebrow">Bihar Rooftop Solar (SRT)</span>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                 Bihar SRT AMC Site Information
               </h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 Select AMC Type and Site to populate technical details, then record maintenance visit information.
               </p>
             </div>

@@ -47,8 +47,8 @@ export function App() {
             >
               {mainPortalRoutes}
               {complaintsRoutes}
-              {vPortalRoutes}
               {vendorManagementRoutes}
+              {vPortalRoutes}
               {templateRoutes}
             </Route>
 

@@ -1295,6 +1295,24 @@ function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAss
         }
       }
 
+      // Move complaints with status = 1 ("Approved") out of `approved` into `close`
+      const isStatusApproved = (r: T) => {
+        const s = String(r.status ?? r.approval_status ?? r.verify_status ?? '').trim().toLowerCase();
+        return s === '1' || s === 'approved';
+      };
+      const movedToClose = approved.filter(isStatusApproved);
+      if (movedToClose.length > 0) {
+        approved = approved.filter((r) => !isStatusApproved(r));
+        const seenClose = new Set(close.map((r) => String(r.id ?? r.complaint_id ?? '')));
+        movedToClose.forEach((r) => {
+          const idKey = String(r.id ?? r.complaint_id ?? '');
+          if (!idKey || !seenClose.has(idKey)) {
+            close = [...close, r];
+            if (idKey) seenClose.add(idKey);
+          }
+        });
+      }
+
       const counts = res.counts || rawObj.counts || {};
       const total_complaint = Number(
         counts.total_complaint ??
@@ -1308,13 +1326,13 @@ function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAss
         rawObj.open_complaint ??
         open.length
       );
-      const approved_complaint = Number(
+      const rawApprovedCount = Number(
         counts.approved_complaint ??
         counts.approved ??
         rawObj.approved_complaint ??
         approved.length
       );
-      const close_complaint = Number(
+      const rawCloseCount = Number(
         counts.close_complaint ??
         counts.closed_complaint ??
         counts.close ??
@@ -1322,6 +1340,10 @@ function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAss
         rawObj.close_complaint ??
         close.length
       );
+      const approved_complaint =
+        movedToClose.length > 0 ? approved.length : rawApprovedCount;
+      const close_complaint =
+        movedToClose.length > 0 ? Math.max(close.length, rawCloseCount) : rawCloseCount;
 
       return {
         open,
@@ -1357,19 +1379,20 @@ function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAss
     : null;
 
   if (arr) {
-    const isClosed = (r: T) =>
-      Number(r.status) === 2 ||
-      Number(r.close_status) === 1 ||
-      Number(r.close_status) === 2 ||
-      String(r.complaint_status || '').toLowerCase() === 'closed' ||
-      String(r.complaint_status || '').toLowerCase() === 'resolved' ||
+    const hasCloseDate = (r: T) =>
       Boolean(
         (r.close_date && String(r.close_date).trim() !== '' && String(r.close_date).trim() !== 'null') ||
         (r.manual_close_date && String(r.manual_close_date).trim() !== '' && String(r.manual_close_date).trim() !== 'null') ||
         (r.close_complaint_date && String(r.close_complaint_date).trim() !== '' && String(r.close_complaint_date).trim() !== 'null')
       );
+    const isClosed = (r: T) => {
+      const s = String(r.status ?? r.approval_status ?? r.verify_status ?? '').trim().toLowerCase();
+      const cs = String(r.complaint_status || '').toLowerCase();
+      return s === '1' || s === 'approved' || cs === 'closed' || cs === 'resolved';
+    };
     const isApproved = (r: T) =>
-      !isClosed(r) && (Number(r.status) === 1 || String(r.complaint_status || '').toLowerCase() === 'approved');
+      !isClosed(r) &&
+      (Number(r.close_status) === 1 || Number(r.close_status) === 2 || Number(r.status) === 2 || hasCloseDate(r));
     const isOpen = (r: T) => !isClosed(r) && !isApproved(r);
 
     const open = arr.filter(isOpen);

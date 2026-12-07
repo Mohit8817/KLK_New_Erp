@@ -766,7 +766,7 @@ export function VerifyClaim() {
         title="Karnataka SWP Installation Claim List"
         subtitle="Review vendor payment claim submissions, verify invoices, and approve for disbursement"
         breadcrumbs={[
-          { label: 'Home', href: '/v-dashboard' },
+          { label: 'Home', href: '/vendor-management' },
           { label: 'SWP Installation Data', href: '/vendor-management/karnataka/swp/dashboard' },
           { label: 'Verify Claim' },
         ]}

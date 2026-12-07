@@ -283,7 +283,7 @@ export function ViewDispatchMaterial() {
         title="View Material Dispatch Details"
         subtitle="Track material consignments dispatched to vendors for Karnataka SWP sites"
         breadcrumbs={[
-          { label: 'Home', href: '/v-dashboard' },
+          { label: 'Home', href: '/vendor-management' },
           { label: 'SWP Installation Data', href: '/vendor-management/karnataka/swp/dashboard' },
           { label: 'View Material Dispatch' },
         ]}

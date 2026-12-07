@@ -585,6 +585,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { isVendorUser, isVPortalPath } from '../../services/authService';
 
 /* ──────────────────────────────────────────────────────────────
    SVG Icons
@@ -1034,7 +1035,16 @@ export function SolarLoginPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  const redirectTo = () => (location.state as any)?.from?.pathname || '/';
+  const redirectTo = (forVendor: boolean) => {
+    const rawPath: string | undefined = (location.state as any)?.from?.pathname;
+    if (forVendor) {
+      return rawPath && isVPortalPath(rawPath) ? rawPath : '/v-dashboard';
+    }
+    if (!rawPath || isVPortalPath(rawPath) || rawPath === '/vendor' || rawPath === '/vendor/dashboard') {
+      return '/';
+    }
+    return rawPath;
+  };
 
   // Quick Dev Account Selection Handler
   const handleDevAccountSelect = (acc: DevLoginAccount) => {
@@ -1067,15 +1077,8 @@ export function SolarLoginPage() {
   // Auto redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      const isVendor =
-        user?.role === 'vendor' ||
-        !!user?.vendor_id ||
-        (user?.user_type && String(user.user_type).toLowerCase() === 'vendor');
-      if (isVendor) {
-        navigate('/v-dashboard', { replace: true });
-      } else {
-        navigate(redirectTo(), { replace: true });
-      }
+      const isVendor = isVendorUser(user);
+      navigate(redirectTo(isVendor), { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, user, navigate, location]);
@@ -1116,7 +1119,7 @@ export function SolarLoginPage() {
         const res = await loginUser(email, password, rememberMe);
         if (res.success) {
           setSuccessMessage(res.message || 'Login successful! Redirecting to ERP...');
-          setTimeout(() => navigate(redirectTo(), { replace: true }), 600);
+          setTimeout(() => navigate(redirectTo(false), { replace: true }), 600);
         } else {
           setErrorMessage(res.message || 'Credentials do not match.');
         }

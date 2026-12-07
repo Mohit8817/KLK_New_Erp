@@ -627,10 +627,10 @@ export function Bihar_Complaint_SSL_AddComplaint() {
         <div className="ax-card">
           <div className="ax-card__header">
             <div>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                 {isEdit ? 'Edit Vendor SSL Complaint' : 'Add Vendor SSL Complaint'}
               </h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 {loadingEdit
                   ? 'Loading complaint data...'
                   : 'Select District ➔ Block ➔ Panchayat ➔ Ward ➔ Pole to auto-populate light parameters.'}

@@ -696,10 +696,10 @@ export function Bihar_Survey_ULA_AddData() {
               <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-3)' }}>
                 <div>
                
-                  <h2 className="ax-card__title" style={{ margin: 0 }}>
+                  <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                     {editId ? 'Edit Bihar ULA Survey' : 'Add Bihar ULA Survey'}
                   </h2>
-                  <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+                  <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                     Location, customer and feasibility details organized in one main card.
                   </p>
                 </div>

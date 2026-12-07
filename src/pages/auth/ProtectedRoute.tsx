@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { DashboardSkeleton } from '../../common/skeletons/DashboardSkeleton';
+import { isVendorUser, isVPortalPath } from '../../services/authService';
 
 interface ProtectedRouteProps {
   children?: ReactNode;
@@ -21,29 +22,20 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   // Strict Role Separation:
-  const isVendor =
-    user?.role === 'vendor' ||
-    !!user?.vendor_id ||
-    (user?.user_type && String(user.user_type).toLowerCase() === 'vendor');
+  const isVendor = isVendorUser(user);
+  const isLegacyVendorAlias =
+    location.pathname === '/vendor' || location.pathname === '/vendor/dashboard';
 
-  // 1. External Vendor: Restricted strictly to V-Portal
+  // 1. External Vendor: Restricted strictly to V-Portal (/v, /v/*, /v-*)
   if (isVendor) {
-    const isVPortalPath =
-      location.pathname === '/v' || location.pathname === '/v/' || location.pathname === '/v-dashboard' ||
-      location.pathname.startsWith('/v/') ||
-      location.pathname.startsWith('/v-') ||
-      location.pathname === '/vendor' ||
-      location.pathname === '/vendor/dashboard';
-
-    // If vendor tries to access Super Admin dashboard or DLE or Vendor Management
-    if (!isVPortalPath) {
+    if (!isVPortalPath(location.pathname)) {
       return <Navigate to="/v-dashboard" replace />;
     }
   }
 
-  // 2. Super Admin / User: Keep inside Super Admin ecosystem
+  // 2. Super Admin / Internal User: Block all V-Portal & legacy vendor paths
   if (!isVendor) {
-    if (location.pathname === '/v-dashboard') {
+    if (isVPortalPath(location.pathname) || isLegacyVendorAlias) {
       return <Navigate to="/vendor-management" replace />;
     }
   }

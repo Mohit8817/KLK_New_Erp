@@ -1104,11 +1104,10 @@ export function UP_AMC_Resco_PendingAMC() {
         <div className="ax-card">
           <div className="ax-card__header">
             <div>
-              <span className="ax-card__eyebrow">Uttar Pradesh RESCO</span>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                 UP Resco AMC Site Information
               </h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 Select Year, Month and Site to populate technical details, then record maintenance visit information.
               </p>
             </div>

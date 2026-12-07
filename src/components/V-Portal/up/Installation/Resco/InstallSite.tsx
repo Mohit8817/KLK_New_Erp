@@ -742,11 +742,10 @@ export function UP_Installation_Resco_InstallSite() {
           <div className="ax-card__header">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <span className="ax-card__eyebrow">Installation</span>
-                <h2 className="ax-card__title" style={{ margin: 0 }}>
+                <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                   UP Resco Install Site
                 </h2>
-                <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+                <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                   Select an assigned site ID to auto-load site information from the server, then fill all mandatory fields.
                 </p>
               </div>

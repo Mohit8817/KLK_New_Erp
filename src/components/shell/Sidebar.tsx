@@ -9,6 +9,7 @@ import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useAuth } from '../../context/AuthContext';
+import { isVendorUser } from '../../services/authService';
 import { DLESidebar } from '../DLE/DLESidebar';
 import { VPortalSidebar } from '../V-Portal/VPortalSidebar';
 import { VendorManagementSidebar } from '../Vendor-Management/VendorManagementSidebar';
@@ -38,10 +39,7 @@ export function Sidebar({
   };
 
   const pathname = location.pathname;
-  const isVendor =
-    user?.role === 'vendor' ||
-    !!user?.vendor_id ||
-    (user?.user_type && String(user.user_type).toLowerCase() === 'vendor');
+  const isVendor = isVendorUser(user);
 
   const isComplaintsPortal =
     COMPLAINT_ROUTE_PATHS.includes(pathname) || pathname.startsWith('/complaint');
@@ -84,6 +82,7 @@ export function Sidebar({
     pathname.startsWith('/goa') ||
     pathname.startsWith('/goa-') ||
     pathname.startsWith('/punjab') ||
+    pathname.startsWith('/arunachal') ||
     pathname === '/add-vendor' ||
     pathname === '/view-vendor' ||
     pathname.startsWith('/vendor/add-workorder') ||
@@ -93,18 +92,12 @@ export function Sidebar({
     pathname === '/view-vendor-complaint' ||
     pathname === '/view-daily-progress';
   const isDlePortal = pathname.startsWith('/dle');
-  const isVPortal =
-    pathname.startsWith('/v-portal') ||
-    pathname.startsWith('/v-dashboard') ||
-    pathname.startsWith('/v/') ||
-    pathname === '/v' ||
-    (isVendor && (pathname.startsWith('/vendor') || pathname.startsWith('/assam') || pathname.startsWith('/jammu') || pathname.startsWith('/up')));
 
   return (
     <aside className="ax-sidebar" role="navigation" aria-label="Primary" ref={rootRef}>
       {/* ===== BRAND ===== */}
       <div className="ax-sidebar__brand" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-        <Link className="ax-sidebar__logo" to="/" aria-label="KLK Solar ERP home" style={{ textDecoration: 'none' }} onClick={onCloseDrawer}>
+        <Link className="ax-sidebar__logo" to={isVendor ? '/v-dashboard' : '/'} aria-label="KLK Solar ERP home" style={{ textDecoration: 'none' }} onClick={onCloseDrawer}>
           <img
             src="/logo-abbr.png"
             alt="KLK"
@@ -204,14 +197,14 @@ export function Sidebar({
 
       {/* ===== NAV TREE ===== */}
       <nav className="ax-sidebar__nav" role="tree" aria-label="Main menu">
-        {isComplaintsPortal ? (
+        {isVendor ? (
+          <VPortalSidebar filter={filter} onNavigate={onCloseDrawer} />
+        ) : isComplaintsPortal ? (
           <ComplaintsSidebar filter={filter} onNavigate={onCloseDrawer} />
         ) : isVendorManagement ? (
           <VendorManagementSidebar filter={filter} onNavigate={onCloseDrawer} />
         ) : isDlePortal ? (
           <DLESidebar filter={filter} onNavigate={onCloseDrawer} />
-        ) : isVPortal ? (
-          <VPortalSidebar filter={filter} onNavigate={onCloseDrawer} />
         ) : (
           <MainErpSidebar filter={filter} onNavigate={onCloseDrawer} />
         )}

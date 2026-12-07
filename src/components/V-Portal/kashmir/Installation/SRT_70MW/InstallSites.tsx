@@ -681,11 +681,11 @@ export function Kashmir_Installation_InstallSites() {
           {/* Card Header with Title and Section Pills */}
           <div className="ax-card__header">
             <div>
-              <span className="ax-card__eyebrow">Installation</span>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>
+
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                 {isEditMode ? 'Update Kashmir SRT 70MW Installation Data' : 'Kashmir SRT 70MW Site Installation'}
               </h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 The field labels marked with <span style={{ color: 'var(--ax-danger-500)', fontWeight: 700 }}>*</span> are required input fields.
               </p>
             </div>

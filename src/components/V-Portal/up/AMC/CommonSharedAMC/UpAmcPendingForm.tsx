@@ -892,9 +892,9 @@ export function UpAmcPendingForm(props: UpAmcPendingFormProps) {
           {/* Card Header with Eyebrow, Title and Section Pills */}
           <div className="ax-card__header">
             <div>
-              <span className="ax-card__eyebrow">{projectEyebrow}</span>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>{title}</h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>{title}</h2>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 All maintenance fields organized inside one main card across 6 dedicated sections.
               </p>
             </div>

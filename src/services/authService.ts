@@ -181,6 +181,7 @@ class AuthService {
         session.company_id
       );
 
+      this.clearSession();
       this.saveSession(session);
 
       return {
@@ -254,6 +255,7 @@ class AuthService {
         rawResponse: result,
       };
 
+      this.clearSession();
       this.saveSession(session);
 
       return {
@@ -488,6 +490,7 @@ class AuthService {
         'klk_auth_token',
         'access_token',
         'token',
+        'klk_vportal_permissions',
       ];
       for (const k of keys) {
         sessionStorage.removeItem(k);
@@ -507,6 +510,29 @@ export const authService =
 
 export function getCurrentUser(): UserSession | null {
   return authService.getSession();
+}
+
+export function isVendorUser(
+  user: Pick<UserSession, 'role' | 'vendor_id' | 'user_type'> | null | undefined
+): boolean {
+  if (!user) return false;
+  if (String(user.role ?? '').toLowerCase() === 'vendor') return true;
+  if (user.vendor_id !== undefined && user.vendor_id !== null) {
+    const vid = String(user.vendor_id).trim();
+    if (vid !== '' && vid !== '0') return true;
+  }
+  if (user.user_type && String(user.user_type).toLowerCase() === 'vendor') {
+    return true;
+  }
+  return false;
+}
+
+export function isVPortalPath(pathname: string): boolean {
+  return (
+    pathname === '/v' ||
+    pathname.startsWith('/v/') ||
+    pathname.startsWith('/v-')
+  );
 }
 
 export default authService;

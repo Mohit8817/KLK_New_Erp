@@ -923,9 +923,9 @@ export function Bihar_Installation_ULA_AddPayment() {
           <div className="ax-card__header">
             <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-3)' }}>
               <div>
-                <span className="ax-card__eyebrow">Unified Card Architecture</span>
-                <h2 className="ax-card__title" style={{ margin: 0 }}>Add Payment Claim</h2>
-                <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+
+                <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>Add Payment Claim</h2>
+                <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                   Submit 50% advance or 30% final installation claim with supporting tax invoice organized across 3 sequential sections.
                 </p>
               </div>

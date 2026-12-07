@@ -500,10 +500,10 @@ export function Bihar_AMC_SSL_AddData() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title="UPDATE BIHAR SSL"
+        title="Add Bihar SSL"
         subtitle={
           <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
-            Welcome to, Update Bihar SSL AMC (Record Periodic SSL AMC)
+            Welcome to, Bihar SSL AMC (Record Periodic SSL AMC)
           </span>
         }
         breadcrumbs={[
@@ -549,11 +549,10 @@ export function Bihar_AMC_SSL_AddData() {
         <div className="ax-card">
           <div className="ax-card__header">
             <div>
-              <span className="ax-card__eyebrow">Bihar Solar Street Light (SSL)</span>
-              <h2 className="ax-card__title" style={{ margin: 0 }}>
-              Bihar SSL Survey Form
+              <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
+                Bihar SSL Survey Form
               </h2>
-              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 Select UID to load street light technical data, capture photographs, and record AMC performance checks.
               </p>
             </div>

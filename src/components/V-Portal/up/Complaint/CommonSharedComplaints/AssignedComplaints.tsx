@@ -95,6 +95,25 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const toInputDate = (val?: string | null): string => {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (!s || s === 'null' || s === 'undefined') return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const dmy = s.match(/^(\d{2})-(\d{2})-(\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  return '';
+};
+
+function getApprovalStatusMeta(row: unknown): { label: string; tone: 'warning' | 'success' | 'danger' } {
+  const r = row as Record<string, any>;
+  const raw = r?.status ?? r?.approval_status ?? r?.verify_status;
+  const s = String(raw ?? '0').trim().toLowerCase();
+  if (s === '1' || s === 'approved') return { label: 'Approved', tone: 'success' };
+  if (s === '2' || s === 'reject' || s === 'rejected') return { label: 'Reject', tone: 'danger' };
+  return { label: 'Pending', tone: 'warning' };
+}
+
 /* ───────── Close complaint modal ───────── */
 export interface CloseValues {
   remarks: string;
@@ -195,22 +214,40 @@ function CloseModal<T extends object>({
   useEffect(() => {
     if (!item) return;
     const logged = getLoggedInUserInfo();
-    setRemarks('');
-    setDate(todayStr());
+    const r = item as Record<string, any>;
+    const existingRemarks = pick(item, ['remarks', 'close_remarks', 'r_remarks'], '');
+    const existingDate =
+      toInputDate(r.manual_close_date) ||
+      toInputDate(r.close_date) ||
+      toInputDate(r.close_complaint_date) ||
+      todayStr();
+    const existingMobile = pick(item, ['r_mobile', 'mobile'], '')
+      .replace(/\D/g, '')
+      .slice(0, 10);
+    const existingEmail = pick(item, ['r_email', 'email'], '');
+    const existingSms =
+      r.close_sms === 'Yes' || r.close_sms === 'No'
+        ? r.close_sms
+        : r.sms === 'Yes' || r.sms === 'No'
+        ? r.sms
+        : cfg.smsDefault ?? 'Yes';
+
+    setRemarks(existingRemarks);
+    setDate(existingDate);
     setFile(null);
     setFile1(null);
-    setResolvedBy(logged.name || 'Vendor');
+    setResolvedBy(logged.name || pick(item, ['resolved_by'], '') || 'Vendor');
     setContactPerson(
-      pick(item, ['contact_person', 'beneficiary_name', 'site_name', 'name'], '')
+      pick(item, ['close_beneficiary_name', 'contact_person', 'beneficiary_name', 'farmer_name', 'f_name', 'site_name', 'name'], '')
     );
     setContactNumber(
-      pick(item, ['contact_number', 'contact_no', 'mobile_no', 'mobile', 'phone'], '')
+      pick(item, ['close_beneficiary_contact', 'contact_number', 'contact_no', 'f_contact', 'f_mobile', 'mobile_no', 'mobile', 'phone'], '')
         .replace(/\D/g, '')
         .slice(0, 10)
     );
-    setEmail(logged.email || '');
-    setMobile(logged.mobile || '');
-    setCloseSms(cfg.smsDefault ?? 'Yes');
+    setEmail(existingEmail || logged.email || '');
+    setMobile(existingMobile || logged.mobile || '');
+    setCloseSms(existingSms);
     setAttempted(false);
     setError('');
   }, [item, cfg.smsDefault]);
@@ -845,11 +882,32 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
     loadData();
   }, [loadData]);
 
+  const { approvedList, closeList } = useMemo(() => {
+    const rawApproved = data.approved || [];
+    const rawClose = data.close || [];
+    const isApprovedStatus = (r: T) => getApprovalStatusMeta(r).label === 'Approved';
+    const moved = rawApproved.filter(isApprovedStatus);
+    const remainingApproved = rawApproved.filter((r) => !isApprovedStatus(r));
+    if (moved.length === 0) {
+      return { approvedList: remainingApproved, closeList: rawClose };
+    }
+    const seen = new Set(rawClose.map((r) => pick(r, ['id', 'complaint_id'], '')));
+    const mergedClose = [...rawClose];
+    moved.forEach((r) => {
+      const k = pick(r, ['id', 'complaint_id'], '');
+      if (!k || !seen.has(k)) {
+        mergedClose.push(r);
+        if (k) seen.add(k);
+      }
+    });
+    return { approvedList: remainingApproved, closeList: mergedClose };
+  }, [data.approved, data.close]);
+
   const currentList: T[] = useMemo(() => {
-    if (activeTab === 'approved') return data.approved || [];
-    if (activeTab === 'close') return data.close || [];
+    if (activeTab === 'approved') return approvedList;
+    if (activeTab === 'close') return closeList;
     return data.open || [];
-  }, [activeTab, data]);
+  }, [activeTab, data.open, approvedList, closeList]);
 
   const districts = useMemo(() => {
     const set = new Set<string>();
@@ -891,18 +949,19 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
       ...columns
         .filter((c) => c.exportValue)
         .map((c) => ({ header: c.header, accessor: (r: T, i: number) => c.exportValue!(r, i) })),
+      { header: 'Approval Status', accessor: (r: T) => getApprovalStatusMeta(r).label },
       { header: 'Action Status', accessor: () => TAB_LABEL[activeTab] },
     ] as ExportColumn<T>[],
     [columns, activeTab]
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const TOTAL_COLUMNS = columns.length + 2;
+  const TOTAL_COLUMNS = columns.length + 3;
 
   const tabCount: Record<Tab, number> = {
     open: data.open?.length ?? 0,
-    approved: data.approved?.length ?? 0,
-    close: data.close?.length ?? 0,
+    approved: approvedList.length,
+    close: closeList.length,
   };
 
   return (
@@ -954,7 +1013,7 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
           }
         />
         <KpiCard
-          tone="cyan" label="Pending Approval" value={num(data.approved_complaint)} sub={kpiSub.approved}
+          tone="cyan" label="Pending Approval" value={num(approvedList.length)} sub={kpiSub.approved}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
@@ -963,7 +1022,7 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
           }
         />
         <KpiCard
-          tone="emerald" label="Resolved Complaints" value={num(data.close_complaint)} sub={kpiSub.close}
+          tone="emerald" label="Resolved Complaints" value={num(closeList.length)} sub={kpiSub.close}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
@@ -1052,6 +1111,7 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
                 {columns.map((c) => (
                   <th key={c.header} className="ax-table__th" scope="col">{c.header}</th>
                 ))}
+                <th className="ax-table__th" scope="col">Approval Status</th>
                 <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
@@ -1083,7 +1143,7 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
                 paginatedData.map((row, index) => {
                   const serial = (currentPage - 1) * pageSize + index + 1;
                   const key = pick(row, ['id', 'complaint_id'], String(serial));
-                  const canClose = activeTab === 'open' || (!!props.closeOnApproved && activeTab === 'approved');
+                  const approval = getApprovalStatusMeta(row);
                   return (
                     <tr key={`${key}-${serial}`} className="ax-table__row">
                       <td className="ax-table__td ax-num">{serial}</td>
@@ -1092,6 +1152,12 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
                           {c.cell(row, { serial, openPreview })}
                         </td>
                       ))}
+                      <td className="ax-table__td">
+                        <span className={`ax-badge ax-badge--soft ax-badge--pill ax-badge--${approval.tone}`}>
+                          <span className="ax-badge__dot" />
+                          {approval.label}
+                        </span>
+                      </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                         {props.detail && (
@@ -1099,14 +1165,44 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
                             View
                           </button>
                         )}
-                        {canClose ? (
+                        {activeTab === 'open' ? (
                           <button type="button" className="ax-btn ax-btn--primary ax-btn--sm" onClick={() => setClosingItem(row)}>
                             Close Complaint
                           </button>
                         ) : activeTab === 'approved' ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--info">Under Review</span>
+                          approval.label === 'Approved' ? (
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--secondary ax-btn--sm"
+                              disabled
+                              title="Approved complaint — editing locked"
+                              style={{ opacity: 0.72, cursor: 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                            >
+                              <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              <span>Locked</span>
+                            </button>
+                          ) : (
+                            <button type="button" className="ax-btn ax-btn--primary ax-btn--sm" onClick={() => setClosingItem(row)}>
+                              Edit
+                            </button>
+                          )
                         ) : (
-                          <span className="ax-badge ax-badge--soft ax-badge--success">Resolved</span>
+                          <button
+                            type="button"
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            disabled
+                            title="Closed complaint — editing locked"
+                            style={{ opacity: 0.72, cursor: 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                          >
+                            <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            <span>Locked</span>
+                          </button>
                         )}
                         </div>
                       </td>
