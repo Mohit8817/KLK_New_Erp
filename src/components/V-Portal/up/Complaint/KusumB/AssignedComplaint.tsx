@@ -2,7 +2,7 @@ import {
   upComplaintService,
   type UpKusumBComplaintItem,
 } from '../../up-services';
-import { documentCol, pick, textCol, type ComplaintColumn } from '../../Complaint/CommonSharedComplaints/UpComplaintsShared';
+import { pick, specificDocCol, textCol, type ComplaintColumn } from '../../Complaint/CommonSharedComplaints/UpComplaintsShared';
 import { AssignedComplaintPage } from '../../Complaint/CommonSharedComplaints/AssignedComplaints';
 
 type Row = UpKusumBComplaintItem;
@@ -23,13 +23,22 @@ const COLUMNS: ComplaintColumn<Row>[] = [
   T('Application No', ['application_no', 'app_no']),
   T('Category', ['category']),
   T('Installation Date', ['sys_installed', 'installation_date', 'sys_installed_date', 'inst_date']),
-  T('Pump Type', ['required_pump', 'pump_type', 'pump_sub_type']),
-  T('Pump Make', ['pump_make']),
+  T('Pumb Type', ['required_pump', 'pump_type', 'pump_sub_type']),
+  T('Pumb Make', ['pump_make']),
   T('Module Make', ['module_make']),
   T('SPV Capacity', ['spv_capacity'], { strong: true }),
-  T('Total Pump Cost', ['total_pumb_cost', 'total_pump_cost', 'pumb_cost', 'pump_cost']),
-  documentCol<Row>(),
+  T('Total pumb Cost', ['total_pumb_cost', 'total_pump_cost', 'pumb_cost', 'pump_cost']),
+  specificDocCol<Row>('Document', ['file_url', 'file', 'document', 'file1']),
+  T('Assign Complaint', ['assigned_vendor', 'vendor_name', 'assigned_to_name', 'assign_to', 'assigned_to', 'vendor']),
   T('Assigned Date', ['assigned_date']),
+  T('Resolved By', ['resolved_by']),
+  T('Closed Date', ['close_date', 'closed_date', 'close_complaint_date']),
+  T('Manual Closed Date', ['manual_close_date']),
+  T('Resolver Phone', ['r_mobile', 'mobile']),
+  T('Resolver Email', ['r_email', 'email']),
+  specificDocCol<Row>('Resolved File', ['r_file_url', 'r_file', 'resolution_file', 'closing_file', 'r_file1']),
+  specificDocCol<Row>('Document', ['r_file2_url', 'r_file2', 'resolution_file2', 'closing_file2']),
+  T('Resolver Remark', ['remarks', 'close_remarks'], { clamp: true }),
 ];
 
 export function UPComplaintKBAssigned() {

@@ -60,6 +60,8 @@ export interface ComplaintFormFieldConfig {
   optionsKey?: string;
   /** Optional visibility predicate; hidden fields skip required validation */
   visibleWhen?: (values: Record<string, any>, isEditing: boolean) => boolean;
+  /** Skip submitting this field when editing/updating (e.g. immutable UID) */
+  skipOnUpdate?: boolean;
   /** Field names this field depends on; changing parent clears & reloads this field */
   dependsOn?: string[];
   /** Dynamic loader called when parent dependency changes (or on mount if no dependsOn) */
@@ -193,6 +195,10 @@ export interface ComplaintActionFieldConfig {
   options?: SelectOption[];
   /** Populate options from vendors list returned by API */
   useVendorsList?: boolean;
+  /** Optional alternate FormData keys to also populate on submit when value is non-empty */
+  alsoSubmitKeys?: string[];
+  /** Optional alternate FormData array keys (`${key}[]`) for multiselect fields */
+  alsoSubmitArrayKeys?: string[];
 }
 
 export interface ComplaintApiEndpoints {

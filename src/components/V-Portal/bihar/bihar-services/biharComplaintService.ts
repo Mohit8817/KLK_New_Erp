@@ -51,8 +51,13 @@ export function getBiharComplaintMediaCandidates(path?: string | null, type?: 's
     candidates.push(`${BACKEND_BASE}/uploads/bihar/complaint/srt/image/${filename}`);
     candidates.push(`${BACKEND_BASE}/public/uploads/bihar/complaint/srt/image/${filename}`);
     candidates.push(`${BACKEND_BASE}/uploads/bihar/complaint/srt/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/bihar/srt/complaint/image/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/bihar/srt/complaint/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/bihar/complaints/srt/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/srt/complaint/${filename}`);
     candidates.push(`${BACKEND_BASE}/uploads/complaint/srt/${filename}`);
     candidates.push(`${BACKEND_BASE}/uploads/complaint/${filename}`);
+    candidates.push(`${BACKEND_BASE}/upload_images/biharsrt/${filename}`);
   }
 
   if (isSsl) {
@@ -78,11 +83,17 @@ export function getBiharComplaintMediaCandidates(path?: string | null, type?: 's
     if (isSrt) {
       candidates.push(`${R2_BASE}/uploads/bihar/complaint/srt/image/${filename}`);
       candidates.push(`${R2_BASE}/uploads/bihar/complaint/srt/${filename}`);
+      candidates.push(`${R2_BASE}/uploads/bihar/srt/complaint/${filename}`);
+      candidates.push(`${R2_BASE}/uploads/bihar/complaints/srt/${filename}`);
+      candidates.push(`${R2_BASE}/uploads/complaint/srt/${filename}`);
     }
     if (isSsl) {
       candidates.push(`${R2_BASE}/uploads/bihar/complaint/ssl/image/${filename}`);
       candidates.push(`${R2_BASE}/uploads/bihar/complaint/ssl/${filename}`);
+      candidates.push(`${R2_BASE}/uploads/bihar/ssl/complaint/${filename}`);
     }
+    candidates.push(`${R2_BASE}/uploads/complaint/${filename}`);
+    candidates.push(`${R2_BASE}/uploads/${filename}`);
     candidates.push(`${R2_BASE}/${filename}`);
   }
 

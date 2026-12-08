@@ -1,13 +1,13 @@
 import { COMPLAINT_APIS } from '../../Complaint_APIS';
-import { complaintPortalService, normalizeOptions } from '../complaintPortalService';
+import { complaintPortalService, normalizeOptions, toInputDate } from '../complaintPortalService';
 import type {
   ComplaintActionFieldConfig,
   ComplaintColumnConfig,
-  ComplaintFormSectionConfig,
   ComplaintModuleConfig,
   ComplaintRecord,
 } from '../complaintTypes';
 import {
+  buildSslClosedColumns,
   buildSslColumns,
   CLOSER_BADGE_MAP,
   CLOSE_STATUS_MODAL,
@@ -20,194 +20,7 @@ import {
   SSL_CLOSE_STATUS_MODAL,
 } from './sharedHelpers';
 
-function buildSwpModule(state: 'kashmir' | 'jammu', stateLabel: string): ComplaintModuleConfig {
-  const columns: ComplaintColumnConfig[] = [
-    { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
-    { key: 'customer_no', header: 'Customer Number', kind: 'monospace', keys: ['customer_no', 'customer_number'] },
-    { key: 'name', header: 'Name', kind: 'strong', keys: ['name', 'beneficiary_name'] },
-    { key: 'father_name', header: "Father's Name", keys: ['father_name'] },
-    { key: 'email', header: 'Email', keys: ['email'] },
-    { key: 'mobile', header: 'Mobile', kind: 'monospace', keys: ['mobile', 'contact_no', 'contact_number'] },
-    { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
-    { key: 'village', header: 'Village', keys: ['village'] },
-    { key: 'tehsil', header: 'Tehsil', keys: ['tehsil'] },
-    { key: 'post', header: 'Post', keys: ['post'] },
-    { key: 'pin', header: 'Pin', kind: 'monospace', keys: ['pin'] },
-    { key: 'pump_type', header: 'Pump Type', keys: ['pump_type'] },
-    { key: 'pump_capacity', header: 'Pump Capacity', keys: ['pump_capacity'] },
-    { key: 'pump_subtype', header: 'Pump Subtype', keys: ['pump_subtype', 'pump_sub_type'] },
-    { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
-    { key: 'document', header: 'Document', kind: 'image', keys: ['document', 'file', 'file1'] },
-    { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
-    { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
-    { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
-    { key: 'resolved_date', header: 'Resolved Date', keys: ['resolved_date', 'manual_close_date', 'close_date'] },
-    { key: 'r_email', header: 'Resolver Email', keys: ['r_email', 'resolver_email'] },
-    { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile', 'resolver_phone'] },
-    { key: 'r_file', header: 'Resolved Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
-    { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] },
-    { key: 'status', header: 'Closer Aproved', kind: 'badge', keys: ['status', 'closer_approved', 'close_status'], badgeMap: CLOSER_BADGE_MAP },
-    { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-  ];
-
-  const sections: ComplaintFormSectionConfig[] = [
-    {
-      id: `${state}-swp-sec-1`,
-      title: 'Complaint Date & Customer Details',
-      pillLabel: 'Date & Customer',
-      description: 'Select complaint date and customer number to load customer details',
-      fields: [
-        { name: 'complaint_date', label: 'Complaint Date', type: 'date', required: true },
-        { name: 'customer_no', label: 'Customer No', type: 'select', optionsKey: 'customers' },
-        { name: 'name', label: 'Name', type: 'text', required: true },
-        { name: 'mobile', label: 'Mobile', type: 'tel', required: true },
-        { name: 'email', label: 'Email', type: 'email' },
-        { name: 'father_name', label: 'Father Name', type: 'text' },
-      ],
-    },
-    {
-      id: `${state}-swp-sec-2`,
-      title: 'Location Details',
-      pillLabel: 'Location',
-      description: 'District, Post, Village, Tehsil and Pin code',
-      fields: [
-        { name: 'district', label: 'District', type: 'text', required: true },
-        { name: 'post', label: 'Post', type: 'text' },
-        { name: 'village', label: 'Village', type: 'text', required: true },
-        { name: 'tehsil', label: 'Tehsil', type: 'text' },
-        { name: 'pin', label: 'Pin', type: 'text' },
-      ],
-    },
-    {
-      id: `${state}-swp-sec-3`,
-      title: 'Pump Specifications',
-      pillLabel: 'Pump Details',
-      description: 'Pump Capacity/Kw, Pump Type and Pump Subtype',
-      fields: [
-        { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'text' },
-        { name: 'pump_type', label: 'Pump Type', type: 'text' },
-        { name: 'pump_subtype', label: 'Pump Subtype', type: 'text' },
-      ],
-    },
-    {
-      id: `${state}-swp-sec-4`,
-      title: 'Complaint, Document & Send SMS',
-      pillLabel: 'Complaint & File',
-      description: 'Upload supporting document, enter complaint, and select Send SMS preference',
-      fields: [
-        {
-          name: 'sms',
-          label: 'Send SMS',
-          type: 'radio',
-          defaultValue: 'No',
-          options: [
-            { value: 'Yes', label: 'Yes' },
-            { value: 'No', label: 'No' },
-          ],
-        },
-        { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the complaint in detail...' },
-        {
-          name: 'document',
-          label: 'Document',
-          type: 'file',
-          required: false,
-          accept: '.jpg,.jpeg,.png,.pdf',
-          helperText: 'JPG, JPEG, PNG or PDF (Max 5 MB)',
-          existingFileKeys: ['document', 'file', 'file1'],
-        },
-      ],
-    },
-  ];
-
-  return {
-    id: `${state}.swp`,
-    state,
-    stateLabel,
-    category: 'swp',
-    categoryLabel: 'SWP Complaint',
-    routes: {
-      dashboard: `/swp-complaint-dashboard/${state}`,
-      add: `/${state}-swp-complaint`,
-      view: `/view-${state}-swp-complaint`,
-    },
-    api: state === 'kashmir' ? COMPLAINT_APIS.KASHMIR.SWP : COMPLAINT_APIS.JAMMU.SWP,
-    breadcrumbsBase: [
-      { label: 'ERP Dashboard', href: '/' },
-      { label: 'Complaints', href: '/complaint-dashboard' },
-      { label: stateLabel },
-      { label: 'SWP Complaint', href: `/swp-complaint-dashboard/${state}` },
-    ],
-    form: {
-      title: `Add ${stateLabel} SWP Complaint`,
-      editTitle: `Edit ${stateLabel} SWP Complaint`,
-      subtitle: 'The field labels marked with * are required input fields.',
-      cardSubtitle: 'The field labels marked with * are required input fields.',
-      submitLabel: `Submit ${stateLabel} SWP Complaint →`,
-      editSubmitLabel: `Update ${stateLabel} SWP Complaint`,
-      sections,
-    },
-    table: {
-      title: `View ${stateLabel} SWP Complaints`,
-      subtitle: `View open and closed ${stateLabel} SWP complaints, assign vendors, and manage closures`,
-      cardTitle: `${stateLabel} SWP Complaints`,
-      searchPlaceholder: 'Search complaint ID, customer no, name, mobile, district, village...',
-      exportFileBase: `${stateLabel}_SWP_Complaints`,
-      exportTitle: `${stateLabel} SWP Complaints`,
-      kpis: LIVE_KPIS,
-      tabs: LIVE_TABS,
-      filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
-      columns,
-      inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
-      closeModal: {
-        enabled: true,
-        buttonLabel: 'Close',
-        title: `Close ${stateLabel} SWP Complaint`,
-        submitLabel: 'Close Complaint',
-        fields: CLOSURE_FIELDS_OPTIONAL_FILES,
-      },
-      actionModal: CLOSE_STATUS_MODAL,
-      allowEdit: true,
-      allowDelete: true,
-      detailTitle: `${stateLabel} SWP Complaint Details`,
-      detailGroups: [
-        {
-          title: 'Customer & Location',
-          fields: [
-            { label: 'Customer No', keys: ['customer_no', 'customer_number'], type: 'monospace' },
-            { label: 'Name', keys: ['name', 'beneficiary_name'] },
-            { label: "Father's Name", keys: ['father_name'] },
-            { label: 'Mobile', keys: ['mobile', 'contact_no'], type: 'phone' },
-            { label: 'Email', keys: ['email'] },
-            { label: 'District / Tehsil', keys: ['district', 'tehsil'] },
-            { label: 'Village / Post / Pin', keys: ['village', 'post', 'pin'] },
-          ],
-        },
-        {
-          title: 'Pump & Resolution',
-          fields: [
-            { label: 'Pump Capacity', keys: ['pump_capacity'] },
-            { label: 'Pump Type / Subtype', keys: ['pump_type', 'pump_subtype'] },
-            { label: 'Complaint', keys: ['complaint'] },
-            { label: 'Resolved By', keys: ['resolved_by'] },
-            { label: 'Resolved Date', keys: ['resolved_date', 'manual_close_date'] },
-            { label: 'Resolved Remark', keys: ['remarks', 'resolved_remark'] },
-            { label: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-          ],
-        },
-      ],
-      photoFields: [
-        { key: 'document', keys: ['document', 'file'], label: 'Complaint Document' },
-        { key: 'r_file', keys: ['r_file', 'resolved_document'], label: 'Resolved Document' },
-      ],
-    },
-    dashboard: {
-      title: `${stateLabel} SWP Complaint Dashboard`,
-      subtitle: `Overview of open and resolved ${stateLabel} SWP complaints`,
-    },
-  };
-}
-
-const CLOSURE_FIELDS_KASHMIR_SWP: ComplaintActionFieldConfig[] = [
+const CLOSURE_FIELDS_JK_SWP: ComplaintActionFieldConfig[] = [
   { name: 'assign', label: 'Assign To Vendor', type: 'select', required: false, useVendorsList: true },
   { name: 'resolved_by', label: 'Resolved By', type: 'text', required: true, placeholder: 'Technician / Engineer Name' },
   { name: 'r_email', label: 'Resolver Email', type: 'email', required: false, placeholder: 'resolver@example.com' },
@@ -228,8 +41,17 @@ const CLOSURE_FIELDS_KASHMIR_SWP: ComplaintActionFieldConfig[] = [
   { name: 'image', label: 'Resolved Document', type: 'file', required: true, accept: '.jpg,.jpeg,.png,.webp,.pdf' },
 ];
 
-function buildKashmirSwpColumns(includeCloserApproval: boolean): ComplaintColumnConfig[] {
+const RAISED_BY_COLUMN: ComplaintColumnConfig = {
+  key: 'raised_complaint',
+  header: 'Raised BY',
+  kind: 'badge',
+  keys: ['raised_complaint', 'complaint_raised_by', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
+  badgeMap: SOURCE_BADGE_MAP,
+};
+
+function buildJkSwpColumns(includeCloserApproval: boolean): ComplaintColumnConfig[] {
   const cols: ComplaintColumnConfig[] = [
+    RAISED_BY_COLUMN,
     { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
     { key: 'customer_no', header: 'Customer Number', kind: 'monospace', keys: ['customer_no', 'customer_number'] },
     { key: 'name', header: 'Name', kind: 'strong', keys: ['name', 'beneficiary_name'] },
@@ -272,285 +94,291 @@ function buildKashmirSwpColumns(includeCloserApproval: boolean): ComplaintColumn
   return cols;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * KASHMIR SWP (LIVE API)
- * ═══════════════════════════════════════════════════════════════════════════ */
-export const KASHMIR_SWP_CONFIG: ComplaintModuleConfig = {
-  id: 'kashmir.swp',
-  state: 'kashmir',
-  stateLabel: 'Kashmir',
-  category: 'swp',
-  categoryLabel: 'SWP Complaint',
-  routes: {
-    dashboard: '/swp-complaint-dashboard/kashmir',
-    add: '/kashmir-swp-complaint',
-    view: '/view-kashmir-swp-complaint',
-  },
-  api: COMPLAINT_APIS.KASHMIR.SWP,
-  breadcrumbsBase: [
-    { label: 'ERP Dashboard', href: '/' },
-    { label: 'Complaints', href: '/complaint-dashboard' },
-    { label: 'Kashmir' },
-    { label: 'SWP Complaint', href: '/swp-complaint-dashboard/kashmir' },
-  ],
-  form: {
-    title: 'Add Kashmir SWP Complaint',
-    editTitle: 'Edit Kashmir SWP Complaint',
-    subtitle: 'The field labels marked with * are required input fields.',
-    cardSubtitle: 'Select Customer No to auto-populate farmer & pump details, or choose New to enter manually.',
-    submitLabel: 'Submit Kashmir SWP Complaint →',
-    editSubmitLabel: 'Update Kashmir SWP Complaint',
-    sections: [
-      {
-        id: 'km-swp-sec-1',
-        title: 'Complaint Date & Customer Details',
-        pillLabel: 'Date & Customer',
-        description: 'Select Complaint Date and Customer No to load customer details',
-        fields: [
-          {
-            name: 'complaint_date',
-            label: 'Complaint Date',
-            type: 'date',
-            required: true,
-            hydrateKeys: ['start_date', 'complaint_date'],
-          },
-          {
-            name: 'site_id',
-            label: 'Customer No',
-            type: 'select',
-            optionsKey: 'kashmir',
-            prependOptions: [{ value: 'new', label: 'New' }],
-            required: false,
-            visibleWhen: (_vals, editing) => !editing,
-            placeholder: '-- Select Customer --',
-            onChangeAutoFill: async (id, _vals, opts) => {
-              if (id === 'new') {
-                return {
-                  customer_no: '',
-                  name: '',
-                  father_name: '',
-                  mobile: '',
-                  district: '',
-                  village: '',
-                  tehsil: '',
-                  post: '',
-                  pin: '',
-                  pump_capacity: '',
-                  pump_type: '',
-                  pump_subtype: '',
-                };
-              }
-              const d = await complaintPortalService.fetchLookup(
-                (COMPLAINT_APIS.KASHMIR.SWP.lookups!.details as (p: Record<string, any>) => string)({ id })
-              );
-              const selectedOpt = opts?.find((o) => String(o.value) === String(id));
-              const rawDigits = pickDetailValue(d, ['contact_number', 'mobile', 'contact_no']).replace(/\D/g, '');
-              const cleanMobile = rawDigits.length >= 10 ? rawDigits.slice(-10) : rawDigits;
-              return {
-                customer_no:
-                  pickDetailValue(d, ['f_customer_no', 'customer_no']) ||
-                  String(selectedOpt?.meta?.f_customer_no || selectedOpt?.label || ''),
-                name: pickDetailValue(d, ['f_farmer_name', 'name']),
-                father_name: pickDetailValue(d, ['f_father_name', 'father_name']),
-                mobile: cleanMobile,
-                district: pickDetailValue(d, ['district']),
-                village: pickDetailValue(d, ['village', 'f_village']),
-                tehsil: pickDetailValue(d, ['tehsil', 'f_tehsil']),
-                post: pickDetailValue(d, ['post']),
-                pin: pickDetailValue(d, ['f_pin', 'pin']),
-                pump_capacity: pickDetailValue(d, ['p_pump_capacity', 'pump_capacity']),
-                pump_type: pickDetailValue(d, ['p_pump_type', 'pump_type']),
-                pump_subtype: pickDetailValue(d, ['p_pump_subtype', 'pump_subtype']),
-              };
-            },
-          },
-          {
-            name: 'customer_no',
-            label: 'Customer No (Manual / Edit)',
-            type: 'text',
-            required: true,
-            visibleWhen: (vals, editing) =>
-              vals.site_id === 'new' || editing || (Boolean(vals.site_id) && !String(vals.customer_no || '').trim()),
-            placeholder: 'e.g. CUST1001',
-          },
-          { name: 'name', label: 'Name', type: 'text', required: true, placeholder: 'Beneficiary / Farmer Name' },
-          {
-            name: 'mobile',
-            label: 'Mobile',
-            type: 'tel',
-            required: true,
-            exactDigits: 10,
-            placeholder: '10-digit mobile number',
-          },
-          { name: 'email', label: 'Email', type: 'email', required: false, placeholder: 'Optional email address' },
-          { name: 'father_name', label: 'Father Name', type: 'text', required: false },
-        ],
-      },
-      {
-        id: 'km-swp-sec-2',
-        title: 'Location Details',
-        pillLabel: 'Location',
-        description: 'District, Post, Village, Tehsil and Pin code',
-        fields: [
-          { name: 'district', label: 'District', type: 'text', required: true },
-          { name: 'post', label: 'Post', type: 'text', required: false },
-          { name: 'village', label: 'Village', type: 'text', required: false },
-          { name: 'tehsil', label: 'Tehsil', type: 'text', required: false, hydrateKeys: ['tehsil', 'taluka'] },
-          { name: 'pin', label: 'Pin', type: 'text', required: false },
-        ],
-      },
-      {
-        id: 'km-swp-sec-3',
-        title: 'Pump Specifications',
-        pillLabel: 'Pump Details',
-        description: 'Pump Capacity/Kw, Pump Type and Pump Subtype',
-        fields: [
-          { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'text', required: false },
-          { name: 'pump_type', label: 'Pump Type', type: 'text', required: false },
-          { name: 'pump_subtype', label: 'Pump Subtype', type: 'text', required: false },
-        ],
-      },
-      {
-        id: 'km-swp-sec-4',
-        title: 'Complaint, Document & Send SMS',
-        pillLabel: 'Complaint & File',
-        description: 'Upload supporting document (optional), enter complaint, and select Send SMS preference',
-        fields: [
-          {
-            name: 'document',
-            label: 'Document',
-            type: 'file',
-            required: false,
-            accept: '.jpg,.jpeg,.png,.webp,.pdf',
-            helperText: 'JPG, JPEG, PNG, WEBP or PDF (Max 5 MB)',
-            existingFileKeys: ['image_url', 'image', 'document'],
-          },
-          {
-            name: 'complaint',
-            label: 'Complaint',
-            type: 'textarea',
-            required: true,
-            colSpan: 'full',
-            placeholder: 'Describe the complaint in detail...',
-          },
-          {
-            name: 'sms',
-            label: 'Send SMS',
-            type: 'radio',
-            required: true,
-            defaultValue: 'No',
-            options: [
-              { value: 'Yes', label: 'Yes' },
-              { value: 'No', label: 'No' },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  table: {
-    title: 'View Kashmir SWP Complaints',
-    subtitle: 'Manage Kashmir SWP complaints, vendor assignment, closure & approval status',
-    cardTitle: 'Kashmir SWP Complaints',
-    searchPlaceholder: 'Search complaint ID, customer no, name, mobile, district, village...',
-    exportFileBase: 'Kashmir_SWP_Complaints',
-    exportTitle: 'Kashmir SWP Complaints',
-    kpis: LIVE_KPIS,
-    tabs: [
-      LIVE_TABS[0],
-      {
-        ...LIVE_TABS[1],
-        columns: buildKashmirSwpColumns(false),
-      },
-    ],
-    filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
-    columns: buildKashmirSwpColumns(true),
-    inlineAssign: {
-      enabled: true,
-      includeSelf: true,
-      includeOnsite: true,
-      payloadComplaintKey: 'id',
-      payloadVendorKey: 'assign',
-      payloadStatusKey: '',
-    },
-    closeModal: {
-      enabled: true,
-      buttonLabel: 'Close',
-      title: 'Close Kashmir SWP Complaint',
-      submitLabel: 'Close Complaint',
-      fields: CLOSURE_FIELDS_KASHMIR_SWP,
-    },
-    actionModal: {
-      ...SSL_CLOSE_STATUS_MODAL,
-      title: 'Change Kashmir SWP Closer Status',
-    },
-    allowEdit: true,
-    allowDelete: true,
-    detailTitle: 'Kashmir SWP Complaint Details',
-    detailGroups: [
-      {
-        title: 'Customer & Location',
-        fields: [
-          { label: 'Customer No', keys: ['customer_no', 'customer_number'], type: 'monospace' },
-          { label: 'Name', keys: ['name', 'beneficiary_name'] },
-          { label: "Father's Name", keys: ['father_name'] },
-          { label: 'Mobile', keys: ['mobile', 'contact_no'], type: 'phone' },
-          { label: 'Email', keys: ['email'] },
-          { label: 'District / Tehsil', keys: ['district', 'tehsil', 'taluka'] },
-          { label: 'Village / Post / Pin', keys: ['village', 'post', 'pin'] },
-        ],
-      },
-      {
-        title: 'Pump & Resolution',
-        fields: [
-          { label: 'Pump Capacity', keys: ['pump_capacity'] },
-          { label: 'Pump Type / Subtype', keys: ['pump_type', 'pump_subtype'] },
-          { label: 'Complaint', keys: ['complaint'] },
-          { label: 'Resolved By', keys: ['resolved_by'] },
-          { label: 'Resolved Date', keys: ['close_date', 'resolved_date', 'manual_close_date'] },
-          { label: 'Resolver Phone', keys: ['r_mobile'], type: 'phone' },
-          { label: 'Resolver Email', keys: ['r_email'] },
-          { label: 'Resolved Remark', keys: ['remarks', 'resolved_remark'] },
-          { label: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
-        ],
-      },
-    ],
-    photoFields: [
-      { key: 'image', keys: ['image_url', 'image', 'document'], label: 'Complaint Document' },
-      { key: 'file', keys: ['file_url', 'file', 'r_file', 'resolved_document'], label: 'Resolved Document' },
-    ],
-  },
-  dashboard: {
-    title: 'Kashmir SWP Complaint Dashboard',
-    subtitle: 'Live Kashmir SWP complaint counts and district / village / tehsil breakdown from API',
-    cardTitle: 'Kashmir SWP Complaints Summary',
-    breakdowns: [
-      {
-        key: 'district_swp',
-        title: 'District Wise Kashmir SWP Complaints',
-        labelColumnHeader: 'District',
-        labelKeys: ['district', 'name'],
-        countKeys: ['total_complaints', 'total', 'count'],
-      },
-      {
-        key: 'village_swp',
-        title: 'Village Wise Kashmir SWP Complaints',
-        labelColumnHeader: 'Village',
-        labelKeys: ['village', 'name'],
-        countKeys: ['total_complaints', 'total', 'count'],
-      },
-      {
-        key: 'tehsil_swp',
-        title: 'Tehsil Wise Kashmir SWP Complaints',
-        labelColumnHeader: 'Tehsil',
-        labelKeys: ['tehsil', 'name'],
-        countKeys: ['total_complaints', 'total', 'count'],
-      },
-    ],
-  },
-};
+function buildJkSwpConfig(state: 'kashmir' | 'jammu', stateLabel: string): ComplaintModuleConfig {
+  const api = state === 'kashmir' ? COMPLAINT_APIS.KASHMIR.SWP : COMPLAINT_APIS.JAMMU.SWP;
+  const secPrefix = state === 'kashmir' ? 'km' : 'jm';
 
-export const JAMMU_SWP_CONFIG = buildSwpModule('jammu', 'Jammu');
+  return {
+    id: `${state}.swp`,
+    state,
+    stateLabel,
+    category: 'swp',
+    categoryLabel: 'SWP Complaint',
+    routes: {
+      dashboard: `/swp-complaint-dashboard/${state}`,
+      add: `/${state}-swp-complaint`,
+      view: `/view-${state}-swp-complaint`,
+    },
+    api,
+    breadcrumbsBase: [
+      { label: 'ERP Dashboard', href: '/' },
+      { label: 'Complaints', href: '/complaint-dashboard' },
+      { label: stateLabel },
+      { label: 'SWP Complaint', href: `/swp-complaint-dashboard/${state}` },
+    ],
+    form: {
+      title: `Add ${stateLabel} SWP Complaint`,
+      editTitle: `Edit ${stateLabel} SWP Complaint`,
+      subtitle: 'The field labels marked with * are required input fields.',
+      cardSubtitle: 'Select Customer No to auto-populate farmer & pump details, or choose New to enter manually.',
+      submitLabel: `Submit ${stateLabel} SWP Complaint →`,
+      editSubmitLabel: `Update ${stateLabel} SWP Complaint`,
+      sections: [
+        {
+          id: `${secPrefix}-swp-sec-1`,
+          title: 'Complaint Date & Customer Details',
+          pillLabel: 'Date & Customer',
+          description: 'Select Complaint Date and Customer No to load customer details',
+          fields: [
+            {
+              name: 'complaint_date',
+              label: 'Complaint Date',
+              type: 'date',
+              required: state === 'kashmir',
+              defaultValue: new Date().toISOString().slice(0, 10),
+              hydrateKeys: ['start_date', 'complaint_date'],
+            },
+            {
+              name: 'site_id',
+              label: 'Customer No',
+              type: 'select',
+              optionsKey: state,
+              prependOptions: [{ value: 'new', label: 'New' }],
+              required: false,
+              visibleWhen: (_vals, editing) => !editing,
+              placeholder: '-- Select Customer --',
+              onChangeAutoFill: async (id, _vals, opts) => {
+                if (id === 'new') {
+                  return {
+                    customer_no: '',
+                    name: '',
+                    father_name: '',
+                    mobile: '',
+                    district: '',
+                    village: '',
+                    tehsil: '',
+                    post: '',
+                    pin: '',
+                    pump_capacity: '',
+                    pump_type: '',
+                    pump_subtype: '',
+                  };
+                }
+                const d = await complaintPortalService.fetchLookup(
+                  (api.lookups!.details as (p: Record<string, any>) => string)({ id })
+                );
+                const selectedOpt = opts?.find((o) => String(o.value) === String(id));
+                const rawDigits = pickDetailValue(d, ['contact_number', 'mobile', 'contact_no']).replace(/\D/g, '');
+                const cleanMobile = rawDigits.length >= 10 ? rawDigits.slice(-10) : rawDigits;
+                return {
+                  customer_no:
+                    pickDetailValue(d, ['f_customer_no', 'customer_no']) ||
+                    String(selectedOpt?.meta?.f_customer_no || selectedOpt?.label || ''),
+                  name: pickDetailValue(d, ['f_farmer_name', 'name']),
+                  father_name: pickDetailValue(d, ['f_father_name', 'father_name']),
+                  mobile: cleanMobile,
+                  district: pickDetailValue(d, ['district']),
+                  village: pickDetailValue(d, ['village', 'f_village']),
+                  tehsil: pickDetailValue(d, ['tehsil', 'f_tehsil']),
+                  post: pickDetailValue(d, ['post']),
+                  pin: pickDetailValue(d, ['f_pin', 'pin']),
+                  pump_capacity: pickDetailValue(d, ['p_pump_capacity', 'pump_capacity']),
+                  pump_type: pickDetailValue(d, ['p_pump_type', 'pump_type']),
+                  pump_subtype: pickDetailValue(d, ['p_pump_subtype', 'pump_subtype']),
+                };
+              },
+            },
+            {
+              name: 'customer_no',
+              label: 'Customer No (Manual / Edit)',
+              type: 'text',
+              required: true,
+              visibleWhen: (vals, editing) =>
+                vals.site_id === 'new' || editing || (Boolean(vals.site_id) && !String(vals.customer_no || '').trim()),
+              placeholder: 'e.g. CUST1001',
+            },
+            { name: 'name', label: 'Name', type: 'text', required: true, placeholder: 'Beneficiary / Farmer Name' },
+            {
+              name: 'mobile',
+              label: 'Mobile',
+              type: 'tel',
+              required: true,
+              exactDigits: 10,
+              placeholder: '10-digit mobile number',
+            },
+            { name: 'email', label: 'Email', type: 'email', required: false, placeholder: 'Optional email address' },
+            { name: 'father_name', label: 'Father Name', type: 'text', required: false },
+          ],
+        },
+        {
+          id: `${secPrefix}-swp-sec-2`,
+          title: 'Location Details',
+          pillLabel: 'Location',
+          description: 'District, Post, Village, Tehsil and Pin code',
+          fields: [
+            { name: 'district', label: 'District', type: 'text', required: true },
+            { name: 'post', label: 'Post', type: 'text', required: false },
+            { name: 'village', label: 'Village', type: 'text', required: false },
+            { name: 'tehsil', label: 'Tehsil', type: 'text', required: false, hydrateKeys: ['tehsil', 'taluka'] },
+            { name: 'pin', label: 'Pin', type: 'text', required: false },
+          ],
+        },
+        {
+          id: `${secPrefix}-swp-sec-3`,
+          title: 'Pump Specifications',
+          pillLabel: 'Pump Details',
+          description: 'Pump Capacity/Kw, Pump Type and Pump Subtype',
+          fields: [
+            { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'text', required: false },
+            { name: 'pump_type', label: 'Pump Type', type: 'text', required: false },
+            { name: 'pump_subtype', label: 'Pump Subtype', type: 'text', required: false },
+          ],
+        },
+        {
+          id: `${secPrefix}-swp-sec-4`,
+          title: 'Complaint, Document & Send SMS',
+          pillLabel: 'Complaint & File',
+          description: 'Upload supporting document (optional), enter complaint, and select Send SMS preference',
+          fields: [
+            {
+              name: 'document',
+              label: 'Document',
+              type: 'file',
+              required: false,
+              maxSizeMb: 5,
+              accept: '.jpg,.jpeg,.png,.webp,.pdf',
+              helperText: 'JPG, JPEG, PNG, WEBP or PDF (Max 5 MB)',
+              existingFileKeys: ['image_url', 'image', 'document'],
+            },
+            {
+              name: 'complaint',
+              label: 'Complaint',
+              type: 'textarea',
+              required: true,
+              colSpan: 'full',
+              placeholder: 'Describe the complaint in detail...',
+            },
+            {
+              name: 'sms',
+              label: 'Send SMS',
+              type: 'radio',
+              required: true,
+              defaultValue: 'No',
+              options: [
+                { value: 'Yes', label: 'Yes' },
+                { value: 'No', label: 'No' },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    table: {
+      title: `View ${stateLabel} SWP Complaints`,
+      subtitle: `Manage ${stateLabel} SWP complaints, vendor assignment, closure & approval status`,
+      cardTitle: `${stateLabel} SWP Complaints`,
+      searchPlaceholder: 'Search complaint ID, customer no, name, mobile, district, village...',
+      exportFileBase: `${stateLabel}_SWP_Complaints`,
+      exportTitle: `${stateLabel} SWP Complaints`,
+      kpis: LIVE_KPIS,
+      tabs: [
+        LIVE_TABS[0],
+        {
+          ...LIVE_TABS[1],
+          columns: buildJkSwpColumns(false),
+        },
+      ],
+      filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
+      columns: buildJkSwpColumns(true),
+      inlineAssign: {
+        enabled: true,
+        includeSelf: true,
+        includeOnsite: true,
+        payloadComplaintKey: 'id',
+        payloadVendorKey: 'assign',
+        payloadStatusKey: '',
+      },
+      closeModal: {
+        enabled: true,
+        buttonLabel: 'Close',
+        title: `Close ${stateLabel} SWP Complaint`,
+        submitLabel: 'Close Complaint',
+        fields: CLOSURE_FIELDS_JK_SWP,
+      },
+      actionModal: {
+        ...SSL_CLOSE_STATUS_MODAL,
+        title: `Change ${stateLabel} SWP Closer Status`,
+      },
+      allowEdit: true,
+      allowDelete: true,
+      detailTitle: `${stateLabel} SWP Complaint Details`,
+      detailGroups: [
+        {
+          title: 'Customer & Location',
+          fields: [
+            { label: 'Customer No', keys: ['customer_no', 'customer_number'], type: 'monospace' },
+            { label: 'Name', keys: ['name', 'beneficiary_name'] },
+            { label: "Father's Name", keys: ['father_name'] },
+            { label: 'Mobile', keys: ['mobile', 'contact_no'], type: 'phone' },
+            { label: 'Email', keys: ['email'] },
+            { label: 'District / Tehsil', keys: ['district', 'tehsil', 'taluka'] },
+            { label: 'Village / Post / Pin', keys: ['village', 'post', 'pin'] },
+          ],
+        },
+        {
+          title: 'Pump & Resolution',
+          fields: [
+            { label: 'Pump Capacity', keys: ['pump_capacity'] },
+            { label: 'Pump Type / Subtype', keys: ['pump_type', 'pump_subtype'] },
+            { label: 'Complaint', keys: ['complaint'] },
+            { label: 'Resolved By', keys: ['resolved_by'] },
+            { label: 'Resolved Date', keys: ['close_date', 'resolved_date', 'manual_close_date'] },
+            { label: 'Resolver Phone', keys: ['r_mobile'], type: 'phone' },
+            { label: 'Resolver Email', keys: ['r_email'] },
+            { label: 'Resolved Remark', keys: ['remarks', 'resolved_remark'] },
+            { label: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
+          ],
+        },
+      ],
+      photoFields: [
+        { key: 'image', keys: ['image_url', 'image', 'document'], label: 'Complaint Document' },
+        { key: 'file', keys: ['file_url', 'file', 'r_file', 'resolved_document'], label: 'Resolved Document' },
+      ],
+    },
+    dashboard: {
+      title: `${stateLabel} SWP Complaint Dashboard`,
+      subtitle: `Live ${stateLabel} SWP complaint counts and district / village / tehsil breakdown from API`,
+      cardTitle: `${stateLabel} SWP Complaints Summary`,
+      breakdowns: [
+        {
+          key: 'district_swp',
+          title: `District Wise ${stateLabel} SWP Complaints`,
+          labelColumnHeader: 'District',
+          labelKeys: ['district', 'name'],
+          countKeys: ['total_complaints', 'total', 'count'],
+        },
+        {
+          key: 'village_swp',
+          title: `Village Wise ${stateLabel} SWP Complaints`,
+          labelColumnHeader: 'Village',
+          labelKeys: ['village', 'name'],
+          countKeys: ['total_complaints', 'total', 'count'],
+        },
+        {
+          key: 'tehsil_swp',
+          title: `Tehsil Wise ${stateLabel} SWP Complaints`,
+          labelColumnHeader: 'Tehsil',
+          labelKeys: ['tehsil', 'name'],
+          countKeys: ['total_complaints', 'total', 'count'],
+        },
+      ],
+    },
+  };
+}
+
+export const KASHMIR_SWP_CONFIG: ComplaintModuleConfig = buildJkSwpConfig('kashmir', 'Kashmir');
+
+export const JAMMU_SWP_CONFIG: ComplaintModuleConfig = buildJkSwpConfig('jammu', 'Jammu');
 
 const CLOSURE_FIELDS_JAMMU_SHL: ComplaintActionFieldConfig[] = [
   { name: 'assign', label: 'Assign To Vendor', type: 'select', required: false, useVendorsList: true },
@@ -574,6 +402,7 @@ const CLOSURE_FIELDS_JAMMU_SHL: ComplaintActionFieldConfig[] = [
 ];
 
 const JAMMU_SHL_CLOSED_COLUMNS: ComplaintColumnConfig[] = [
+  RAISED_BY_COLUMN,
   {
     key: 'complaint_details',
     header: 'Complaint Details',
@@ -814,6 +643,7 @@ export const JAMMU_SHL_CONFIG: ComplaintModuleConfig = {
       { key: 'block', label: 'Blocks', rowKey: 'block' },
     ],
     columns: [
+      RAISED_BY_COLUMN,
       { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
       { key: 'complaint_date', header: 'Complaint Date', kind: 'date', keys: ['complaint_date', 'created_at'] },
       { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
@@ -961,13 +791,7 @@ const CLOSURE_FIELDS_JAMMU_SRT: ComplaintActionFieldConfig[] = [
 
 function buildJammuSrtColumns(isOpenTab: boolean): ComplaintColumnConfig[] {
   const cols: ComplaintColumnConfig[] = [
-    {
-      key: 'raised_complaint',
-      header: 'Raised BY',
-      kind: 'badge',
-      keys: ['raised_complaint', 'complaint_raised_by', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
-      badgeMap: SOURCE_BADGE_MAP,
-    },
+    RAISED_BY_COLUMN,
     { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
     { key: 'start_date', header: 'Complaint Date', keys: ['start_date', 'complaint_date', 'created_date'] },
     { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
@@ -1233,6 +1057,35 @@ export const JAMMU_SRT_70MW_CONFIG: ComplaintModuleConfig = {
 /* ═══════════════════════════════════════════════════════════════════════════
  * JAMMU SSL (VIEW + VIEW ALL)
  * ═══════════════════════════════════════════════════════════════════════════ */
+const CLOSURE_FIELDS_JAMMU_SSL: ComplaintActionFieldConfig[] = [
+  { name: 'assign', label: 'Assign To Vendor', type: 'select', required: true, useVendorsList: true },
+  { name: 'resolved_by', label: 'Resolved By', type: 'text', required: true, placeholder: 'Technician / Engineer Name' },
+  {
+    name: 'complaint_type',
+    label: 'Complaint Type / Resolution Category',
+    type: 'text',
+    required: false,
+    placeholder: 'Optional complaint type (text)',
+  },
+  { name: 'r_email', label: 'Resolver Email', type: 'email', required: false, placeholder: 'tech@example.com' },
+  { name: 'r_mobile', label: 'Resolver Phone', type: 'tel', required: true, placeholder: 'Resolver contact number' },
+  { name: 'manual_close_date', label: 'Manual Close Date', type: 'date', required: false },
+  {
+    name: 'close_sms',
+    label: 'Send Closure SMS',
+    type: 'radio',
+    required: true,
+    defaultValue: 'Yes',
+    options: [
+      { value: 'Yes', label: 'Yes' },
+      { value: 'No', label: 'No' },
+    ],
+  },
+  { name: 'remarks', label: 'Resolution Remarks', type: 'textarea', required: true, placeholder: 'Enter resolution remarks...' },
+  { name: 'r_file', label: 'Resolved Document 1', type: 'file', required: true, accept: '.jpg,.jpeg,.png,.webp,.pdf' },
+  { name: 'r_file2', label: 'Resolved Document 2', type: 'file', required: false, accept: '.jpg,.jpeg,.png,.webp,.pdf' },
+];
+
 export const JAMMU_SSL_CONFIG: ComplaintModuleConfig = {
   id: 'jammu.ssl',
   state: 'jammu',
@@ -1256,64 +1109,221 @@ export const JAMMU_SSL_CONFIG: ComplaintModuleConfig = {
     title: 'Add Jammu SSL Complaint',
     editTitle: 'Edit Jammu SSL Complaint',
     subtitle: 'The field labels marked with * are required input fields.',
-    cardSubtitle: 'The field labels marked with * are required input fields.',
+    cardSubtitle: 'Select District → Block → Village → Phase → Address to auto-populate pole & hardware details.',
     submitLabel: 'Submit Jammu SSL Complaint →',
     editSubmitLabel: 'Update Jammu SSL Complaint',
     sections: [
       {
         id: 'jssl-sec-1',
-        title: 'Location & Beneficiary Details',
-        pillLabel: 'Location & Beneficiary',
-        description: 'Enter District, Block, Village, Phase, Address and Beneficiary Name',
+        title: 'Location & Pole Selection',
+        pillLabel: 'Location & Pole',
+        description: 'Cascading District, Block, Village, Phase and Address lookup',
         fields: [
-          { name: 'district', label: 'District', type: 'text', required: true },
-          { name: 'block', label: 'Block', type: 'text', required: true },
-          { name: 'village', label: 'Village', type: 'text', required: true },
-          { name: 'phase', label: 'Phase', type: 'text', required: true },
-          { name: 'address', label: 'Address', type: 'text', required: true },
-          { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
-          { name: 'contact_no', label: 'Contact No.', type: 'tel' },
+          {
+            name: 'district',
+            label: 'District',
+            type: 'select',
+            optionsKey: 'district',
+            required: true,
+          },
+          {
+            name: 'block',
+            label: 'Block',
+            type: 'select',
+            optionsKey: 'block',
+            dependsOn: ['district'],
+            required: true,
+            placeholder: '-- Select Block --',
+            loadOptions: async (vals) => {
+              const data = await complaintPortalService.fetchLookup(
+                COMPLAINT_APIS.JAMMU.SSL.lookups!.blocks(vals) as string
+              );
+              return normalizeOptions(data);
+            },
+          },
+          {
+            name: 'village',
+            label: 'Village / Panchayat',
+            type: 'select',
+            optionsKey: 'village',
+            dependsOn: ['district', 'block'],
+            hydrateKeys: ['panchyat', 'village', 'panchayat'],
+            required: true,
+            placeholder: '-- Select Village --',
+            loadOptions: async (vals) => {
+              const data = await complaintPortalService.fetchLookup(
+                COMPLAINT_APIS.JAMMU.SSL.lookups!.villages(vals) as string
+              );
+              return normalizeOptions(data);
+            },
+          },
+          {
+            name: 'phase',
+            label: 'Phase',
+            type: 'select',
+            optionsKey: 'phase',
+            dependsOn: ['district', 'block', 'village'],
+            required: true,
+            placeholder: '-- Select Phase --',
+            loadOptions: async (vals) => {
+              const data = await complaintPortalService.fetchLookup(
+                COMPLAINT_APIS.JAMMU.SSL.lookups!.phases(vals) as string
+              );
+              return normalizeOptions(data);
+            },
+          },
+          {
+            name: 'address',
+            label: 'Address / Ward',
+            type: 'select',
+            optionsKey: 'address',
+            dependsOn: ['district', 'block', 'village', 'phase'],
+            required: true,
+            placeholder: '-- Select Address --',
+            loadOptions: async (vals) => {
+              const data = await complaintPortalService.fetchLookup(
+                COMPLAINT_APIS.JAMMU.SSL.lookups!.addresses(vals) as string
+              );
+              return normalizeOptions(data);
+            },
+            onChangeAutoFill: async (sid, vals) => {
+              const d = await complaintPortalService.fetchLookup(
+                (COMPLAINT_APIS.JAMMU.SSL.lookups!.details as (p: Record<string, any>) => string)({
+                  district: vals.district,
+                  block: vals.block,
+                  village: vals.village,
+                  phase: vals.phase,
+                  sid,
+                })
+              );
+              if (!d || typeof d !== 'object') return null;
+              const rawDigits = pickDetailValue(d, ['contact_no', 'mobile']).replace(/\D/g, '');
+              const cleanContact = rawDigits.length >= 10 ? rawDigits.slice(-10) : rawDigits;
+              const rawInst = pickDetailValue(d, ['installation_date', 'date_of_installation']);
+              return {
+                uid: pickDetailValue(d, ['id', 'uid']),
+                beneficiary_name: pickDetailValue(d, ['beneficiary_name']),
+                contact_no: cleanContact,
+                latitude: pickDetailValue(d, ['latitude']),
+                longitude: pickDetailValue(d, ['longitude', 'longitute']),
+                pole_no: pickDetailValue(d, ['pole_no', 'along_with_pole']),
+                sim_no: pickDetailValue(d, ['sim_no']),
+                battery_serial_no: pickDetailValue(d, ['battery_serial_no']),
+                module_no: pickDetailValue(d, ['module_no']),
+                installation_date: toInputDate(rawInst) || rawInst,
+              };
+            },
+          },
+          {
+            name: 'uid',
+            label: 'Pole UID',
+            type: 'text',
+            required: true,
+            visibleWhen: (_vals, editing) => !editing,
+            skipOnUpdate: true,
+            placeholder: 'Auto-filled Pole ID',
+          },
+          { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: false },
+          {
+            name: 'contact_no',
+            label: 'Contact No.',
+            type: 'tel',
+            required: true,
+            exactDigits: 10,
+            hydrateKeys: ['contact_no', 'mobile'],
+            placeholder: '10-digit contact number',
+          },
         ],
       },
       {
         id: 'jssl-sec-2',
-        title: 'Pole, GPS & Luminary Hardware',
+        title: 'Pole, GPS & Hardware Details',
         pillLabel: 'Hardware & GPS',
-        description: 'GPS coordinates, pole, luminary, SIM, battery and module serials',
+        description: 'GPS coordinates, Pole No, SIM, Battery, Module and Installation Date',
         fields: [
-          { name: 'latitude', label: 'Latitude', type: 'text' },
-          { name: 'longitude', label: 'Longitude', type: 'text' },
-          { name: 'along_with_pole', label: 'Along With Pole', type: 'text' },
-          { name: 'luminary_no', label: 'Luminary No.', type: 'text' },
-          { name: 'sim_no', label: 'SIM No.', type: 'text' },
-          { name: 'battery_serial_no', label: 'Battery Serial No.', type: 'text' },
-          { name: 'module_no', label: 'Module No.', type: 'text' },
-          { name: 'date_of_installation', label: 'Date of Installation', type: 'date' },
+          { name: 'latitude', label: 'Latitude', type: 'text', required: false },
+          {
+            name: 'longitude',
+            label: 'Longitude',
+            type: 'text',
+            required: false,
+            hydrateKeys: ['longitude', 'longitute'],
+          },
+          {
+            name: 'pole_no',
+            label: 'Along With Pole / Pole No',
+            type: 'text',
+            required: false,
+            hydrateKeys: ['pole_no', 'along_with_pole'],
+          },
+          { name: 'sim_no', label: 'SIM No.', type: 'text', required: false },
+          { name: 'battery_serial_no', label: 'Battery Serial No.', type: 'text', required: false },
+          { name: 'module_no', label: 'Module No.', type: 'text', required: false },
+          {
+            name: 'installation_date',
+            label: 'Date of Installation',
+            type: 'date',
+            required: false,
+            hydrateKeys: ['installation_date', 'date_of_installation'],
+          },
         ],
       },
       {
         id: 'jssl-sec-3',
-        title: 'Upload File, Complaint & Send SMS',
+        title: 'Complaint Date, Issue, File & Send SMS',
         pillLabel: 'Complaint & File',
-        description: 'Attach proof file, enter complaint details, and select SMS option',
+        description: 'Select complaint date, issue/source, attach proof file (max 5 MB), and choose Send SMS',
         fields: [
+          {
+            name: 'complaint_date',
+            label: 'Complaint Date',
+            type: 'date',
+            required: true,
+            defaultValue: new Date().toISOString().slice(0, 10),
+            hydrateKeys: ['start_date', 'complaint_date'],
+          },
+          {
+            name: 'complaint_source',
+            label: 'Complaint Source',
+            type: 'text',
+            required: false,
+            placeholder: 'e.g. Phone / Field / Self',
+          },
+          {
+            name: 'complaint_issue',
+            label: 'Complaint Issue',
+            type: 'text',
+            required: false,
+            placeholder: 'e.g. Light off / Battery issue',
+          },
           {
             name: 'sms',
             label: 'Send SMS',
             type: 'radio',
+            required: true,
             defaultValue: 'No',
             options: [
               { value: 'Yes', label: 'Yes' },
               { value: 'No', label: 'No' },
             ],
           },
-          { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the street light complaint...' },
+          {
+            name: 'complaint',
+            label: 'Complaint',
+            type: 'textarea',
+            required: true,
+            colSpan: 'full',
+            placeholder: 'Describe the street light complaint...',
+          },
           {
             name: 'file',
             label: 'Upload File',
             type: 'file',
-            accept: '.jpg,.jpeg,.png,.pdf',
-            helperText: 'JPG, JPEG, PNG or PDF (Max 5 MB)',
+            required: false,
+            maxSizeMb: 5,
+            accept: '.jpg,.jpeg,.png,.webp,.pdf',
+            helperText: 'JPG, JPEG, PNG, WEBP or PDF (Max 5 MB)',
+            existingFileKeys: ['file_url', 'file'],
           },
         ],
       },
@@ -1321,27 +1331,44 @@ export const JAMMU_SSL_CONFIG: ComplaintModuleConfig = {
   },
   table: {
     title: 'View Jammu SSL Complaints',
-    subtitle: 'Manage Jammu SSL complaints, source (Self/Onsite), vendor assignment & closer approval',
+    subtitle: 'Manage Jammu SSL complaints (latest 500 closed + all open), vendor assignment & closer approval',
     cardTitle: 'Jammu SSL Complaints',
     viewAllTitle: 'View Jammu SSL All Complaints',
     viewAllSubtitle: 'Complete Jammu SSL complaint register across all blocks & villages',
-    searchPlaceholder: 'Search complaint ID, district, block, pole no, luminary, beneficiary...',
+    searchPlaceholder: 'Search complaint ID, district, block, pole no, beneficiary, contact...',
     exportFileBase: 'Jammu_SSL_Complaints',
     exportTitle: 'Jammu SSL Complaints',
     kpis: LIVE_KPIS,
-    tabs: LIVE_TABS,
+    tabs: [
+      LIVE_TABS[0],
+      {
+        ...LIVE_TABS[1],
+        columns: buildSslClosedColumns('jammu', false),
+        viewAllColumns: buildSslClosedColumns('jammu', true),
+      },
+    ],
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: buildSslColumns('jammu', true),
     viewAllColumns: buildSslColumns('jammu', false),
-    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+    inlineAssign: {
+      enabled: true,
+      includeSelf: true,
+      includeOnsite: true,
+      payloadComplaintKey: 'id',
+      payloadVendorKey: 'assign',
+      payloadStatusKey: '',
+    },
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close Jammu SSL Complaint',
       submitLabel: 'Close Complaint',
-      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+      fields: CLOSURE_FIELDS_JAMMU_SSL,
     },
-    actionModal: CLOSE_STATUS_MODAL,
+    actionModal: {
+      ...SSL_CLOSE_STATUS_MODAL,
+      title: 'Change Jammu SSL Closer Status',
+    },
     allowEdit: true,
     allowDelete: true,
     detailTitle: 'Jammu SSL Complaint Details',
@@ -1350,9 +1377,8 @@ export const JAMMU_SSL_CONFIG: ComplaintModuleConfig = {
         title: 'Location & Beneficiary',
         fields: [
           { label: 'District / Block', keys: ['district', 'block'] },
-          { label: 'Panchayat / Village', keys: ['panchayat', 'village'] },
-          { label: 'Phase / Ward', keys: ['phase', 'ward_no'] },
-          { label: 'Address', keys: ['address'] },
+          { label: 'Panchayat / Village', keys: ['panchyat', 'panchayat', 'village'] },
+          { label: 'Phase / Address', keys: ['phase', 'address'] },
           { label: 'Beneficiary Name', keys: ['beneficiary_name'] },
           { label: 'Contact No', keys: ['contact_no'], type: 'phone' },
         ],
@@ -1360,24 +1386,50 @@ export const JAMMU_SSL_CONFIG: ComplaintModuleConfig = {
       {
         title: 'Hardware & Resolution',
         fields: [
-          { label: 'Pole / Light No', keys: ['pole_no', 'light_no'], type: 'monospace' },
-          { label: 'Luminary / SIM No', keys: ['luminary_no', 'sim_no'], type: 'monospace' },
-          { label: 'Battery / Module No', keys: ['battery_serial_no', 'module_no'], type: 'monospace' },
-          { label: 'Complaint Issue', keys: ['complaint_issue'] },
+          { label: 'Pole No', keys: ['along_with_pole', 'pole_no'], type: 'monospace' },
+          { label: 'SIM / Battery / Module', keys: ['sim_no', 'battery_serial_no', 'module_no'], type: 'monospace' },
+          { label: 'Complaint Issue / Source', keys: ['complaint_issue', 'complaint_source'] },
           { label: 'Complaint', keys: ['complaint'] },
           { label: 'Resolved By', keys: ['resolved_by'] },
+          { label: 'Resolver Phone / Email', keys: ['r_mobile', 'r_email'], type: 'phone' },
+          { label: 'Resolved Date', keys: ['close_date', 'manual_close_date'] },
           { label: 'Resolved Remark', keys: ['remarks'] },
+          { label: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
         ],
       },
     ],
     photoFields: [
-      { key: 'document', keys: ['document', 'file'], label: 'Document' },
-      { key: 'r_file', keys: ['r_file', 'resolved_image'], label: 'Resolved Image' },
-      { key: 'r_file2', keys: ['r_file2', 'resolved_document'], label: 'Resolved Document' },
+      { key: 'file', keys: ['file_url', 'file', 'document'], label: 'Complaint Document' },
+      { key: 'r_file', keys: ['r_file_url', 'r_file', 'resolved_image'], label: 'Resolved Image' },
+      { key: 'r_file2', keys: ['r_file2_url', 'r_file2', 'resolved_document'], label: 'Resolved Document' },
     ],
   },
   dashboard: {
     title: 'Jammu SSL Complaint Dashboard',
-    subtitle: 'Overview of open and resolved Jammu SSL complaints',
+    subtitle: 'Live Jammu SSL complaint counts and district / block / village breakdown from API',
+    cardTitle: 'Jammu SSL Complaints Summary',
+    breakdowns: [
+      {
+        key: 'district_ssl',
+        title: 'District Wise Jammu SSL Complaints',
+        labelColumnHeader: 'District',
+        labelKeys: ['district', 'name'],
+        countKeys: ['total_complaints', 'total', 'count'],
+      },
+      {
+        key: 'block_ssl',
+        title: 'Block Wise Jammu SSL Complaints',
+        labelColumnHeader: 'Block',
+        labelKeys: ['block', 'name'],
+        countKeys: ['total_complaints', 'total', 'count'],
+      },
+      {
+        key: 'panchyat_ssl',
+        title: 'Village / Panchayat Wise Jammu SSL Complaints',
+        labelColumnHeader: 'Village',
+        labelKeys: ['panchyat', 'panchayat', 'village', 'name'],
+        countKeys: ['total_complaints', 'total', 'count'],
+      },
+    ],
   },
 };

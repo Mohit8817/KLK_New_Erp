@@ -107,10 +107,16 @@ const isValidMediaPath = (v: unknown): v is string => {
 const isImagePath = (v?: string | null) =>
   Boolean(v && /\.(jpg|jpeg|png|webp|gif|bmp|avif|jfif)(\?.*)?$/i.test(v.trim()));
 const pickFiles = (item: any, keys: string[], label: string) =>
-  keys.map((k, i) => ({ label: `${label} ${i + 1}`, file: item?.[k] as string | null | undefined }));
+  keys.map((k, i) => ({
+    label: `${label} ${i + 1}`,
+    file: (isValidMediaPath(item?.[`${k}_url`]) ? item[`${k}_url`] : item?.[k]) as string | null | undefined,
+  }));
 const pickValidFiles = (item: any, keys: string[], label: string): { label: string; file: string }[] =>
   keys
-    .map((k, i) => ({ label: `${label} ${i + 1}`, file: item?.[k] }))
+    .map((k, i) => ({
+      label: `${label} ${i + 1}`,
+      file: isValidMediaPath(item?.[`${k}_url`]) ? item[`${k}_url`] : item?.[k],
+    }))
     .filter((x): x is { label: string; file: string } => isValidMediaPath(x.file));
 
 /** "50" -> "50 kW", "ram" -> "ram" */

@@ -136,21 +136,105 @@ export const SSL_COMPLAINT_ISSUES = [
   'Others',
 ];
 
+export const UP_SSL_MATERIAL_TYPES = [
+  'Battery 30ah',
+  'Controller 12w',
+  'Led 12w',
+  'Panel 75w',
+  'Controller 18w',
+  'Controller 18w RMS',
+  'Solar Light 12w',
+  'Battery 48ah',
+  'Controller - 20Amp',
+  'Fan - 12V',
+  'Battery - 84ah',
+  'BMS',
+  'FULL LED 18w',
+  'NA',
+];
+
 export const CLOSURE_FIELDS_UP_SSL: ComplaintActionFieldConfig[] = [
   {
+    name: 'assign',
+    label: 'Assign To',
+    type: 'select',
+    required: false,
+    useVendorsList: true,
+    alsoSubmitKeys: ['assign_to'],
+  },
+  {
     name: 'complaint_type',
-    label: 'Complaint Issue / Type',
+    label: 'Material Type',
     type: 'multiselect',
     required: true,
-    options: SSL_COMPLAINT_ISSUES.map((v) => ({ value: v, label: v })),
+    options: UP_SSL_MATERIAL_TYPES.map((v) => ({ value: v, label: v })),
+    alsoSubmitArrayKeys: ['material_type'],
   },
-  ...CLOSURE_FIELDS_STRICT.map((f) => {
-    if (f.name === 'assign_to') return { ...f, name: 'assign', label: 'Assign To Vendor / Self', required: false };
-    if (f.name === 'r_file') return { ...f, accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', required: true };
-    if (f.name === 'r_file2') return { ...f, accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf', required: false };
-    if (f.name === 'manual_close_date' || f.name === 'close_sms') return { ...f, required: false };
-    return f;
-  }),
+  {
+    name: 'resolved_by',
+    label: 'Resolved By',
+    type: 'text',
+    required: true,
+    placeholder: 'Technician / Engineer Name',
+  },
+  {
+    name: 'r_email',
+    label: 'Email',
+    type: 'email',
+    required: false,
+    placeholder: 'Optional email address',
+    alsoSubmitKeys: ['email'],
+  },
+  {
+    name: 'r_mobile',
+    label: 'Mobile',
+    type: 'tel',
+    required: true,
+    placeholder: '10-digit mobile number',
+    alsoSubmitKeys: ['mobile'],
+  },
+  {
+    name: 'r_file',
+    label: 'Light Image',
+    type: 'file',
+    required: true,
+    accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf',
+    alsoSubmitKeys: ['light_image'],
+  },
+  {
+    name: 'r_file2',
+    label: 'Document',
+    type: 'file',
+    required: false,
+    accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf',
+    alsoSubmitKeys: ['document'],
+  },
+  {
+    name: 'manual_close_date',
+    label: 'Closing Date',
+    type: 'date',
+    required: false,
+    alsoSubmitKeys: ['closing_date', 'close_date'],
+  },
+  {
+    name: 'remarks',
+    label: 'Remarks',
+    type: 'textarea',
+    required: true,
+    placeholder: 'Enter resolution remarks...',
+  },
+  {
+    name: 'close_sms',
+    label: 'Send SMS',
+    type: 'radio',
+    required: false,
+    defaultValue: 'Yes',
+    options: [
+      { value: 'Yes', label: 'Yes' },
+      { value: 'No', label: 'No' },
+    ],
+    alsoSubmitKeys: ['sms'],
+  },
 ];
 
 export const CLOSE_STATUS_MODAL = {
@@ -245,7 +329,7 @@ export function buildSslColumns(_stateFallback: string, includeCreatedBy: boolea
   cols.push({
     key: 'closer_approved',
     header: 'Closer Aproved',
-    kind: 'badge',
+    kind: 'closerApproval',
     keys: ['close_status', 'closer_approved', 'status'],
     badgeMap: CLOSER_BADGE_MAP,
   });

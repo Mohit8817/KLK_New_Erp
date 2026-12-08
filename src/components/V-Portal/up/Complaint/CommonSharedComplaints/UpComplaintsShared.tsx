@@ -24,12 +24,22 @@ export const DASH = '—';
 /* ───────── Helpers ───────── */
 const asRec = (row: unknown): Record<string, any> => row as Record<string, any>;
 
-/** First non-empty value among keys, else fallback (default DASH). Trims string values and ignores null/undefined/'null'/'undefined'. */
+const readPath = (obj: Record<string, any>, key: string): unknown => {
+  if (!key.includes('.')) return obj[key];
+  let cur: any = obj;
+  for (const part of key.split('.')) {
+    if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
+    cur = cur[part];
+  }
+  return cur;
+};
+
+/** First non-empty value among keys (supports dot-paths), else fallback (default DASH). Trims string values and ignores null/undefined/'null'/'undefined'. */
 export const pick = (row: unknown, keys: string[], fallback: string = DASH): string => {
   const r = asRec(row);
   if (!r) return fallback;
   for (const k of keys) {
-    const v = r[k];
+    const v = readPath(r, k);
     if (v !== null && v !== undefined && v !== '') {
       let s = String(v).trim();
       if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
@@ -246,6 +256,65 @@ export function documentCol<T>(header = 'Document'): ComplaintColumn<T> {
     },
     exportValue: (row) => {
       const docs = allDocUrlsOf(row);
+      return docs.map((d) => d.url).join(', ') || DASH;
+    },
+  };
+}
+
+export function specificDocCol<T>(header: string, keys: string[]): ComplaintColumn<T> {
+  const extractUrls = (row: T): { url: string; candidates: string[] }[] => {
+    const r = asRec(row);
+    if (!r) return [];
+    for (const k of keys) {
+      const rawVal = r[k];
+      if (!rawVal || typeof rawVal !== 'string') continue;
+      const trimmed = rawVal.trim();
+      if (!trimmed || trimmed === 'null' || trimmed === 'undefined' || trimmed === 'NA') continue;
+      const items: string[] = [];
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((p) => {
+              if (typeof p === 'string' && p.trim()) items.push(p.trim());
+            });
+          }
+        } catch {
+          items.push(trimmed);
+        }
+      } else {
+        items.push(trimmed);
+      }
+      if (items.length > 0) {
+        return items
+          .map((item) => {
+            const candidates = getUpMediaCandidates(item);
+            const url = candidates[0] || getMediaUrl(item);
+            return url ? { url, candidates: candidates.length ? candidates : [url] } : null;
+          })
+          .filter((x): x is { url: string; candidates: string[] } => x !== null);
+      }
+    }
+    return [];
+  };
+
+  return {
+    header,
+    cell: (row, ctx) => {
+      const docs = extractUrls(row);
+      if (docs.length === 0) {
+        return <span style={{ color: 'var(--ax-text-subtle)' }}>{DASH}</span>;
+      }
+      return (
+        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+          {docs.slice(0, 4).map((d, i) => (
+            <DocThumb key={i} url={d.url} candidates={d.candidates} alt={header} onPreview={ctx.openPreview} />
+          ))}
+        </div>
+      );
+    },
+    exportValue: (row) => {
+      const docs = extractUrls(row);
       return docs.map((d) => d.url).join(', ') || DASH;
     },
   };

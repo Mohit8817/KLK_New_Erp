@@ -393,8 +393,8 @@ export const complaintPortalService = {
     const res = await apiRequest<any>(url, { method: 'GET' });
     const root = unwrapApiData(res);
     return {
-      complaint: root?.complaint || root?.$complaint || root || {},
-      vendors: normalizeOptions(root?.vendors || root?.vendor || []),
+      complaint: root?.complaint || root?.$complaint || root?.record || root?.details || root || {},
+      vendors: normalizeOptions(root?.vendors || root?.vendor || root?.vendor_list || root?.vendors_list || []),
     };
   },
 
@@ -416,7 +416,7 @@ export const complaintPortalService = {
     const ok = res?.success !== false && res?.status !== false;
     return {
       success: ok,
-      message: res?.message || (ok ? 'Updated successfully.' : 'Action failed.'),
+      message: ok ? res?.message || 'Updated successfully.' : extractApiError(res, 400),
       data: unwrapApiData(res),
     };
   },

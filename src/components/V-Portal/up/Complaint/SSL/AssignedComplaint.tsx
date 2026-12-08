@@ -128,6 +128,7 @@ export function UPComplaintSSLAssigned() {
       exportName="UP_SSL_Assigned"
       exportTitle="UP SSL Assigned Complaints"
       closeOnApproved={true}
+      approvalKey="close_status"
       detail={{
         eyebrow: 'Solar Street Light',
         fields: (r: Row): DetailField[] => [
@@ -160,6 +161,7 @@ export function UPComplaintSSLAssigned() {
       close={{
         heading: 'Close SSL Complaint',
         variant: 'resolver',
+        showContactFields: true,
         defaultSuccess: 'SSL Complaint closed successfully!',
         summary: (c) => [
           { label: 'SSL Type', value: formatSslType(c.ssl_type) },
@@ -208,13 +210,25 @@ export function UPComplaintSSLAssigned() {
           fd.append('close_sms', v.closeSms);
           fd.append('sms', v.closeSms);
 
-          if (item.beneficiary_name) {
-            fd.append('beneficiary_name', String(item.beneficiary_name));
-            fd.append('close_beneficiary_name', String(item.beneficiary_name));
+          const beneficiary =
+            v.contactPerson?.trim() ||
+            pick(item, ['close_beneficiary_name', 'beneficiary_name', 'farmer_name', 'contact_person', 'name'], '');
+          const contactNo =
+            v.contactNumber?.trim() ||
+            pick(item, ['close_beneficiary_contact', 'contact_no', 'contact_number', 'f_contact', 'f_mobile', 'mobile_no', 'mobile', 'phone'], '') ||
+            v.mobile?.trim() ||
+            '';
+
+          if (beneficiary) {
+            fd.append('beneficiary_name', beneficiary);
+            fd.append('close_beneficiary_name', beneficiary);
+            fd.append('contact_person', beneficiary);
           }
-          if (item.contact_no) {
-            fd.append('contact_no', String(item.contact_no));
-            fd.append('close_beneficiary_contact', String(item.contact_no));
+          if (contactNo) {
+            fd.append('contact_no', contactNo);
+            fd.append('close_beneficiary_contact', contactNo);
+            fd.append('contact_number', contactNo);
+            fd.append('mobile_no', contactNo);
           }
 
           if (v.file) {

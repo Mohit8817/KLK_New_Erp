@@ -1184,7 +1184,10 @@ function extractComplaintList<T>(res: any): T[] {
   return [];
 }
 
-function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAssignedDataResponse<T> {
+function extractAssignedResponse<T extends Record<string, any>>(
+  res: any,
+  options?: { approvalField?: 'status' | 'close_status' }
+): UpAssignedDataResponse<T> {
   if (res && (res.status === false || res.success === false)) {
     throw new Error(res.message || 'Failed to load assigned complaints from server.');
   }
@@ -1269,6 +1272,20 @@ function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAss
         ? rawObj.closed_complaint
         : [];
 
+      // In Kusum-C (and similar bucketed endpoints), closed complaints come in `rawObj.complaints`
+      // alongside `rawObj.open` and `rawObj.approveds`.
+      if (close.length === 0 && Array.isArray(rawObj.complaints)) {
+        const activeIds = new Set(
+          [...open, ...approved]
+            .map((r) => String(r.id ?? r.complaint_id ?? ''))
+            .filter(Boolean)
+        );
+        close = rawObj.complaints.filter((r: T) => {
+          const idKey = String(r.id ?? r.complaint_id ?? '');
+          return !idKey || !activeIds.has(idKey);
+        });
+      }
+
       // If rawObj.data is an array (e.g. in UP RESCO where rawObj.open holds open complaints, and rawObj.data holds closed complaints)
       if (Array.isArray(rawObj.data)) {
         if (close.length === 0 && open.length > 0) {
@@ -1295,9 +1312,16 @@ function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAss
         }
       }
 
-      // Move complaints with status = 1 ("Approved") out of `approved` into `close`
+      // Move complaints with admin approval = 1 ("Approved") out of `approved` into `close`.
+      // Note: UP SSL uses `close_status` for admin verification (`status: "1"` only means vendor submitted closure),
+      // while other UP schemes track admin approval via `status`.
+      const approvalField = options?.approvalField ?? 'status';
       const isStatusApproved = (r: T) => {
-        const s = String(r.status ?? r.approval_status ?? r.verify_status ?? '').trim().toLowerCase();
+        const raw =
+          approvalField === 'close_status'
+            ? (r.close_status ?? r.approval_status ?? r.verify_status ?? '0')
+            : (r.status ?? r.approval_status ?? r.verify_status ?? '');
+        const s = String(raw).trim().toLowerCase();
         return s === '1' || s === 'approved';
       };
       const movedToClose = approved.filter(isStatusApproved);
@@ -1385,14 +1409,21 @@ function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAss
         (r.manual_close_date && String(r.manual_close_date).trim() !== '' && String(r.manual_close_date).trim() !== 'null') ||
         (r.close_complaint_date && String(r.close_complaint_date).trim() !== '' && String(r.close_complaint_date).trim() !== 'null')
       );
+    const approvalField = options?.approvalField ?? 'status';
     const isClosed = (r: T) => {
-      const s = String(r.status ?? r.approval_status ?? r.verify_status ?? '').trim().toLowerCase();
       const cs = String(r.complaint_status || '').toLowerCase();
+      if (approvalField === 'close_status') {
+        const cstat = String(r.close_status ?? '').trim().toLowerCase();
+        return cstat === '1' || cstat === 'approved' || cs === 'closed' || cs === 'resolved';
+      }
+      const s = String(r.status ?? r.approval_status ?? r.verify_status ?? '').trim().toLowerCase();
       return s === '1' || s === 'approved' || cs === 'closed' || cs === 'resolved';
     };
     const isApproved = (r: T) =>
       !isClosed(r) &&
-      (Number(r.close_status) === 1 || Number(r.close_status) === 2 || Number(r.status) === 2 || hasCloseDate(r));
+      (approvalField === 'close_status'
+        ? Number(r.status) === 1 || Number(r.close_status) === 2 || hasCloseDate(r)
+        : Number(r.close_status) === 1 || Number(r.close_status) === 2 || Number(r.status) === 2 || hasCloseDate(r));
     const isOpen = (r: T) => !isClosed(r) && !isApproved(r);
 
     const open = arr.filter(isOpen);
@@ -1563,7 +1594,7 @@ export const upComplaintService = {
 
   async getSslAssignedComplaints(): Promise<UpAssignedDataResponse<UpSslComplaintItem>> {
     const res = await apiRequest(UP_COMPLAINT_API.SSL.ASSIGNED_COMPLAINTS);
-    return extractAssignedResponse<UpSslComplaintItem>(res);
+    return extractAssignedResponse<UpSslComplaintItem>(res, { approvalField: 'close_status' });
   },
 
   async closeSslComplaint(formData: FormData): Promise<{ status: boolean; message: string; errors?: Record<string, string[]> }> {

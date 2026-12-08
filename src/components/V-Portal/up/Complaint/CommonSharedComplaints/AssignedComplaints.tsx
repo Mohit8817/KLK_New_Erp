@@ -105,9 +105,15 @@ const toInputDate = (val?: string | null): string => {
   return '';
 };
 
-function getApprovalStatusMeta(row: unknown): { label: string; tone: 'warning' | 'success' | 'danger' } {
+function getApprovalStatusMeta(
+  row: unknown,
+  approvalKey: 'status' | 'close_status' = 'status'
+): { label: string; tone: 'warning' | 'success' | 'danger' } {
   const r = row as Record<string, any>;
-  const raw = r?.status ?? r?.approval_status ?? r?.verify_status;
+  const raw =
+    approvalKey === 'close_status'
+      ? (r?.close_status ?? r?.approval_status ?? r?.verify_status ?? '0')
+      : (r?.status ?? r?.approval_status ?? r?.verify_status ?? '0');
   const s = String(raw ?? '0').trim().toLowerCase();
   if (s === '1' || s === 'approved') return { label: 'Approved', tone: 'success' };
   if (s === '2' || s === 'reject' || s === 'rejected') return { label: 'Reject', tone: 'danger' };
@@ -833,6 +839,8 @@ export interface AssignedPageProps<T extends object> {
   detail?: { eyebrow: string; fields: (row: T) => DetailField[] };
   /** Allow closing from the Approved tab too. */
   closeOnApproved?: boolean;
+  /** Which field determines Admin Approval Status (`status` default; `close_status` for UP SSL). */
+  approvalKey?: 'status' | 'close_status';
 }
 
 const EMPTY = {
@@ -841,7 +849,7 @@ const EMPTY = {
 };
 
 export function AssignedComplaintPage<T extends object>(props: AssignedPageProps<T>) {
-  const { title, subtitle, breadcrumbs, cardTitle, kpiSub, columns, searchFields, exportName, exportTitle, close } = props;
+  const { title, subtitle, breadcrumbs, cardTitle, kpiSub, columns, searchFields, exportName, exportTitle, close, approvalKey = 'status' } = props;
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<UpAssignedDataResponse<T>>(EMPTY as unknown as UpAssignedDataResponse<T>);
@@ -885,7 +893,7 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
   const { approvedList, closeList } = useMemo(() => {
     const rawApproved = data.approved || [];
     const rawClose = data.close || [];
-    const isApprovedStatus = (r: T) => getApprovalStatusMeta(r).label === 'Approved';
+    const isApprovedStatus = (r: T) => getApprovalStatusMeta(r, approvalKey).label === 'Approved';
     const moved = rawApproved.filter(isApprovedStatus);
     const remainingApproved = rawApproved.filter((r) => !isApprovedStatus(r));
     if (moved.length === 0) {
@@ -901,7 +909,7 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
       }
     });
     return { approvedList: remainingApproved, closeList: mergedClose };
-  }, [data.approved, data.close]);
+  }, [data.approved, data.close, approvalKey]);
 
   const currentList: T[] = useMemo(() => {
     if (activeTab === 'approved') return approvedList;
@@ -949,10 +957,10 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
       ...columns
         .filter((c) => c.exportValue)
         .map((c) => ({ header: c.header, accessor: (r: T, i: number) => c.exportValue!(r, i) })),
-      { header: 'Approval Status', accessor: (r: T) => getApprovalStatusMeta(r).label },
+      { header: 'Approval Status', accessor: (r: T) => getApprovalStatusMeta(r, approvalKey).label },
       { header: 'Action Status', accessor: () => TAB_LABEL[activeTab] },
     ] as ExportColumn<T>[],
-    [columns, activeTab]
+    [columns, activeTab, approvalKey]
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -1108,8 +1116,8 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th" scope="col">Sr. No.</th>
-                {columns.map((c) => (
-                  <th key={c.header} className="ax-table__th" scope="col">{c.header}</th>
+                {columns.map((c, ci) => (
+                  <th key={`${c.header}-${ci}`} className="ax-table__th" scope="col">{c.header}</th>
                 ))}
                 <th className="ax-table__th" scope="col">Approval Status</th>
                 <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
@@ -1143,12 +1151,12 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
                 paginatedData.map((row, index) => {
                   const serial = (currentPage - 1) * pageSize + index + 1;
                   const key = pick(row, ['id', 'complaint_id'], String(serial));
-                  const approval = getApprovalStatusMeta(row);
+                  const approval = getApprovalStatusMeta(row, approvalKey);
                   return (
                     <tr key={`${key}-${serial}`} className="ax-table__row">
                       <td className="ax-table__td ax-num">{serial}</td>
-                      {columns.map((c) => (
-                        <td key={c.header} className="ax-table__td">
+                      {columns.map((c, ci) => (
+                        <td key={`${c.header}-${ci}`} className="ax-table__td">
                           {c.cell(row, { serial, openPreview })}
                         </td>
                       ))}
