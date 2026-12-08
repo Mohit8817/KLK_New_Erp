@@ -37,7 +37,26 @@ export const KASHMIR_COMPLAINT_APIS = {
 };
 
 export const JAMMU_COMPLAINT_APIS = {
-  SWP: {} as ComplaintApiEndpoints,
+  SWP: {
+    formInit: `${COMPLAINT_API_BASE_URL}/jammu/swp/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/jammu/swp/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/swp/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/jammu/swp/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/jammu/swp/view-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/jammu/swp/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/swp/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/jammu/swp/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/jammu/swp/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/jammu/swp/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/swp/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/swp/get-details?id=${encodeURIComponent(params.id || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
   SHL: {
     formInit: `${COMPLAINT_API_BASE_URL}/jammu/shl/add-complaint`,
     create: `${COMPLAINT_API_BASE_URL}/jammu/shl/store-complaint`,
@@ -86,7 +105,35 @@ export const JAMMU_COMPLAINT_APIS = {
         `${COMPLAINT_API_BASE_URL}/jammu/srt/site-details?district=${encodeURIComponent(params.district || '')}&sid=${encodeURIComponent(params.sid || '')}`,
     },
   } satisfies ComplaintApiEndpoints,
-  SSL: {} as ComplaintApiEndpoints,
+  SSL: {
+    formInit: `${COMPLAINT_API_BASE_URL}/jammu/ssl/add-complaint`,
+    create: `${COMPLAINT_API_BASE_URL}/jammu/ssl/store-complaint`,
+    editFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/ssl/edit-complaint?id=${encodeURIComponent(id)}`,
+    update: `${COMPLAINT_API_BASE_URL}/jammu/ssl/update-complaint`,
+    list: `${COMPLAINT_API_BASE_URL}/jammu/ssl/view-complaint`,
+    viewAllList: `${COMPLAINT_API_BASE_URL}/jammu/ssl/view-all-complaint`,
+    dashboard: `${COMPLAINT_API_BASE_URL}/jammu/ssl/dashboard`,
+    closeFetch: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/ssl/close-complaint?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${COMPLAINT_API_BASE_URL}/jammu/ssl/store-complaint-closure`,
+    assignVendor: `${COMPLAINT_API_BASE_URL}/jammu/ssl/assign-vendor`,
+    closeStatus: `${COMPLAINT_API_BASE_URL}/jammu/ssl/close-status`,
+    deleteRecord: (id: string) =>
+      `${COMPLAINT_API_BASE_URL}/jammu/ssl/delete-complaint?id=${encodeURIComponent(id)}`,
+    lookups: {
+      blocks: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/ssl/blocks?district=${encodeURIComponent(params.district || '')}`,
+      villages: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/ssl/panchyats?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}`,
+      phases: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/ssl/phase?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&village=${encodeURIComponent(params.village || '')}`,
+      addresses: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/ssl/address?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&village=${encodeURIComponent(params.village || '')}&phase=${encodeURIComponent(params.phase || '')}`,
+      details: (params: Record<string, any>) =>
+        `${COMPLAINT_API_BASE_URL}/jammu/ssl/getdetails?district=${encodeURIComponent(params.district || '')}&block=${encodeURIComponent(params.block || '')}&village=${encodeURIComponent(params.village || '')}&phase=${encodeURIComponent(params.phase || '')}&sid=${encodeURIComponent(params.sid || params.address || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
 };
 
 export const UP_COMPLAINT_APIS = {

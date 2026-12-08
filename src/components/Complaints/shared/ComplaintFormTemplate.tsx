@@ -166,6 +166,15 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
           if (editRes) {
             if (Object.keys(editRes.optionsByKey).length > 0) {
               setDynamicOptions((prev) => ({ ...prev, ...editRes.optionsByKey }));
+            } else if (config.api.formInit) {
+              try {
+                const initRes = await complaintPortalService.fetchFormInit(config.api.formInit);
+                if (!cancelled && initRes?.optionsByKey) {
+                  setDynamicOptions((prev) => ({ ...prev, ...initRes.optionsByKey }));
+                }
+              } catch {
+                // ignore optional init fallback on edit
+              }
             }
             const rec = editRes.record || {};
             const hydrated: Record<string, any> = { ...defaultValues };
@@ -485,7 +494,14 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
       // Include any extra auto-filled hidden values (like kbid, kcid, ogid)
       const submittedKeys = new Set<string>();
 
+      const skipOnUpdateNames = new Set(
+        isEditing
+          ? allFields.filter((f) => f.skipOnUpdate).map((f) => f.name)
+          : []
+      );
+
       allFields.forEach((f) => {
+        if (skipOnUpdateNames.has(f.name)) return;
         if (f.type === 'file') {
           if (files[f.name]) {
             fd.append(f.name, files[f.name]!);
@@ -513,7 +529,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
 
       // Append any remaining auto-filled values (e.g. kbid, kcid, ogid, farmer_name, beneficiary_name)
       Object.entries(values).forEach(([k, v]) => {
-        if (submittedKeys.has(k) || k === 'state') return;
+        if (submittedKeys.has(k) || skipOnUpdateNames.has(k) || k === 'state') return;
         if (v !== undefined && v !== null && typeof v !== 'object' && String(v).trim() !== '') {
           fd.append(k, String(v).trim());
         }
@@ -750,7 +766,12 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
     }
 
     if (field.type === 'select') {
-      const opts = getFieldOptions(field);
+      const baseOpts = getFieldOptions(field);
+      const strVal = String(val).trim();
+      const opts =
+        strVal && !baseOpts.some((o) => o.value === strVal)
+          ? [{ value: strVal, label: strVal }, ...baseOpts]
+          : baseOpts;
       const isFetching = Boolean(loadingField[field.name]);
       const parentMissing = field.dependsOn?.some((dep) => !values[dep]);
       return (

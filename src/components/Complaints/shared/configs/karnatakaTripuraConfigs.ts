@@ -110,7 +110,7 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
             required: true,
             visibleWhen: (_vals, editing) => !editing,
             placeholder: '-- Select Beneficiary --',
-            onChangeAutoFill: async (id) => {
+            onChangeAutoFill: async (id, _vals, opts) => {
               if (id === 'new') {
                 return {
                   customer_no: '',
@@ -131,18 +131,26 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
               const d = await complaintPortalService.fetchLookup(
                 (COMPLAINT_APIS.KARNATAKA.SWP.lookups!.details as (p: Record<string, any>) => string)({ id })
               );
+              const selectedOpt = opts?.find((o) => String(o.value) === String(id));
               const tehsil = pickDetailValue(d, ['f_tehsil', 'tehsil']);
+              const rawDigits = pickDetailValue(d, ['f_contact', 'contact_no', 'mobile']).replace(/\D/g, '');
+              const cleanMobile = rawDigits.length >= 10 ? rawDigits.slice(-10) : rawDigits;
+              const rawCap = pickDetailValue(d, ['pump_capacity', 'p_pump_capacity']).replace(/[^0-9.]/g, '');
               return {
-                customer_no: pickDetailValue(d, ['application_no', 'customer_no']),
-                name: pickDetailValue(d, ['f_farmer_name', 'name']),
+                customer_no:
+                  pickDetailValue(d, ['application_no', 'customer_no', 'f_customer_no']) ||
+                  String(selectedOpt?.meta?.application_no || selectedOpt?.meta?.f_customer_no || ''),
+                name:
+                  pickDetailValue(d, ['f_farmer_name', 'name']) ||
+                  String(selectedOpt?.meta?.f_farmer_name || selectedOpt?.label || ''),
                 father_name: pickDetailValue(d, ['f_father_name', 'father_name']),
-                mobile: pickDetailValue(d, ['f_contact', 'mobile']),
+                mobile: cleanMobile,
                 district: pickDetailValue(d, ['district']),
                 tehsil,
                 taluka: pickDetailValue(d, ['taluka']) || tehsil,
                 village: pickDetailValue(d, ['f_village', 'village']),
                 pin: pickDetailValue(d, ['f_pincode', 'pin']),
-                pump_capacity: pickDetailValue(d, ['pump_capacity']),
+                pump_capacity: rawCap,
                 pump_type: pickDetailValue(d, ['pump_type']),
                 pump_subtype: pickDetailValue(d, ['pump_sub_type', 'pump_subtype']),
               };
@@ -166,7 +174,7 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
               vals.site_id === 'new' || editing || (Boolean(vals.site_id) && !String(vals.name || '').trim()),
             placeholder: 'Enter beneficiary name',
           },
-          { name: 'mobile', label: 'Mobile', type: 'tel', required: true, placeholder: '10-digit mobile number' },
+          { name: 'mobile', label: 'Mobile', type: 'tel', required: true, exactDigits: 10, placeholder: '10-digit mobile number' },
           { name: 'email', label: 'Email', type: 'email', required: false, placeholder: 'Optional email address' },
           { name: 'district', label: 'District', type: 'text', required: true },
           {
@@ -178,7 +186,7 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
           },
           { name: 'land_address', label: 'Address', type: 'text', required: false },
           { name: 'village', label: 'Village', type: 'text', required: false },
-          { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'text', required: false },
+          { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'number', numericOnly: true, required: false, placeholder: 'e.g. 3 or 5' },
           { name: 'pump_type', label: 'Pump Type', type: 'text', required: false },
           { name: 'pump_subtype', label: 'Pump Subtype', type: 'text', required: false },
         ],
