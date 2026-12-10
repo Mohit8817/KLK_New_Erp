@@ -110,7 +110,15 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
             required: true,
             visibleWhen: (_vals, editing) => !editing,
             placeholder: '-- Select Beneficiary --',
+<<<<<<< HEAD
             onChangeAutoFill: async (id, _vals, opts) => {
+=======
+<<<<<<< HEAD
+            onChangeAutoFill: async (id, _vals, opts) => {
+=======
+            onChangeAutoFill: async (id) => {
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
               if (id === 'new') {
                 return {
                   customer_no: '',
@@ -131,6 +139,10 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
               const d = await complaintPortalService.fetchLookup(
                 (COMPLAINT_APIS.KARNATAKA.SWP.lookups!.details as (p: Record<string, any>) => string)({ id })
               );
+<<<<<<< HEAD
+              const selectedOpt = opts?.find((o) => String(o.value) === String(id));
+=======
+<<<<<<< HEAD
               const selectedOpt = opts?.find((o) => String(o.value) === String(id));
               const tehsil = pickDetailValue(d, ['f_tehsil', 'tehsil']);
               const rawDigits = pickDetailValue(d, ['f_contact', 'contact_no', 'mobile']).replace(/\D/g, '');
@@ -145,12 +157,40 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
                   String(selectedOpt?.meta?.f_farmer_name || selectedOpt?.label || ''),
                 father_name: pickDetailValue(d, ['f_father_name', 'father_name']),
                 mobile: cleanMobile,
+=======
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
+              const tehsil = pickDetailValue(d, ['f_tehsil', 'tehsil']);
+              const rawDigits = pickDetailValue(d, ['f_contact', 'contact_no', 'mobile']).replace(/\D/g, '');
+              const cleanMobile = rawDigits.length >= 10 ? rawDigits.slice(-10) : rawDigits;
+              const rawCap = pickDetailValue(d, ['pump_capacity', 'p_pump_capacity']).replace(/[^0-9.]/g, '');
+              return {
+                customer_no:
+                  pickDetailValue(d, ['application_no', 'customer_no', 'f_customer_no']) ||
+                  String(selectedOpt?.meta?.application_no || selectedOpt?.meta?.f_customer_no || ''),
+                name:
+                  pickDetailValue(d, ['f_farmer_name', 'name']) ||
+                  String(selectedOpt?.meta?.f_farmer_name || selectedOpt?.label || ''),
+                father_name: pickDetailValue(d, ['f_father_name', 'father_name']),
+<<<<<<< HEAD
+                mobile: cleanMobile,
+=======
+                mobile: pickDetailValue(d, ['f_contact', 'mobile']),
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
                 district: pickDetailValue(d, ['district']),
                 tehsil,
                 taluka: pickDetailValue(d, ['taluka']) || tehsil,
                 village: pickDetailValue(d, ['f_village', 'village']),
                 pin: pickDetailValue(d, ['f_pincode', 'pin']),
+<<<<<<< HEAD
                 pump_capacity: rawCap,
+=======
+<<<<<<< HEAD
+                pump_capacity: rawCap,
+=======
+                pump_capacity: pickDetailValue(d, ['pump_capacity']),
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
                 pump_type: pickDetailValue(d, ['pump_type']),
                 pump_subtype: pickDetailValue(d, ['pump_sub_type', 'pump_subtype']),
               };
@@ -174,7 +214,15 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
               vals.site_id === 'new' || editing || (Boolean(vals.site_id) && !String(vals.name || '').trim()),
             placeholder: 'Enter beneficiary name',
           },
+<<<<<<< HEAD
           { name: 'mobile', label: 'Mobile', type: 'tel', required: true, exactDigits: 10, placeholder: '10-digit mobile number' },
+=======
+<<<<<<< HEAD
+          { name: 'mobile', label: 'Mobile', type: 'tel', required: true, exactDigits: 10, placeholder: '10-digit mobile number' },
+=======
+          { name: 'mobile', label: 'Mobile', type: 'tel', required: true, placeholder: '10-digit mobile number' },
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
           { name: 'email', label: 'Email', type: 'email', required: false, placeholder: 'Optional email address' },
           { name: 'district', label: 'District', type: 'text', required: true },
           {
@@ -186,7 +234,15 @@ export const KARNATAKA_SWP_CONFIG: ComplaintModuleConfig = {
           },
           { name: 'land_address', label: 'Address', type: 'text', required: false },
           { name: 'village', label: 'Village', type: 'text', required: false },
+<<<<<<< HEAD
           { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'number', numericOnly: true, required: false, placeholder: 'e.g. 3 or 5' },
+=======
+<<<<<<< HEAD
+          { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'number', numericOnly: true, required: false, placeholder: 'e.g. 3 or 5' },
+=======
+          { name: 'pump_capacity', label: 'Pump Capacity/Kw', type: 'text', required: false },
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
           { name: 'pump_type', label: 'Pump Type', type: 'text', required: false },
           { name: 'pump_subtype', label: 'Pump Subtype', type: 'text', required: false },
         ],

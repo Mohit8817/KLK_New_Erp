@@ -636,7 +636,11 @@ export function UP_AMC_Resco_PendingAMC() {
             sanction_load: d.sanction_load || d.volume || d.capacity || '—',
             plant_sc: d.plant_sc || d.plan_sc || d.plant_capacity || '—',
             beneficiary_name: d.beneficiary_name || d.contact_person || d.name || '',
+<<<<<<< HEAD
             beneficiary_contact: String(d.beneficiary_contact || d.contact_number || d.contact || d.mobile || d.contact_person_number || '').replace(/\D/g, '').slice(-10),
+=======
+            beneficiary_contact: d.beneficiary_contact || d.contact || d.mobile || d.contact_person_number || '',
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             amc_type: d.amc_type || '',
           };
           setSiteDetail(info);
@@ -1231,6 +1235,7 @@ export function UP_AMC_Resco_PendingAMC() {
                 <div style={{ padding: 24, textAlign: 'center', color: 'var(--ax-text-muted)' }}>
                   <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading site information…
                 </div>
+<<<<<<< HEAD
               ) : siteDetail ? (
                 <div className="resco-info-card">
                   <InfoItem label="State" value={siteDetail.state || 'UP'} />
@@ -1245,6 +1250,128 @@ export function UP_AMC_Resco_PendingAMC() {
               ) : (
                 <div style={{ padding: 20, textAlign: 'center', background: 'var(--ax-surface-subtle)', borderRadius: 8, color: 'var(--ax-text-muted)', fontSize: 13 }}>
                   Please select Year, Month and Site above to preview site details.
+=======
+              </div>
+
+              {/* Year, Month, Site Selectors */}
+              <div className="resco-form-grid resco-form-grid--3col" style={{ marginBottom: 'var(--ax-space-4)' }}>
+                {/* AMC Year */}
+                <div>
+                  <div className="ax-float ax-float--select">
+                    <select
+                      id="amc-year"
+                      className={`ax-float__input ${errors.year ? 'is-invalid' : ''}`}
+                      value={selectedYear}
+                      onChange={(e) => {
+                        setSelectedYear(e.target.value ? Number(e.target.value) : '');
+                        setSelectedMonth('');
+                        setSelectedSiteId('');
+                        clearError('year');
+                      }}
+                      disabled={loadingYears}
+                    >
+                      <option value="">Select Year</option>
+                      {years.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
+                    <label htmlFor="amc-year" className="ax-float__label">AMC Year *</label>
+                  </div>
+                  {errors.year && <div className="ax-field-feedback ax-field-feedback--error">{errors.year}</div>}
+                </div>
+
+                {/* AMC Month */}
+                <div>
+                  <div className="ax-float ax-float--select">
+                    <select
+                      id="amc-month"
+                      className={`ax-float__input ${errors.month ? 'is-invalid' : ''}`}
+                      value={selectedMonth}
+                      onChange={(e) => {
+                        setSelectedMonth(e.target.value);
+                        setSelectedSiteId('');
+                        clearError('month');
+                      }}
+                      disabled={loadingMonths || !selectedYear}
+                    >
+                      <option value="">{!selectedYear ? 'Select Year First' : 'Select Month'}</option>
+                      {months.map((m) => (
+                        <option key={m.id} value={m.id}>{m.label}</option>
+                      ))}
+                    </select>
+                    <label htmlFor="amc-month" className="ax-float__label">AMC Month *</label>
+                  </div>
+                  {errors.month && <div className="ax-field-feedback ax-field-feedback--error">{errors.month}</div>}
+                </div>
+
+                {/* Site Name */}
+                <div>
+                  <div className="ax-float ax-float--select">
+                    <select
+                      id="site-select"
+                      className={`ax-float__input ${errors.site ? 'is-invalid' : ''}`}
+                      value={selectedSiteId}
+                      onChange={(e) => {
+                        setSelectedSiteId(e.target.value);
+                        clearError('site');
+                      }}
+                      disabled={loadingSites || !selectedYear || !selectedMonth}
+                    >
+                      <option value="">
+                        {!selectedYear
+                          ? 'Select Year First'
+                          : !selectedMonth
+                          ? 'Select Month First'
+                          : loadingSites
+                          ? 'Loading sites…'
+                          : 'Select Site'}
+                      </option>
+                      {sites.map((s) => (
+                        <option key={s.id} value={s.id}>{s.label}</option>
+                      ))}
+                    </select>
+                    <label htmlFor="site-select" className="ax-float__label">Site Name *</label>
+                  </div>
+                  {errors.site && <div className="ax-field-feedback ax-field-feedback--error">{errors.site}</div>}
+                </div>
+              </div>
+
+              {/* Site Details Preview Card */}
+              {siteDetail && (
+                <div className="resco-info-box">
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">State</span>
+                    <span className="resco-info-val">{siteDetail.state || '—'}</span>
+                  </div>
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">District</span>
+                    <span className="resco-info-val">{siteDetail.district || '—'}</span>
+                  </div>
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">Department Name</span>
+                    <span className="resco-info-val">{siteDetail.dept_name || '—'}</span>
+                  </div>
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">Site Name</span>
+                    <span className="resco-info-val">{siteDetail.site_name || '—'}</span>
+                  </div>
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">Location</span>
+                    <span className="resco-info-val">{siteDetail.location || '—'}</span>
+                  </div>
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">CA NO.</span>
+                    <span className="resco-info-val">{siteDetail.ca_no || '—'}</span>
+                  </div>
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">Sanction Load (kVA)</span>
+                    <span className="resco-info-val">{siteDetail.sanction_load || '—'}</span>
+                  </div>
+                  <div className="resco-info-cell">
+                    <span className="resco-info-label">Plan SC (kVA)</span>
+                    <span className="resco-info-val">{siteDetail.plant_sc || '—'}</span>
+                  </div>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 </div>
               )}
             </div>

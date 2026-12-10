@@ -146,6 +146,7 @@ export function UP_Complaint_Resco_AssignedComplaint() {
           fd.append('close_sms', v.closeSms);
           if (item.site_name) fd.append('beneficiary_name', item.site_name);
           fd.append('r_file', v.file);
+<<<<<<< HEAD
           fd.append('r_file1', v.file);
           fd.append('file', v.file);
           const f2 = v.file1 || v.file;
@@ -153,6 +154,11 @@ export function UP_Complaint_Resco_AssignedComplaint() {
             fd.append('r_file2', f2);
             fd.append('file1', f2);
             fd.append('file2', f2);
+=======
+          if (v.file1) {
+            fd.append('r_file1', v.file1);
+            fd.append('r_file2', v.file1);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           }
           return upComplaintService.closeRescoComplaint(fd);
         },

@@ -26,10 +26,21 @@ export function resolveComplaintMediaUrl(path?: string | null): string {
   ) {
     return '';
   }
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed.replace(/\/uploads\/image\/uploads\//i, '/uploads/');
   }
   const clean = trimmed.replace(/^\/+/, '').replace(/^uploads\/image\/uploads\//i, 'uploads/');
+<<<<<<< HEAD
+=======
+=======
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const clean = trimmed.replace(/^\/+/, '');
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
   return `${MEDIA_ROOT}/${clean}`;
 }
 
@@ -143,6 +154,10 @@ export function normalizeOptions(raw: unknown): SelectOption[] {
           obj.farmer_name ??
           obj.name ??
           '';
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
         const farmerDisplay = obj.f_farmer_name
           ? obj.application_no
             ? `${String(obj.application_no).trim()} - ${String(obj.f_farmer_name).trim()}`
@@ -152,13 +167,27 @@ export function normalizeOptions(raw: unknown): SelectOption[] {
           obj.label ??
           farmerDisplay ??
           obj.f_customer_no ??
+<<<<<<< HEAD
+=======
+=======
+        const lbl =
+          obj.label ??
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
           obj.name ??
           obj.beneficiary_name ??
           obj.farmer_name ??
           obj.f_name ??
           obj.title ??
           obj.site_name ??
+<<<<<<< HEAD
           obj.location ??
+=======
+<<<<<<< HEAD
+          obj.location ??
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
           obj.district ??
           obj.post ??
           obj.village ??
@@ -312,6 +341,7 @@ export const complaintPortalService = {
         if (Array.isArray(v)) {
           if (k === 'vendors' || k === 'vendor') {
             vendors = normalizeOptions(v);
+<<<<<<< HEAD
           } else if (
             k.startsWith('district_') ||
             k.startsWith('village_') ||
@@ -323,6 +353,9 @@ export const complaintPortalService = {
             k === 'districts' ||
             k === 'blocks'
           ) {
+=======
+          } else if (k.startsWith('district_') || k.startsWith('village_')) {
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             breakdowns[k] = v;
           } else {
             tabLists[k] = v;
@@ -351,6 +384,7 @@ export const complaintPortalService = {
     const summary: Record<string, any> =
       root?.detail || root?.summary || root?.counts || {};
 
+<<<<<<< HEAD
     // Normalize common Kusum / OnGrid / SWP / SHL root count keys into summary
     if (root && typeof root === 'object' && !Array.isArray(root)) {
       if (root.total_complaint !== undefined) summary.total_complaint = root.total_complaint;
@@ -366,6 +400,31 @@ export const complaintPortalService = {
       else if (root.shl_com_close !== undefined) summary.close_complaint = root.shl_com_close;
 
       if (root.state !== undefined) summary.state = root.state;
+=======
+<<<<<<< HEAD
+    // Normalize common Kusum / OnGrid / SWP / SHL root count keys into summary
+    if (root && typeof root === 'object' && !Array.isArray(root)) {
+      if (root.total_complaint !== undefined) summary.total_complaint = root.total_complaint;
+      else if (root.total_swp_com !== undefined) summary.total_complaint = root.total_swp_com;
+      else if (root.total_shl_com !== undefined) summary.total_complaint = root.total_shl_com;
+
+      if (root.open_complaint !== undefined) summary.open_complaint = root.open_complaint;
+      else if (root.swp_com_open !== undefined) summary.open_complaint = root.swp_com_open;
+      else if (root.shl_com_open !== undefined) summary.open_complaint = root.shl_com_open;
+
+      if (root.close_complaint !== undefined) summary.close_complaint = root.close_complaint;
+      else if (root.swp_com_close !== undefined) summary.close_complaint = root.swp_com_close;
+      else if (root.shl_com_close !== undefined) summary.close_complaint = root.shl_com_close;
+
+      if (root.state !== undefined) summary.state = root.state;
+=======
+    // Normalize common Kusum / OnGrid root count keys into summary
+    if (root && typeof root === 'object' && !Array.isArray(root)) {
+      ['total_complaint', 'open_complaint', 'close_complaint', 'state'].forEach((k) => {
+        if (root[k] !== undefined) summary[k] = root[k];
+      });
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
     }
 
     const dynamicColumns = Array.isArray(root?.columns) ? root.columns : undefined;
@@ -393,8 +452,23 @@ export const complaintPortalService = {
     const res = await apiRequest<any>(url, { method: 'GET' });
     const root = unwrapApiData(res);
     return {
+<<<<<<< HEAD
       complaint: root?.complaint || root?.$complaint || root?.record || root?.details || root || {},
       vendors: normalizeOptions(root?.vendors || root?.vendor || root?.vendor_list || root?.vendors_list || []),
+=======
+<<<<<<< HEAD
+      complaint: root?.complaint || root?.$complaint || root?.record || root?.details || root || {},
+      vendors: normalizeOptions(root?.vendors || root?.vendor || root?.vendor_list || root?.vendors_list || []),
+=======
+<<<<<<< HEAD
+      complaint: root?.complaint || root?.$complaint || root?.record || root?.details || root || {},
+      vendors: normalizeOptions(root?.vendors || root?.vendor || root?.vendor_list || root?.vendors_list || []),
+=======
+      complaint: root?.complaint || root || {},
+      vendors: normalizeOptions(root?.vendors || root?.vendor || []),
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
     };
   },
 
@@ -416,7 +490,19 @@ export const complaintPortalService = {
     const ok = res?.success !== false && res?.status !== false;
     return {
       success: ok,
+<<<<<<< HEAD
       message: ok ? res?.message || 'Updated successfully.' : extractApiError(res, 400),
+=======
+<<<<<<< HEAD
+      message: ok ? res?.message || 'Updated successfully.' : extractApiError(res, 400),
+=======
+<<<<<<< HEAD
+      message: ok ? res?.message || 'Updated successfully.' : extractApiError(res, 400),
+=======
+      message: res?.message || (ok ? 'Updated successfully.' : 'Action failed.'),
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
       data: unwrapApiData(res),
     };
   },

@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../shell/PageHead';
+<<<<<<< HEAD
 import { SkeletonLine, SkeletonRect } from '../../../common';
+=======
+<<<<<<< HEAD
+import { SkeletonLine, SkeletonRect } from '../../../common';
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
 import {
   SINGLE_CARD_FORM_CSS,
   FloatingInput,
@@ -192,12 +199,25 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
                 const keys = [f.name, ...(f.hydrateKeys || [])];
                 for (const k of keys) {
                   if (rec[k] !== undefined && rec[k] !== null && String(rec[k]).trim() !== '') {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
                     let s = String(rec[k]).trim();
                     while ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
                       s = s.slice(1, -1).trim();
                     }
+<<<<<<< HEAD
                     hydrated[f.name] =
                       f.type === 'date' ? toInputDate(s) || s : s;
+=======
+                    hydrated[f.name] =
+                      f.type === 'date' ? toInputDate(s) || s : s;
+=======
+                    hydrated[f.name] =
+                      f.type === 'date' ? toInputDate(rec[k]) || String(rec[k]) : String(rec[k]);
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
                     break;
                   }
                 }
@@ -212,6 +232,10 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
                 try {
                   const loaded = await f.loadOptions(hydrated);
                   if (!cancelled && Array.isArray(loaded) && loaded.length > 0) {
+<<<<<<< HEAD
+                    const normalized = normalizeOptions(loaded);
+=======
+<<<<<<< HEAD
                     const normalized = normalizeOptions(loaded);
                     setDynamicOptions((p) => ({
                       ...p,
@@ -224,6 +248,23 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
                         setValues((p) => ({ ...p, [f.name]: match.value }));
                       }
                     }
+=======
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+                    setDynamicOptions((p) => ({
+                      ...p,
+                      [f.name]: normalized,
+                    }));
+<<<<<<< HEAD
+                    if (!hydrated[f.name] && f.alsoSubmitOptionLabelAs && hydrated[f.alsoSubmitOptionLabelAs]) {
+                      const targetLbl = String(hydrated[f.alsoSubmitOptionLabelAs]).trim().toLowerCase();
+                      const match = normalized.find((o) => o.label.trim().toLowerCase() === targetLbl);
+                      if (match) {
+                        setValues((p) => ({ ...p, [f.name]: match.value }));
+                      }
+                    }
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
                   }
                 } catch {
                   // keep edit response options
@@ -303,12 +344,29 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
   };
 
   const getFieldOptions = (field: ComplaintFormFieldConfig): SelectOption[] => {
+<<<<<<< HEAD
+    const prep = field.prependOptions || [];
+    if (dynamicOptions[field.name]?.length) return [...prep, ...dynamicOptions[field.name]];
+=======
+<<<<<<< HEAD
     const prep = field.prependOptions || [];
     if (dynamicOptions[field.name]?.length) return [...prep, ...dynamicOptions[field.name]];
     if (field.optionsKey && dynamicOptions[field.optionsKey]?.length) {
       return [...prep, ...dynamicOptions[field.optionsKey]];
     }
     return [...prep, ...toOptionList(field.options)];
+=======
+    if (dynamicOptions[field.name]?.length) return dynamicOptions[field.name];
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+    if (field.optionsKey && dynamicOptions[field.optionsKey]?.length) {
+      return [...prep, ...dynamicOptions[field.optionsKey]];
+    }
+<<<<<<< HEAD
+    return [...prep, ...toOptionList(field.options)];
+=======
+    return toOptionList(field.options);
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
   };
 
   const handleFieldChange = async (field: ComplaintFormFieldConfig, nextVal: string) => {
@@ -324,6 +382,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
     }
 
     const allFields = sections.flatMap((s) => s.fields);
+<<<<<<< HEAD
     // Collect direct + transitive dependent fields (e.g., district -> block -> village -> beneficiary)
     const depNames = new Set<string>();
     const queue = [field.name];
@@ -337,6 +396,9 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
       });
     }
     const dependents = allFields.filter((f) => depNames.has(f.name));
+=======
+    const dependents = allFields.filter((f) => f.dependsOn?.includes(field.name));
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     dependents.forEach((dep) => {
       updatedValues[dep.name] = dep.type === 'checklist' ? [] : '';
     });
@@ -375,12 +437,15 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
     if (nextVal) {
       for (const dep of dependents) {
         if (!dep.loadOptions) continue;
+<<<<<<< HEAD
         // Only trigger cascading lookup once every required parent dependency is selected
         const allParentsSelected =
           !dep.dependsOn ||
           dep.dependsOn.every((parent) => String(updatedValues[parent] ?? '').trim() !== '');
         if (!allParentsSelected) continue;
 
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         setLoadingField((p) => ({ ...p, [dep.name]: true }));
         try {
           const loaded = await dep.loadOptions(updatedValues);
@@ -436,7 +501,14 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
 
     for (const f of allFields) {
       if (!f.required) continue;
+<<<<<<< HEAD
       if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
+=======
+<<<<<<< HEAD
+      if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
       if (f.type === 'file') {
         if (!isEditing && !files[f.name] && !existingFiles[f.name]) {
           setErrorMsg(`${f.label} is required.`);
@@ -461,7 +533,14 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
     }
 
     for (const f of allFields) {
+<<<<<<< HEAD
       if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
+=======
+<<<<<<< HEAD
+      if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
       if (f.type === 'file' && files[f.name]) {
         const maxMb = f.maxSizeMb ?? 5;
         if (files[f.name]!.size > maxMb * 1024 * 1024) {
@@ -470,6 +549,10 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
           return;
         }
       }
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
       const raw = values[f.name];
       const str = raw !== undefined && raw !== null ? String(raw).trim() : '';
       if (str && f.exactDigits && (!/^\d+$/.test(str) || str.length !== f.exactDigits)) {
@@ -482,6 +565,11 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
+<<<<<<< HEAD
+=======
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
     }
 
     setLoading(true);
@@ -519,9 +607,19 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
             if (f.type === 'date' && f.submitDateFormat === 'dd-mm-yyyy') {
               formatted = toDdMmYyyy(formatted);
             }
+<<<<<<< HEAD
             const targetKey = isEditing && f.editSubmitKey ? f.editSubmitKey : f.name;
             fd.append(targetKey, formatted);
             submittedKeys.add(targetKey);
+=======
+<<<<<<< HEAD
+            const targetKey = isEditing && f.editSubmitKey ? f.editSubmitKey : f.name;
+            fd.append(targetKey, formatted);
+            submittedKeys.add(targetKey);
+=======
+            fd.append(f.name, formatted);
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
             submittedKeys.add(f.name);
           }
         }
@@ -567,7 +665,14 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
   };
 
   const renderField = (field: ComplaintFormFieldConfig) => {
+<<<<<<< HEAD
     if (field.visibleWhen && !field.visibleWhen(values, isEditing)) return null;
+=======
+<<<<<<< HEAD
+    if (field.visibleWhen && !field.visibleWhen(values, isEditing)) return null;
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
     const val = values[field.name] ?? '';
     const spanClass =
       field.colSpan === 'full'
@@ -917,6 +1022,10 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
         </div>
 
         <div className="ax-card__body">
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
           {initialLoading ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }} aria-busy="true" aria-label="Loading form">
               {sections.map((sec, idx) => (
@@ -937,6 +1046,8 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
                     {Array.from({ length: Math.min(sec.fields.length || 4, 8) }).map((_, fIdx) => (
                       <SkeletonRect key={fIdx} width="100%" height={44} borderRadius="var(--ax-radius-md)" />
                     ))}
+<<<<<<< HEAD
+=======
                   </div>
                 </div>
               ))}
@@ -1027,6 +1138,152 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
               </div>
             </>
           )}
+=======
+          {sections.map((sec, idx) => (
+            <div key={sec.id}>
+              {idx > 0 && <hr className="swp-section-divider" />}
+
+              <div
+                ref={(el) => {
+                  sectionRefs.current[sec.id] = el;
+                }}
+                className="swp-section-block"
+              >
+                <div className="swp-section-header">
+                  <div className="swp-section-title-wrap">
+                    <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                      {idx + 1}. {sec.title}
+                    </h3>
+                    {sec.description && (
+                      <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
+                        {sec.description}
+                      </span>
+                    )}
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+                  </div>
+                </div>
+              ))}
+              <div
+                style={{
+                  marginTop: 12,
+                  paddingTop: 20,
+                  borderTop: '1px solid #e2e8f0',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 12,
+                }}
+              >
+                <SkeletonRect width={96} height={38} borderRadius="var(--ax-radius-md)" />
+                <SkeletonRect width={200} height={38} borderRadius="var(--ax-radius-md)" />
+              </div>
+            </div>
+          ) : (
+            <>
+              {sections.map((sec, idx) => (
+                <div key={sec.id}>
+                  {idx > 0 && <hr className="swp-section-divider" />}
+
+<<<<<<< HEAD
+                  <div
+                    ref={(el) => {
+                      sectionRefs.current[sec.id] = el;
+                    }}
+                    className="swp-section-block"
+                  >
+                    <div className="swp-section-header">
+                      <div className="swp-section-title-wrap">
+                        <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                          {idx + 1}. {sec.title}
+                        </h3>
+                        {sec.description && (
+                          <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
+                            {sec.description}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          sec.columns === 1
+                            ? '1fr'
+                            : 'repeat(auto-fit, minmax(260px, 1fr))',
+                        gap: 16,
+                      }}
+                    >
+                      {sec.fields.map((field) => renderField(field))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <div
+                style={{
+                  marginTop: 32,
+                  paddingTop: 20,
+                  borderTop: '1px solid #e2e8f0',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: 12,
+                }}
+              >
+                <Link to={config.routes.view} className="ax-btn ax-btn--secondary">
+                  Cancel
+                </Link>
+                <button
+                  type="submit"
+                  className="ax-btn ax-btn--primary"
+                  disabled={loading}
+                  style={{ minWidth: 200, fontWeight: 700 }}
+                >
+                  {loading ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <span className="ax-spinner" /> {isEditing ? 'Updating...' : 'Submitting...'}
+                    </span>
+                  ) : isEditing ? (
+                    config.form.editSubmitLabel || `Update ${config.categoryLabel}`
+                  ) : (
+                    config.form.submitLabel || `Submit ${config.categoryLabel} →`
+                  )}
+                </button>
+              </div>
+            </>
+          )}
+=======
+          <div
+            style={{
+              marginTop: 32,
+              paddingTop: 20,
+              borderTop: '1px solid #e2e8f0',
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 12,
+            }}
+          >
+            <Link to={config.routes.view} className="ax-btn ax-btn--secondary">
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              className="ax-btn ax-btn--primary"
+              disabled={loading}
+              style={{ minWidth: 200, fontWeight: 700 }}
+            >
+              {loading ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span className="ax-spinner" /> {isEditing ? 'Updating...' : 'Submitting...'}
+                </span>
+              ) : isEditing ? (
+                config.form.editSubmitLabel || `Update ${config.categoryLabel}`
+              ) : (
+                config.form.submitLabel || `Submit ${config.categoryLabel} →`
+              )}
+            </button>
+          </div>
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
         </div>
       </form>
     </div>

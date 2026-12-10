@@ -82,7 +82,11 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
+<<<<<<< HEAD
 /* ───────── Responsive page CSS (Exact Assam SWP View Assign reference) ───────── */
+=======
+/* ───────── Responsive page CSS (Exact Kashmir SRT 70MW Reference) ───────── */
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
