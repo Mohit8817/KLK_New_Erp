@@ -1,0 +1,641 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { PageHead } from '../../shell/PageHead';
+import {
+  SINGLE_CARD_FORM_CSS,
+  FloatingInput,
+  UploadDropzone,
+  StatusFeedbackBanners,
+} from '../../Vendor-Management/up/Installation/upInstallationShared';
+import { mainPortalService, normalizeOptions } from './mainPortalService';
+import type {
+  MainPortalFormFieldConfig,
+  MainPortalModuleConfig,
+  SelectOption,
+} from './mainPortalTypes';
+
+const FORM_EXTRA_CSS = `
+  ${SINGLE_CARD_FORM_CSS}
+  .swp-inst-form .ax-float textarea.ax-float__input {
+    height: auto;
+    min-height: 92px;
+    padding-top: 20px;
+    padding-bottom: 10px;
+    resize: vertical;
+  }
+  .swp-inst-form .ax-float textarea.ax-float__input + .ax-float__label {
+    top: 18px;
+    transform: translateY(-50%);
+  }
+  .swp-inst-form .ax-float textarea.ax-float__input:focus + .ax-float__label,
+  .swp-inst-form .ax-float textarea.ax-float__input:not(:placeholder-shown) + .ax-float__label,
+  .swp-inst-form .ax-float__label.floating,
+  .swp-inst-form .ax-float__label.has-val {
+    top: 0;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .swp-inst-form .swp-field-span-2 { grid-column: span 2; }
+  .swp-inst-form .swp-field-span-full { grid-column: 1 / -1; }
+  .swp-inst-form .mp-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .swp-inst-form .mp-form-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .swp-inst-form .mp-form-grid--1 {
+    grid-template-columns: 1fr;
+  }
+  @media (max-width: 900px) {
+    .swp-inst-form .mp-form-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .swp-inst-form .swp-field-span-2,
+    .swp-inst-form .swp-field-span-full { grid-column: 1 / -1; }
+    .swp-inst-form .mp-form-grid,
+    .swp-inst-form .mp-form-grid--3 { grid-template-columns: 1fr; }
+  }
+`;
+
+function toOptionList(raw?: SelectOption[] | string[]): SelectOption[] {
+  if (!raw || !Array.isArray(raw)) return [];
+  return raw.map((item) => (typeof item === 'string' ? { value: item, label: item } : item));
+}
+
+function downloadSampleCsv(headers: string[], filename: string) {
+  const csv = `${headers.join(',')}\r\n`;
+  const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function MainPortalFormTemplate({ config }: { config: MainPortalModuleConfig }) {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get('edit') || searchParams.get('id');
+  const isEditing = Boolean(editId);
+
+  const sections = config.form?.sections || [];
+  const [values, setValues] = useState<Record<string, any>>({});
+  const [dynamicOptions, setDynamicOptions] = useState<Record<string, SelectOption[]>>({});
+  const [files, setFiles] = useState<Record<string, File | null>>({});
+  const [filePreviews, setFilePreviews] = useState<Record<string, string | undefined>>({});
+  const [existingFileNames, setExistingFileNames] = useState<Record<string, string | undefined>>({});
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const scrollTo = (id: string) => {
+    sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // Initial Load: Master Options & Edit Record Hydration
+  useEffect(() => {
+    let cancelled = false;
+    const defaults: Record<string, any> = {};
+    sections.forEach((sec) => {
+      sec.fields.forEach((f) => {
+        if (f.defaultValue !== undefined) defaults[f.name] = f.defaultValue;
+        else if (f.type === 'date') defaults[f.name] = new Date().toISOString().slice(0, 10);
+        else defaults[f.name] = '';
+      });
+    });
+
+    const load = async () => {
+      setInitialLoading(true);
+      setErrorMsg('');
+      try {
+        const initEndpoint =
+          isEditing && editId && config.apis.editFetch
+            ? config.apis.editFetch(editId)
+            : config.apis.formInit;
+
+        const initRes = await mainPortalService.fetchFormInit(initEndpoint);
+        if (cancelled) return;
+
+        const initData = initRes.data || {};
+        const optsMap: Record<string, SelectOption[]> = {};
+        sections.forEach((sec) => {
+          sec.fields.forEach((f) => {
+            if (f.optionsKey && initData[f.optionsKey]) {
+              optsMap[f.name] = normalizeOptions(initData[f.optionsKey]);
+            }
+          });
+        });
+
+        const hydrated = { ...defaults };
+        const existingFiles: Record<string, string | undefined> = {};
+        if (isEditing && initData && typeof initData === 'object') {
+          const record = initData.record || initData.item || initData.swp || initData.ssl || initData.data || initData;
+          sections.forEach((sec) => {
+            sec.fields.forEach((f) => {
+              let rawVal = record[f.name];
+              if ((rawVal === undefined || rawVal === null) && f.name === 'pincode') {
+                rawVal = record.pin;
+              }
+              if (f.type === 'file') {
+                const fileOrUrl = rawVal || record[`${f.name}_url`];
+                if (fileOrUrl) existingFiles[f.name] = String(fileOrUrl).split('/').pop();
+              } else if (rawVal !== undefined && rawVal !== null) {
+                hydrated[f.name] = String(rawVal);
+              }
+            });
+          });
+        }
+
+        setValues(hydrated);
+        setDynamicOptions(optsMap);
+        setExistingFileNames(existingFiles);
+      } catch (err: any) {
+        if (!cancelled) setErrorMsg(err?.message || `Failed to load ${config.title} form data.`);
+      } finally {
+        if (!cancelled) setInitialLoading(false);
+      }
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [config.apis, config.title, editId, isEditing, sections]);
+
+  // Dependent loadOptions trigger when watched values change
+  const depFields = useMemo(
+    () => sections.flatMap((s) => s.fields).filter((f) => typeof f.loadOptions === 'function'),
+    [sections]
+  );
+
+  const depKey = useMemo(
+    () =>
+      depFields
+        .map((f) => `${f.name}:${(f.dependsOn || []).map((d) => String(values[d] ?? '')).join('|')}`)
+        .join(';'),
+    [depFields, values]
+  );
+
+  useEffect(() => {
+    if (!depFields.length) return;
+    let cancelled = false;
+    depFields.forEach((f) => {
+      const hasAllDeps = !f.dependsOn?.length || f.dependsOn.every((d) => Boolean(String(values[d] ?? '').trim()));
+      if (!hasAllDeps || !f.loadOptions) return;
+      void f.loadOptions(values).then((opts) => {
+        if (!cancelled) {
+          setDynamicOptions((prev) => ({ ...prev, [f.name]: opts }));
+        }
+      }).catch(() => {});
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [depKey]);
+
+  // Revoke object URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(filePreviews).forEach((url) => {
+        if (url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
+    };
+  }, [filePreviews]);
+
+  const handleFieldChange = (field: MainPortalFormFieldConfig, nextVal: any) => {
+    setValues((prev) => ({ ...prev, [field.name]: nextVal }));
+  };
+
+  const handleFileSelect = (fieldName: string, selected: File) => {
+    setFiles((prev) => ({ ...prev, [fieldName]: selected }));
+    setFilePreviews((prev) => {
+      const oldUrl = prev[fieldName];
+      if (oldUrl && oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
+      return {
+        ...prev,
+        [fieldName]: selected.type.startsWith('image/') ? URL.createObjectURL(selected) : undefined,
+      };
+    });
+  };
+
+  const handleFileRemove = (fieldName: string) => {
+    setFiles((prev) => ({ ...prev, [fieldName]: null }));
+    setFilePreviews((prev) => {
+      const oldUrl = prev[fieldName];
+      if (oldUrl && oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
+      return { ...prev, [fieldName]: undefined };
+    });
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    for (const sec of sections) {
+      for (const f of sec.fields) {
+        if (f.visibleWhen && !f.visibleWhen(values, isEditing)) continue;
+        if (f.type === 'file') {
+          const picked = files[f.name];
+          if (f.required && !picked && !isEditing && !existingFileNames[f.name]) {
+            setErrorMsg(`${f.label} is required.`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const maxBytes = (f.maxSizeMb ?? (config.form?.isBulkUpload ? 10 : 5)) * 1024 * 1024;
+          if (picked && picked.size > maxBytes) {
+            setErrorMsg(`${f.label} size must not exceed ${f.maxSizeMb ?? (config.form?.isBulkUpload ? 10 : 5)} MB.`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+        } else if (f.required && !String(values[f.name] ?? '').trim()) {
+          setErrorMsg(`${f.label} is required.`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+      }
+    }
+
+    const endpoint = isEditing
+      ? config.apis.update || config.apis.create
+      : config.mode === 'upload'
+      ? config.apis.upload || config.apis.create
+      : config.apis.create;
+
+    if (!endpoint) {
+      setErrorMsg('API endpoint is not configured for this form.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const fd = new FormData();
+    if (isEditing && editId) fd.append('id', editId);
+    fd.append('state', config.state);
+
+    sections.forEach((sec) => {
+      sec.fields.forEach((f) => {
+        if (f.visibleWhen && !f.visibleWhen(values, isEditing)) return;
+        if (f.type === 'file') {
+          if (files[f.name]) fd.append(f.name, files[f.name] as File);
+        } else {
+          fd.append(f.name, String(values[f.name] ?? '').trim());
+        }
+      });
+    });
+
+    setLoading(true);
+    try {
+      const submitMethod = isEditing ? (config.apis.updateMethod || 'POST') : 'POST';
+      const res = await mainPortalService.submitForm(endpoint, fd, submitMethod);
+      setSuccessMsg(res?.message || `${config.title} ${isEditing ? 'updated' : 'saved'} successfully!`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (config.viewRoute) {
+        setTimeout(() => {
+          navigate(config.viewRoute!);
+        }, 1200);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || `Failed to ${isEditing ? 'update' : 'submit'} ${config.title}.`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const allOptionsFor = useMemo(() => {
+    const map: Record<string, SelectOption[]> = {};
+    sections.forEach((sec) => {
+      sec.fields.forEach((f) => {
+        map[f.name] = dynamicOptions[f.name]?.length ? dynamicOptions[f.name] : toOptionList(f.options);
+      });
+    });
+    return map;
+  }, [dynamicOptions, sections]);
+
+  const pageTitle = isEditing ? `Edit ${config.stateLabel} ${config.title} #${editId}` : `${config.stateLabel} ${config.title}`;
+
+  return (
+    <div className="ax-page swp-inst-form">
+      <style>{FORM_EXTRA_CSS}</style>
+
+      <PageHead
+        title={pageTitle}
+        subtitle="The field labels marked with * are required input fields."
+        breadcrumbs={config.breadcrumbs}
+        actions={
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {config.form?.isBulkUpload && config.form?.sampleHeaders?.length && (
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary ax-btn--sm"
+                onClick={() =>
+                  downloadSampleCsv(
+                    config.form!.sampleHeaders!,
+                    config.form!.sampleFilename || `${config.key}-sample.csv`
+                  )
+                }
+              >
+                Download Sample CSV
+              </button>
+            )}
+            {config.viewRoute && (
+              <Link to={config.viewRoute} className="ax-btn ax-btn--primary ax-btn--sm">
+                View {config.subCategory || config.category} Data
+              </Link>
+            )}
+          </div>
+        }
+      />
+
+      <StatusFeedbackBanners
+        errorMsg={errorMsg}
+        successMsg={successMsg}
+        onClearError={() => setErrorMsg('')}
+        onClearSuccess={() => setSuccessMsg('')}
+      />
+
+      <form onSubmit={handleSubmit} className="ax-card">
+        <div className="ax-card__header">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <h2
+                className="ax-card__title"
+                style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}
+              >
+                {isEditing ? `Edit ${config.title} (#${editId})` : `${config.stateLabel} — ${config.title}`}
+              </h2>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
+                The field labels marked with * are required input fields.
+              </p>
+            </div>
+            {initialLoading ? (
+              <span style={{ fontSize: 12, color: '#2563eb', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span className="ax-spinner" /> Loading master data...
+              </span>
+            ) : (
+              <span
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  background: '#eff6ff',
+                  color: '#2563eb',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                }}
+              >
+                {config.stateLabel} • {config.subCategory || config.category}
+              </span>
+            )}
+          </div>
+
+          {sections.length > 0 && (
+            <div className="swp-section-pills">
+              {sections.map((sec, idx) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  className="swp-section-pill-btn"
+                  onClick={() => scrollTo(sec.id)}
+                >
+                  <span className="pill-num">{idx + 1}</span> {sec.pillLabel || sec.title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="ax-card__body">
+          {sections.map((sec, sIdx) => {
+            const secHasRequired = sec.fields.some((f) => f.required);
+            return (
+              <div key={sec.id}>
+                {sIdx > 0 && <hr className="swp-section-divider" />}
+
+                <div
+                  ref={(el) => {
+                    sectionRefs.current[sec.id] = el;
+                  }}
+                  className="swp-section-block"
+                >
+                  <div className="swp-section-header">
+                    <div className="swp-section-title-wrap">
+                      <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                        {sIdx + 1}. {sec.title}{' '}
+                        {secHasRequired && <span style={{ color: '#ef4444' }}>*</span>}
+                      </h3>
+                      {sec.description && (
+                        <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
+                          {sec.description}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    className={`mp-form-grid ${
+                      sec.columns === 3 ? 'mp-form-grid--3' : sec.columns === 1 ? 'mp-form-grid--1' : ''
+                    }`}
+                  >
+                    {sec.fields.map((field) => {
+                      if (field.visibleWhen && !field.visibleWhen(values, isEditing)) return null;
+                      const spanClass =
+                        field.colSpan === 'full'
+                          ? 'swp-field-span-full'
+                          : field.colSpan === 2
+                          ? 'swp-field-span-2'
+                          : '';
+
+                      if (field.type === 'file') {
+                        return (
+                          <div key={field.name} className={spanClass || 'swp-field-span-full'}>
+                            <div style={{ maxWidth: 540 }}>
+                              <UploadDropzone
+                                id={`mp-file-${field.name}`}
+                                label={field.label}
+                                required={field.required && !isEditing}
+                                accept={field.accept || '.pdf,.jpg,.jpeg,.png'}
+                                helperText={field.helperText || 'PDF, JPG, JPEG or PNG (Max 5 MB)'}
+                                existingFileLabel={existingFileNames[field.name]}
+                                disabled={loading}
+                                file={files[field.name] || null}
+                                preview={filePreviews[field.name]}
+                                onSelect={(f) => handleFileSelect(field.name, f)}
+                                onRemove={() => handleFileRemove(field.name)}
+                              />
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      if (field.type === 'textarea') {
+                        const val = String(values[field.name] ?? '');
+                        return (
+                          <div key={field.name} className={`ax-float ${spanClass || 'swp-field-span-full'}`}>
+                            <textarea
+                              id={`mp-${field.name}`}
+                              name={field.name}
+                              rows={field.rows || 3}
+                              value={val}
+                              required={field.required}
+                              disabled={loading || field.disabled}
+                              readOnly={field.readOnly}
+                              placeholder={field.placeholder || field.label}
+                              onChange={(e) => handleFieldChange(field, e.target.value)}
+                              className="ax-float__input"
+                            />
+                            <label
+                              htmlFor={`mp-${field.name}`}
+                              className={`ax-float__label ${val ? 'has-val' : ''}`}
+                            >
+                              {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
+                            </label>
+                          </div>
+                        );
+                      }
+
+                      if (field.type === 'select') {
+                        const opts = allOptionsFor[field.name] || [];
+                        const val = String(values[field.name] ?? '');
+                        return (
+                          <div key={field.name} className={`ax-float ${spanClass}`}>
+                            <select
+                              id={`mp-${field.name}`}
+                              name={field.name}
+                              value={val}
+                              required={field.required}
+                              disabled={loading || initialLoading || field.disabled}
+                              onChange={(e) => handleFieldChange(field, e.target.value)}
+                              className="ax-float__input"
+                            >
+                              <option value="">-- Select {field.label} --</option>
+                              {opts.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                            <label htmlFor={`mp-${field.name}`} className="ax-float__label floating">
+                              {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
+                            </label>
+                          </div>
+                        );
+                      }
+
+                      if (field.type === 'radio') {
+                        const opts = toOptionList(field.options);
+                        return (
+                          <div
+                            key={field.name}
+                            className={spanClass}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 16,
+                              padding: '8px 14px',
+                              border: '1px solid var(--ax-border, #cbd5e1)',
+                              borderRadius: 8,
+                              minHeight: 46,
+                            }}
+                          >
+                            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ax-text-muted)' }}>
+                              {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
+                            </span>
+                            {opts.map((opt) => (
+                              <label
+                                key={opt.value}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}
+                              >
+                                <input
+                                  type="radio"
+                                  name={field.name}
+                                  value={opt.value}
+                                  checked={String(values[field.name] ?? '') === opt.value}
+                                  onChange={(e) => handleFieldChange(field, e.target.value)}
+                                  style={{ accentColor: '#2563eb' }}
+                                />
+                                <span>{opt.label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div key={field.name} className={spanClass}>
+                          <FloatingInput
+                            label={field.label}
+                            name={field.name}
+                            type={field.type === 'readonly' ? 'text' : field.type}
+                            value={String(values[field.name] ?? '')}
+                            required={field.required}
+                            disabled={loading || field.disabled}
+                            readOnly={field.readOnly || field.type === 'readonly'}
+                            placeholder={field.placeholder}
+                            onChange={(e) => handleFieldChange(field, e.target.value)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          <div
+            style={{
+              marginTop: 32,
+              paddingTop: 20,
+              borderTop: '1px solid #e2e8f0',
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 12,
+            }}
+          >
+            {config.viewRoute ? (
+              <Link to={config.viewRoute} className="ax-btn ax-btn--secondary">
+                Cancel
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary"
+                onClick={() => navigate(-1)}
+                disabled={loading}
+              >
+                Cancel
+              </button>
+            )}
+            <button
+              type="submit"
+              className="ax-btn ax-btn--primary"
+              disabled={loading || initialLoading}
+              style={{ minWidth: 200, fontWeight: 700 }}
+            >
+              {loading ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span className="ax-spinner" /> {isEditing ? 'Updating...' : 'Submitting...'}
+                </span>
+              ) : isEditing ? (
+                `Update ${config.title}`
+              ) : (
+                `${config.form?.submitLabel || `Submit ${config.title}`} →`
+              )}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default MainPortalFormTemplate;

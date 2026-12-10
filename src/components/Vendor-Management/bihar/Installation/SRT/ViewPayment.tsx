@@ -308,41 +308,88 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ── In-Row Media File Thumbnail Component ── */
-function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
+/* ── In-Row Media File Thumbnail Component (small box preview) ── */
+function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (file: string) => void }) {
+  const [broken, setBroken] = useState(false);
+
   if (!file) {
     return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
+  const url = resolveBiharMediaUrl(file);
   const isPdf = /\.pdf($|\?)/i.test(file);
+  const isHeic = /\.heic($|\?)/i.test(file);
   const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
 
+  const iconBox = (color: string, label: string, path: ReactNode) => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} style={{ width: 18, height: 18 }}>
+        {path}
+      </svg>
+      <span style={{ fontSize: 9, fontWeight: 700, color, lineHeight: 1 }}>{label}</span>
+    </div>
+  );
+
+  const docPath = (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+    </>
+  );
+
   return (
-    <button
-      type="button"
+    <div
       onClick={() => onClick(file)}
+      title="Click to preview file"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 6,
-        padding: '3px 8px',
-        borderRadius: 6,
+        justifyContent: 'center',
+        width: 44,
+        height: 44,
+        borderRadius: 8,
         border: '1px solid #cbd5e1',
         background: '#f8fafc',
         cursor: 'pointer',
-        fontSize: 11.5,
-        color: '#2563eb',
-        fontWeight: 600,
-        maxWidth: 160,
         overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+        position: 'relative',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+        transition: 'all 0.15s ease',
       }}
-      title={`Preview ${file}`}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'scale(1.06)';
+        e.currentTarget.style.borderColor = '#2563eb';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'scale(1)';
+        e.currentTarget.style.borderColor = '#cbd5e1';
+      }}
     >
-      <span>{isPdf ? '📄' : isImage ? '🖼' : '📎'}</span>
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.split('/').pop()}</span>
-    </button>
+      {isImage && !broken ? (
+        <img
+          src={url}
+          alt="Thumbnail"
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={() => setBroken(true)}
+        />
+      ) : isImage && broken ? (
+        <span style={{ fontSize: 10, fontWeight: 700, color: '#2563eb' }}>IMG</span>
+      ) : isPdf ? (
+        iconBox('#ef4444', 'PDF', docPath)
+      ) : isHeic ? (
+        iconBox(
+          '#8b5cf6',
+          'HEIC',
+          <>
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </>
+        )
+      ) : (
+        iconBox('#2563eb', 'DOC', docPath)
+      )}
+    </div>
   );
 }
 
@@ -1090,12 +1137,13 @@ export function BiharSRTInstallationViewPayment() {
                 <th className="ax-table__th">{tabLabel} Amount</th>
                 <th className="ax-table__th">Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>{tabLabel} Status</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={14} style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b' }}>
+                  <td colSpan={15} style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       <div className="ax-spinner" style={{ width: 18, height: 18 }} />
                       <span>Loading payments data from API...</span>
@@ -1104,7 +1152,7 @@ export function BiharSRTInstallationViewPayment() {
                 </tr>
               ) : filteredPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={14} style={{ padding: 0 }}>
+                  <td colSpan={15} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No payment requests found"
                       message={searchQuery ? 'No records match your search criteria.' : 'No payment requests available.'}
@@ -1140,25 +1188,37 @@ export function BiharSRTInstallationViewPayment() {
                         {r.remarks || '-'}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <StatusBadge map={PAY_STATUS} value={r.pay_status} />
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {r.pay_status === 1 ? (
-                          <StatusBadge map={PAY_STATUS} value={r.pay_status} />
+                          <button
+                            type="button"
+                            disabled
+                            title={`Payment completed & disbursed (${tabLabel}). Further action is locked.`}
+                            className="ax-btn ax-btn--secondary ax-btn--sm"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              opacity: 0.65,
+                              cursor: 'not-allowed',
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            Locked
+                          </button>
                         ) : (
                           <button
                             type="button"
                             onClick={() => openPaymentModal(r)}
-                            className="ax-btn ax-btn--warning ax-btn--primary ax-btn--sm"
-                            style={{
-                              minHeight: 28,
-                              height: 28,
-                              padding: '0 12px',
-                              fontSize: 12,
-                              fontWeight: 700,
-                              borderRadius: 6,
-                              cursor: 'pointer',
-                            }}
-                            title="Click to update payment"
+                            className="ax-btn ax-btn--primary ax-btn--sm"
                           >
-                            Pending
+                            Disburse
                           </button>
                         )}
                       </td>

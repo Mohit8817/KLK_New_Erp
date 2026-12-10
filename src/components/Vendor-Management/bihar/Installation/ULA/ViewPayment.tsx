@@ -370,41 +370,88 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ── In-Row Media File Thumbnail Component ── */
-function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
+/* ── In-Row Media File Thumbnail Component (small 44x44 box preview) ── */
+function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (file: string) => void }) {
+  const [broken, setBroken] = useState(false);
+
   if (!file) {
     return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
+  const url = resolveBiharMediaUrl(file);
   const isPdf = /\.pdf($|\?)/i.test(file);
+  const isHeic = /\.heic($|\?)/i.test(file);
   const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
 
+  const docPath = (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+    </>
+  );
+
+  const iconBox = (color: string, label: string, path: ReactNode) => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} style={{ width: 18, height: 18 }}>
+        {path}
+      </svg>
+      <span style={{ fontSize: 9, fontWeight: 700, color, lineHeight: 1 }}>{label}</span>
+    </div>
+  );
+
   return (
-    <button
-      type="button"
+    <div
       onClick={() => onClick(file)}
+      title="Click to preview file"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 6,
-        padding: '3px 8px',
-        borderRadius: 6,
+        justifyContent: 'center',
+        width: 44,
+        height: 44,
+        borderRadius: 8,
         border: '1px solid #cbd5e1',
         background: '#f8fafc',
         cursor: 'pointer',
-        fontSize: 11.5,
-        color: '#2563eb',
-        fontWeight: 600,
-        maxWidth: 160,
         overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+        position: 'relative',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+        transition: 'all 0.15s ease',
       }}
-      title={`Preview ${file}`}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'scale(1.06)';
+        e.currentTarget.style.borderColor = '#2563eb';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'scale(1)';
+        e.currentTarget.style.borderColor = '#cbd5e1';
+      }}
     >
-      <span>{isPdf ? '📄' : isImage ? '🖼' : '📎'}</span>
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.split('/').pop()}</span>
-    </button>
+      {isImage && !broken ? (
+        <img
+          src={url}
+          alt="Thumbnail"
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={() => setBroken(true)}
+        />
+      ) : isImage && broken ? (
+        <span style={{ fontSize: 10, fontWeight: 700, color: '#2563eb' }}>IMG</span>
+      ) : isPdf ? (
+        iconBox('#ef4444', 'PDF', docPath)
+      ) : isHeic ? (
+        iconBox(
+          '#8b5cf6',
+          'HEIC',
+          <>
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </>
+        )
+      ) : (
+        iconBox('#2563eb', 'DOC', docPath)
+      )}
+    </div>
   );
 }
 
@@ -433,6 +480,7 @@ export interface BiharULAPaymentItem {
   village?: string;
   site_name?: string;
   sites?: number | string;
+  site_location?: string;
   farmer?: string;
   farmer_name?: string;
   beneficiary_name?: string;
@@ -531,45 +579,83 @@ export function BiharULAInstallationViewPayment() {
         });
       }
 
+      // allpayment may also come at top-level (matched by claim_id)
+      const topAllPayments: any[] =
+        (Array.isArray(res?.data?.allpayment) && res.data.allpayment) ||
+        (Array.isArray(res?.allpayment) && res.allpayment) ||
+        [];
+
       const mapped: BiharULAPaymentItem[] = rawList.map((item: any, idx: number) => {
         const total = Number(item.amount ?? item.claim_amount ?? 0);
-        const paid = Number(item.pay_amount ?? item.payment_amount ?? 0);
-        const bal = item.balance_amount != null ? Number(item.balance_amount) : Math.max(0, total - paid);
 
-        let pStatus = 0;
-        const rawStatus = String(item.status ?? item.pay_status ?? '').toLowerCase();
-        if (rawStatus === '2' || rawStatus.includes('comp') || (paid >= total && total > 0)) {
-          pStatus = 2;
-        } else if (rawStatus === '1' || rawStatus.includes('part') || paid > 0) {
-          pStatus = 1;
-        } else {
-          pStatus = 0;
-        }
+        // ── Payments done against this claim (allpayment) ──
+        const itemPayments: any[] = (
+          Array.isArray(item.allpayment)
+            ? item.allpayment
+            : topAllPayments.filter((p: any) => String(p.claim_id) === String(item.id))
+        )
+          .slice()
+          .sort((a: any, b: any) =>
+            String(a.date || a.created_at || '').localeCompare(String(b.date || b.created_at || ''))
+          );
+        const lastPay = itemPayments[itemPayments.length - 1];
+        const paidFromList = itemPayments.reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
+        const allRemarks = itemPayments
+          .map((p: any) => String(p.pay_remarks || '').trim())
+          .filter(Boolean)
+          .join(' | ');
+
+        const paid = paidFromList || Number(item.pay_amount ?? item.payment_amount ?? 0);
+        const bal = Math.max(0, total - paid);
+
+        // Status is derived from actual paid amount vs claim amount
+        const pStatus = total > 0 && paid >= total ? 2 : paid > 0 ? 1 : 0;
+
+        // ── Sites / beneficiaries ──
+        const siteList: any[] = Array.isArray(item.sites) ? item.sites : [];
+        const benNames = siteList
+          .map((s: any) => String(s.beneficiary_name || '').trim())
+          .filter(Boolean)
+          .join(', ');
+        const siteLoc = siteList
+          .map((s: any) => [s.village, s.block, s.district].filter(Boolean).join(', '))
+          .filter(Boolean)
+          .join(' | ');
+        const firstSite = siteList[0] || {};
+
+        // ── Vendor ──
+        const vendorObj =
+          item.vendors && typeof item.vendors === 'object'
+            ? item.vendors
+            : item.vendor && typeof item.vendor === 'object'
+            ? item.vendor
+            : null;
+        const vendorName =
+          vendorObj?.name ||
+          vendorObj?.firm ||
+          vendorObj?.company ||
+          (typeof item.vendor_name === 'string' ? item.vendor_name : '') ||
+          (typeof item.vendor === 'string' ? item.vendor : '') ||
+          '';
+        const vendorId = vendorObj?.id ?? item.vendor_id ?? '';
 
         return {
           id: item.id || idx + 1,
           date: item.date || item.created_at || item.claim_date || '',
           created_at: item.created_at || '',
-          vendor: typeof item.vendor_name === 'string' && item.vendor_name
-            ? item.vendor_name
-            : typeof item.vendor === 'object' && item.vendor !== null
-            ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
-            : (item.vendor || '-'),
-          vendor_id: typeof item.vendor === 'object' && item.vendor !== null ? item.vendor.id : (item.vendor_id || item.vendor || ''),
-          vendor_name: typeof item.vendor_name === 'string' && item.vendor_name
-            ? item.vendor_name
-            : typeof item.vendor === 'object' && item.vendor !== null
-            ? (item.vendor.name || item.vendor.firm || item.vendor.company || '')
-            : (item.vendor || ''),
+          vendor: vendorName || '-',
+          vendor_id: vendorId,
+          vendor_name: vendorName,
           state: item.state || 'bihar',
-          district: item.district || '',
-          block: item.block || '',
-          village: item.village || '',
+          district: firstSite.district || item.district || '',
+          block: firstSite.block || item.block || '',
+          village: firstSite.village || item.village || '',
           site_name: item.site_name || item.name || '',
-          sites: item.sites || item.site_count || (item.site_name ? 1 : '-'),
-          farmer: item.farmer_name || item.farmer || item.beneficiary_name || item.site_name || '-',
+          sites: siteList.length || item.sites || item.site_count || '-',
+          site_location: siteLoc,
+          farmer: benNames || item.farmer_name || item.farmer || item.beneficiary_name || item.site_name || '-',
           farmer_name: item.farmer_name || item.farmer || '',
-          beneficiary_name: item.beneficiary_name || '',
+          beneficiary_name: benNames || item.beneficiary_name || '',
           invoice: item.invoice || item.invoice_no || item.file || '',
           file: item.file || item.invoice || '',
           amount: total,
@@ -577,8 +663,8 @@ export function BiharULAInstallationViewPayment() {
           remarks: item.remarks || item.claim_remarks || '',
           pay_amount: paid,
           balance_amount: bal,
-          pay_date: item.pay_date || item.payment_date || '',
-          pay_remarks: item.pay_remarks || item.payment_remarks || '',
+          pay_date: item.pay_date || item.payment_date || lastPay?.date || lastPay?.created_at || '',
+          pay_remarks: item.pay_remarks || item.payment_remarks || allRemarks,
           status: pStatus === 2 ? 'Complete' : pStatus === 1 ? 'Partially' : 'Pending',
           pay_status: pStatus,
         };
@@ -684,8 +770,10 @@ export function BiharULAInstallationViewPayment() {
           String(item.id).includes(q) ||
           String(item.vendor || '').toLowerCase().includes(q) ||
           String(item.farmer || '').toLowerCase().includes(q) ||
+          String(item.beneficiary_name || '').toLowerCase().includes(q) ||
           String(item.site_name || '').toLowerCase().includes(q) ||
           String(item.district || '').toLowerCase().includes(q) ||
+          String(item.site_location || '').toLowerCase().includes(q) ||
           String(item.invoice || '').toLowerCase().includes(q) ||
           String(item.remarks || '').toLowerCase().includes(q) ||
           String(item.pay_remarks || '').toLowerCase().includes(q) ||
@@ -695,7 +783,7 @@ export function BiharULAInstallationViewPayment() {
       }
       return true;
     });
-  }, [payments, appliedFilters, searchQuery]);
+  }, [payments, appliedFilters, searchQuery, vendorList]);
 
   // Pagination hook
   const pagination = usePagination(filteredPayments, {
@@ -732,7 +820,8 @@ export function BiharULAInstallationViewPayment() {
       { header: 'S.No.', accessor: (_, idx) => String((idx ?? 0) + 1) },
       { header: 'Date', accessor: (r) => fmtDate(r.date) },
       { header: 'Vendor', accessor: (r) => r.vendor || '-' },
-      { header: 'Site / Beneficiary', accessor: (r) => r.site_name || r.farmer || '-' },
+      { header: 'Beneficiary', accessor: (r) => r.beneficiary_name || r.site_name || r.farmer || '-' },
+      { header: 'Location', accessor: (r) => r.site_location || '-' },
       { header: 'Invoice', accessor: (r) => r.invoice || '-' },
       { header: 'Total Amount (₹)', accessor: (r) => String(r.amount || 0) },
       { header: 'Remarks', accessor: (r) => r.remarks || '-' },
@@ -1111,7 +1200,7 @@ export function BiharULAInstallationViewPayment() {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search vendor, site, amount..."
+                placeholder="Search vendor, beneficiary, amount..."
                 size="sm"
               />
               <TableExportToolbar
@@ -1179,18 +1268,23 @@ export function BiharULAInstallationViewPayment() {
                         {row.vendor_name || row.vendor || '-'}
                       </td>
                       <td className="ax-table__td">
-                        {row.site_name || row.farmer || (row.district ? `${row.district} (${row.block || 'Site'})` : '-')}
+                        <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+                          {row.beneficiary_name || row.site_name || row.farmer || '-'}
+                        </div>
+                        {row.site_location && (
+                          <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', marginTop: 2 }}>{row.site_location}</div>
+                        )}
                       </td>
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           file={row.file || row.invoice}
-                          onClick={(url) => setLightboxUrl(resolveBiharMediaUrl(url))}
+                          onClick={(file) => setLightboxUrl(resolveBiharMediaUrl(file))}
                         />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
                         ₹ {totalAmt.toLocaleString('en-IN')}
                       </td>
-                      <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.remarks}>
                         {row.remarks || '-'}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
@@ -1200,7 +1294,7 @@ export function BiharULAInstallationViewPayment() {
                         ₹ {balAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
-                      <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.pay_remarks}>
                         {row.pay_remarks || '-'}
                       </td>
                       <td className="ax-table__td">

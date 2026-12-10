@@ -270,6 +270,7 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
       detailFields={detailFields}
       exportName="up_offgrid_assigned_sites"
       exportTitle="UP Offgrid Solar Assigned AMC Sites"
+      hideActionColumn
     />
   );
 }

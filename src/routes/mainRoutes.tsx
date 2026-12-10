@@ -58,6 +58,8 @@ const AppsEmail = lazy(() => import('../pages/apps/Email'));
 const AppsEmailCompose = lazy(() => import('../pages/apps/EmailCompose'));
 const AppsEmailSettings = lazy(() => import('../pages/apps/EmailSettings'));
 const AppsFileManager = lazy(() => import('../pages/apps/FileManager'));
+const StateDocuments = lazy(() => import('../pages/apps/StateDocuments'));
+const SettingsEmployeeAccess = lazy(() => import('../pages/apps/SettingsEmployeeAccess'));
 const AppsGallery = lazy(() => import('../pages/apps/Gallery'));
 const AppsKanban = lazy(() => import('../pages/apps/Kanban'));
 const AppsMediaPlayer = lazy(() => import('../pages/apps/MediaPlayer'));
@@ -146,12 +148,14 @@ export const mainPortalRoutes: ReactElement[] = [
   <Route key="main.erp-dashboard" path="erp-dashboard" element={wrap(ErpMainDashboard)} />,
   <Route key="main.state" path="state" element={wrap(StateOverview)} />,
   <Route key="main.state.detail" path="state/:stateId" element={wrap(StateOverview)} />,
+  <Route key="main.state.documents" path="state/:stateId/documents" element={wrap(StateDocuments)} />,
+  <Route key="main.documents" path="documents" element={wrap(StateDocuments)} />,
 
   // ERP General Modules
   <Route key="main.gallery" path="gallery" element={wrap(AppsGallery)} />,
   <Route key="main.reports.analytics" path="reports/analytics" element={wrap(DashboardsAnalytics)} />,
   <Route key="main.reports.geo" path="reports/geo-reports" element={wrap(MapsLeaflet)} />,
-  <Route key="main.settings" path="settings" element={wrap(ModulePlaceholder)} />,
+  <Route key="main.settings" path="settings" element={wrap(SettingsEmployeeAccess)} />,
 
   // DLE Portal
   ...Object.entries(dleRoutesMap).map(([slug, C]) => (

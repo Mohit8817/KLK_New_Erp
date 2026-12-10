@@ -15,6 +15,7 @@ export function UP_AMC_Resco_Payment() {
       projectName="RESCO Rooftop Solar"
       onFetchClaimData={upRescoAmcApi.getClaimSite}
       onStoreClaim={upRescoAmcApi.storeClaim}
+      onDownloadClaimPdf={upRescoAmcApi.downloadClaimPdf}
     />
   );
 }

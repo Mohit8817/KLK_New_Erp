@@ -246,6 +246,8 @@ export function createdByCol<T>(header = 'Created By'): ComplaintColumn<T> {
   };
 }
 
+export { raisedByCol } from './UpComplaintsShared';
+
 export function statusCol<T>(header = 'Complaint Status'): ComplaintColumn<T> {
   return { header, cell: (row) => <StatusBadge row={row} />, exportValue: (row) => statusLabel(row) };
 }

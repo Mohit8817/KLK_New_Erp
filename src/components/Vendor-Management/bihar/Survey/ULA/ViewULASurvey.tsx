@@ -539,11 +539,30 @@ export function BiharULASurveyViewData() {
           ? rawVerified
           : allSurveys.filter((s: any) => s.verify_status === 'Approved' || s.verify_status === 'Rejected' || s.verify_status === 1 || s.verify_status === 2);
 
+        const toYesNo = (val: unknown): 'Yes' | 'No' => {
+          if (val === 1 || val === '1' || val === true) return 'Yes';
+          if (val === 0 || val === '0' || val === false) return 'No';
+          const s = String(val ?? '').trim().toLowerCase();
+          if (s === 'yes' || s === 'true') return 'Yes';
+          return 'No';
+        };
+
         const normalize = (item: any, idx: number): Row => {
           const rawVendor = item.vendor_name || item.vendor;
           const vendorName = typeof rawVendor === 'object' && rawVendor !== null
             ? (rawVendor.name || rawVendor.firm || rawVendor.company || (rawVendor.id ? `Vendor #${rawVendor.id}` : 'Vendor'))
             : (typeof rawVendor === 'string' && rawVendor.trim() ? rawVendor.trim() : (item.agency_name || item.firm || 'Vendor'));
+
+          const rawMeterNo =
+            typeof item.smart_meter_no === 'object' && item.smart_meter_no !== null
+              ? item.smart_meter_no.no
+              : item.smart_meter_no;
+          const formattedMeterNo =
+            rawMeterNo === 0 || rawMeterNo === '0'
+              ? 'No'
+              : rawMeterNo === 1 || rawMeterNo === '1'
+              ? 'Yes'
+              : rawMeterNo || '-';
 
           return {
             id: item.id || idx + 1,
@@ -561,10 +580,10 @@ export function BiharULASurveyViewData() {
             contact_no: typeof item.contact_no === 'object' && item.contact_no !== null ? (item.contact_no.contact || item.contact_no.phone || '-') : (item.contact_no || item.phone || item.mobile || '-'),
             aadhar_no: typeof item.aadhar_no === 'object' && item.aadhar_no !== null ? (item.aadhar_no.aadhar || '-') : (item.aadhar_no || item.aadhaar_no || '-'),
             ca_number: typeof item.ca_number === 'object' && item.ca_number !== null ? (item.ca_number.ca_number || '-') : (item.ca_number || item.ca_no || '-'),
-            smart_meter: item.smart_meter || 'Yes',
-            smart_meter_no: typeof item.smart_meter_no === 'object' && item.smart_meter_no !== null ? (item.smart_meter_no.no || '-') : (item.smart_meter_no || '-'),
-            meter_functional: item.meter_functional || 'Yes',
-            feasible: item.feasible === 'No' || item.feasible === 0 || item.feasible === '0' ? 'No' : 'Yes',
+            smart_meter: toYesNo(item.smart_meter),
+            smart_meter_no: formattedMeterNo,
+            meter_functional: toYesNo(item.smart_meter_functional ?? item.meter_functional),
+            feasible: toYesNo(item.feasible_status ?? item.feasible),
             latitude: item.latitude || '-',
             longitude: item.longitude || '-',
             electricity_bill_photo: resolveBiharMediaUrl(item.electricity_bill_photo || item.bill_photo),
@@ -574,7 +593,9 @@ export function BiharULASurveyViewData() {
             status: item.status === 'Pending' || item.status === 0 || String(item.status) === '0' ? 'Pending' : 'Complete',
             verify_status: item.verify_status === 1 || item.verify_status === 'Approved' ? 'Approved' : item.verify_status === 2 || item.verify_status === 'Rejected' ? 'Rejected' : 'Pending',
             verify_remarks: typeof item.verify_remarks === 'object' && item.verify_remarks !== null ? (item.verify_remarks.remarks || '') : (item.verify_remarks || ''),
-            verify_by: typeof item.verify_by === 'object' && item.verify_by !== null ? (item.verify_by.name || '') : (item.verify_by || ''),
+            verify_by:
+              (typeof item.verifier === 'object' && item.verifier !== null ? item.verifier.name : '') ||
+              (typeof item.verify_by === 'object' && item.verify_by !== null ? (item.verify_by.name || '') : (item.verify_by || '')),
           };
         };
 

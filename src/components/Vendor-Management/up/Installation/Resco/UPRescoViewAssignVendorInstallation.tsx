@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react';
+import { useState, useEffect, useRef, useCallback, type FormEvent, type ChangeEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -99,7 +99,8 @@ const SINGLE_CARD_FORM_CSS = `
   border-color: #2563eb;
   box-shadow: 0 0 0 3px color-mix(in srgb, #2563eb 20%, transparent);
 }
-.ax-float__input:disabled { opacity: .75; cursor: not-allowed; background: var(--ax-surface-subtle, #f8fafc); }
+.ax-float__input:disabled,
+.ax-float__input[readonly] { opacity: .75; cursor: not-allowed; background: var(--ax-surface-subtle, #f8fafc); }
 
 .ax-float__label {
   position: absolute;
@@ -143,6 +144,8 @@ interface FloatingInputProps {
   onChange?: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   required?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
+  title?: string;
   type?: string;
   placeholder?: string;
   min?: string | number;
@@ -150,7 +153,7 @@ interface FloatingInputProps {
   step?: string | number;
 }
 
-function FloatingInput({ label, name, value, onChange, required, disabled, type = 'text', placeholder, min, max, step }: FloatingInputProps) {
+function FloatingInput({ label, name, value, onChange, required, disabled, readOnly, title, type = 'text', placeholder, min, max, step }: FloatingInputProps) {
   const [focused, setFocused] = useState(false);
   const hasVal = Boolean(value && String(value).length > 0);
 
@@ -166,6 +169,8 @@ function FloatingInput({ label, name, value, onChange, required, disabled, type 
         onBlur={() => setFocused(false)}
         required={required}
         disabled={disabled}
+        readOnly={readOnly}
+        title={title}
         placeholder={placeholder || label}
         min={min}
         max={max}
@@ -594,25 +599,42 @@ export function UPRescoViewAssignVendorInstallation() {
   };
 
   // GPS Geolocation Handler
-  const handleGetLocation = () => {
+  const handleGetLocation = useCallback((silent = false) => {
     if (!navigator.geolocation) {
-      setErrorMsg('Geolocation is not supported by your browser.');
+      if (!silent) setErrorMsg('Geolocation is not supported by your browser.');
       return;
     }
     setGettingLocation(true);
+    if (!silent) setErrorMsg('');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLatitude(String(pos.coords.latitude.toFixed(6)));
         setLongitude(String(pos.coords.longitude.toFixed(6)));
         setGettingLocation(false);
       },
-      (err) => {
-        setErrorMsg(`Unable to retrieve GPS coordinates: ${err.message}`);
-        setGettingLocation(false);
+      () => {
+        // Fallback to standard accuracy if high-accuracy times out or fails
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            setLatitude(String(pos.coords.latitude.toFixed(6)));
+            setLongitude(String(pos.coords.longitude.toFixed(6)));
+            setGettingLocation(false);
+          },
+          (err) => {
+            if (!silent) setErrorMsg(`Unable to retrieve GPS coordinates: ${err.message}`);
+            setGettingLocation(false);
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+        );
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
-  };
+  }, []);
+
+  // Auto-fetch GPS coordinates on load and when site selection changes
+  useEffect(() => {
+    handleGetLocation(true);
+  }, [selectedSiteId, handleGetLocation]);
 
   const handleResetForm = () => {
     setSelectedSiteId('');
@@ -643,6 +665,7 @@ export function UPRescoViewAssignVendorInstallation() {
     setNmSmPreview(undefined);
     setLoggerImage(null);
     setLoggerPreview(undefined);
+    handleGetLocation(true);
   };
 
   // Submit Handler
@@ -1406,7 +1429,7 @@ export function UPRescoViewAssignVendorInstallation() {
               <button
                 type="button"
                 className="ax-btn ax-btn--secondary ax-btn--sm"
-                onClick={handleGetLocation}
+                onClick={() => handleGetLocation(false)}
                 disabled={gettingLocation || submitting}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >
@@ -1434,21 +1457,25 @@ export function UPRescoViewAssignVendorInstallation() {
                 type="number"
                 step="any"
                 value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
+                onChange={() => {}}
+                readOnly
+                title="Auto-fetched GPS Latitude (locked)"
                 required
                 disabled={submitting}
-                placeholder="e.g. 26.8467"
+                placeholder="Auto-fetched GPS Latitude"
               />
               <FloatingInput
-                label="longitude"
+                label="Longitude"
                 name="longitude"
                 type="number"
                 step="any"
                 value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
+                onChange={() => {}}
+                readOnly
+                title="Auto-fetched GPS Longitude (locked)"
                 required
                 disabled={submitting}
-                placeholder="e.g. 80.9462"
+                placeholder="Auto-fetched GPS Longitude"
               />
             </div>
 

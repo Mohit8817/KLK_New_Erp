@@ -267,6 +267,13 @@ const MONTH_NAMES: Record<string, string> = {
   '9': 'September', '10': 'October', '11': 'November', '12': 'December',
 };
 
+// Backend (Laravel) integer values: 1 = Working, 2 = Non-Working, 0 = Other
+const INVERTER_STATUS_OPTIONS = [
+  { value: '1', label: 'Working' },
+  { value: '2', label: 'Non-Working' },
+  { value: '0', label: 'Other' },
+];
+
 const parseMonthNumber = (val: string | number): number => {
   if (typeof val === 'number' && !isNaN(val)) return val;
   const s = String(val).trim().toLowerCase();
@@ -299,6 +306,27 @@ const cleanStr = (val: any): string => {
   if (!val || val === '—' || val === '-') return '';
   return String(val).trim();
 };
+
+/** Badi camera photo ko chhota (JPEG, max 1600px) karta hai, taaki server ki upload limit se file drop na ho. */
+async function compressImage(file: File, maxDim = 1600, quality = 0.8): Promise<File> {
+  if (!file.type.startsWith('image/') || file.size <= 500 * 1024) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg', lastModified: Date.now() });
+  } catch {
+    return file;
+  }
+}
 
 const SECTIONS = [
   { id: 'sec-select', num: '1', title: 'Select Year, Month & Site' },
@@ -345,16 +373,17 @@ export function UP_AMC_Resco_PendingAMC() {
   // Inverter Section
   const [jmrReport, setJmrReport] = useState<File | null>(null);
   const [meterReading, setMeterReading] = useState<string>('');
-  const [inverterStatus, setInverterStatus] = useState<string>('Working');
+  // Backend integer value: '1' = Working, '2' = Non-Working, '0' = Other
+  const [inverterStatus, setInverterStatus] = useState<string>('1');
   const [inverterRemarks, setInverterRemarks] = useState<string>('');
 
   // Equipment Status
-  const [laStatus, setLaStatus] = useState<string>('OK');
-  const [wiringStatus, setWiringStatus] = useState<string>('OK');
-  const [earthingStatus, setEarthingStatus] = useState<string>('OK');
-  const [acdbStatus, setAcdbStatus] = useState<string>('Working');
-  const [dcdbStatus, setDcdbStatus] = useState<string>('Working');
-  const [rmsStatus, setRmsStatus] = useState<string>('Working');
+  const [laStatus, setLaStatus] = useState<string>('1');
+  const [wiringStatus, setWiringStatus] = useState<string>('1');
+  const [earthingStatus, setEarthingStatus] = useState<string>('1');
+  const [acdbStatus, setAcdbStatus] = useState<string>('1');
+  const [dcdbStatus, setDcdbStatus] = useState<string>('1');
+  const [rmsStatus, setRmsStatus] = useState<string>('');
 
   // Reminder & Due Date
   const [nextDueDate, setNextDueDate] = useState<string>(() => {
@@ -412,6 +441,7 @@ export function UP_AMC_Resco_PendingAMC() {
         setGpsStatus('success');
         clearError('latitude');
         clearError('longitude');
+        clearError('gps_location');
         if (!silent) setToast({ type: 'success', message: 'Current GPS coordinates detected successfully!' });
       },
       (err) => {
@@ -667,7 +697,7 @@ export function UP_AMC_Resco_PendingAMC() {
 
     if (!jmrReport) errs.jmrReport = 'JMR Report Upload is required.';
     if (!meterReading.trim()) errs.meter_reading = 'The meter reading field is required.';
-    if (!inverterStatus) errs.inverterStatus = 'Inverter Status is required.';
+    if (inverterStatus === '') errs.inverterStatus = 'Inverter Status is required.';
     if (!inverterRemarks.trim()) errs.inverterRemarks = 'Inverter Remarks is required.';
 
     if (!laStatus) errs.laStatus = 'LA Status is required.';
@@ -680,10 +710,14 @@ export function UP_AMC_Resco_PendingAMC() {
 
     if (!digitalSignature) errs.digitalSignature = 'Digital Signature Upload is required.';
     if (!acknowledgement) errs.acknowledgement = 'You must confirm that all maintenance activity has been completed.';
+    // Backend: remarks required
+    if (!remarks.trim()) errs.remarks = 'The remarks field is required.';
 
     if (raiseComplaint) {
       if (!complaintText.trim()) errs.complaint = 'Complaint description is required.';
       if (!complaintImage1) errs.complaintImage1 = 'Complaint Image 1 is required.';
+      // Backend: file2 required when raised_complaint = 1
+      if (!complaintImage2) errs.complaintImage2 = 'Complaint Image 2 is required.';
     }
 
     setErrors(errs);
@@ -769,6 +803,10 @@ export function UP_AMC_Resco_PendingAMC() {
         fd.append('longitude', longitude);
         fd.append('amc_longitude', longitude);
         fd.append('inst_longitude', longitude);
+      }
+      // Backend ka alag required field: gps_location = "lat,long"
+      if (latitude && longitude) {
+        fd.append('gps_location', `${latitude}, ${longitude}`);
       }
 
       const session = authService.getSession?.();
@@ -914,6 +952,7 @@ export function UP_AMC_Resco_PendingAMC() {
       const cleanMeter = cleanNum(meterReading) || String(meterReading).trim();
       fd.append('meter_reading', cleanMeter);
       fd.append('reading', cleanMeter);
+      // inverter_status: INTEGER bhejna hai ('1' | '2' | '0'), text nahi
       fd.append('inverter_status', inverterStatus);
       if (inverterRemarks.trim()) {
         fd.append('inverter_remarks', inverterRemarks.trim());
@@ -922,12 +961,11 @@ export function UP_AMC_Resco_PendingAMC() {
 
       // Equipment Status
       fd.append('la_status', laStatus);
-      fd.append('lightning_arrester_status', laStatus);
       fd.append('wiring_status', wiringStatus);
       fd.append('earthing_status', earthingStatus);
       fd.append('acdb_status', acdbStatus);
       fd.append('dcdb_status', dcdbStatus);
-      if (rmsStatus) fd.append('rms_status', rmsStatus);
+      if (rmsStatus.trim()) fd.append('rms_status', rmsStatus.trim());
 
       // Reminder & Due Date
       fd.append('next_due_date', nextDueDate);
@@ -953,23 +991,20 @@ export function UP_AMC_Resco_PendingAMC() {
         fd.append('amc_remark', remarks.trim());
       }
 
-      // Raised Complaint
-      if (raiseComplaint && complaintText.trim()) {
+      // Raised Complaint — blade jaisa: sirf raised_complaint=1, complaint, file1, file2
+      // (unchecked hone par kuch bhi nahi bhejte)
+      if (raiseComplaint) {
         fd.append('raised_complaint', '1');
         fd.append('complaint', complaintText.trim());
-        if (complaintImage1) {
-          fd.append('complaint_image', complaintImage1);
-          fd.append('complaint_image1', complaintImage1);
-          fd.append('complaint_file', complaintImage1);
-          fd.append('file1', complaintImage1);
+        if (complaintImage1) fd.append('file1', complaintImage1, complaintImage1.name);
+        if (complaintImage2) fd.append('file2', complaintImage2, complaintImage2.name);
+      }
+
+      // Debug: network tab ke saath compare karne ke liye
+      for (const [k, v] of fd.entries()) {
+        if (k.startsWith('file') || k.includes('complaint') || k === 'raised_complaint') {
+          console.log('[resco-amc]', k, v instanceof File ? `FILE ${v.name} ${(v.size / 1024).toFixed(0)}KB` : v);
         }
-        if (complaintImage2) {
-          fd.append('complaint_image2', complaintImage2);
-          fd.append('file2', complaintImage2);
-        }
-      } else {
-        fd.append('raised_complaint', '0');
-        fd.append('complaint', '');
       }
 
       const res: any = await upRescoAmcApi.storeSite(fd);
@@ -999,6 +1034,10 @@ export function UP_AMC_Resco_PendingAMC() {
               if (k === 'next_due_date' || k === 'due_date') serverErrors.next_due_date = msg;
               if (k === 'jmr_report' || k === 'document') serverErrors.jmrReport = msg;
               if (k === 'digital_signature' || k === 'signature') serverErrors.digitalSignature = msg;
+              if (k === 'inverter_status') serverErrors.inverterStatus = msg;
+              if (k === 'gps_location') serverErrors.latitude = msg;
+              if (k === 'file1') serverErrors.complaintImage1 = msg;
+              if (k === 'file2') serverErrors.complaintImage2 = msg;
             }
           }
           setErrors((prev) => ({ ...prev, ...serverErrors }));
@@ -1029,14 +1068,14 @@ export function UP_AMC_Resco_PendingAMC() {
     setAfterCleaningPhotos([]);
     setJmrReport(null);
     setMeterReading('');
-    setInverterStatus('Working');
+    setInverterStatus('1');
     setInverterRemarks('');
-    setLaStatus('OK');
-    setWiringStatus('OK');
-    setEarthingStatus('OK');
-    setAcdbStatus('Working');
-    setDcdbStatus('Working');
-    setRmsStatus('Working');
+    setLaStatus('1');
+    setWiringStatus('1');
+    setEarthingStatus('1');
+    setAcdbStatus('1');
+    setDcdbStatus('1');
+    setRmsStatus('');
     setReminderNotes('');
     setDigitalSignature(null);
     setRemarks('');
@@ -1393,14 +1432,11 @@ export function UP_AMC_Resco_PendingAMC() {
                   required
                   placeholder="-- Select --"
                   value={inverterStatus}
-                  options={[
-                    { value: 'Working', label: 'Working' },
-                    { value: 'Non-Working', label: 'Non-Working' },
-                    { value: 'Other', label: 'Other' },
-                  ]}
+                  options={INVERTER_STATUS_OPTIONS}
                   onChange={(val) => {
                     setInverterStatus(val);
                     clearError('inverterStatus');
+                    clearError('inverter_status');
                   }}
                   error={errors.inverterStatus}
                 />
@@ -1434,7 +1470,7 @@ export function UP_AMC_Resco_PendingAMC() {
                   required
                   placeholder="-- Select --"
                   value={laStatus}
-                  options={[{ value: 'OK', label: 'OK' }, { value: 'Broken', label: 'Broken' }]}
+                  options={[{ value: '1', label: 'OK' }, { value: '2', label: 'Broken' }]}
                   onChange={(val) => { setLaStatus(val); clearError('laStatus'); }}
                   error={errors.laStatus}
                 />
@@ -1444,7 +1480,7 @@ export function UP_AMC_Resco_PendingAMC() {
                   required
                   placeholder="-- Select --"
                   value={wiringStatus}
-                  options={[{ value: 'OK', label: 'OK' }, { value: 'Not OK', label: 'Not OK' }]}
+                  options={[{ value: '1', label: 'OK' }, { value: '2', label: 'Not OK' }]}
                   onChange={(val) => { setWiringStatus(val); clearError('wiringStatus'); }}
                   error={errors.wiringStatus}
                 />
@@ -1454,7 +1490,7 @@ export function UP_AMC_Resco_PendingAMC() {
                   required
                   placeholder="-- Select --"
                   value={earthingStatus}
-                  options={[{ value: 'OK', label: 'OK' }, { value: 'Broken', label: 'Broken' }]}
+                  options={[{ value: '1', label: 'OK' }, { value: '2', label: 'Broken' }]}
                   onChange={(val) => { setEarthingStatus(val); clearError('earthingStatus'); }}
                   error={errors.earthingStatus}
                 />
@@ -1464,7 +1500,7 @@ export function UP_AMC_Resco_PendingAMC() {
                   required
                   placeholder="-- Select --"
                   value={acdbStatus}
-                  options={[{ value: 'Working', label: 'Working' }, { value: 'Not Working', label: 'Not Working' }]}
+                  options={[{ value: '1', label: 'Working' }, { value: '2', label: 'Not Working' }]}
                   onChange={(val) => { setAcdbStatus(val); clearError('acdbStatus'); }}
                   error={errors.acdbStatus}
                 />
@@ -1474,21 +1510,15 @@ export function UP_AMC_Resco_PendingAMC() {
                   required
                   placeholder="-- Select --"
                   value={dcdbStatus}
-                  options={[{ value: 'Working', label: 'Working' }, { value: 'Not Working', label: 'Not Working' }]}
+                  options={[{ value: '1', label: 'Working' }, { value: '2', label: 'Not Working' }]}
                   onChange={(val) => { setDcdbStatus(val); clearError('dcdbStatus'); }}
                   error={errors.dcdbStatus}
                 />
-                <FloatingSelect
+                <FloatingInput
                   id="rms-status"
                   label="RMS Status (Optional)"
-                  placeholder="-- Select --"
+                  placeholder="Optional"
                   value={rmsStatus}
-                  options={[
-                    { value: 'Working', label: 'Working' },
-                    { value: 'Not Working', label: 'Not Working' },
-                    { value: 'NA', label: 'NA / Not Applicable' },
-                    { value: 'Other', label: 'Other' },
-                  ]}
                   onChange={setRmsStatus}
                 />
               </div>
@@ -1566,10 +1596,15 @@ export function UP_AMC_Resco_PendingAMC() {
                   <FloatingTextarea
                     id="general-remarks"
                     label="Remarks"
+                    required
                     placeholder="Enter Remarks..."
                     value={remarks}
                     rows={3}
-                    onChange={setRemarks}
+                    onChange={(val) => {
+                      setRemarks(val);
+                      clearError('remarks');
+                    }}
+                    error={errors.remarks}
                   />
                 </div>
               </div>
@@ -1594,6 +1629,7 @@ export function UP_AMC_Resco_PendingAMC() {
                       setRaiseComplaint(e.target.checked);
                       clearError('complaint');
                       clearError('complaintImage1');
+                      clearError('complaintImage2');
                     }}
                   />
                   <span>Raise Complaint for this Site</span>
@@ -1607,17 +1643,26 @@ export function UP_AMC_Resco_PendingAMC() {
                     label="Complaint Image 1"
                     required
                     file={complaintImage1}
-                    onChange={(f) => {
-                      setComplaintImage1(f);
+                    onChange={async (f) => {
+                      const ready = f ? await compressImage(f) : null;
+                      setComplaintImage1(ready);
                       clearError('complaintImage1');
+                      clearError('file1');
                     }}
                     error={errors.complaintImage1}
                   />
                   <FloatingFileInput
                     id="complaint-img2"
-                    label="Complaint Image 2 (Optional)"
+                    label="Complaint Image 2"
+                    required
                     file={complaintImage2}
-                    onChange={setComplaintImage2}
+                    onChange={async (f) => {
+                      const ready = f ? await compressImage(f) : null;
+                      setComplaintImage2(ready);
+                      clearError('complaintImage2');
+                      clearError('file2');
+                    }}
+                    error={errors.complaintImage2}
                   />
                   <div className="resco-form-col-span-full">
                     <FloatingTextarea

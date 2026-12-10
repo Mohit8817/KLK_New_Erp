@@ -242,6 +242,7 @@ export function UP_AMC_SSL_ViewAssignLight() {
       detailFields={detailFields}
       exportName="up_ssl_assigned_lights"
       exportTitle="UP SSL Assigned AMC Lights"
+      hideActionColumn
     />
   );
 }

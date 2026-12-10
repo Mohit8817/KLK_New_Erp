@@ -28,12 +28,12 @@ export interface GoaClaimItem {
   claim_amount: string;
   claim_update_date: string;
   claim_update_by: string;
-  claim_status: 'Approved' | 'Rejected' | 'Raised' | 'Not Raised';
+  claim_status: 'Approved' | 'Pending' | 'Rejected';
   installation_inspection: 'Approved' | 'Rejected' | 'Pending';
-  document_status: 'Approved' | 'Rejected' | 'Submitted' | 'Pending';
+  document_status: 'Approved' | 'Pending' | 'Rejected';
   generation_image: string;
   logger_image: string;
-  payment3_verification_status: 'Approved' | 'Raised' | 'Pending';
+  payment3_verification_status: string;
 }
 
 const fmtDate = (val?: string | null): string => {
@@ -60,25 +60,20 @@ const cleanFile = (v: unknown): string => {
 
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
-const badgeTone = (label: string) => {
-  if (label === 'Approved') return 'success';
-  if (label === 'Rejected') return 'danger';
-  if (label === 'Raised' || label === 'Submitted') return 'warning';
-  return null; // muted
+const badgeStyle = { padding: '3px 9px', fontSize: 11.5, fontWeight: 700, borderRadius: 9999 } as const;
+
+const claimBadgeClass = (s: 'Approved' | 'Pending' | 'Rejected') => {
+  if (s === 'Approved') return 'success';
+  if (s === 'Rejected') return 'danger';
+  return 'warning';
 };
 
-function StatusBadge({ label }: { label: string }) {
-  const tone = badgeTone(label);
-  return tone ? (
-    <span className={`ax-badge ax-badge--soft ax-badge--${tone}`} style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-      {label}
-    </span>
-  ) : (
-    <span className="ax-badge ax-badge--soft" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>
-      {label}
-    </span>
-  );
-}
+const stepBadgeClass = (s: string) => {
+  if (s === 'Approved' || s === 'Verified') return 'success';
+  if (s === 'Rejected') return 'danger';
+  if (s === 'Pending Scrutiny') return 'info';
+  return 'warning';
+};
 
 /* ───────── Responsive page CSS (same as Bihar / Kashmir ViewClaim) ───────── */
 const PAGE_CSS = `
@@ -310,9 +305,10 @@ export function GoaSRTInstallationViewClaim() {
 
   // Verify claim modal
   const [actionItem, setActionItem] = useState<GoaClaimItem | null>(null);
-  const [statusChoice, setStatusChoice] = useState<'2' | '3'>('2');
+  const [claimStatusChoice, setClaimStatusChoice] = useState<'1' | '2'>('1');
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState('');
+  const [updatingStatusKey, setUpdatingStatusKey] = useState<string | null>(null);
 
   const fetchClaims = useCallback(async () => {
     setLoading(true);
@@ -331,7 +327,8 @@ export function GoaSRTInstallationViewClaim() {
         const claimCode = Number(c.inst_claim_status ?? 0);
         const inspCode = Number(c.inst_inspection ?? 0);
         const docCode = Number(c.inst_doc_submit ?? 0);
-        const pay3Code = Number(c.inst_pay3_raised_status ?? 0);
+        const pay3Status = Number(c.inst_pay3_status ?? 0);
+        const pay3Raised = Number(c.inst_pay3_raised_status ?? 0);
 
         return {
           id: c.id ?? idx + 1,
@@ -343,12 +340,13 @@ export function GoaSRTInstallationViewClaim() {
           claim_amount: fmtMoney(c.inst_claim_amount ?? c.claim_amount),
           claim_update_date: fmtDate(c.inst_claim_update_date),
           claim_update_by: txt(c.inst_claim_update_by),
-          claim_status: claimCode === 2 ? 'Approved' : claimCode === 3 ? 'Rejected' : claimCode === 1 ? 'Raised' : 'Not Raised',
+          claim_status: claimCode === 2 ? 'Approved' : claimCode === 3 ? 'Rejected' : 'Pending',
           installation_inspection: inspCode === 1 ? 'Approved' : inspCode === 2 ? 'Rejected' : 'Pending',
-          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : docCode === 1 ? 'Submitted' : 'Pending',
+          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : 'Pending',
           generation_image: cleanFile(c.inst_gen_image ?? c.generation_image),
           logger_image: cleanFile(c.inst_rms_loger_image ?? c.loger_image ?? c.logger_image),
-          payment3_verification_status: pay3Code === 2 ? 'Approved' : pay3Code === 1 ? 'Raised' : 'Pending',
+          payment3_verification_status:
+            pay3Status === 1 ? 'Verified' : pay3Status === 2 ? 'Rejected' : pay3Raised === 1 ? 'Pending Scrutiny' : 'Not Raised',
         };
       });
       setClaims(mapped);
@@ -378,10 +376,13 @@ export function GoaSRTInstallationViewClaim() {
     try {
       setSubmitting(true);
       setModalError('');
+      setErrorMsg('');
       setSuccessMsg('');
-      const statusNum = Number(statusChoice); // Approved = 2, Rejected = 3
-      await goaAdminService.updateClaimStatus(actionItem.id, statusNum as any);
-      setSuccessMsg(`Claim for "${actionItem.site_name}" marked as ${statusNum === 2 ? 'Approved' : 'Rejected'}!`);
+      const isApprove = claimStatusChoice === '1';
+      // Backend payload code: Approved = 2, Rejected = 3
+      const statusToSend = isApprove ? 2 : 3;
+      await goaAdminService.updateClaimStatus(actionItem.id, statusToSend as any);
+      setSuccessMsg(`Claim for "${actionItem.site_name}" marked as ${isApprove ? 'Approved' : 'Rejected'}!`);
       setActionItem(null);
       await fetchClaims();
     } catch (err: any) {
@@ -390,6 +391,77 @@ export function GoaSRTInstallationViewClaim() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleInlineStatusUpdate = async (
+    row: GoaClaimItem,
+    kind: 'inspection' | 'document',
+    selectedCode: string
+  ) => {
+    if (!selectedCode) return;
+    const code = Number(selectedCode);
+    const key = `${kind}-${row.id}`;
+    const isApprove = kind === 'inspection' ? code === 1 : code === 2;
+    const label = kind === 'inspection' ? 'Installation Inspection' : 'Document Status';
+
+    try {
+      setUpdatingStatusKey(key);
+      setErrorMsg('');
+      setSuccessMsg('');
+
+      if (kind === 'inspection') {
+        await goaAdminService.updateInspectionStatus(Number(row.id), code as 1 | 2);
+      } else {
+        await goaAdminService.verifyDocumentSubmit(Number(row.id), code as 2 | 3);
+      }
+
+      setSuccessMsg(`${label} for "${row.site_name}" marked as ${isApprove ? 'Approved' : 'Rejected'}!`);
+      await fetchClaims();
+    } catch (err: any) {
+      console.error(`Failed to update ${label}:`, err);
+      setErrorMsg(err?.message || `Failed to update ${label}.`);
+    } finally {
+      setUpdatingStatusKey(null);
+    }
+  };
+
+  const renderInlineStatusControl = (
+    row: GoaClaimItem,
+    kind: 'inspection' | 'document',
+    status: 'Approved' | 'Pending' | 'Rejected',
+    approveCode: string,
+    rejectCode: string
+  ) => {
+    if (status === 'Approved' || status === 'Rejected') {
+      return (
+        <span className={`ax-badge ax-badge--soft ax-badge--${claimBadgeClass(status)}`} style={badgeStyle}>
+          {status}
+        </span>
+      );
+    }
+    const busy = updatingStatusKey === `${kind}-${row.id}`;
+    return (
+      <select
+        className="ax-input"
+        value=""
+        disabled={busy}
+        aria-label={`${kind === 'inspection' ? 'Installation Inspection' : 'Document Status'} for ${row.site_name}`}
+        onChange={(e) => handleInlineStatusUpdate(row, kind, e.target.value)}
+        style={{
+          height: 32,
+          minWidth: 118,
+          padding: '4px 8px',
+          fontSize: 12.5,
+          borderRadius: 6,
+          background: '#ffffff',
+          cursor: busy ? 'wait' : 'pointer',
+        }}
+      >
+        <option value="">{busy ? 'Saving…' : '-- Select --'}</option>
+        <option value={approveCode}>Approved</option>
+        <option value={rejectCode}>Rejected</option>
+      </select>
+    );
   };
 
   const filtered = useMemo(() => {
@@ -436,7 +508,7 @@ export function GoaSRTInstallationViewClaim() {
   const totalClaims = claims.length;
   const approvedClaims = claims.filter((c) => c.claim_status === 'Approved').length;
   const rejectedClaims = claims.filter((c) => c.claim_status === 'Rejected').length;
-  const pendingClaims = claims.filter((c) => c.claim_status === 'Raised' || c.claim_status === 'Not Raised').length;
+  const pendingClaims = claims.filter((c) => c.claim_status === 'Pending').length;
 
   return (
     <div className="solar-erp-page">
@@ -445,14 +517,12 @@ export function GoaSRTInstallationViewClaim() {
 
       <PageHead
         title="Goa SRT Claim Request"
-        subtitle="Review vendor installation claim invoices, verify documents, and approve for disbursement"
+        subtitle="Review vendor payment claim submissions, verify invoices, and approve for disbursement"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
-          { label: 'Goa' },
-          { label: 'Installation' },
-          { label: 'SRT' },
-          { label: 'View Claim' },
+          { label: 'Goa SRT', href: '/vendor-management/goa/srt/installation/dashboard' },
+          { label: 'Goa SRT Claim Request' },
         ]}
         actions={
           <div style={{ display: 'inline-flex', gap: 'var(--ax-space-2)', alignItems: 'center' }}>
@@ -597,9 +667,17 @@ export function GoaSRTInstallationViewClaim() {
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{r.claim_amount}</td>
                       <td className="ax-table__td">{r.claim_update_date}</td>
                       <td className="ax-table__td">{r.claim_update_by}</td>
-                      <td className="ax-table__td"><StatusBadge label={r.claim_status} /></td>
-                      <td className="ax-table__td"><StatusBadge label={r.installation_inspection} /></td>
-                      <td className="ax-table__td"><StatusBadge label={r.document_status} /></td>
+                      <td className="ax-table__td">
+                        <span className={`ax-badge ax-badge--soft ax-badge--${claimBadgeClass(r.claim_status)}`} style={badgeStyle}>
+                          {r.claim_status}
+                        </span>
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderInlineStatusControl(r, 'inspection', r.installation_inspection, '1', '2')}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderInlineStatusControl(r, 'document', r.document_status, '2', '3')}
+                      </td>
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           file={r.generation_image}
@@ -614,35 +692,47 @@ export function GoaSRTInstallationViewClaim() {
                           onClick={(url) => setLightbox({ title: `Loger Image - ${r.site_name}`, url })}
                         />
                       </td>
-                      <td className="ax-table__td"><StatusBadge label={r.payment3_verification_status} /></td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isLocked ? (
-                          <button
-                            type="button"
-                            disabled
-                            title={`Claim has been ${r.claim_status} (Locked)`}
-                            className="ax-btn ax-btn--secondary ax-btn--sm"
-                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: 0.65, cursor: 'not-allowed' }}
-                          >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            Locked
-                          </button>
+                      <td className="ax-table__td">
+                        {r.payment3_verification_status === 'Not Raised' ? (
+                          <span className="ax-badge ax-badge--soft" style={{ ...badgeStyle, fontWeight: 600, color: 'var(--ax-text-muted)' }}>
+                            Not Raised
+                          </span>
                         ) : (
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--sm"
-                            onClick={() => {
-                              setActionItem(r);
-                              setStatusChoice('2');
-                              setModalError('');
-                            }}
-                          >
-                            Verify Status
-                          </button>
+                          <span className={`ax-badge ax-badge--soft ax-badge--${stepBadgeClass(r.payment3_verification_status)}`} style={badgeStyle}>
+                            {r.payment3_verification_status}
+                          </span>
                         )}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
+                          {isLocked ? (
+                            <button
+                              type="button"
+                              disabled
+                              title={`Claim has been ${r.claim_status} (Locked)`}
+                              className="ax-btn ax-btn--secondary ax-btn--sm"
+                              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: 0.65, cursor: 'not-allowed' }}
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              Locked
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--primary ax-btn--sm"
+                              onClick={() => {
+                                setActionItem(r);
+                                setClaimStatusChoice('1');
+                                setModalError('');
+                              }}
+                            >
+                              Verify Status
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -685,7 +775,7 @@ export function GoaSRTInstallationViewClaim() {
               type="button"
               onClick={() => handleUpdateClaimStatus()}
               disabled={submitting}
-              className={`ax-btn ${statusChoice === '2' ? 'ax-btn--primary' : 'ax-btn--danger'}`}
+              className={`ax-btn ${claimStatusChoice === '1' ? 'ax-btn--primary' : 'ax-btn--danger'}`}
               style={{ padding: '7px 18px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               {submitting && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
@@ -725,16 +815,10 @@ export function GoaSRTInstallationViewClaim() {
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Current Status</div>
                   <div style={{ marginTop: 2 }}>
-                    <StatusBadge label={actionItem.claim_status} />
+                    <span className={`ax-badge ax-badge--soft ax-badge--pill ax-badge--${claimBadgeClass(actionItem.claim_status)}`}>
+                      {actionItem.claim_status}
+                    </span>
                   </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Installation Inspection</div>
-                  <div style={{ marginTop: 2 }}><StatusBadge label={actionItem.installation_inspection} /></div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Document Status</div>
-                  <div style={{ marginTop: 2 }}><StatusBadge label={actionItem.document_status} /></div>
                 </div>
               </div>
             </div>
@@ -745,14 +829,14 @@ export function GoaSRTInstallationViewClaim() {
               Claim Verification Status <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <select
-              value={statusChoice}
-              onChange={(e) => setStatusChoice(e.target.value as '2' | '3')}
+              value={claimStatusChoice}
+              onChange={(e) => setClaimStatusChoice(e.target.value as '1' | '2')}
               required
               className="ax-select"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
             >
-              <option value="2">Approved</option>
-              <option value="3">Rejected</option>
+              <option value="1">Approved</option>
+              <option value="2">Rejected</option>
             </select>
           </div>
         </form>

@@ -32,6 +32,7 @@ export function MainErpSidebar({
     {
       section: 'MODULES',
       items: [
+
         {
           title: 'DLE',
           to: '/dle/dashboard',

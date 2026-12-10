@@ -58,6 +58,7 @@ const STATES_DATA: StateItem[] = [
   { id: 'bihar', name: 'Bihar', code: 'BR', region: 'East', dles: 35, vendors: 42, lat: 25.6, lng: 85.14, route: '/dle/bihar/ssl/amc/view-assign-light' },
   { id: 'jharkhand', name: 'Jharkhand', code: 'JH', region: 'East', dles: 7, vendors: 12, lat: 23.61, lng: 85.28, route: '/dle/dashboard' },
   { id: 'goa', name: 'Goa', code: 'GA', region: 'West', dles: 3, vendors: 5, lat: 15.3, lng: 74.12, route: '/dle/dashboard' },
+  { id: 'maharashtra', name: 'Maharashtra', code: 'MH', region: 'West', dles: 10, vendors: 15, lat: 19.75, lng: 75.71, route: '/dle/dashboard' },
   { id: 'karnataka', name: 'Karnataka', code: 'KA', region: 'South', dles: 9, vendors: 16, lat: 15.32, lng: 75.71, route: '/dle/dashboard' },
   { id: 'assam', name: 'Assam', code: 'AS', region: 'North-East', dles: 18, vendors: 25, lat: 26.2, lng: 92.94, route: '/dle/dashboard' },
   { id: 'tripura', name: 'Tripura', code: 'TR', region: 'North-East', dles: 4, vendors: 6, lat: 23.94, lng: 91.99, route: '/dle/dashboard' },
@@ -67,14 +68,14 @@ const STATES_DATA: StateItem[] = [
 /* TODO: replace with real per-state user counts from API */
 const USERS_BY_STATE: Record<string, number> = {
   kashmir: 20, jammu: 30, himachal: 16, haryana: 34, punjab: 28,
-  up: 120, bihar: 85, jharkhand: 18, goa: 8, karnataka: 22,
+  up: 120, bihar: 85, jharkhand: 18, goa: 8, maharashtra: 24, karnataka: 22,
   assam: 40, tripura: 10, arunachal: 12,
 };
 
 /* TODO: replace with real per-state complaint counts from API */
 const COMPLAINTS_BY_STATE: Record<string, number> = {
   kashmir: 12, jammu: 27, himachal: 8, haryana: 31, punjab: 19,
-  up: 95, bihar: 74, jharkhand: 11, goa: 4, karnataka: 17,
+  up: 95, bihar: 74, jharkhand: 11, goa: 4, maharashtra: 14, karnataka: 17,
   assam: 38, tripura: 7, arunachal: 6,
 };
 
@@ -88,7 +89,7 @@ type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 /* ───────── Access Settings ───────── */
 const ACCESS: { role: string; states: string[]; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
-  states: ['up', 'bihar', 'haryana', 'punjab', 'jharkhand', 'assam', 'kashmir', 'jammu', 'goa', 'karnataka'],
+  states: ['up', 'bihar', 'punjab', 'jharkhand', 'assam', 'kashmir', 'jammu', 'himachal', 'goa', 'maharashtra', 'karnataka', 'tripura', 'arunachal'],
   modules: { dle: true, vendor: true, gallery: true, complaints: true },
 };
 const hasStateAccess = (id: string) => ACCESS.states.includes(id);
@@ -111,6 +112,7 @@ const STATE_COLORS: Record<string, string> = {
   bihar: '#0d9488',
   jharkhand: '#4f46e5',
   goa: '#e11d48',
+  maharashtra: '#0284c7',
   karnataka: '#16a34a',
   assam: '#0891b2',
   tripura: '#9333ea',
@@ -130,6 +132,7 @@ const GEO_NAME: Record<string, string> = {
   bihar: 'Bihar',
   jharkhand: 'Jharkhand',
   goa: 'Goa',
+  maharashtra: 'Maharashtra',
   karnataka: 'Karnataka',
   assam: 'Assam',
   tripura: 'Tripura',
@@ -688,6 +691,10 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
       <PageHead
         title="KLK ERP Central Dashboard"
         subtitle="National Clean Energy Operations, Field Partner Network & Supply Chain Hub"
+        breadcrumbs={[
+          { label: 'ERP Dashboard', href: '/' },
+          { label: 'KLK ERP Central Dashboard' },
+        ]}
         actions={
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)', flexWrap: 'nowrap' }}>
             <span className="ax-badge ax-badge--soft ax-badge--info ax-badge--pill">

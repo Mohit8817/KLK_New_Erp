@@ -167,6 +167,8 @@ class AuthService {
         //  Explicitly preserve company_id and role/usertype
         company_id: userData.company_id ?? null,
         usertype: userData.usertype ?? userData.user_type ?? null,
+        user_type: userData.user_type ?? userData.usertype ?? 'user',
+        login_type: 'user',
         role_id: userData.role_id ?? userData.role ?? null,
         role: userData.role === '0' || userData.role === 0 ? '0' : (userData.role || 'user'),
         token,
@@ -247,6 +249,8 @@ class AuthService {
         vendor_id: vendorId.trim(),
 
         role: 'vendor',
+        user_type: 'vendor',
+        login_type: 'vendor',
 
         token,
 
@@ -479,7 +483,8 @@ class AuthService {
   }
 
   isAuthenticated(): boolean {
-    return !!this.getSession();
+    const s = this.getSession();
+    return Boolean(s && (s.token || s.id || s.email || s.vendor_id || s.name));
   }
 
   clearSession(): void {
@@ -516,27 +521,32 @@ export function isVendorUser(
   user:
     | (Partial<Pick<UserSession, 'role' | 'vendor_id'>> & {
         user_type?: string | null;
+        login_type?: string | null;
       })
     | null
     | undefined
 ): boolean {
   if (!user) return false;
-  if (String(user.role ?? '').toLowerCase() === 'vendor') return true;
+  if (String(user.role ?? '').trim().toLowerCase() === 'vendor') return true;
+  if (String(user.login_type ?? '').trim().toLowerCase() === 'vendor') return true;
   if (user.vendor_id !== undefined && user.vendor_id !== null) {
     const vid = String(user.vendor_id).trim();
     if (vid !== '' && vid !== '0') return true;
   }
-  if (user.user_type && String(user.user_type).toLowerCase() === 'vendor') {
+  if (user.user_type && String(user.user_type).trim().toLowerCase() === 'vendor') {
     return true;
   }
   return false;
 }
 
 export function isVPortalPath(pathname: string): boolean {
+  const clean = `/${pathname.replace(/^\/+/, '').replace(/\/+$/, '')}`;
   return (
-    pathname === '/v' ||
-    pathname.startsWith('/v/') ||
-    pathname.startsWith('/v-')
+    clean === '/v' ||
+    clean === '/v-dashboard' ||
+    clean === '/v-portal' ||
+    clean.startsWith('/v/') ||
+    clean.startsWith('/v-')
   );
 }
 

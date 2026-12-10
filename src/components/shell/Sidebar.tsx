@@ -14,6 +14,7 @@ import { DLESidebar } from '../DLE/DLESidebar';
 import { VPortalSidebar } from '../V-Portal/VPortalSidebar';
 import { VendorManagementSidebar } from '../Vendor-Management/VendorManagementSidebar';
 import { ComplaintsSidebar, COMPLAINT_ROUTE_PATHS } from '../Complaints/ComplaintsSidebar';
+import { MainPortalSidebar, MAIN_PORTAL_ROUTE_PATHS } from '../Main-Portal/MainPortalSidebar';
 import { MainErpSidebar } from './MainErpSidebar';
 
 export function Sidebar({
@@ -34,12 +35,15 @@ export function Sidebar({
     try {
       await logout();
     } finally {
-      navigate('/login');
+      navigate('/login', { replace: true });
     }
   };
 
   const pathname = location.pathname;
   const isVendor = isVendorUser(user);
+
+  const isMainPortal =
+    MAIN_PORTAL_ROUTE_PATHS.includes(pathname) || pathname.startsWith('/main-portal');
 
   const isComplaintsPortal =
     COMPLAINT_ROUTE_PATHS.includes(pathname) || pathname.startsWith('/complaint');
@@ -199,6 +203,8 @@ export function Sidebar({
       <nav className="ax-sidebar__nav" role="tree" aria-label="Main menu">
         {isVendor ? (
           <VPortalSidebar filter={filter} onNavigate={onCloseDrawer} />
+        ) : isMainPortal ? (
+          <MainPortalSidebar filter={filter} onNavigate={onCloseDrawer} />
         ) : isComplaintsPortal ? (
           <ComplaintsSidebar filter={filter} onNavigate={onCloseDrawer} />
         ) : isVendorManagement ? (

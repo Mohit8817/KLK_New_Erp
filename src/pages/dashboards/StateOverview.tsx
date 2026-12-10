@@ -66,14 +66,14 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 12,
     vendors: 22,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 29, 'c1', '/vendor-management/jammu/installation/ssl/dashboard'),
-      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/jammu-shl-complaint'),
-      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 61, 'c3', '/vendor-management/jammu/installation/srt-70mw/dashboard'),
-      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/vendor-management/jammu/installation/resco/dashboard'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/vendor-management'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/vendor-management'),
-      P('srt', 'SRT', 'Solar RoofTop', 12, 'c3', '/vendor-management/jammu/installation/srt-70mw/dashboard'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 324, 'c4', '/vendor-management/jammu/installation/swp/dashboard'),
+      P('ssl', 'SSL', 'Solar Street Light', 29, 'c1', '/main-portal/jammu/dashboard/ssl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/main-portal/jammu/dashboard/shl'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 61, 'c3', '/main-portal/jammu/dashboard/srt-70mw'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/jammu/dashboard/resco'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/jammu/dashboard/srt'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/jammu/dashboard/srt'),
+      P('srt', 'SRT', 'Solar RoofTop', 12, 'c3', '/main-portal/jammu/dashboard/srt'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 324, 'c4', '/main-portal/jammu/dashboard/swp'),
     ],
     complaints: [
       { label: 'SSL Complaints', resolved: 0, pending: 1, viewTo: '/view-jammu-ssl-complaint', addTo: '/jammu-ssl-complaint' },
@@ -90,14 +90,14 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 8,
     vendors: 14,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/vendor-management'),
-      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/vendor-management'),
-      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 18, 'c3', '/vendor-management/kashmir/installation/srt-70mw/dashboard'),
-      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/vendor-management'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/vendor-management'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/vendor-management'),
-      P('srt', 'SRT', 'Solar RoofTop', 6, 'c3', '/vendor-management/kashmir/installation/srt-70mw/dashboard'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 14, 'c4', '/swp-complaint-dashboard/kashmir'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/main-portal/kashmir/dashboard/ssl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/main-portal/kashmir/dashboard/shl'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 18, 'c3', '/main-portal/kashmir/dashboard/srt-70mw'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/kashmir/dashboard/resco'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/kashmir/dashboard/do'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/kashmir/dashboard/amarnath-ssl'),
+      P('srt', 'SRT', 'Solar RoofTop', 6, 'c3', '/main-portal/kashmir/dashboard/srt'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 14, 'c4', '/main-portal/kashmir/dashboard/swp'),
     ],
     complaints: [
       { label: 'SWP Complaints', resolved: 8, pending: 4, viewTo: '/view-kashmir-swp-complaint', addTo: '/kashmir-swp-complaint' },
@@ -111,14 +111,14 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 45,
     vendors: 68,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 142, 'c1', '/dle/up/ssl/amc/view-assign-light'),
-      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/vendor-management'),
-      P('srt70', 'Kusum C', 'PM Kusum Component-C', 84, 'c3', '/up-dashboard-kusum-c'),
-      P('resco', 'Resco', 'RESCO Rooftop', 52, 'c4', '/vendor-management/up/installation/resco/dashboard'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 36, 'c1', '/ongrid-complaint-dashboard/up'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 19, 'c2', '/power-pack-complaint-dashboard/up'),
-      P('srt', 'SRLMSRT', 'SRLM Solar RoofTop', 27, 'c3', '/srlmsrt-complaint-dashboard/up'),
-      P('swp', 'Kusum B', 'PM Kusum Component-B', 64, 'c4', '/kusum-b-complaint-dashboard/up'),
+      P('ssl', 'SSL', 'Solar Street Light', 142, 'c1', '/main-portal/up/dashboard/ssl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/main-portal/up/dashboard/ssl-18w'),
+      P('srt70', 'Kusum C', 'PM Kusum Component-C', 84, 'c3', '/main-portal/up/dashboard/kusum-c'),
+      P('resco', 'Resco', 'RESCO Rooftop', 52, 'c4', '/main-portal/up/dashboard/resco'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 36, 'c1', '/main-portal/up/dashboard/ongrid'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 19, 'c2', '/main-portal/up/dashboard/powerpack'),
+      P('srt', 'SRLMSRT', 'SRLM Solar RoofTop', 27, 'c3', '/main-portal/up/dashboard/srlm-srt'),
+      P('swp', 'Kusum B', 'PM Kusum Component-B', 64, 'c4', '/main-portal/up/dashboard/kusum-b'),
     ],
     complaints: [
       { label: 'Kusum B Complaints', resolved: 34, pending: 12, viewTo: '/view-up-kusum-b-complaint', addTo: '/up-kusum-b-complaint' },
@@ -139,14 +139,14 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 35,
     vendors: 42,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 110, 'c1', '/dle/bihar/ssl/amc/view-assign-light'),
-      P('shl', 'ULA', 'Bihar ULA Solar', 48, 'c2', '/dle/bihar/ula/installation/dashboard'),
-      P('srt70', '200MW SRT', 'SRT 200MW Survey', 24, 'c3', '/vendor-management'),
-      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/vendor-management'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/dle/dashboard'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/dle/dashboard'),
-      P('srt', 'SRT', 'Solar RoofTop', 31, 'c3', '/srt-complaint-dashboard/bihar'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/dle/dashboard'),
+      P('ssl', 'SSL', 'Solar Street Light', 110, 'c1', '/main-portal/bihar/dashboard/ssl'),
+      P('shl', 'ULA', 'Bihar ULA Solar', 48, 'c2', '/main-portal/bihar/dashboard/ula'),
+      P('srt70', '200MW SRT', 'SRT 200MW Survey', 24, 'c3', '/main-portal/bihar/dashboard/srt'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/bihar/dashboard/srt'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/bihar/dashboard/srt'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/bihar/dashboard/srt'),
+      P('srt', 'SRT', 'Solar RoofTop', 31, 'c3', '/main-portal/bihar/dashboard/srt'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/bihar/dashboard/srt'),
     ],
     complaints: [
       { label: 'SRT Complaints', resolved: 19, pending: 6, viewTo: '/view-bihar-srt-complaint', addTo: '/bihar-srt-complaint' },
@@ -161,14 +161,14 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 9,
     vendors: 16,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/vendor-management'),
-      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/vendor-management'),
-      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/vendor-management'),
-      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/vendor-management'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/vendor-management'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/vendor-management'),
-      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/vendor-management'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 44, 'c4', '/karnataka-swp'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/main-portal/karnataka/dashboard/swp'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/main-portal/karnataka/dashboard/swp'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/main-portal/karnataka/dashboard/swp'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/karnataka/dashboard/swp'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/karnataka/dashboard/swp'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/karnataka/dashboard/swp'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/main-portal/karnataka/dashboard/swp'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 44, 'c4', '/main-portal/karnataka/dashboard/swp'),
     ],
     complaints: [
       { label: 'SWP Complaints', resolved: 12, pending: 5, viewTo: '/view-karnataka-swp-complaint', addTo: '/karnataka-swp-complaint' },
@@ -182,14 +182,14 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 6,
     vendors: 11,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 15, 'c1', '/ssl-complaint-dashboard/himachal'),
-      P('shl', 'SHL', 'Solar Home Lighting', 22, 'c2', '/shl-complaint-dashboard/himachal'),
-      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/dle/dashboard'),
-      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/dle/dashboard'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/dle/dashboard'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/dle/dashboard'),
-      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/dle/dashboard'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/dle/dashboard'),
+      P('ssl', 'SSL', 'Solar Street Light', 15, 'c1', '/main-portal/himachal/dashboard/ssl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 22, 'c2', '/main-portal/himachal/dashboard/shl'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/main-portal/himachal/dashboard/ssl'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/himachal/dashboard/ssl'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/himachal/dashboard/ssl'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/himachal/dashboard/shl'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/main-portal/himachal/dashboard/ssl'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/himachal/dashboard/ssl'),
     ],
     complaints: [
       { label: 'SHL Complaints', resolved: 5, pending: 2, viewTo: '/view-himachal-shl-complaint', addTo: '/himachal-shl-complaint' },
@@ -225,32 +225,126 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 4,
     vendors: 6,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/dle/dashboard'),
-      P('shl', 'SHL', 'Solar Home Lighting', 14, 'c2', '/shl-complaint-dashboard/tripura'),
-      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/dle/dashboard'),
-      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/dle/dashboard'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/dle/dashboard'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/dle/dashboard'),
-      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/dle/dashboard'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/dle/dashboard'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/main-portal/tripura/dashboard/shl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 14, 'c2', '/main-portal/tripura/dashboard/shl'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/main-portal/tripura/dashboard/shl'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/tripura/dashboard/shl'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/tripura/dashboard/shl'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/tripura/dashboard/shl'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/main-portal/tripura/dashboard/shl'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/tripura/dashboard/shl'),
     ],
     complaints: [
       { label: 'SHL Complaints', resolved: 5, pending: 2, viewTo: '/view-tripura-shl-complaint', addTo: '/tripura-shl-complaint' },
     ],
   },
+  assam: {
+    id: 'assam',
+    name: 'Assam',
+    code: 'AS',
+    region: 'North-East',
+    dles: 18,
+    vendors: 25,
+    projects: [
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c1', '/main-portal/assam/dashboard/swp'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c2', '/main-portal/assam/dashboard/swp'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c3', '/main-portal/assam/dashboard/swp'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c4', '/main-portal/assam/dashboard/swp'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c1', '/main-portal/assam/dashboard/swp'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c2', '/main-portal/assam/dashboard/swp'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c3', '/main-portal/assam/dashboard/swp'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c4', '/main-portal/assam/dashboard/swp'),
+    ],
+    complaints: [],
+  },
+  punjab: {
+    id: 'punjab',
+    name: 'Punjab',
+    code: 'PB',
+    region: 'North',
+    dles: 11,
+    vendors: 18,
+    projects: [
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/main-portal/punjab/dashboard/ssl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/main-portal/punjab/dashboard/ssl'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/main-portal/punjab/dashboard/ssl'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/punjab/dashboard/ssl'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/punjab/dashboard/ssl'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/punjab/dashboard/ssl'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/main-portal/punjab/dashboard/ssl'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/punjab/dashboard/ssl'),
+    ],
+    complaints: [],
+  },
+  arunachal: {
+    id: 'arunachal',
+    name: 'Arunachal Pradesh',
+    code: 'AR',
+    region: 'North-East',
+    dles: 5,
+    vendors: 8,
+    projects: [
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c1', '/main-portal/arunachal/dashboard/shl'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c2', '/main-portal/arunachal/dashboard/shl'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/main-portal/arunachal/dashboard/shl'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/arunachal/dashboard/shl'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/arunachal/dashboard/shl'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/arunachal/dashboard/shl'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/main-portal/arunachal/dashboard/shl'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/arunachal/dashboard/shl'),
+    ],
+    complaints: [],
+  },
+  goa: {
+    id: 'goa',
+    name: 'Goa',
+    code: 'GA',
+    region: 'West',
+    dles: 3,
+    vendors: 5,
+    projects: [
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c1', '/main-portal/goa/dashboard/srt'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c2', '/main-portal/goa/dashboard/srt'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c3', '/main-portal/goa/dashboard/srt'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c4', '/main-portal/goa/dashboard/srt'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c1', '/main-portal/goa/dashboard/srt'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c2', '/main-portal/goa/dashboard/srt'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c3', '/main-portal/goa/dashboard/srt'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/goa/dashboard/srt'),
+    ],
+    complaints: [
+      { label: 'SRT Complaints', resolved: 0, pending: 0, viewTo: '/main-portal/goa/complaints/srt/view', addTo: '/main-portal/goa/complaints/srt/add' },
+    ],
+  },
+  maharashtra: {
+    id: 'maharashtra',
+    name: 'Maharashtra',
+    code: 'MH',
+    region: 'West',
+    dles: 10,
+    vendors: 15,
+    projects: [
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c1', '/main-portal/maharashtra/dashboard/swp'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c2', '/main-portal/maharashtra/dashboard/swp'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c3', '/main-portal/maharashtra/dashboard/swp'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c4', '/main-portal/maharashtra/dashboard/swp'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c1', '/main-portal/maharashtra/dashboard/swp'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c2', '/main-portal/maharashtra/dashboard/swp'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c3', '/main-portal/maharashtra/dashboard/swp'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c4', '/main-portal/maharashtra/dashboard/swp'),
+    ],
+    complaints: [],
+  },
 };
 
 const EXTRA_STATE_META: Record<string, { name: string; code: string; region: string; dles: number; vendors: number }> = {
   haryana: { name: 'Haryana', code: 'HR', region: 'North', dles: 14, vendors: 19 },
-  punjab: { name: 'Punjab', code: 'PB', region: 'North', dles: 11, vendors: 18 },
-  goa: { name: 'Goa', code: 'GA', region: 'West', dles: 3, vendors: 5 },
-  assam: { name: 'Assam', code: 'AS', region: 'North-East', dles: 18, vendors: 25 },
-  arunachal: { name: 'Arunachal Pradesh', code: 'AR', region: 'North-East', dles: 5, vendors: 8 },
 };
 
 /* Demo: jin schemes ka access user ko nahi hai. Real permission API / auth context se replace karein. */
 const LOCKED_SCHEMES: Record<string, string[]> = {
   up: ['shl', 'powerpack'],
+  bihar: ['srt70', 'resco', 'ongrid', 'powerpack', 'swp'],
 };
 
 /* Sirf template ke ax-* tokens use hue hain — koi naya color nahi */
@@ -615,14 +709,19 @@ export function StateOverview() {
               </svg>
               <span className="ax-btn__label">ERP Dashboard</span>
             </Link>
-            <Link to="/apps/file-manager" className="ax-btn ax-btn--secondary">
+            <Link to={`/state/${config.id}/documents`} className="ax-btn ax-btn--secondary">
               <svg className="ax-btn__icon" {...svgProps}>
                 <path d="M14 3v4a1 1 0 0 0 1 1h4" />
                 <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
               </svg>
               <span className="ax-btn__label">Documents</span>
             </Link>
-            <Link to="/complaint-dashboard" className="ax-btn ax-btn--primary">
+            {(config.id === 'kashmir' || config.id === 'jammu' || config.id === 'up' || config.id === 'himachal' || config.id === 'bihar' || config.id === 'assam' || config.id === 'punjab' || config.id === 'karnataka' || config.id === 'arunachal' || config.id === 'goa' || config.id === 'tripura' || config.id === 'maharashtra') && (
+              <Link to={`/main-portal/${config.id}`} className="ax-btn ax-btn--primary">
+                <span className="ax-btn__label">Open {config.name} Portal</span>
+              </Link>
+            )}
+            <Link to="/complaint-dashboard" className="ax-btn ax-btn--secondary">
               <span className="ax-btn__label">Complaints Desk</span>
             </Link>
           </>

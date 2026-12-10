@@ -274,6 +274,7 @@ export function UP_AMC_KusumB_ViewAssignAMC() {
       detailFields={detailFields}
       exportName="up_kusumb_assigned_sites"
       exportTitle="UP Kusum B Assigned AMC Sites"
+      hideActionColumn
     />
   );
 }

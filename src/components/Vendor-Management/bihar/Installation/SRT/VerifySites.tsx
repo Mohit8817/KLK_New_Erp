@@ -584,7 +584,6 @@ export function BiharSRTInstallationVerifySites() {
       { header: 'Latitude', accessor: (r) => txt(r.inst_latitude) },
       { header: 'Longitude', accessor: (r) => txt(r.inst_longitude) },
       { header: 'Remark', accessor: (r) => txt(r.inst_remarks) },
-      { header: 'Verify Remarks', accessor: (r) => txt(r.inst_verify_remarks || r.agency_remarks || r.inst_verify_remark) },
       { header: 'Verify Status', accessor: (r) => stateLabel(verifyState(r)) },
     ],
     []
@@ -777,7 +776,7 @@ export function BiharSRTInstallationVerifySites() {
                 <th className="ax-table__th" scope="col">Latitude</th>
                 <th className="ax-table__th" scope="col">Longitude</th>
                 <th className="ax-table__th" scope="col">Remark</th>
-                <th className="ax-table__th" scope="col">Verify Remarks</th>
+
                 <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Status</th>
                 <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
               </tr>
@@ -864,7 +863,7 @@ export function BiharSRTInstallationVerifySites() {
                       </td>
                       <td className="ax-table__td ax-num">{txt(row.inst_longitude)}</td>
                       <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: 12 }}>{txt(row.inst_remarks)}</td>
-                      <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: 12 }}>{txt(row.inst_verify_remarks || row.agency_remarks || row.inst_verify_remark)}</td>
+                   
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {vs === 'approved' ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>

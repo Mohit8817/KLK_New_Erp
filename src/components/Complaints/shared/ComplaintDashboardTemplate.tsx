@@ -397,6 +397,135 @@ interface DistrictSummaryRow {
   rejected: number;
 }
 
+interface BreakdownSummaryData {
+  key: string;
+  title: string;
+  labelColumnHeader: string;
+  hasOpenClose: boolean;
+  rowsData: Array<{
+    name: string;
+    total: number;
+    open: number;
+    closed: number;
+  }>;
+}
+
+function BreakdownSummaryCard({
+  bd,
+  colClass,
+  totalStats,
+  exportFileBase,
+  dashboardTitle,
+  stamp,
+}: {
+  bd: BreakdownSummaryData;
+  colClass: string;
+  totalStats: number;
+  exportFileBase: string;
+  dashboardTitle: string;
+  stamp: string;
+}) {
+  const {
+    paged,
+    curPage,
+    pageSize,
+    totalItems,
+    setPage,
+    setPageSize,
+  } = usePagination({ data: bd.rowsData, initialPageSize: 10 });
+
+  const exportCols: ExportColumn<(typeof bd.rowsData)[number]>[] = [
+    { header: bd.labelColumnHeader, accessor: 'name' },
+    { header: 'Total Complaints', accessor: 'total' },
+    ...(bd.hasOpenClose
+      ? [
+          { header: 'Open', accessor: 'open' as const },
+          { header: 'Closed', accessor: 'closed' as const },
+        ]
+      : []),
+  ];
+
+  return (
+    <section className={`ax-card ${colClass}`} role="region" aria-label={bd.title}>
+      <div className="ax-card__header">
+        <div className="ax-card__titles">
+          <span className="ax-card__eyebrow">Geographic Breakdown</span>
+          <h2 className="ax-card__title">{bd.title}</h2>
+          <p className="ax-card__subtitle">
+            {bd.rowsData.length} entries from live dashboard API
+          </p>
+        </div>
+        <div className="ax-card__actions">
+          <TableExportToolbar
+            onCopy={() => copyRowsToClipboard(bd.rowsData, exportCols)}
+            onExportCSV={() =>
+              exportRowsCSV(bd.rowsData, exportCols, `${exportFileBase}_${bd.key}_${stamp}`)
+            }
+            onExportExcel={() =>
+              exportRowsExcel(bd.rowsData, exportCols, `${exportFileBase}_${bd.key}_${stamp}`)
+            }
+            onExportPDF={() =>
+              exportRowsPDF(bd.rowsData, exportCols, `${dashboardTitle} — ${bd.title}`)
+            }
+          />
+        </div>
+      </div>
+      <div className="ax-table-wrap">
+        <table className="ax-table ax-table--hover">
+          <thead className="ax-table__head">
+            <tr>
+              <th className="ax-table__th" scope="col">{bd.labelColumnHeader}</th>
+              <th className="ax-table__th ax-table__th--num" scope="col">Total</th>
+              {bd.hasOpenClose && (
+                <>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Open</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Closed</th>
+                </>
+              )}
+              <th className="ax-table__th ax-table__th--num" scope="col">Share (%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {paged.map((row) => (
+              <tr key={row.name} className="ax-table__row">
+                <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                  {row.name}
+                </td>
+                <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 700, color: 'var(--ax-accent)' }}>
+                  {num(row.total)}
+                </td>
+                {bd.hasOpenClose && (
+                  <>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber)' }}>
+                      {num(row.open)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }}>
+                      {num(row.closed)}
+                    </td>
+                  </>
+                )}
+                <td className="ax-table__td ax-table__td--num ax-num">{pctOf(row.total, totalStats)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="ax-card__footer" style={footerStyle}>
+        <div className="ula-pagination-left">
+          <Pagination
+            currentPage={curPage}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[10, 25, 50, 100]}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export interface ComplaintDashboardTemplateProps {
   config: ComplaintModuleConfig;
 }
@@ -616,7 +745,20 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
 
   useEffect(() => {
     setPage(1);
-  }, [selectedDistrict, statusFilter, registerQuery, setPage]);
+  }, [config.id, selectedDistrict, statusFilter, registerQuery, setPage]);
+
+  const {
+    paged: pagedDistrictRows,
+    curPage: districtCurPage,
+    pageSize: districtPageSize,
+    totalItems: districtTotalItems,
+    setPage: setDistrictPage,
+    setPageSize: setDistrictPageSize,
+  } = usePagination({ data: districtSummaryRows, initialPageSize: 10 });
+
+  useEffect(() => {
+    setDistrictPage(1);
+  }, [config.id, selectedDistrict, setDistrictPage]);
 
   // Monthly counts for Bar chart
   const monthlyRows = useMemo(() => {
@@ -1427,7 +1569,7 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
                 </tr>
               </thead>
               <tbody>
-                {districtSummaryRows.map((d) => (
+                {pagedDistrictRows.map((d) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
@@ -1451,88 +1593,34 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
               </tbody>
             </table>
           </div>
+          <div className="ax-card__footer" style={footerStyle}>
+            <div className="ula-pagination-left">
+              <Pagination
+                currentPage={districtCurPage}
+                totalItems={districtTotalItems}
+                pageSize={districtPageSize}
+                onPageChange={setDistrictPage}
+                onPageSizeChange={setDistrictPageSize}
+                pageSizeOptions={[10, 25, 50, 100]}
+              />
+            </div>
+          </div>
         </section>
 
         {/* 9b. Additional API Breakdown Tables (e.g. Block SSL, Panchayat SSL, Village / Taluka) */}
         {extraBreakdownTables.map((bd, bdIdx) => {
           const isEvenCount = extraBreakdownTables.length % 2 === 0;
           const colClass = isEvenCount || bdIdx < extraBreakdownTables.length - 1 ? 'ax-col--6' : 'ax-col--12';
-          const exportCols: ExportColumn<(typeof bd.rowsData)[number]>[] = [
-            { header: bd.labelColumnHeader, accessor: 'name' },
-            { header: 'Total Complaints', accessor: 'total' },
-            ...(bd.hasOpenClose
-              ? [
-                  { header: 'Open', accessor: 'open' as const },
-                  { header: 'Closed', accessor: 'closed' as const },
-                ]
-              : []),
-          ];
           return (
-            <section key={bd.key} className={`ax-card ${colClass}`} role="region" aria-label={bd.title}>
-              <div className="ax-card__header">
-                <div className="ax-card__titles">
-                  <span className="ax-card__eyebrow">Geographic Breakdown</span>
-                  <h2 className="ax-card__title">{bd.title}</h2>
-                  <p className="ax-card__subtitle">
-                    {bd.rowsData.length} entries from live dashboard API
-                  </p>
-                </div>
-                <div className="ax-card__actions">
-                  <TableExportToolbar
-                    onCopy={() => copyRowsToClipboard(bd.rowsData, exportCols)}
-                    onExportCSV={() =>
-                      exportRowsCSV(bd.rowsData, exportCols, `${config.table.exportFileBase}_${bd.key}_${stamp}`)
-                    }
-                    onExportExcel={() =>
-                      exportRowsExcel(bd.rowsData, exportCols, `${config.table.exportFileBase}_${bd.key}_${stamp}`)
-                    }
-                    onExportPDF={() =>
-                      exportRowsPDF(bd.rowsData, exportCols, `${config.dashboard.title} — ${bd.title}`)
-                    }
-                  />
-                </div>
-              </div>
-              <div className="ax-table-wrap">
-                <table className="ax-table ax-table--hover">
-                  <thead className="ax-table__head">
-                    <tr>
-                      <th className="ax-table__th" scope="col">{bd.labelColumnHeader}</th>
-                      <th className="ax-table__th ax-table__th--num" scope="col">Total</th>
-                      {bd.hasOpenClose && (
-                        <>
-                          <th className="ax-table__th ax-table__th--num" scope="col">Open</th>
-                          <th className="ax-table__th ax-table__th--num" scope="col">Closed</th>
-                        </>
-                      )}
-                      <th className="ax-table__th ax-table__th--num" scope="col">Share (%)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bd.rowsData.map((row) => (
-                      <tr key={row.name} className="ax-table__row">
-                        <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                          {row.name}
-                        </td>
-                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 700, color: 'var(--ax-accent)' }}>
-                          {num(row.total)}
-                        </td>
-                        {bd.hasOpenClose && (
-                          <>
-                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber)' }}>
-                              {num(row.open)}
-                            </td>
-                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }}>
-                              {num(row.closed)}
-                            </td>
-                          </>
-                        )}
-                        <td className="ax-table__td ax-table__td--num ax-num">{pctOf(row.total, stats.total)}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            <BreakdownSummaryCard
+              key={`${config.id}-${bd.key}`}
+              bd={bd}
+              colClass={colClass}
+              totalStats={stats.total}
+              exportFileBase={config.table.exportFileBase}
+              dashboardTitle={config.dashboard.title}
+              stamp={stamp}
+            />
           );
         })}
 

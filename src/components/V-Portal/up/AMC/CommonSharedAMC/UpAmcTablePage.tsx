@@ -746,6 +746,7 @@ export interface UpAmcViewProps<T extends object> {
   exportTitle: string;
   statusOptions?: { label: string; value: string }[];
   filterStatus?: (row: T, selectedStatus: string) => boolean;
+  hideActionColumn?: boolean;
 }
 
 export function UpAmcTablePage<T extends object>(props: UpAmcViewProps<T>) {
@@ -769,6 +770,7 @@ export function UpAmcTablePage<T extends object>(props: UpAmcViewProps<T>) {
     exportTitle,
     statusOptions,
     filterStatus,
+    hideActionColumn = false,
   } = props;
 
   const navigate = useNavigate();
@@ -902,7 +904,7 @@ export function UpAmcTablePage<T extends object>(props: UpAmcViewProps<T>) {
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const TOTAL_COLUMNS = columns.length + 2;
+  const TOTAL_COLUMNS = columns.length + (hideActionColumn ? 1 : 2);
 
   return (
     <div className="solar-erp-page">
@@ -1031,7 +1033,9 @@ export function UpAmcTablePage<T extends object>(props: UpAmcViewProps<T>) {
                   {columns.map((c) => (
                     <th key={c.header} className="ax-table__th" scope="col">{c.header}</th>
                   ))}
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
+                  {!hideActionColumn && (
+                    <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
+                  )}
                 </tr>
               </thead>
               <tbody aria-busy={loading}>
@@ -1070,14 +1074,16 @@ export function UpAmcTablePage<T extends object>(props: UpAmcViewProps<T>) {
                             {c.cell(row, { serial, openPreview })}
                           </td>
                         ))}
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <RowActionDropdown
-                            docUrl={docUrlOf(row)}
-                            onView={() => setDetailRow(row)}
-                            canEdit={canEdit(row)}
-                            onEdit={() => handleEdit(row)}
-                          />
-                        </td>
+                        {!hideActionColumn && (
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <RowActionDropdown
+                              docUrl={docUrlOf(row)}
+                              onView={() => setDetailRow(row)}
+                              canEdit={canEdit(row)}
+                              onEdit={() => handleEdit(row)}
+                            />
+                          </td>
+                        )}
                       </tr>
                     );
                   })}

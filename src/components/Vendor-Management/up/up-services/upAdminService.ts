@@ -1997,110 +1997,40 @@ class UpRescoAdminService {
   }
 
   // 14. ANY /up/resco/installation/verify-claim-status
-  async verifyClaimStatus(payload: {
-    id: number | string;
-    claim_id?: number | string;
-    status: number; // 2 = Approved, 3 = Rejected, 1 = Raised/Pending
-    claim_status?: number;
-    remarks?: string;
-    approved_remarks?: string;
-    [key: string]: any;
-  }): Promise<UpApiResponse> {
-    const claimId = Number(payload.id ?? payload.claim_id);
-    const statusNum = Number(payload.status ?? payload.claim_status ?? 2);
-    const rawRemarks =
-      payload.remarks ||
-      payload.approved_remarks ||
-      payload.verify_remarks ||
-      payload.claim_remarks ||
-      '';
-    const fallbackRemark = statusNum === 3 ? 'Claim Rejected' : 'Claim Approved';
-    const remarksText = String(rawRemarks.trim() || fallbackRemark).trim();
+async verifyClaimStatus(payload: {
+  id: number | string;
+  status: 2 | 3; // 2 = Approved, 3 = Rejected (backend: in:2,3)
+  remarks?: string;
+}): Promise<UpApiResponse> {
+  const id = Number(payload.id);
+  const status = Number(payload.status);
 
-    const candidates = UP_ADMIN_RESCO_API.VERIFY_CLAIM_STATUS_CANDIDATES(claimId);
-
-    // Build exhaustive data object covering all possible backend validator field names
-    const dataObj: Record<string, any> = {
-      id: claimId,
-      claim_id: claimId,
-      status: statusNum,
-      claim_status: statusNum,
-      verify_status: statusNum,
-      remarks: remarksText,
-      approved_remarks: remarksText,
-      verify_remarks: remarksText,
-      claim_remarks: remarksText,
-    };
-    if (payload.vendor_id != null) dataObj.vendor_id = Number(payload.vendor_id);
-    if (payload.company_id) dataObj.company_id = String(payload.company_id);
-    if (payload.pay_type != null) {
-      dataObj.pay_type = Number(payload.pay_type);
-      dataObj.payment_type = Number(payload.pay_type);
-    }
-
-    let lastError: any = null;
-
-    // Try 1: JSON body with application/json
-    try {
-      const res = await requestJsonWithFallback(
-        candidates,
-        { method: 'POST', headers: buildHeaders(false), body: JSON.stringify(dataObj) },
-        'Failed to update Resco claim status'
-      );
-      if (res && res.success !== false && res.status !== false) {
-        return res;
-      }
-    } catch (jsonErr: any) {
-      lastError = jsonErr;
-      console.warn('[UP Resco verifyClaimStatus] JSON attempt failed, trying FormData fallback:', jsonErr?.message);
-    }
-
-    // Try 2: multipart/form-data
-    try {
-      const fd = new FormData();
-      Object.entries(dataObj).forEach(([k, v]) => {
-        if (v !== undefined && v !== null) {
-          fd.append(k, String(v));
-        }
-      });
-      const res = await requestJsonWithFallback(
-        candidates,
-        { method: 'POST', headers: buildHeaders(true), body: fd },
-        'Failed to update Resco claim status'
-      );
-      if (res && res.success !== false && res.status !== false) {
-        return res;
-      }
-    } catch (fdErr: any) {
-      lastError = fdErr;
-      console.warn('[UP Resco verifyClaimStatus] FormData attempt failed, trying URLSearchParams fallback:', fdErr?.message);
-    }
-
-    // Try 3: application/x-www-form-urlencoded
-    try {
-      const urlParams = new URLSearchParams();
-      Object.entries(dataObj).forEach(([k, v]) => {
-        if (v !== undefined && v !== null) {
-          urlParams.append(k, String(v));
-        }
-      });
-      const headers = buildHeaders(false);
-      headers['Content-Type'] = 'application/x-www-form-urlencoded';
-
-      const res = await requestJsonWithFallback(
-        candidates,
-        { method: 'POST', headers, body: urlParams.toString() },
-        'Failed to update Resco claim status'
-      );
-      if (res && res.success !== false && res.status !== false) {
-        return res;
-      }
-    } catch (urlErr: any) {
-      lastError = urlErr;
-    }
-
-    throw lastError || new Error('Failed to update Resco claim status');
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error('Invalid claim id.');
   }
+  if (status !== 2 && status !== 3) {
+    throw new Error('Status must be 2 (Approved) or 3 (Rejected).');
+  }
+
+  const remarks = (
+    payload.remarks?.trim() || (status === 3 ? 'Claim Rejected' : 'Claim Approved')
+  ).slice(0, 1000);
+
+  const res = await requestJsonWithFallback(
+    UP_ADMIN_RESCO_API.VERIFY_CLAIM_STATUS_CANDIDATES(id),
+    {
+      method: 'POST',
+      headers: buildHeaders(false),
+      body: JSON.stringify({ id, status, remarks }),
+    },
+    'Failed to update Resco claim status'
+  );
+
+  if (res && (res.success === false || res.status === false)) {
+    throw new Error(res.message || 'Failed to update Resco claim status');
+  }
+  return res;
+}
 
   // Alias for backward compatibility
   approveClaim(payload: any): Promise<UpApiResponse> {

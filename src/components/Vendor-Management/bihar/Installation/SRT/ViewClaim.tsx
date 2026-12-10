@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
@@ -27,8 +27,8 @@ export interface BiharSRTClaimItem {
   claim_update_date: string;
   claim_update_by: string;
   claim_status: 'Approved' | 'Pending' | 'Rejected';
-  installation_inspection: 'Completed' | 'Verified' | 'Pending';
-  document_status: 'Verified' | 'Pending' | 'Rejected';
+  installation_inspection: 'Approved' | 'Pending' | 'Rejected';
+  document_status: 'Approved' | 'Pending' | 'Rejected';
   generation_image: string;
   loger_image: string;
   payment3_verification_status: string;
@@ -396,6 +396,7 @@ export function BiharSRTInstallationViewClaim() {
   const [claimStatusChoice, setClaimStatusChoice] = useState<'1' | '2'>('1');
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState('');
+  const [updatingStatusKey, setUpdatingStatusKey] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -446,8 +447,8 @@ export function BiharSRTInstallationViewClaim() {
           claim_update_date: fmtDate(item.inst_claim_update_date),
           claim_update_by: updateBy,
           claim_status: statusVal,
-          installation_inspection: inspCode === 1 ? 'Verified' : inspCode === 2 ? 'Completed' : 'Pending',
-          document_status: docCode === 1 ? 'Verified' : docCode === 2 ? 'Rejected' : 'Pending',
+          installation_inspection: inspCode === 1 ? 'Approved' : inspCode === 2 ? 'Rejected' : 'Pending',
+          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : 'Pending',
           generation_image: cleanFile(item.inst_gen_image),
           loger_image: cleanFile(item.inst_rms_loger_image),
           payment3_verification_status:
@@ -502,6 +503,86 @@ export function BiharSRTInstallationViewClaim() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleInlineStatusUpdate = async (
+    row: BiharSRTClaimItem,
+    kind: 'inspection' | 'document',
+    selectedCode: string
+  ) => {
+    if (!selectedCode) return;
+    const code = Number(selectedCode);
+    const key = `${kind}-${row.id}`;
+    const isApprove = kind === 'inspection' ? code === 1 : code === 2;
+    const label = kind === 'inspection' ? 'Installation Inspection' : 'Document Status';
+
+    try {
+      setUpdatingStatusKey(key);
+      setErrorMsg('');
+      setSuccessMsg('');
+
+      if (kind === 'inspection') {
+        await biharAdminService.updateSrtInspectionStatus({
+          id: Number(row.id),
+          status: code,
+          inst_inspection: code,
+        });
+      } else {
+        await biharAdminService.verifySrtInstallationDocStatus({
+          id: Number(row.id),
+          status: code,
+          inst_doc_submit: code,
+          doc_status: code,
+        });
+      }
+
+      setSuccessMsg(`${label} for "${row.site_name}" marked as ${isApprove ? 'Approved' : 'Rejected'}!`);
+      await loadData();
+    } catch (err: any) {
+      console.error(`Failed to update ${label}:`, err);
+      setErrorMsg(err?.message || `Failed to update ${label}.`);
+    } finally {
+      setUpdatingStatusKey(null);
+    }
+  };
+
+  const renderInlineStatusControl = (
+    row: BiharSRTClaimItem,
+    kind: 'inspection' | 'document',
+    status: 'Approved' | 'Pending' | 'Rejected',
+    approveCode: string,
+    rejectCode: string
+  ) => {
+    if (status === 'Approved' || status === 'Rejected') {
+      return (
+        <span className={`ax-badge ax-badge--soft ax-badge--${claimBadgeClass(status)}`} style={badgeStyle}>
+          {status}
+        </span>
+      );
+    }
+    const busy = updatingStatusKey === `${kind}-${row.id}`;
+    return (
+      <select
+        className="ax-input"
+        value=""
+        disabled={busy}
+        aria-label={`${kind === 'inspection' ? 'Installation Inspection' : 'Document Status'} for ${row.site_name}`}
+        onChange={(e) => handleInlineStatusUpdate(row, kind, e.target.value)}
+        style={{
+          height: 32,
+          minWidth: 118,
+          padding: '4px 8px',
+          fontSize: 12.5,
+          borderRadius: 6,
+          background: '#ffffff',
+          cursor: busy ? 'wait' : 'pointer',
+        }}
+      >
+        <option value="">{busy ? 'Saving…' : '-- Select --'}</option>
+        <option value={approveCode}>Approved</option>
+        <option value={rejectCode}>Rejected</option>
+      </select>
+    );
   };
 
   const filtered = useMemo(() => {
@@ -718,15 +799,11 @@ export function BiharSRTInstallationViewClaim() {
                           {r.claim_status}
                         </span>
                       </td>
-                      <td className="ax-table__td">
-                        <span className={`ax-badge ax-badge--soft ax-badge--${stepBadgeClass(r.installation_inspection)}`} style={badgeStyle}>
-                          {r.installation_inspection}
-                        </span>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderInlineStatusControl(r, 'inspection', r.installation_inspection, '1', '2')}
                       </td>
-                      <td className="ax-table__td">
-                        <span className={`ax-badge ax-badge--soft ax-badge--${stepBadgeClass(r.document_status)}`} style={badgeStyle}>
-                          {r.document_status}
-                        </span>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderInlineStatusControl(r, 'document', r.document_status, '2', '3')}
                       </td>
                       <td className="ax-table__td">
                         <MediaFileThumbnail

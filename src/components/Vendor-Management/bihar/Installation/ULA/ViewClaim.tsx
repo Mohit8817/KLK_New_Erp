@@ -799,6 +799,65 @@ const res = await biharAdminService.updateUlaClaimStatus({
     w.focus();
   };
 
+  /** Opens a printable PDF summary for a verified (Approved / Rejected) ULA installation claim. */
+  const handleDownloadClaim = (claim: UlaClaimItem) => {
+    const siteIds = parseSiteIds(claim.site_id || claim.sites);
+    const amount = Number(claim.amount || 0);
+    const taxable = (amount / 1.18).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    const gst = (amount - amount / 1.18).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    const total = amount.toLocaleString('en-IN');
+    const invoiceUrl = claim.file ? resolveBiharMediaUrl(claim.file) : '';
+    const statusLabel = claim.status_code === 1 || claim.status === 'Approved'
+      ? 'Approved'
+      : claim.status_code === 2 || claim.status === 'Rejected'
+      ? 'Rejected'
+      : 'Pending';
+
+    const w = window.open('', '_blank', 'width=900,height=800');
+    if (!w) return;
+    w.document.write(`<!doctype html><html><head><meta charset="UTF-8" /><title>ULA Claim #${escapeHtml(String(claim.id))}</title><style>
+      *{box-sizing:border-box}body{font-family:Arial,sans-serif;padding:28px;color:#0f172a;line-height:1.5}
+      .hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #2563eb;padding-bottom:14px;margin-bottom:20px}
+      h1{font-size:20px;margin:0 0 4px;color:#0f172a}
+      .sub{font-size:12px;color:#475569}
+      .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${statusLabel === 'Approved' ? '#dcfce7' : '#fee2e2'};color:${statusLabel === 'Approved' ? '#166534' : '#991b1b'}}
+      table{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px}
+      th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left;vertical-align:top}
+      th{background:#f8fafc;width:220px;font-weight:700;color:#334155}
+      .sites{display:flex;flex-wrap:wrap;gap:6px}
+      .site-chip{padding:2px 8px;border-radius:4px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:11px;font-family:monospace}
+      .total{font-size:15px;font-weight:700;color:#0f766e}
+      @media print{body{padding:0}@page{size:portrait;margin:12mm}}
+    </style></head><body>
+      <div class="hdr">
+        <div>
+          <h1>Bihar ULA Installation Claim</h1>
+          <div class="sub">Claim ID: #${escapeHtml(String(claim.id))} &bull; Date: ${escapeHtml(claim.date || '-')}</div>
+        </div>
+        <span class="badge">${escapeHtml(statusLabel)}</span>
+      </div>
+      <table>
+        <tbody>
+          <tr><th>Vendor Name</th><td>${escapeHtml(claim.vendor || '-')}</td></tr>
+          <tr><th>Tranche / Payment Type</th><td>${escapeHtml(claim.payment_type || '-')}</td></tr>
+          <tr><th>Invoice Number</th><td>${escapeHtml(claim.invoice || '-')}</td></tr>
+          <tr><th>Taxable Value</th><td>&#8377; ${escapeHtml(taxable)}</td></tr>
+          <tr><th>GST (18%)</th><td>&#8377; ${escapeHtml(gst)}</td></tr>
+          <tr><th>Total Claim Amount</th><td class="total">&#8377; ${escapeHtml(total)}</td></tr>
+          <tr><th>Covered Sites (${siteIds.length})</th><td><div class="sites">${siteIds.length ? siteIds.map((id) => `<span class="site-chip">Site ${escapeHtml(String(id))}</span>`).join('') : '-'}</div></td></tr>
+          <tr><th>Vendor Remarks</th><td>${escapeHtml(claim.remarks || '-')}</td></tr>
+          <tr><th>Verification Status</th><td>${escapeHtml(statusLabel)}</td></tr>
+          <tr><th>Verification Remarks</th><td>${escapeHtml(claim.verify_remarks || '-')}</td></tr>
+          <tr><th>Verified Date</th><td>${escapeHtml(claim.verified_date || '-')}</td></tr>
+          ${invoiceUrl ? `<tr><th>Invoice Document</th><td><a href="${escapeHtml(invoiceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(invoiceUrl)}</a></td></tr>` : ''}
+        </tbody>
+      </table>
+      <script>window.onload=function(){window.print();};</script>
+    </body></html>`);
+    w.document.close();
+    w.focus();
+  };
+
   // Top KPI calculations
   const totalClaims = claims.length;
   const approvedClaims = claims.filter((c) => c.status_code === 1 || c.status === 'Approved').length;
@@ -1085,8 +1144,8 @@ const res = await biharAdminService.updateUlaClaimStatus({
                         {isLocked ? (
                           <button
                             type="button"
-                            disabled
-                            title={`Claim has been ${row.status} (Locked)`}
+                            onClick={() => handleDownloadClaim(row)}
+                            title={`Download Claim #${row.id} (${row.status})`}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -1094,19 +1153,20 @@ const res = await biharAdminService.updateUlaClaimStatus({
                               gap: 4,
                               padding: '4px 10px',
                               borderRadius: 6,
-                              background: '#f1f5f9',
-                              color: '#94a3b8',
-                              border: '1px solid #e2e8f0',
+                              background: '#eff6ff',
+                              color: '#1d4ed8',
+                              border: '1px solid #bfdbfe',
                               fontSize: 11,
                               fontWeight: 700,
-                              cursor: 'not-allowed',
+                              cursor: 'pointer',
                             }}
                           >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ width: 12, height: 12 }}>
+                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                              <polyline points="7 10 12 15 17 10" />
+                              <line x1="12" y1="15" x2="12" y2="3" />
                             </svg>
-                            Locked
+                            Download
                           </button>
                         ) : (
                           <button

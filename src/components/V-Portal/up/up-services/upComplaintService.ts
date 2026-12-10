@@ -126,6 +126,17 @@ export function getUpMediaCandidates(path?: string | null): string[] {
     }
   }
 
+  // KUSUM C complaints (e.g. kusumc_amc_..., kusumc_r2..., kusumc...)
+  if (/^kusumc/i.test(filename)) {
+    candidates.push(`${BACKEND_BASE}/uploads/kusumcomplaint/${filename}`);
+    candidates.push(`${BACKEND_BASE}/public/uploads/kusumcomplaint/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/complaint/kusumc/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
+    if (R2_BASE) {
+      candidates.push(`${R2_BASE}/uploads/kusumcomplaint/${filename}`);
+    }
+  }
+
   // KUSUM B complaints
   if (/^kusumb/i.test(filename)) {
     candidates.push(`${BACKEND_BASE}/uploads/complaint/kusumb/${filename}`);
@@ -390,8 +401,11 @@ export interface UpSslBeneficiaryDetails {
    ───────────────────────────────────────────────────────────── */
 export interface UpKusumCComplaintItem {
   id: number;
+  company_id?: string | null;
+  kcid?: number | string | null;
   complaint_id?: string | number | null;
   complaint_date?: string | null;
+  created_date?: string | null;
   complaint?: string | null;
   state?: string | null;
   district?: string | null;
@@ -419,9 +433,23 @@ export interface UpKusumCComplaintItem {
   contractor_mobile_no?: string | null;
   installation_date?: string | null;
   inst_date?: string | null;
+  raised_complaint?: number | string | null;
+  sms?: string | null;
+  close_sms?: string | null;
   document?: string | null;
   file?: string | null;
+  r_file?: string | null;
+  r_file2?: string | null;
+  assigned_to?: string | number | null;
   assigned_date?: string | null;
+  r_mobile?: string | null;
+  r_email?: string | null;
+  close_status?: number | string | null;
+  close_date?: string | null;
+  manual_close_date?: string | null;
+  close_complaint_date?: string | null;
+  resolved_by?: string | null;
+  remarks?: string | null;
   complaint_status?: string | null;
   status?: number | string | null;
   created_by?: string | null;
@@ -1162,13 +1190,27 @@ function extractComplaintList<T>(res: any): T[] {
     if (
       Array.isArray(res.data.open_complaints) ||
       Array.isArray(res.data.closed_complaints) ||
-      Array.isArray(res.data.approved_complaints)
+      Array.isArray(res.data.approved_complaints) ||
+      Array.isArray(res.data.open) ||
+      Array.isArray(res.data.approveds)
     ) {
-      return [
+      const merged = [
         ...(Array.isArray(res.data.open_complaints) ? res.data.open_complaints : []),
+        ...(Array.isArray(res.data.open) ? res.data.open : []),
         ...(Array.isArray(res.data.approved_complaints) ? res.data.approved_complaints : []),
+        ...(Array.isArray(res.data.approveds) ? res.data.approveds : []),
+        ...(Array.isArray(res.data.approved) ? res.data.approved : []),
         ...(Array.isArray(res.data.closed_complaints) ? res.data.closed_complaints : []),
-      ] as T[];
+        ...(Array.isArray(res.data.complaints) ? res.data.complaints : []),
+      ];
+      const seen = new Set<string>();
+      return merged.filter((item: any) => {
+        const k = String(item?.id ?? item?.complaint_id ?? '');
+        if (!k) return true;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }) as T[];
     }
     if (Array.isArray(res.data.data)) return res.data.data as T[];
     if (Array.isArray(res.data.complaints)) return res.data.complaints as T[];

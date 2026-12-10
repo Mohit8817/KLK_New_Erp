@@ -270,6 +270,7 @@ export function UP_AMC_PowerPack_ViewAssignAMC() {
       detailFields={detailFields}
       exportName="up_powerpack_assigned_sites"
       exportTitle="UP Power Pack Assigned AMC Sites"
+      hideActionColumn
     />
   );
 }

@@ -17,7 +17,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <DashboardSkeleton />;
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
@@ -33,10 +33,10 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     }
   }
 
-  // 2. Super Admin / Internal User: Block all V-Portal & legacy vendor paths
+  // 2. Internal ERP User: Block all V-Portal & legacy vendor portal paths -> KLK ERP Central Dashboard
   if (!isVendor) {
     if (isVPortalPath(location.pathname) || isLegacyVendorAlias) {
-      return <Navigate to="/vendor-management" replace />;
+      return <Navigate to="/" replace />;
     }
   }
 
