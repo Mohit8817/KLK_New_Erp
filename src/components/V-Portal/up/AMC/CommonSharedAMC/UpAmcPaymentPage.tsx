@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback, useRef, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { resolveUpMediaUrl } from '../../up-services';
@@ -66,6 +67,206 @@ function Modal({
   );
 }
 
+const PAY_MENU_CSS = `
+  .ula-action-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .ula-menu {
+    position: fixed; z-index: 99999; box-sizing: border-box;
+    display: flex; flex-direction: column; padding: 5px; text-align: left;
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+    min-width: 175px;
+  }
+  .ula-menu__item {
+    display: flex !important; flex-direction: row !important; align-items: center !important; gap: 10px !important;
+    width: 100%; box-sizing: border-box; margin: 0; padding: 8px 12px;
+    font: inherit; font-size: 12.5px; font-weight: 500; text-align: left; text-decoration: none;
+    white-space: nowrap !important;
+    color: #1e293b; background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .ula-menu__item:disabled { opacity: 0.6; cursor: not-allowed; }
+  .ula-menu__item svg { flex-shrink: 0; }
+  .ula-menu__item:hover:not(:disabled), .ula-menu__item:focus-visible:not(:disabled) {
+    background: #f1f5f9 !important;
+    color: #2563eb !important;
+    outline: none;
+  }
+`;
+
+const PAY_MENU_W = 190;
+
+function PaymentRowActionDropdown({
+  onView,
+  onDownloadPdf,
+  downloadingPdf,
+  invoiceUrl,
+}: {
+  onView: () => void;
+  onDownloadPdf?: () => void;
+  downloadingPdf?: boolean;
+  invoiceUrl?: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const totalItems = 1 + (onDownloadPdf ? 1 : 0) + (invoiceUrl ? 1 : 0);
+  const menuH = totalItems * 36 + 12;
+
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const b = btnRef.current;
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - r.bottom;
+    const top = spaceBelow < menuH + 8 && r.top > menuH + 8 ? r.top - menuH - 4 : r.bottom + 4;
+    const left = Math.max(8, Math.min(r.right - PAY_MENU_W, window.innerWidth - PAY_MENU_W - 8));
+    setPos({ top, left });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (btnRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const close = () => setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={btnRef}
+        className="ax-btn ax-btn--secondary ax-btn--sm ula-action-btn"
+        onClick={toggle}
+        disabled={downloadingPdf}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        {downloadingPdf && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+        <span>Action</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ width: 12, height: 12, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }}
+          aria-hidden="true"
+        >
+          <path d="M6 9l6 6l6 -6" />
+        </svg>
+      </button>
+
+      {open &&
+        pos &&
+        createPortal(
+          <div ref={menuRef} className="ula-menu" role="menu" style={{ top: pos.top, left: pos.left, width: PAY_MENU_W, zIndex: 99999 }}>
+            <button
+              type="button"
+              className="ula-menu__item"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onView();
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                style={{ width: 15, height: 15, color: '#059669' }}
+                aria-hidden="true"
+              >
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>View Details</span>
+            </button>
+
+            {onDownloadPdf && (
+              <button
+                type="button"
+                className="ula-menu__item"
+                role="menuitem"
+                disabled={downloadingPdf}
+                onClick={() => {
+                  setOpen(false);
+                  onDownloadPdf();
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ width: 15, height: 15, color: '#2563eb' }}
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>{downloadingPdf ? 'Downloading…' : 'Download'}</span>
+              </button>
+            )}
+
+            {invoiceUrl && (
+              <a
+                href={invoiceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="ula-menu__item"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ width: 15, height: 15, color: '#7c3aed' }}
+                  aria-hidden="true"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+                <span>View Invoice</span>
+              </a>
+            )}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
+
 export interface UpAmcPaymentPageProps {
   title: string;
   subtitle: string;
@@ -73,10 +274,11 @@ export interface UpAmcPaymentPageProps {
   projectName: string;
   onFetchClaimData: () => Promise<{ status: boolean; data?: { payments?: any[]; sites?: any[] }; message?: string }>;
   onStoreClaim: (formData: FormData) => Promise<{ status: boolean; message?: string; errors?: Record<string, string[]> }>;
+  onDownloadClaimPdf?: (id: number | string) => Promise<{ status: boolean; message?: string }>;
 }
 
 export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
-  const { title, subtitle, breadcrumbs, projectName, onFetchClaimData, onStoreClaim } = props;
+  const { title, subtitle, breadcrumbs, projectName, onFetchClaimData, onStoreClaim, onDownloadClaimPdf } = props;
 
   const [activeTab, setActiveTab] = useState<'sites' | 'payments'>('sites');
   const [loading, setLoading] = useState(true);
@@ -92,8 +294,25 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
   const [claimFile, setClaimFile] = useState<File | null>(null);
   const [submittingClaim, setSubmittingClaim] = useState(false);
   const [viewPayment, setViewPayment] = useState<any | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | number | null>(null);
 
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleDownloadClaimPdf = async (claimId: number | string) => {
+    if (!onDownloadClaimPdf || claimId === undefined || claimId === null || claimId === '') return;
+    setDownloadingId(claimId);
+    setToast(null);
+    try {
+      const res = await onDownloadClaimPdf(claimId);
+      if (!res?.status) {
+        setToast({ type: 'error', message: res?.message || 'Failed to download claim PDF.' });
+      }
+    } catch (err: any) {
+      setToast({ type: 'error', message: err?.message || 'Failed to download claim PDF.' });
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const formatSitesList = (raw: unknown): string => {
     if (raw === null || raw === undefined || raw === '') return DASH;
@@ -127,7 +346,7 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
       return <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>;
     }
     if (val === 2) {
-      return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
+      return <span className="ax-badge ax-badge--soft ax-badge--info">Partially  Paid</span>;
     }
     return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
   };
@@ -303,6 +522,7 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
 
   return (
     <div className="solar-erp-page">
+      <style>{PAY_MENU_CSS}</style>
       <PageHead
         title={title}
         subtitle={subtitle}
@@ -532,13 +752,14 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
                           <td className="ax-table__td">{payRemarks || DASH}</td>
                           <td className="ax-table__td">{renderStatusBadge(payStatusVal)}</td>
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              onClick={() => setViewPayment(p)}
-                            >
-                              View
-                            </button>
+                            <PaymentRowActionDropdown
+                              onView={() => setViewPayment(p)}
+                              onDownloadPdf={
+                                onDownloadClaimPdf && p.id ? () => handleDownloadClaimPdf(p.id) : undefined
+                              }
+                              downloadingPdf={downloadingId !== null && String(downloadingId) === String(p.id)}
+                              invoiceUrl={p.file ? resolveUpMediaUrl(p.file) : null}
+                            />
                           </td>
                         </tr>
                       );
@@ -898,7 +1119,19 @@ export function UpAmcPaymentPage(props: UpAmcPaymentPageProps) {
                 </div>
               )}
             </div>
-            <div className="ax-modal__footer" style={{ display: 'flex', justifyContent: 'flex-end', padding: '14px 20px', borderTop: '1px solid var(--ax-border, #e2e8f0)' }}>
+            <div className="ax-modal__footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, padding: '14px 20px', borderTop: '1px solid var(--ax-border, #e2e8f0)' }}>
+              {onDownloadClaimPdf && viewPayment.id && (
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--primary"
+                  disabled={downloadingId !== null && String(downloadingId) === String(viewPayment.id)}
+                  onClick={() => handleDownloadClaimPdf(viewPayment.id)}
+                >
+                  {downloadingId !== null && String(downloadingId) === String(viewPayment.id)
+                    ? 'Downloading…'
+                    : 'Download Claim PDF'}
+                </button>
+              )}
               <button type="button" className="ax-btn ax-btn--secondary" onClick={() => setViewPayment(null)}>
                 Close
               </button>

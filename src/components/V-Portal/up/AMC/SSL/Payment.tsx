@@ -15,6 +15,7 @@ export function UP_AMC_SSL_Payment() {
       projectName="Solar Street Light (SSL)"
       onFetchClaimData={upSslAmcApi.getClaimLight}
       onStoreClaim={upSslAmcApi.storeClaim}
+      onDownloadClaimPdf={upSslAmcApi.downloadClaimPdf}
     />
   );
 }

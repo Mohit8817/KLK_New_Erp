@@ -819,7 +819,11 @@ export function UP_Installation_KusumC_InstallationRequest() {
         const siteIdStr = String(item.site_id || '').toLowerCase();
         const distStr = String(item.district || '').toLowerCase();
         const projStr = String(item.project || '').toLowerCase();
-        const vendStr = String(item.vendor || item.company_id || '').toLowerCase();
+        const vendObj = (item as any).vendors;
+        const vendStr = [vendObj?.name, vendObj?.firm, vendObj?.company, (item as any).vendor_name, item.vendor, item.company_id]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
         const remarksStr = String(item.remarks || '').toLowerCase();
         const assignDateStr = String(item.assign_date || '').toLowerCase();
         const deadlineDateStr = String(item.deadline_date || '').toLowerCase();
@@ -899,7 +903,13 @@ export function UP_Installation_KusumC_InstallationRequest() {
     () => [
       { header: 'Sr. No.', accessor: (_, idx) => (idx !== undefined ? idx + 1 : 1) },
       { header: 'Batch ID', accessor: (r) => String(r.id) },
-      { header: 'Vendor', accessor: (r) => String(r.vendor || r.company_id || DASH) },
+      {
+        header: 'Vendor',
+        accessor: (r) => {
+          const vObj = (r as any).vendors;
+          return String(vObj?.name || (r as any).vendor_name || r.vendor || r.company_id || DASH);
+        },
+      },
       { header: 'Assign Date', accessor: (r) => r.assign_date || DASH },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
       { header: 'District', accessor: (r) => r.district || DASH },
@@ -1202,14 +1212,11 @@ export function UP_Installation_KusumC_InstallationRequest() {
                         style={{ minWidth: 220, maxWidth: 280, whiteSpace: 'normal', wordBreak: 'break-word' }}
                       >
                         <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)', wordBreak: 'break-word' }}>
-                          {item.vendor ? (
-                            <>
-                             {item.vendor}
-                         
-                            </>
-                          ) : (
-                            item.company_id || 'Kusum-C Vendor'
-                          )}
+                          {(item as any).vendors?.name ||
+                            (item as any).vendor_name ||
+                            item.vendor ||
+                            item.company_id ||
+                            'Kusum-C Vendor'}
                         </div>
                         <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: 4, lineHeight: 1.4 }}>
                          
@@ -1343,7 +1350,7 @@ export function UP_Installation_KusumC_InstallationRequest() {
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <FileThumbnail
                           url={fileUrl}
-                          alt={`${item.vendor || 'Kusum-C'} - Site File`}
+                          alt={`${(item as any).vendors?.name || (item as any).vendor_name || item.vendor || 'Kusum-C'} - Site File`}
                           size={38}
                         />
                       </td>

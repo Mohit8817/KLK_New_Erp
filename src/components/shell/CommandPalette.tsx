@@ -35,6 +35,8 @@ import { useNavigate } from 'react-router-dom';
 import { manifest, hrefForSlug } from '../../lib/manifest';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useCustomizer } from '../../context/CustomizerContext';
+import { useAuth } from '../../context/AuthContext';
+import { isVendorUser, isVPortalPath } from '../../services/authService';
 import * as store from '../../lib/storage';
 
 const RECENT_KEY = 'ax:cmd-recent';
@@ -72,11 +74,15 @@ function isHeader(row: Row): row is { groupHeader: string } {
   return (row as { groupHeader?: string }).groupHeader !== undefined;
 }
 
-function buildItems(): Item[] {
+function buildItems(isVendor: boolean): Item[] {
   const items: Item[] = [];
   for (const node of manifest.nodes) {
     if (node.alias) continue; // canonical entries only
     if (node.parent === null) continue; // skip bare section groups as page rows
+    const href = hrefForSlug(node.slug);
+    const vendorRoute = isVPortalPath(href);
+    if (isVendor && !vendorRoute) continue;
+    if (!isVendor && vendorRoute) continue;
     const trail = manifest.trail(node);
     const crumb = trail
       .slice(0, -1)
@@ -87,7 +93,7 @@ function buildItems(): Item[] {
       group: groupFor(trail[0] && trail[0].section),
       title: node.title,
       slug: node.slug,
-      href: hrefForSlug(node.slug),
+      href,
       crumb: crumb || 'Home',
       keywords: (node.keywords || []).join(' '),
       external: !!node.external,
@@ -182,13 +188,15 @@ export function CommandPalette({
 }) {
   const navigate = useNavigate();
   const c = useCustomizer();
+  const { user } = useAuth();
+  const isVendor = isVendorUser(user);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const items = useMemo(buildItems, []);
+  const items = useMemo(() => buildItems(isVendor), [isVendor]);
   useFocusTrap(panelRef, open);
 
   const results = useMemo(() => search(items, recent, q), [items, recent, q]);

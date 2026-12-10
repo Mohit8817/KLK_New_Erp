@@ -1183,6 +1183,6 @@ export const vPortalRoutes: ReactElement[] = [
   <Route key="v.root.slash.redirect" path="v/" element={<Navigate to="/v-dashboard" replace />} />,
   <Route key="v.dash.redirect" path="v/dashboard" element={<Navigate to="/v-dashboard" replace />} />,
   ...Object.entries(vPortalRoutesMap).map(([slug, C]) => (
-    <Route key={`v.${slug}`} path={slug} element={guarded(slug, C)} />
+    <Route key={`v.${slug}`} path={slug} element={guarded(slug, C, 'vendor')} />
   )),
 ];

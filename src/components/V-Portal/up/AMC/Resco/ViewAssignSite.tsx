@@ -222,6 +222,7 @@ export function UP_AMC_Resco_ViewAssignSite() {
       detailFields={detailFields}
       exportName="up_resco_assigned_sites"
       exportTitle="UP RESCO Assigned AMC Sites"
+      hideActionColumn
     />
   );
 }

@@ -5,6 +5,7 @@ import {
 import {
   getLoggedInUserName,
   pick,
+  raisedByCol,
   specificDocCol,
   textCol,
   type ComplaintColumn,
@@ -14,13 +15,22 @@ import { AssignedComplaintPage } from '../../Complaint/CommonSharedComplaints/As
 
 type Row = UpKusumCComplaintItem;
 const T = (h: string, keys: string[], o?: Parameters<typeof textCol>[2]) => textCol<Row>(h, keys, o);
+const formatState = (row: Row): string => {
+  const s = pick(row, ['state'], 'UP');
+  return s.toLowerCase() === 'up' ? 'UP' : s;
+};
 
 const COLUMNS: ComplaintColumn<Row>[] = [
+  raisedByCol<Row>('Raised BY'),
   T('Complaint ID', ['complaint_id', 'id'], { accent: true }),
   T('KCID', ['kcid', 'kc_id'], { strong: true }),
   T('Complaint Date', ['created_date', 'complaint_date', 'created_at']),
   T('Complaint', ['complaint'], { clamp: true }),
-  T('State', ['state'], { fallback: 'UP' }),
+  {
+    header: 'State',
+    cell: (row) => formatState(row),
+    exportValue: (row) => formatState(row),
+  },
   T('District', ['district', 'kusum.f_district', 'f_district'], { strong: true }),
   T('Post', ['post', 'kusum.f_post', 'f_post']),
   T('Village', ['village', 'kusum.f_village', 'f_village']),
@@ -32,15 +42,18 @@ const COLUMNS: ComplaintColumn<Row>[] = [
   T('Contractor Name', ['contractor_name', 'c_contractor_name', 'kusum.c_contractor_name']),
   T('Contractor No', ['contractor_mo_no', 'contractor_mobile_no', 'contractor_no', 'c_contact_no', 'kusum.c_contact_no']),
   T('Installation Date', ['installation_date', 'inst_date', 'kusum.inst_date']),
+  T('SMS', ['sms']),
   specificDocCol<Row>('Document', ['file_url', 'file', 'document', 'file1']),
   T('Assigned Date', ['assigned_date']),
   T('Resolved By', ['resolved_by']),
-  T('Closed Date', ['close_date', 'closed_date', 'close_complaint_date']),
+  T('Closed Date', ['close_date', 'closed_date']),
   T('Manual Closed Date', ['manual_close_date']),
+
   T('Resolver Phone', ['r_mobile', 'mobile']),
   T('Resolver Email', ['r_email', 'email']),
+  T('Close SMS', ['close_sms']),
   specificDocCol<Row>('Resolved File', ['r_file_url', 'r_file', 'resolution_file', 'closing_file', 'r_file1']),
-  specificDocCol<Row>('Document', ['r_file2_url', 'r_file2', 'resolution_file2', 'closing_file2']),
+  specificDocCol<Row>('Resolved Document 2', ['r_file2_url', 'r_file2', 'resolution_file2', 'closing_file2']),
   T('Resolver Remark', ['remarks', 'close_remarks'], { clamp: true }),
 ];
 
@@ -79,6 +92,11 @@ export function UPComplaintKCAssigned() {
         pick(c, ['contractor_name', 'c_contractor_name', 'kusum.c_contractor_name'], ''),
         pick(c, ['contractor_mo_no', 'contractor_mobile_no', 'contractor_no', 'c_contact_no', 'kusum.c_contact_no'], ''),
         pick(c, ['resolved_by'], ''),
+        pick(c, ['r_mobile', 'mobile'], ''),
+        pick(c, ['r_email', 'email'], ''),
+        pick(c, ['close_date', 'closed_date'], ''),
+        pick(c, ['manual_close_date'], ''),
+        pick(c, ['close_complaint_date'], ''),
         pick(c, ['remarks', 'close_remarks'], ''),
         pick(c, ['complaint'], ''),
       ]}
@@ -89,7 +107,7 @@ export function UPComplaintKCAssigned() {
         fields: (r: Row): DetailField[] => [
           { label: 'Complaint ID', value: pick(r, ['complaint_id', 'id']) },
           { label: 'KCID', value: pick(r, ['kcid', 'kc_id']) },
-          { label: 'State', value: pick(r, ['state'], 'UP') },
+          { label: 'State', value: formatState(r) },
           { label: 'District', value: pick(r, ['district', 'kusum.f_district', 'f_district']) },
           { label: 'Post', value: pick(r, ['post', 'kusum.f_post', 'f_post']) },
           { label: 'Village', value: pick(r, ['village', 'kusum.f_village', 'f_village']) },
@@ -104,12 +122,24 @@ export function UPComplaintKCAssigned() {
           { label: 'Complaint Date', value: pick(r, ['created_date', 'complaint_date', 'created_at']) },
           { label: 'Assigned Date', value: pick(r, ['assigned_date']) },
           { label: 'Resolved By', value: pick(r, ['resolved_by']) },
-          { label: 'Closed Date', value: pick(r, ['close_date', 'closed_date', 'close_complaint_date']) },
+          { label: 'Closed Date', value: pick(r, ['close_date', 'closed_date']) },
           { label: 'Manual Closed Date', value: pick(r, ['manual_close_date']) },
+        
           { label: 'Resolver Phone', value: pick(r, ['r_mobile', 'mobile']) },
           { label: 'Resolver Email', value: pick(r, ['r_email', 'email']) },
           { label: 'Resolver Remark', value: pick(r, ['remarks', 'close_remarks']) },
-          { label: 'Created By', value: getLoggedInUserName() || pick(r, ['created_by_name', 'created_by']) },
+          { label: 'SMS', value: pick(r, ['sms']) },
+          { label: 'Close SMS', value: pick(r, ['close_sms']) },
+          {
+            label: 'Raised BY',
+            value: (() => {
+              const raw = pick(r, ['raised_complaint', 'complaint_raised_by', 'raised_by'], '');
+              if (raw === '0') return 'Self';
+              if (raw === '1') return 'Onsite';
+              return raw || '—';
+            })(),
+          },
+          { label: 'Created By', value: getLoggedInUserName() || pick(r, ['created_by_name', 'user.name', 'created_by']) },
         ],
       }}
       close={{

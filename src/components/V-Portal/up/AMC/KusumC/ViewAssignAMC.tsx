@@ -259,6 +259,7 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
       detailFields={detailFields}
       exportName="up_kusumc_view_assign_amc"
       exportTitle="UP Kusum C View Assign AMC"
+      hideActionColumn
     />
   );
 }

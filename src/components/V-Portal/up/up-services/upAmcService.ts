@@ -1,6 +1,13 @@
 import { API_BASE_URL } from '../../../../services/authService';
 import { getAuthToken, resolveUpMediaUrl } from './upComplaintService';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
+import { encryptLaravelId } from '../../common-services/vendorCommonService';
+
+const encodeClaimPdfId = async (id: number | string): Promise<string> => {
+  const rawId = String(id ?? '').trim();
+  const targetId = /^\d+$/.test(rawId) ? await encryptLaravelId(rawId) : rawId;
+  return encodeURIComponent(targetId);
+};
 
 const getBaseUrl = (): string => {
   return (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
@@ -100,6 +107,80 @@ async function apiRequest<T = any>(
   }
 }
 
+async function downloadAmcClaimPdf(
+  endpoint: string,
+  defaultFilename: string
+): Promise<{ status: boolean; message?: string }> {
+  const base = getBaseUrl();
+  const cleanEndpoint = endpoint.replace(/^\/+/, '');
+  const url = `${base}/${cleanEndpoint}`;
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    Accept: 'application/pdf, application/json, */*',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  try {
+    const res = await fetch(url, { method: 'GET', headers });
+    const contentType = res.headers.get('content-type') || '';
+
+    if (!res.ok) {
+      let msg = `Download failed with status ${res.status}`;
+      try {
+        const json = await res.json();
+        msg = extractBackendError(json, msg).message;
+      } catch {
+        // fallback message
+      }
+      return { status: false, message: msg };
+    }
+
+    if (contentType.includes('application/json')) {
+      const json = await res.json();
+      if (json?.status === false || json?.success === false || json?.errors) {
+        return {
+          status: false,
+          message: extractBackendError(json, 'Failed to download claim PDF.').message,
+        };
+      }
+      if (json?.url || json?.pdf_url || json?.data?.url) {
+        const fileUrl = resolveUpMediaUrl(json?.url || json?.pdf_url || json?.data?.url);
+        if (fileUrl) {
+          window.open(fileUrl, '_blank', 'noopener,noreferrer');
+          return { status: true };
+        }
+      }
+      return { status: false, message: json?.message || 'Unexpected JSON response instead of PDF.' };
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+    const filename = match?.[1] ? decodeURIComponent(match[1]) : defaultFilename;
+
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(blobUrl);
+    }, 300);
+
+    return { status: true };
+  } catch (err: any) {
+    console.error(`[upAmcService] PDF download error on ${url}:`, err);
+    return {
+      status: false,
+      message: err?.message || 'Failed to download claim PDF.',
+    };
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────
    1. RESCO AMC API
    Prefix: up/resco/amc/
@@ -171,6 +252,15 @@ export const upRescoAmcApi = {
       isMultipart: true,
     });
   },
+
+  // 1.12 Download Claim PDF: GET up-resco-amc-claim-pdf?id={encryptedId}
+  downloadClaimPdf: async (id: number | string) => {
+    const encodedId = await encodeClaimPdfId(id);
+    return downloadAmcClaimPdf(
+      `up-resco-amc-claim-pdf?id=${encodedId}`,
+      `UP_Resco_AMC_Claim_${id}.pdf`
+    );
+  },
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -223,6 +313,15 @@ export const upSslAmcApi = {
       body: formData,
       isMultipart: true,
     });
+  },
+
+  // 2.9 Download Claim PDF: GET up/ssl-amc-claim-pdf?id={encryptedId}
+  downloadClaimPdf: async (id: number | string) => {
+    const encodedId = await encodeClaimPdfId(id);
+    return downloadAmcClaimPdf(
+      `up/ssl-amc-claim-pdf?id=${encodedId}`,
+      `UP_SSL_AMC_Claim_${id}.pdf`
+    );
   },
 };
 
@@ -285,6 +384,15 @@ export const upSsl18wAmcApi = {
       body: formData,
       isMultipart: true,
     });
+  },
+
+  // 3.10 Download Claim PDF: GET up/ssl-18w-amc-claim-pdf?id={encryptedId}
+  downloadClaimPdf: async (id: number | string) => {
+    const encodedId = await encodeClaimPdfId(id);
+    return downloadAmcClaimPdf(
+      `up/ssl-18w-amc-claim-pdf?id=${encodedId}`,
+      `UP_SSL18W_AMC_Claim_${id}.pdf`
+    );
   },
 };
 

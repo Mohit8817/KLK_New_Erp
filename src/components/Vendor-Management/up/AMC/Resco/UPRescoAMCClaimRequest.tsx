@@ -24,6 +24,7 @@ import {
   footerStyle,
   centerCell,
   Modal,
+  ClaimRowActionDropdown,
   KpiCard,
   MediaFileThumbnail,
   MediaLightbox,
@@ -53,6 +54,21 @@ export function UPRescoAMCClaimRequest() {
   const [claimStatus, setClaimStatus] = useState<'2' | '3'>('2');
   const [claimRemarks, setClaimRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | number | null>(null);
+
+  const handleDownloadClaimPdf = async (claimId: number | string) => {
+    if (!claimId) return;
+    setDownloadingId(claimId);
+    setErrorMsg('');
+    try {
+      const res = await upRescoAmcAdminService.downloadClaimPdf(claimId);
+      if (!res.success) setErrorMsg(res.message || 'Failed to download claim PDF.');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to download claim PDF.');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   // Sites Modal & Lightbox
   const [sitesClaim, setSitesClaim] = useState<UpRescoAmcClaimRecord | null>(null);
@@ -424,21 +440,19 @@ export function UPRescoAMCClaimRequest() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {st === 1 ? (
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--xs"
-                            onClick={() => {
-                              setActionClaim(row);
-                              setClaimStatus('2');
-                              setClaimRemarks(row.verify_remarks || row.approved_remarks || '');
-                            }}
-                          >
-                            Verify Claim
-                          </button>
-                        ) : (
-                          <span style={{ fontSize: 12, color: '#64748b' }}>Processed</span>
-                        )}
+                        <ClaimRowActionDropdown
+                          onDownloadPdf={() => handleDownloadClaimPdf(row.id)}
+                          downloadingPdf={downloadingId !== null && String(downloadingId) === String(row.id)}
+                          onVerify={
+                            st === 1
+                              ? () => {
+                                  setActionClaim(row);
+                                  setClaimStatus('2');
+                                  setClaimRemarks(row.verify_remarks || row.approved_remarks || '');
+                                }
+                              : undefined
+                          }
+                        />
                       </td>
                     </tr>
                   );

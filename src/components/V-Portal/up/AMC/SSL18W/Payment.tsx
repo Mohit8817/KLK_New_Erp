@@ -15,6 +15,7 @@ export function UP_AMC_SSL18W_Payment() {
       projectName="Solar Street Light 18W (SSL 18W)"
       onFetchClaimData={upSsl18wAmcApi.getClaimLight}
       onStoreClaim={upSsl18wAmcApi.storeClaim}
+      onDownloadClaimPdf={upSsl18wAmcApi.downloadClaimPdf}
     />
   );
 }

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Dropdown } from '../ui/Dropdown';
 import { useCustomizer } from '../../context/CustomizerContext';
 import { useAuth } from '../../context/AuthContext';
+import { isVendorUser } from '../../services/authService';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 const ICON = {
@@ -73,6 +74,7 @@ const LANGS: Array<[string, string]> = [
 export function HeaderUtils({ onCustomizer }: { onCustomizer: () => void }) {
   const c = useCustomizer();
   const { user, logout } = useAuth();
+  const isVendor = isVendorUser(user);
   const navigate = useNavigate();
   const [full, setFull] = useState(false);
   const shed = useShed();
@@ -81,7 +83,7 @@ export function HeaderUtils({ onCustomizer }: { onCustomizer: () => void }) {
     try {
       await logout();
     } finally {
-      navigate('/login');
+      navigate('/login', { replace: true });
     }
   };
 
@@ -161,84 +163,90 @@ export function HeaderUtils({ onCustomizer }: { onCustomizer: () => void }) {
         )}
       </button>
 
-      {/* 7 · APP-GRID */}
-      <Dropdown
-        className="ax-apps"
-        panelClassName="ax-dropdown ax-apps__menu"
-        trigger={({ open, triggerProps }) => (
-          <button type="button" className="ax-icon-btn ax-apps__trigger" aria-label="Open apps" {...triggerProps} aria-expanded={open}>
-            {ICON.apps}
-          </button>
-        )}
-      >
-        <p className="ax-dropdown__head">Quick apps</p>
-        <div className="ax-apps__grid">
-          {APP_TILES.map(([to, label]) => (
-            <AppTile key={to} to={to} label={label} />
-          ))}
-        </div>
-        <Link className="ax-dropdown__foot" to="/widgets">View all apps</Link>
-      </Dropdown>
+      {/* 7 · APP-GRID (Internal ERP Users only) */}
+      {!isVendor && (
+        <Dropdown
+          className="ax-apps"
+          panelClassName="ax-dropdown ax-apps__menu"
+          trigger={({ open, triggerProps }) => (
+            <button type="button" className="ax-icon-btn ax-apps__trigger" aria-label="Open apps" {...triggerProps} aria-expanded={open}>
+              {ICON.apps}
+            </button>
+          )}
+        >
+          <p className="ax-dropdown__head">Quick apps</p>
+          <div className="ax-apps__grid">
+            {APP_TILES.map(([to, label]) => (
+              <AppTile key={to} to={to} label={label} />
+            ))}
+          </div>
+          <Link className="ax-dropdown__foot" to="/widgets">View all apps</Link>
+        </Dropdown>
+      )}
 
-      {/* 8 · CART */}
-      <Dropdown
-        className="ax-cart"
-        panelClassName="ax-dropdown ax-cart__menu"
-        trigger={({ open, triggerProps }) => (
-          <button type="button" className="ax-icon-btn ax-cart__trigger" aria-label="Shopping cart, 3 items" {...triggerProps} aria-expanded={open}>
-            {ICON.cart}
-            <span className="ax-badge-count" aria-hidden="true">3</span>
-          </button>
-        )}
-      >
-        <div className="ax-dropdown__head ax-cart__head"><span>Cart</span><span className="ax-cart__count">3 items</span></div>
-        <ul className="ax-cart__list" role="presentation">
-          <CartRow seed="ax-prod-1" name="Aurora Wireless Buds" qty="1 × $129.00" />
-          <CartRow seed="ax-prod-2" name="Verdigris Mechanical Keyboard" qty="1 × $189.00" />
-          <CartRow seed="ax-prod-3" name="Glass Desk Mat — XL" qty="2 × $34.00" />
-        </ul>
-        <div className="ax-cart__subtotal"><span>Subtotal</span><span className="ax-mono">$386.00</span></div>
-        <div className="ax-cart__actions">
-          <Link className="ax-btn ax-btn--ghost ax-btn--sm" to="/ecommerce/cart">View cart</Link>
-          <Link className="ax-btn ax-btn--accent ax-btn--sm" to="/ecommerce/checkout">Checkout</Link>
-        </div>
-      </Dropdown>
+      {/* 8 · CART (Internal ERP Users only) */}
+      {!isVendor && (
+        <Dropdown
+          className="ax-cart"
+          panelClassName="ax-dropdown ax-cart__menu"
+          trigger={({ open, triggerProps }) => (
+            <button type="button" className="ax-icon-btn ax-cart__trigger" aria-label="Shopping cart, 3 items" {...triggerProps} aria-expanded={open}>
+              {ICON.cart}
+              <span className="ax-badge-count" aria-hidden="true">3</span>
+            </button>
+          )}
+        >
+          <div className="ax-dropdown__head ax-cart__head"><span>Cart</span><span className="ax-cart__count">3 items</span></div>
+          <ul className="ax-cart__list" role="presentation">
+            <CartRow seed="ax-prod-1" name="Aurora Wireless Buds" qty="1 × $129.00" />
+            <CartRow seed="ax-prod-2" name="Verdigris Mechanical Keyboard" qty="1 × $189.00" />
+            <CartRow seed="ax-prod-3" name="Glass Desk Mat — XL" qty="2 × $34.00" />
+          </ul>
+          <div className="ax-cart__subtotal"><span>Subtotal</span><span className="ax-mono">$386.00</span></div>
+          <div className="ax-cart__actions">
+            <Link className="ax-btn ax-btn--ghost ax-btn--sm" to="/ecommerce/cart">View cart</Link>
+            <Link className="ax-btn ax-btn--accent ax-btn--sm" to="/ecommerce/checkout">Checkout</Link>
+          </div>
+        </Dropdown>
+      )}
 
-      {/* 9 · NOTIFICATIONS */}
-      <Dropdown
-        className="ax-notif"
-        panelClassName="ax-dropdown ax-notif__menu"
-        panelRole="dialog"
-        panelAriaLabel="Notifications"
-        trigger={({ open, triggerProps }) => (
-          <button type="button" className="ax-icon-btn ax-notif__trigger" aria-label="Notifications, 2 unread" {...triggerProps} aria-haspopup="dialog" aria-expanded={open}>
-            {ICON.bell}
-            <span className="ax-badge-count ax-badge-count--dot" aria-hidden="true">2</span>
-          </button>
-        )}
-      >
-        <div className="ax-dropdown__head ax-notif__head">
-          <span>Notifications</span>
-          <button type="button" className="ax-notif__mark-all">Mark all read</button>
-        </div>
-        <ul className="ax-notif__list" role="presentation">
-          <li className="ax-notif__row is-unread">
-            <span className="ax-notif__chip"><img className="ax-avatar" src="https://i.pravatar.cc/64?img=32" alt="" width={34} height={34} /></span>
-            <span className="ax-notif__body"><b className="ax-notif__title">Mara Chen mentioned you</b><span className="ax-notif__text">“Can you review the Q3 revenue figures before the sync?”</span><time className="ax-notif__time ax-mono">2m ago</time></span>
-            <span className="ax-notif__dot" aria-label="Unread"></span>
-          </li>
-          <li className="ax-notif__row is-unread">
-            <span className="ax-notif__chip ax-notif__chip--success">{ICON.check}</span>
-            <span className="ax-notif__body"><b className="ax-notif__title">Payment received</b><span className="ax-notif__text">Invoice #INV-2049 was paid — $1,280.00.</span><time className="ax-notif__time ax-mono">1h ago</time></span>
-            <span className="ax-notif__dot" aria-label="Unread"></span>
-          </li>
-          <li className="ax-notif__row">
-            <span className="ax-notif__chip"><img className="ax-avatar" src="https://i.pravatar.cc/64?img=15" alt="" width={34} height={34} /></span>
-            <span className="ax-notif__body"><b className="ax-notif__title">New follower</b><span className="ax-notif__text">Devin Park started following your store.</span><time className="ax-notif__time ax-mono">5h ago</time></span>
-          </li>
-        </ul>
-        <Link className="ax-dropdown__foot" to="/pages/notifications">View all notifications</Link>
-      </Dropdown>
+      {/* 9 · NOTIFICATIONS (Internal ERP Users only) */}
+      {!isVendor && (
+        <Dropdown
+          className="ax-notif"
+          panelClassName="ax-dropdown ax-notif__menu"
+          panelRole="dialog"
+          panelAriaLabel="Notifications"
+          trigger={({ open, triggerProps }) => (
+            <button type="button" className="ax-icon-btn ax-notif__trigger" aria-label="Notifications, 2 unread" {...triggerProps} aria-haspopup="dialog" aria-expanded={open}>
+              {ICON.bell}
+              <span className="ax-badge-count ax-badge-count--dot" aria-hidden="true">2</span>
+            </button>
+          )}
+        >
+          <div className="ax-dropdown__head ax-notif__head">
+            <span>Notifications</span>
+            <button type="button" className="ax-notif__mark-all">Mark all read</button>
+          </div>
+          <ul className="ax-notif__list" role="presentation">
+            <li className="ax-notif__row is-unread">
+              <span className="ax-notif__chip"><img className="ax-avatar" src="https://i.pravatar.cc/64?img=32" alt="" width={34} height={34} /></span>
+              <span className="ax-notif__body"><b className="ax-notif__title">Mara Chen mentioned you</b><span className="ax-notif__text">“Can you review the Q3 revenue figures before the sync?”</span><time className="ax-notif__time ax-mono">2m ago</time></span>
+              <span className="ax-notif__dot" aria-label="Unread"></span>
+            </li>
+            <li className="ax-notif__row is-unread">
+              <span className="ax-notif__chip ax-notif__chip--success">{ICON.check}</span>
+              <span className="ax-notif__body"><b className="ax-notif__title">Payment received</b><span className="ax-notif__text">Invoice #INV-2049 was paid — $1,280.00.</span><time className="ax-notif__time ax-mono">1h ago</time></span>
+              <span className="ax-notif__dot" aria-label="Unread"></span>
+            </li>
+            <li className="ax-notif__row">
+              <span className="ax-notif__chip"><img className="ax-avatar" src="https://i.pravatar.cc/64?img=15" alt="" width={34} height={34} /></span>
+              <span className="ax-notif__body"><b className="ax-notif__title">New follower</b><span className="ax-notif__text">Devin Park started following your store.</span><time className="ax-notif__time ax-mono">5h ago</time></span>
+            </li>
+          </ul>
+          <Link className="ax-dropdown__foot" to="/pages/notifications">View all notifications</Link>
+        </Dropdown>
+      )}
 
       {/* 10 · PROFILE */}
       <Dropdown
@@ -329,29 +337,32 @@ export function HeaderUtils({ onCustomizer }: { onCustomizer: () => void }) {
                 <span>{full ? 'Exit fullscreen' : 'Fullscreen'}</span>
               </button>
 
-              {/* APP-GRID (shed < lg) — the same tiles as the wide app-grid menu */}
-              <div className="ax-overflow__group" data-ax-shed="apps" role="presentation">
-                <p className="ax-dropdown__head">Quick apps</p>
-                <div className="ax-apps__grid">
-                  {APP_TILES.map(([to, label]) => (
-                    <AppTile key={to} to={to} label={label} onClick={close} />
-                  ))}
+              {/* APP-GRID (shed < lg, Internal ERP Users only) */}
+              {!isVendor && (
+                <div className="ax-overflow__group" data-ax-shed="apps" role="presentation">
+                  <p className="ax-dropdown__head">Quick apps</p>
+                  <div className="ax-apps__grid">
+                    {APP_TILES.map(([to, label]) => (
+                      <AppTile key={to} to={to} label={label} onClick={close} />
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* CART (shed < md) — the full basket panel needs width it does not
-                  have on a phone, so the row links straight to the cart page. */}
-              <Link
-                className="ax-dropdown__item"
-                role="menuitem"
-                data-ax-shed="cart"
-                to="/ecommerce/cart"
-                onClick={close}
-              >
-                {ICON.cartLead}
-                <span>Cart</span>
-                <span className="ax-overflow__count ax-mono" aria-hidden="true">3</span>
-              </Link>
+              {/* CART (shed < md, Internal ERP Users only) */}
+              {!isVendor && (
+                <Link
+                  className="ax-dropdown__item"
+                  role="menuitem"
+                  data-ax-shed="cart"
+                  to="/ecommerce/cart"
+                  onClick={close}
+                >
+                  {ICON.cartLead}
+                  <span>Cart</span>
+                  <span className="ax-overflow__count ax-mono" aria-hidden="true">3</span>
+                </Link>
+              )}
             </>
           )}
         </Dropdown>

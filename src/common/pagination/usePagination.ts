@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 export interface UsePaginationOptions<T> {
   data?: T[];
@@ -39,20 +39,31 @@ export function usePagination<T>(
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const curPage = Math.max(1, Math.min(page, totalPages));
 
+  const totalPagesRef = useRef(totalPages);
+  totalPagesRef.current = totalPages;
+
   const start = (curPage - 1) * pageSize;
   const paged = useMemo(() => data.slice(start, start + pageSize), [data, start, pageSize]);
   const rangeStart = totalItems ? start + 1 : 0;
   const rangeEnd = Math.min(curPage * pageSize, totalItems);
   const pageList = useMemo(() => Array.from({ length: totalPages }, (_, i) => i + 1), [totalPages]);
 
-  const handlePageChange = (newPage: number) => {
-    setPage(Math.max(1, Math.min(newPage, totalPages)));
-  };
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(Math.max(1, Math.min(newPage, totalPagesRef.current)));
+  }, []);
 
-  const handlePageSizeChange = (newSize: number) => {
+  const handlePageSizeChange = useCallback((newSize: number) => {
     setPageSize(newSize);
     setPage(1);
-  };
+  }, []);
+
+  const nextPage = useCallback(() => {
+    setPage((prev) => Math.max(1, Math.min(prev + 1, totalPagesRef.current)));
+  }, []);
+
+  const prevPage = useCallback(() => {
+    setPage((prev) => Math.max(1, Math.min(prev - 1, totalPagesRef.current)));
+  }, []);
 
   return {
     // Exact Grid.js names
@@ -69,8 +80,8 @@ export function usePagination<T>(
     totalRecords: totalItems,
     setPage: handlePageChange,
     setPageSize: handlePageSizeChange,
-    nextPage: () => handlePageChange(curPage + 1),
-    prevPage: () => handlePageChange(curPage - 1),
+    nextPage,
+    prevPage,
     canNext: curPage < totalPages,
     canPrev: curPage > 1,
 

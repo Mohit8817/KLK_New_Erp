@@ -496,7 +496,7 @@ export function UPRescoViewClaim() {
 
   // Action Popup State (Verify Status)
   const [selectedClaimForAction, setSelectedClaimForAction] = useState<UpRescoClaimRecord | null>(null);
-  const [actionStatus, setActionStatus] = useState<string>(''); // 2=Approved, 3=Rejected, 1=Raised/Pending
+  const [actionStatus, setActionStatus] = useState<string>(''); // backend accepts only 2 = Approved, 3 = Rejected
   const [actionRemarks, setActionRemarks] = useState<string>('');
   const [submittingAction, setSubmittingAction] = useState<boolean>(false);
 
@@ -547,67 +547,51 @@ export function UPRescoViewClaim() {
   }, [fetchClaims]);
 
   // Submit Action Popup
-  const handleActionSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Backend validation:
+  //   id      => required|integer|exists:claims,id
+  //   status  => required|in:2,3
+  //   remarks => nullable|string|max:1000
+  const handleActionSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!selectedClaimForAction) return;
-    if (actionStatus === '') {
-      return setErrorMsg('Please select a valid status.');
+
+    if (actionStatus !== '2' && actionStatus !== '3') {
+      return setErrorMsg('Please select Approved or Rejected.');
     }
 
-    const statusNum = parseInt(actionStatus, 10);
-    const resolvedStatus = (statusNum === 3 ? 3 : statusNum === 1 ? 1 : 2) as 1 | 2 | 3;
-    const defaultRemark = resolvedStatus === 3 ? 'Claim Rejected' : resolvedStatus === 1 ? 'Claim Pending' : 'Claim Approved';
-    const finalRemarks = (actionRemarks.trim() || defaultRemark).trim();
+    const status = Number(actionStatus) as 2 | 3;
+    const remarks = (actionRemarks.trim() || (status === 3 ? 'Claim Rejected' : 'Claim Approved')).slice(0, 1000);
 
     setSubmittingAction(true);
     setErrorMsg('');
     setSuccessMsg('');
     try {
       const res = await upRescoAdminService.verifyClaimStatus({
-        id: selectedClaimForAction.id,
-        claim_id: selectedClaimForAction.id,
-        status: resolvedStatus,
-        claim_status: resolvedStatus,
-        verify_status: resolvedStatus,
-        remarks: finalRemarks,
-        approved_remarks: finalRemarks,
-        verify_remarks: finalRemarks,
-        claim_remarks: finalRemarks,
-        vendor_id: selectedClaimForAction.vendor_id,
-        company_id: selectedClaimForAction.company_id,
-        pay_type: selectedClaimForAction.pay_type,
+        id: Number(selectedClaimForAction.id),
+        status,
+        remarks,
       });
 
       const updatedClaim: UpRescoClaimRecord = {
         ...selectedClaimForAction,
-        claim_status: resolvedStatus,
-        approved_remarks: finalRemarks,
+        claim_status: status,
+        approved_remarks: remarks,
         approved_date: new Date().toISOString(),
       };
 
       setClaims((prev) => prev.map((c) => (c.id === selectedClaimForAction.id ? updatedClaim : c)));
 
-      // Update summary counts dynamically
+      // Update KPI summary counts
       setSummary((prev) => {
-        const oldStatus = Number(selectedClaimForAction.claim_status);
+        const old = Number(selectedClaimForAction.claim_status);
+        if (old === status) return prev;
         const next = { ...prev };
-        if (oldStatus === 1 && resolvedStatus === 2) {
-          next.claim_pending = Math.max(0, (next.claim_pending || 0) - 1);
-          next.claim_approved = (next.claim_approved || 0) + 1;
-        } else if (oldStatus === 1 && resolvedStatus === 3) {
-          next.claim_pending = Math.max(0, (next.claim_pending || 0) - 1);
-          next.claim_reject = (next.claim_reject || 0) + 1;
-        } else if (oldStatus === 2 && resolvedStatus === 3) {
-          next.claim_approved = Math.max(0, (next.claim_approved || 0) - 1);
-          next.claim_reject = (next.claim_reject || 0) + 1;
-        } else if (oldStatus === 3 && resolvedStatus === 2) {
-          next.claim_reject = Math.max(0, (next.claim_reject || 0) - 1);
-          next.claim_approved = (next.claim_approved || 0) + 1;
-        } else if (oldStatus !== 1 && resolvedStatus === 1) {
-          if (oldStatus === 2) next.claim_approved = Math.max(0, (next.claim_approved || 0) - 1);
-          if (oldStatus === 3) next.claim_reject = Math.max(0, (next.claim_reject || 0) - 1);
-          next.claim_pending = (next.claim_pending || 0) + 1;
-        }
+        if (old === 2) next.claim_approved = Math.max(0, (next.claim_approved || 0) - 1);
+        else if (old === 3) next.claim_reject = Math.max(0, (next.claim_reject || 0) - 1);
+        else next.claim_pending = Math.max(0, (next.claim_pending || 0) - 1);
+
+        if (status === 2) next.claim_approved = (next.claim_approved || 0) + 1;
+        else next.claim_reject = (next.claim_reject || 0) + 1;
         return next;
       });
 
@@ -617,7 +601,10 @@ export function UPRescoViewClaim() {
       setActionRemarks('');
     } catch (err: any) {
       console.error('Claim action submit error:', err);
-      setErrorMsg(err?.message || 'Failed to update claim status.');
+      // Show Laravel 422 validation message if present
+      const apiErrors = err?.response?.data?.errors;
+      const firstError = apiErrors ? (Object.values(apiErrors)[0] as string[])?.[0] : '';
+      setErrorMsg(firstError || err?.response?.data?.message || err?.message || 'Failed to update claim status.');
     } finally {
       setSubmittingAction(false);
     }
@@ -1119,9 +1106,9 @@ export function UPRescoViewClaim() {
                             type="button"
                             onClick={() => {
                               setSelectedClaimForAction(row);
-                              const initialSt = String(row.claim_status === 1 ? '2' : row.claim_status || '2');
-                              setActionStatus(initialSt);
-                              setActionRemarks(row.approved_remarks || (initialSt === '3' ? 'Claim Rejected' : 'Claim Approved'));
+                              // Only Approved (2) / Rejected (3) are valid for the backend; default to Approved
+                              setActionStatus('2');
+                              setActionRemarks(row.approved_remarks || 'Claim Approved');
                             }}
                             className="ax-btn ax-btn--primary ax-btn--sm"
                             style={{
@@ -1185,7 +1172,7 @@ export function UPRescoViewClaim() {
             <button
               type="button"
               className="ax-btn ax-btn--primary"
-              onClick={handleActionSubmit}
+              onClick={() => handleActionSubmit()}
               disabled={submittingAction}
               style={{
                 padding: '7px 18px',
@@ -1213,19 +1200,8 @@ export function UPRescoViewClaim() {
               onChange={(e) => {
                 const nextSt = e.target.value;
                 setActionStatus(nextSt);
-                if (
-                  !actionRemarks ||
-                  actionRemarks === 'Claim Approved' ||
-                  actionRemarks === 'Claim Rejected' ||
-                  actionRemarks === 'Claim Pending'
-                ) {
-                  setActionRemarks(
-                    nextSt === '3'
-                      ? 'Claim Rejected'
-                      : nextSt === '1'
-                      ? 'Claim Pending'
-                      : 'Claim Approved'
-                  );
+                if (!actionRemarks || actionRemarks === 'Claim Approved' || actionRemarks === 'Claim Rejected') {
+                  setActionRemarks(nextSt === '3' ? 'Claim Rejected' : 'Claim Approved');
                 }
               }}
               required
@@ -1235,23 +1211,25 @@ export function UPRescoViewClaim() {
               <option value="">-- Select Status --</option>
               <option value="2">Approved</option>
               <option value="3">Rejected</option>
-              <option value="1">Raised / Pending</option>
             </select>
           </div>
 
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
-              Verification Remarks <span style={{ color: '#ef4444' }}>*</span>
+              Verification Remarks <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500 }}>(optional)</span>
             </label>
             <textarea
               rows={3}
+              maxLength={1000}
               value={actionRemarks}
               onChange={(e) => setActionRemarks(e.target.value)}
-              placeholder="Enter finance verification remarks (e.g. Approved for disbursement)..."
+              placeholder="Enter verification remarks (e.g. Approved for disbursement)..."
               className="ax-textarea"
               style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
-              required
             />
+            <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', textAlign: 'right', marginTop: 4 }}>
+              {actionRemarks.length}/1000
+            </div>
           </div>
         </form>
       </Modal>

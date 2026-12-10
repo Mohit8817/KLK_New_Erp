@@ -369,6 +369,27 @@ export const OVERLAY_CSS = `
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
   }
+  .ula-action-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .ula-menu {
+    position: fixed; z-index: 99999; box-sizing: border-box;
+    display: flex; flex-direction: column; padding: 5px; text-align: left;
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+    min-width: 175px;
+  }
+  .ula-menu__item {
+    display: flex !important; flex-direction: row !important; align-items: center !important; gap: 10px !important;
+    width: 100%; box-sizing: border-box; margin: 0; padding: 8px 12px;
+    font: inherit; font-size: 12.5px; font-weight: 500; text-align: left; text-decoration: none;
+    white-space: nowrap !important;
+    color: #1e293b; background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .ula-menu__item:disabled { opacity: 0.6; cursor: not-allowed; }
+  .ula-menu__item svg { flex-shrink: 0; }
+  .ula-menu__item:hover:not(:disabled), .ula-menu__item:focus-visible:not(:disabled) {
+    background: #f1f5f9 !important; color: #2563eb !important; outline: none;
+  }
 `;
 
 export const actionsRowStyle = {
@@ -1349,6 +1370,158 @@ export function StatusFeedbackBanners({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+const CLAIM_MENU_W = 185;
+
+/**
+ * Shared portal Action dropdown for Vendor-Management UP AMC claim request tables
+ * (Download Claim PDF + optional Verify Claim action).
+ */
+export function ClaimRowActionDropdown({
+  onVerify,
+  onDownloadPdf,
+  downloadingPdf,
+}: {
+  onVerify?: () => void;
+  onDownloadPdf: () => void;
+  downloadingPdf?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const totalItems = 1 + (onVerify ? 1 : 0);
+  const menuH = totalItems * 36 + 12;
+
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const b = btnRef.current;
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - r.bottom;
+    const top = spaceBelow < menuH + 8 && r.top > menuH + 8 ? r.top - menuH - 4 : r.bottom + 4;
+    const left = Math.max(8, Math.min(r.right - CLAIM_MENU_W, window.innerWidth - CLAIM_MENU_W - 8));
+    setPos({ top, left });
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (btnRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const close = () => setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={btnRef}
+        className="ax-btn ax-btn--secondary ax-btn--xs ula-action-btn"
+        onClick={toggle}
+        disabled={downloadingPdf}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        {downloadingPdf && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+        <span>Action</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ width: 12, height: 12, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }}
+          aria-hidden="true"
+        >
+          <path d="M6 9l6 6l6 -6" />
+        </svg>
+      </button>
+
+      {open &&
+        pos &&
+        createPortal(
+          <div ref={menuRef} className="ula-menu" role="menu" style={{ top: pos.top, left: pos.left, width: CLAIM_MENU_W, zIndex: 99999 }}>
+            <button
+              type="button"
+              className="ula-menu__item"
+              role="menuitem"
+              disabled={downloadingPdf}
+              onClick={() => {
+                setOpen(false);
+                onDownloadPdf();
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ width: 15, height: 15, color: '#2563eb' }}
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>{downloadingPdf ? 'Downloading…' : 'Download'}</span>
+            </button>
+
+            {onVerify && (
+              <button
+                type="button"
+                className="ula-menu__item"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onVerify();
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ width: 15, height: 15, color: '#059669' }}
+                  aria-hidden="true"
+                >
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+                <span>Verify Claim</span>
+              </button>
+            )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

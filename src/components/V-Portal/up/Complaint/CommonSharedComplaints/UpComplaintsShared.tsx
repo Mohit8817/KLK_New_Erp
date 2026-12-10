@@ -233,6 +233,27 @@ export function statusCol<T>(header = 'Complaint Status'): ComplaintColumn<T> {
   return { header, cell: (row) => <StatusBadge row={row} />, exportValue: (row) => statusLabel(row) };
 }
 
+export function raisedByCol<T>(header = 'Raised BY'): ComplaintColumn<T> {
+  const resolveLabel = (row: unknown): { label: string; tone: 'info' | 'accent' | 'neutral' } | null => {
+    const raw = pick(row, ['raised_complaint', 'complaint_raised_by', 'raised_by', 'raisedBy', 'complaint_source', 'source'], '');
+    if (!raw) return null;
+    const norm = raw.toLowerCase();
+    if (norm === '0' || norm === 'self') return { label: 'Self', tone: 'info' };
+    if (norm === '1' || norm === 'onsite') return { label: 'Onsite', tone: 'accent' };
+    if (norm === '2' || norm === 'portal') return { label: 'Portal', tone: 'neutral' };
+    return { label: raw, tone: 'neutral' };
+  };
+  return {
+    header,
+    cell: (row) => {
+      const m = resolveLabel(row);
+      if (!m) return <span style={{ color: 'var(--ax-text-subtle)' }}>{DASH}</span>;
+      return <span className={`ax-badge ax-badge--soft ax-badge--${m.tone}`}>{m.label}</span>;
+    },
+    exportValue: (row) => resolveLabel(row)?.label ?? DASH,
+  };
+}
+
 export function documentCol<T>(header = 'Document'): ComplaintColumn<T> {
   return {
     header,

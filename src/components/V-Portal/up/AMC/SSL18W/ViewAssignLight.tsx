@@ -242,6 +242,7 @@ export function UP_AMC_SSL18W_ViewAssignLight() {
       detailFields={detailFields}
       exportName="up_ssl18w_assigned_lights"
       exportTitle="UP SSL 18W Assigned AMC Lights"
+      hideActionColumn
     />
   );
 }

@@ -719,20 +719,56 @@ function CloseModal<T extends object>({
 }
 
 /* ───────── Details modal ───────── */
+function getDetailStatusBadgeMeta(
+  row: unknown,
+  approvalKey: 'status' | 'close_status' = 'status',
+  activeTab?: Tab
+): { label: string; tone: 'warning' | 'info' | 'success' | 'danger' } {
+  const approval = getApprovalStatusMeta(row, approvalKey);
+  if (approval.label === 'Reject') return { label: 'Rejected', tone: 'danger' };
+  if (approval.label === 'Approved' || activeTab === 'close') return { label: 'Resolved', tone: 'success' };
+  if (activeTab === 'approved') return { label: 'Pending Approval', tone: 'info' };
+
+  const r = row as Record<string, any>;
+  const cs = String(r?.complaint_status ?? '').trim().toLowerCase();
+  if (cs === 'closed' || cs === 'resolved') return { label: 'Resolved', tone: 'success' };
+
+  const hasCloseDate = Boolean(
+    (r?.close_date && String(r.close_date).trim() !== '' && String(r.close_date).trim() !== 'null') ||
+    (r?.manual_close_date && String(r.manual_close_date).trim() !== '' && String(r.manual_close_date).trim() !== 'null') ||
+    (r?.close_complaint_date && String(r.close_complaint_date).trim() !== '' && String(r.close_complaint_date).trim() !== 'null')
+  );
+  const closeStat = String(r?.close_status ?? '').trim().toLowerCase();
+  const rawStatus = String(r?.status ?? '').trim().toLowerCase();
+  if (
+    approvalKey === 'close_status'
+      ? (rawStatus === '1' || closeStat === '2' || hasCloseDate)
+      : (closeStat === '1' || closeStat === '2' || rawStatus === '2' || hasCloseDate)
+  ) {
+    return { label: 'Pending Approval', tone: 'info' };
+  }
+  return { label: 'Open', tone: 'warning' };
+}
+
 function DetailViewModal<T extends object>({
   row,
   eyebrow,
   fields,
+  approvalKey = 'status',
+  activeTab,
   onClose,
   onPreview,
 }: {
   row: T | null;
   eyebrow: string;
   fields: (row: T) => DetailField[];
+  approvalKey?: 'status' | 'close_status';
+  activeTab?: Tab;
   onClose: () => void;
   onPreview: (url: string, title: string, candidates?: string[]) => void;
 }) {
   const docs = row ? allDocUrlsOf(row) : [];
+  const detailStatus = row ? getDetailStatusBadgeMeta(row, approvalKey, activeTab) : null;
   return (
     <Modal open={!!row} onClose={onClose} labelledBy="up-assigned-detail-title">
       {row && (
@@ -767,7 +803,13 @@ function DetailViewModal<T extends object>({
                 </div>
                 <div className="view-summary-col">
                   <span className="view-summary-label">Status</span>
-                  <div><StatusBadge row={row} /></div>
+                  <div>
+                    {detailStatus ? (
+                      <span className={`ax-badge ax-badge--soft ax-badge--${detailStatus.tone}`}>{detailStatus.label}</span>
+                    ) : (
+                      <StatusBadge row={row} />
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1249,6 +1291,8 @@ export function AssignedComplaintPage<T extends object>(props: AssignedPageProps
           row={detailRow}
           eyebrow={props.detail.eyebrow}
           fields={props.detail.fields}
+          approvalKey={approvalKey}
+          activeTab={activeTab}
           onClose={() => setDetailRow(null)}
           onPreview={openPreview}
         />

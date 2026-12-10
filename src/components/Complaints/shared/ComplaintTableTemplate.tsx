@@ -463,6 +463,11 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
   }, [currentTabRows, filterValues, resolvedFilters, searchQuery]);
 
   const pagination = usePagination(filteredRows, { initialPageSize: 100 });
+  const { setPage: resetPaginationPage } = pagination;
+
+  useEffect(() => {
+    resetPaginationPage(1);
+  }, [config.id, mode, resetPaginationPage]);
 
   const activeColumns = useMemo<ComplaintColumnConfig[]>(() => {
     const configuredCols = isViewAll

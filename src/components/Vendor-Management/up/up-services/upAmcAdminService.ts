@@ -1,5 +1,6 @@
 import { authService } from '../../../../services/authService';
 import {
+  API_ROOT,
   UP_ADMIN_RESCO_AMC_API,
   UP_ADMIN_KUSUMB_AMC_API,
   UP_ADMIN_KUSUMC_AMC_API,
@@ -11,6 +12,13 @@ import {
 } from '../../Vendor_Management_APIS/UP_Vendor_API';
 import type { UpVendorItem, UpApiResponse } from './upAdminService';
 import { BACKEND_BASE, R2_BASE } from './upAdminService';
+import { encryptLaravelId } from '../../../V-Portal/common-services/vendorCommonService';
+
+const encodeClaimPdfId = async (id: number | string): Promise<string> => {
+  const rawId = String(id ?? '').trim();
+  const targetId = /^\d+$/.test(rawId) ? await encryptLaravelId(rawId) : rawId;
+  return encodeURIComponent(targetId);
+};
 
 export function getUpAmcMediaCandidates(
   path?: string | null,
@@ -507,6 +515,80 @@ export async function downloadUpAmcMediaFile(url: string, fallbackName = 'docume
   a.remove();
 }
 
+async function downloadAmcAdminClaimPdf(
+  candidates: string[],
+  defaultFilename: string
+): Promise<{ success: boolean; message?: string }> {
+  const baseHeaders = buildHeaders(true);
+  const headers: Record<string, string> = {
+    ...baseHeaders,
+    Accept: 'application/pdf, application/json, */*',
+  };
+
+  let lastMsg = 'Failed to download claim PDF.';
+  for (let i = 0; i < candidates.length; i++) {
+    const url = candidates[i];
+    try {
+      const res = await fetch(url, { method: 'GET', credentials: 'include', headers });
+      const contentType = res.headers.get('content-type') || '';
+
+      if ((res.status === 404 || res.status === 405 || res.status === 401 || res.status === 403) && i < candidates.length - 1) {
+        try {
+          const j = await res.json();
+          if (j?.message) lastMsg = String(j.message);
+        } catch {}
+        continue;
+      }
+
+      if (!res.ok) {
+        let msg = `Download failed (HTTP ${res.status})`;
+        try {
+          const json = await res.json();
+          msg = extractApiError(json, res.status, msg);
+        } catch {}
+        return { success: false, message: msg };
+      }
+
+      if (contentType.includes('application/json')) {
+        const json = await res.json();
+        if (json?.status === false || json?.success === false || json?.errors) {
+          return {
+            success: false,
+            message: extractApiError(json, res.status, 'Failed to download claim PDF.'),
+          };
+        }
+        const pdfUrl = json?.url || json?.pdf_url || json?.data?.url;
+        if (pdfUrl) {
+          const resolved = /^https?:/i.test(String(pdfUrl))
+            ? String(pdfUrl)
+            : `${BACKEND_BASE}/${String(pdfUrl).replace(/^\/+/, '')}`;
+          window.open(resolved, '_blank', 'noopener,noreferrer');
+          return { success: true };
+        }
+        return { success: false, message: json?.message || 'Unexpected JSON response instead of PDF.' };
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get('content-disposition') || '';
+      const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+      const filename = match?.[1] ? decodeURIComponent(match[1]) : defaultFilename;
+
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+      return { success: true };
+    } catch (err: any) {
+      lastMsg = err?.message || lastMsg;
+    }
+  }
+  return { success: false, message: lastMsg };
+}
+
 function buildVerifyPayload(id: number | string, status: number, remarks?: string): string {
   const numericId = Number(id);
   const numericStatus = Number(status);
@@ -941,6 +1023,15 @@ class UpRescoAmcAdminService {
         body: JSON.stringify({ id: Number(id), status, remarks: remarks || '' }),
       },
       'Failed to update claim status'
+    );
+  }
+
+  // Download Claim PDF: GET up-resco-amc-claim-pdf?id={encryptedId}
+  async downloadClaimPdf(id: number | string): Promise<{ success: boolean; message?: string }> {
+    const cleanId = await encodeClaimPdfId(id);
+    return downloadAmcAdminClaimPdf(
+      [`${API_ROOT}/up-resco-amc-claim-pdf?id=${cleanId}`],
+      `UP_Resco_AMC_Claim_${id}.pdf`
     );
   }
 
@@ -2090,6 +2181,15 @@ class UpSslAmcAdminService {
     );
   }
 
+  // Download Claim PDF: GET up/ssl-amc-claim-pdf?id={encryptedId}
+  async downloadClaimPdf(id: number | string): Promise<{ success: boolean; message?: string }> {
+    const cleanId = await encodeClaimPdfId(id);
+    return downloadAmcAdminClaimPdf(
+      [`${API_ROOT}/up/ssl-amc-claim-pdf?id=${cleanId}`],
+      `UP_SSL_AMC_Claim_${id}.pdf`
+    );
+  }
+
   async getViewPayment(params?: {
     from_date?: string;
     to_date?: string;
@@ -2369,6 +2469,15 @@ class UpSsl18wAmcAdminService {
         body: JSON.stringify({ id: Number(id), status, remarks: remarks || '' }),
       },
       'Failed to update SSL 18W AMC claim status'
+    );
+  }
+
+  // Download Claim PDF: GET up/ssl-18w-amc-claim-pdf?id={encryptedId}
+  async downloadClaimPdf(id: number | string): Promise<{ success: boolean; message?: string }> {
+    const cleanId = await encodeClaimPdfId(id);
+    return downloadAmcAdminClaimPdf(
+      [`${API_ROOT}/up/ssl-18w-amc-claim-pdf?id=${cleanId}`],
+      `UP_SSL18W_AMC_Claim_${id}.pdf`
     );
   }
 
