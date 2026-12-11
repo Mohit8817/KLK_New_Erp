@@ -480,7 +480,7 @@ export interface JammuVerifyInstallationItem {
   solarMeterNo: string;
   inverterNo: string;
   netSmartMeterNo: string;
-  panelNo: string;
+  panelNo: string; // comma separated list (or '—')
   logerNo: string;
   systemImage?: string;
   inverterImage?: string;
@@ -516,9 +516,18 @@ function cleanPanelNo(val: any): string {
   return String(val);
 }
 
+/* Parse the (already cleaned) comma-joined panel string into a list of serials */
+function parseSerialList(raw?: string | null): string[] {
+  if (!raw) return [];
+  return String(raw)
+    .split(',')
+    .map((s) => s.trim().replace(/^["']|["']$/g, ''))
+    .filter((s) => s && s !== '—' && s.toLowerCase() !== 'null' && s.toLowerCase() !== 'undefined');
+}
+
 function extractFilePath(raw: any): string | undefined {
   if (!raw) return undefined;
-  if (typeof raw === 'string') {
+  if (typeof raw === 'string') {``
     const trimmed = raw.trim();
     if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return undefined;
     if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
@@ -562,6 +571,14 @@ export function VerifySrtSites() {
 
   const [selectedSiteForDetails, setSelectedSiteForDetails] = useState<JammuVerifyInstallationItem | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string } | null>(null);
+
+  // Serial list modal (Panel multiple numbers)
+  const [serialModal, setSerialModal] = useState<{
+    title: string;
+    label: string;
+    items: string[];
+    site: JammuVerifyInstallationItem;
+  } | null>(null);
 
   // Top 5 KPI Metrics matching reference style
   const totalSitesCount = stats.totalsite || 0;
@@ -780,6 +797,38 @@ export function VerifySrtSites() {
     </style></head><body><h1>Jammu SRT 70MW Installation Verification</h1><table><thead><tr>${exportColumns.map((c) => `<th>${escapeHtml(c.header ?? c.label ?? '')}</th>`).join('')}</tr></thead><tbody>${filteredItems.map((r) => `<tr>${exportColumns.map((c) => `<td>${escapeHtml(String((r as any)[c.accessor as string] || ''))}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
     w.document.close();
     w.focus();
+  };
+
+  // Button cell: 0 => "—", 1 => plain value, 2+ => "N Items ↗" button (opens modal with full list)
+  const renderSerialCell = (
+    raw: string,
+    label: string,
+    noun: string,
+    site: JammuVerifyInstallationItem
+  ) => {
+    const list = parseSerialList(raw);
+    if (list.length === 0) return <span>—</span>;
+    if (list.length === 1) return <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{list[0]}</span>;
+
+    return (
+      <button
+        type="button"
+        onClick={() => setSerialModal({ title: `${label} List`, label, items: list, site })}
+        style={{
+          background: 'rgba(37, 89, 191, 0.1)',
+          color: '#2559bf',
+          border: '1px solid rgba(37, 89, 191, 0.25)',
+          borderRadius: 6,
+          padding: '2px 8px',
+          fontSize: 12,
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+        title={`Click to view all ${label}`}
+      >
+        {list.length} {noun} ↗
+      </button>
+    );
   };
 
   // Action Submit for verification approval/rejection
@@ -1146,11 +1195,9 @@ export function VerifySrtSites() {
                         {row.netSmartMeterNo || '—'}
                       </td>
 
-                      {/* 11. Panel No. */}
-                      <td className="ax-table__td" style={{ fontSize: 12, maxWidth: 180 }}>
-                        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={row.panelNo}>
-                          {row.panelNo}
-                        </div>
+                      {/* 11. Panel No. (button + modal when multiple) */}
+                      <td className="ax-table__td">
+                        {renderSerialCell(row.panelNo, 'Panel No.', 'Panels', row)}
                       </td>
 
                       {/* 12. Loger No. */}
@@ -1552,6 +1599,52 @@ export function VerifySrtSites() {
               </button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* ── Serial Numbers List Modal (Panel No.) ── */}
+      <Modal
+        open={Boolean(serialModal)}
+        onClose={() => setSerialModal(null)}
+        title={serialModal?.title || ''}
+        subtitle={
+          serialModal
+            ? `Site: ${serialModal.site.siteName} • District: ${serialModal.site.district} • Total: ${serialModal.items.length}`
+            : undefined
+        }
+        maxWidth={520}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--primary"
+            onClick={() => setSerialModal(null)}
+            style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600 }}
+          >
+            Close
+          </button>
+        }
+      >
+        {serialModal && (
+          <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+            <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th className="ax-table__th" style={{ width: 60 }}>#</th>
+                  <th className="ax-table__th">{serialModal.label}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {serialModal.items.map((item, i) => (
+                  <tr key={`${item}-${i}`}>
+                    <td className="ax-table__td">{i + 1}</td>
+                    <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                      {item}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Modal>
 

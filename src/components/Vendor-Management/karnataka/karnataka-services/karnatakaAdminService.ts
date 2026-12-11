@@ -718,44 +718,57 @@ class KarnatakaAdminService {
   }
 
   // ── 9. View Installation ──
+
   async getViewInstallation(): Promise<{
-    details: AssignDetailsSummary;
-    verification: SiteInstallationItem[];
-    verified: SiteInstallationItem[];
-  }> {
-    const res = await this.fetchWithFallback(
-      KARNATAKA_ADMIN_SWP_API.VIEW_INSTALLATION,
-      KARNATAKA_ADMIN_SWP_API.VIEW_INSTALLATION_ALT,
-      { method: 'GET', headers: this.getHeaders() }
-    );
-    const json = await res.json();
-    if (!res.ok && !json.success && !json.status) {
-      throw new Error(json.message || `Failed to fetch installation verification data (${res.status})`);
-    }
-    const data = json.data || json;
-    const rawVerification: SiteInstallationItem[] = Array.isArray(data?.verification) ? data.verification : [];
-    const rawVerified: SiteInstallationItem[] = Array.isArray(data?.verified) ? data.verified : [];
-
-    // If backend returns all records in verification and none in verified, split by inst_verify_status
-    let verification = rawVerification;
-    let verified = rawVerified;
-    if (rawVerified.length === 0 && rawVerification.length > 0) {
-      const hasVerified = rawVerification.some((s) => Number(s.inst_verify_status ?? 0) !== 0);
-      if (hasVerified) {
-        verification = rawVerification.filter((s) => Number(s.inst_verify_status ?? 0) === 0);
-        verified = rawVerification.filter((s) => Number(s.inst_verify_status ?? 0) !== 0);
-      }
-    }
-
-    return {
-      details: data?.details || data?.detail || {
-        total: 0, assigned: 0, not_assigned: 0, complete: 0, pending: 0,
-        verify_approved: 0, verify_pending: 0, verify_reject: 0,
-      },
-      verification,
-      verified,
-    };
+  details: AssignDetailsSummary;
+  verification: SiteInstallationItem[];
+  verified: SiteInstallationItem[];
+}> {
+  const res = await this.fetchWithFallback(
+    KARNATAKA_ADMIN_SWP_API.VIEW_INSTALLATION,
+    KARNATAKA_ADMIN_SWP_API.VIEW_INSTALLATION_ALT,
+    { method: 'GET', headers: this.getHeaders() }
+  );
+  const json = await res.json();
+  if (!res.ok && !json.success && !json.status) {
+    throw new Error(json.message || `Failed to fetch installation verification data (${res.status})`);
   }
+  const data = json.data || json;
+
+  // Array ya object ({ "1": {...} }) dono ko array bana do
+  const toArray = (v: any): SiteInstallationItem[] =>
+    Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : [];
+
+  console.log('[SWP view-installation] keys:', Object.keys(data || {}), {
+    verification: typeof data?.verification,
+    verified: typeof data?.verified,
+    verificationCount: toArray(data?.verification).length,
+    verifiedCount: toArray(data?.verified).length,
+  });
+
+  const rawVerification = toArray(data?.verification);
+  const rawVerified = toArray(data?.verified);
+
+  // Dono list merge karke id se duplicate hatao, phir status se split karo
+  const map = new Map<number, SiteInstallationItem>();
+  [...rawVerification, ...rawVerified].forEach((s) => {
+    if (s && s.id != null && !map.has(s.id)) map.set(s.id, s);
+  });
+  const all = Array.from(map.values());
+
+  const verification = all.filter((s) => Number(s.inst_verify_status ?? 0) === 0);
+  const verified = all.filter((s) => Number(s.inst_verify_status ?? 0) !== 0);
+
+  return {
+    details: data?.details || data?.detail || {
+      total: 0, assigned: 0, not_assigned: 0, complete: 0, pending: 0,
+      verify_approved: 0, verify_pending: 0, verify_reject: 0,
+    },
+    verification,
+    verified,
+  };
+}
+
 
   // ── 10. Verify Installation Status ──
   async verifyInstallationStatus(payload: {

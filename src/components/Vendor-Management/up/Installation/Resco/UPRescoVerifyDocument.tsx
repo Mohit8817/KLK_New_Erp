@@ -526,6 +526,14 @@ export function UPRescoVerifyDocument() {
   const [selectedSiteForDetails, setSelectedSiteForDetails] = useState<UpRescoSiteRow | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
+  // Serial list modal (Inverter / VFD multiple numbers)
+  const [serialModal, setSerialModal] = useState<{
+    title: string;
+    label: string;
+    items: string[];
+    site: UpRescoSiteRow;
+  } | null>(null);
+
   // Action Popup State
   const [selectedSiteForAction, setSelectedSiteForAction] = useState<UpRescoSiteRow | null>(null);
   const [actionStatus, setActionStatus] = useState<string>(''); // 2=Approved, 3=Rejected, 1=Pending
@@ -698,7 +706,7 @@ export function UPRescoVerifyDocument() {
       { header: 'Contact No.', accessor: (r: UpRescoSiteRow) => r.contact_number || '—' },
       { header: 'Sanction Load (kW)', accessor: (r: UpRescoSiteRow) => r.sanction_load || '—' },
       { header: 'Plant SC', accessor: (r: UpRescoSiteRow) => r.plant_sc || '—' },
-      { header: 'Inverter No.', accessor: (r: UpRescoSiteRow) => r.inverter_no || r.Inverter_no || '—' },
+      { header: 'Inverter No.', accessor: (r: UpRescoSiteRow) => parseModuleSerials(r.inverter_no || r.Inverter_no).join(', ') || '—' },
       { header: 'Net Meter / Solar Meter', accessor: (r: UpRescoSiteRow) => r.nm_sm_no || r.solarmeter_no || '—' },
       { header: 'Panel No / Qty', accessor: (r: UpRescoSiteRow) => r.panel_no || r.panel_qty || '—' },
       { header: 'Document File', accessor: (r: UpRescoSiteRow) => r.inst_doc_file || r.inst_doc || (r as any).document_file || (r as any).doc_file || '—' },
@@ -787,6 +795,37 @@ export function UPRescoVerifyDocument() {
     </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
     w.document.close();
     w.focus();
+  };
+
+  // Button cell: 0 => "—", 1 => plain value, 2+ => "N Items ↗" button (opens modal with full list)
+  const renderSerialCell = (
+    raw: any,
+    label: string,
+    site: UpRescoSiteRow
+  ) => {
+    const items = parseModuleSerials(raw);
+    if (items.length === 0) return <span>—</span>;
+    if (items.length === 1) return <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{items[0]}</span>;
+
+    return (
+      <button
+        type="button"
+        onClick={() => setSerialModal({ title: `${label} List`, label, items, site })}
+        style={{
+          background: 'rgba(37, 99, 235, 0.1)',
+          color: '#2563eb',
+          border: '1px solid rgba(37, 99, 235, 0.25)',
+          borderRadius: 6,
+          padding: '2px 8px',
+          fontSize: 12,
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+        title={`Click to view all ${label}`}
+      >
+        {items.length} {label.replace(/\.$/, '')}s ↗
+      </button>
+    );
   };
 
   // Top KPI values
@@ -1156,9 +1195,12 @@ export function UPRescoVerifyDocument() {
                           )}
                         </div>
                       </td>
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
-                        {row.inverter_no || row.Inverter_no || '—'}
+
+                      {/* Inverter / VFD No. (button + modal when multiple) */}
+                      <td className="ax-table__td">
+                        {renderSerialCell(row.inverter_no || row.Inverter_no, 'Inverter No.', row)}
                       </td>
+
                       <td className="ax-table__td">
                         {(() => {
                           const serials = parseModuleSerials(row.panel_no);
@@ -1423,7 +1465,7 @@ export function UPRescoVerifyDocument() {
                     }}
                     className="ax-btn ax-btn--primary"
                     style={{
-                      padding: '6px 14px',
+                      padding: '6px 14px', 
                       fontSize: 13,
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1579,7 +1621,7 @@ export function UPRescoVerifyDocument() {
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Inverter Serial No.</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>
-                    {selectedSiteForDetails.inverter_no || selectedSiteForDetails.Inverter_no || '—'}
+                    {parseModuleSerials(selectedSiteForDetails.inverter_no || selectedSiteForDetails.Inverter_no).join(', ') || '—'}
                   </div>
                 </div>
                 <div>
@@ -1826,6 +1868,52 @@ export function UPRescoVerifyDocument() {
             />
           </div>
         </form>
+      </Modal>
+
+      {/* ── Serial Numbers List Modal (Inverter / VFD) ── */}
+      <Modal
+        open={Boolean(serialModal)}
+        onClose={() => setSerialModal(null)}
+        title={serialModal?.title || ''}
+        subtitle={
+          serialModal
+            ? `Site: ${serialModal.site.site_name} • District: ${serialModal.site.district} • Total: ${serialModal.items.length}`
+            : ''
+        }
+        maxWidth={520}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--primary"
+            onClick={() => setSerialModal(null)}
+            style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600 }}
+          >
+            Close
+          </button>
+        }
+      >
+        {serialModal && (
+          <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+            <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th className="ax-table__th" style={{ width: 60 }}>#</th>
+                  <th className="ax-table__th">{serialModal.label}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {serialModal.items.map((item, i) => (
+                  <tr key={`${item}-${i}`}>
+                    <td className="ax-table__td">{i + 1}</td>
+                    <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                      {item}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Modal>
 
       {/* ── File / Document Lightbox Preview Modal ── */}
