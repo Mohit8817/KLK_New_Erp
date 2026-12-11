@@ -1,4 +1,5 @@
 import { API_BASE_URL, authService } from '../../../services/authService';
+import { COMPLAINT_MAIN_DASHBOARD_API } from '../Complaint_APIS';
 import type {
   ComplaintColumnConfig,
   ComplaintFormSectionConfig,
@@ -81,7 +82,7 @@ async function apiRequest<T = any>(endpoint: string, options: RequestInit = {}):
   if (!res.ok) {
     throw new Error(extractApiError(payload, res.status));
   }
-  if (payload && payload.success === false && !payload.data) {
+  if (payload && (payload.success === false || payload.status === false) && !payload.data) {
     throw new Error(extractApiError(payload, res.status));
   }
   return payload as T;
@@ -437,6 +438,22 @@ export const complaintPortalService = {
     return {
       success: ok,
       message: res?.message || (ok ? 'Record deleted successfully.' : 'Failed to delete record.'),
+    };
+  },
+
+  async fetchMainDashboard(): Promise<{ counts: Record<string, number>; message?: string }> {
+    const res = await apiRequest<any>(COMPLAINT_MAIN_DASHBOARD_API, { method: 'GET' });
+    const raw = unwrapApiData(res);
+    const counts: Record<string, number> = {};
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const [k, v] of Object.entries(raw)) {
+        const n = Number(v);
+        counts[k] = Number.isFinite(n) ? n : 0;
+      }
+    }
+    return {
+      counts,
+      message: res?.message ? String(res.message) : undefined,
     };
   },
 };

@@ -1,38 +1,35 @@
 import {
   buildStateModuleApi,
+  MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
 } from './MainPortalCommon_API';
 
 const TR_BASE = `${MAIN_PORTAL_API_BASE_URL}/tripura`;
+const TR_TREDA_BASE = `${MAIN_API_ROOT}/tripura/treda`;
 
 /**
  * Tripura Main Portal API Registry
  * ---------------------------------------------------------------------------
- * Organized according to Tripura sidebar structure.
- * Update or override any backend endpoint URL here without touching UI pages.
+ * Live Tripura TREDA endpoints mapped per API specification (/tripura/treda/*).
  */
 export const TRIPURA_MAIN_APIS = {
   // ── 1. Dashboards (1) ──
   DASHBOARDS: {
     SHL: {
-      dashboard: `${TR_BASE}/dashboard/shl`,
-      list: `${TR_BASE}/shl/view-data`,
-      statusView: (status: string) => `${TR_BASE}/shl/view-dashboard/${encodeURIComponent(status)}`,
-      districtStatusView: (status: string, district: string) =>
-        `${TR_BASE}/shl/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
-      vendorStatusView: (status: string, vendor: string) =>
-        `${TR_BASE}/shl/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`,
+      list: `${TR_TREDA_BASE}/view`,
     } satisfies MainPortalApiEndpoints,
   },
 
-  // ── 2. SHL (SHL Detail) ──
-  SHL_DETAIL: buildStateModuleApi('tripura', 'shl', {
-    formInit: `${TR_BASE}/shl/add-data`,
-    create: `${TR_BASE}/shl/store-data`,
-    list: `${TR_BASE}/shl/view-data`,
-    upload: `${TR_BASE}/shl/upload-data`,
-  }),
+  // ── 2. SHL (SHL Detail - Live /tripura/treda APIs) ──
+  SHL_DETAIL: {
+    list: `${TR_TREDA_BASE}/view`,
+    create: `${TR_TREDA_BASE}/store`,
+    editFetch: (id: string) => `${TR_TREDA_BASE}/edit?id=${encodeURIComponent(id)}`,
+    update: `${TR_TREDA_BASE}/update`,
+    updateMethod: 'POST',
+    upload: `${TR_TREDA_BASE}/upload-import-store`,
+  } satisfies MainPortalApiEndpoints,
 
   // ── 3. Complaints (SHL Complaint) ──
   COMPLAINT_SHL: buildStateModuleApi('tripura', 'complaints/shl', {

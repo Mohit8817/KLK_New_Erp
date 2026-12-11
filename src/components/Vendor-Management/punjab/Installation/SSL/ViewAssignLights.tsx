@@ -397,92 +397,6 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ── In-Row Media File Thumbnail Component ── */
-function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
-  if (!file || file === '—') {
-    return <span style={{ color: 'var(--ax-text-muted, #64748b)', fontSize: 12 }}>—</span>;
-  }
-
-  const url = resolvePunjabMediaUrl(file);
-  const isPdf = /\.pdf($|\?)/i.test(file);
-  const isHeic = /\.heic($|\?)/i.test(file);
-  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
-
-  return (
-    <div
-      onClick={() => onClick(url)}
-      title="Click to preview file"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 44,
-        height: 44,
-        borderRadius: 8,
-        border: '1px solid #cbd5e1',
-        background: '#f8fafc',
-        cursor: 'pointer',
-        overflow: 'hidden',
-        position: 'relative',
-        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-        transition: 'all 0.15s ease',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = 'scale(1.06)';
-        e.currentTarget.style.borderColor = '#2563eb';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = 'scale(1)';
-        e.currentTarget.style.borderColor = '#cbd5e1';
-      }}
-    >
-      {isImage ? (
-        <img
-          src={url}
-          alt="Thumbnail"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          onError={(e) => {
-            (e.currentTarget as HTMLElement).style.display = 'none';
-            if (e.currentTarget.parentElement) {
-              const span = document.createElement('span');
-              span.innerText = 'IMG';
-              span.style.fontSize = '10px';
-              span.style.fontWeight = '700';
-              span.style.color = '#2563eb';
-              e.currentTarget.parentElement.appendChild(span);
-            }
-          }}
-        />
-      ) : isPdf ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth={2} style={{ width: 18, height: 18 }}>
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
-          <span style={{ fontSize: 9, fontWeight: 700, color: '#ef4444', lineHeight: 1 }}>PDF</span>
-        </div>
-      ) : isHeic ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth={2} style={{ width: 18, height: 18 }}>
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-            <circle cx="8.5" cy="8.5" r="1.5" />
-            <polyline points="21 15 16 10 5 21" />
-          </svg>
-          <span style={{ fontSize: 9, fontWeight: 700, color: '#8b5cf6', lineHeight: 1 }}>HEIC</span>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth={2} style={{ width: 18, height: 18 }}>
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
-          <span style={{ fontSize: 9, fontWeight: 700, color: '#2563eb', lineHeight: 1 }}>DOC</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function ViewAssignLights() {
   const navigate = useNavigate();
 
@@ -949,7 +863,8 @@ export function ViewAssignLights() {
                 <th className="ax-table__th">Assign Date</th>
                 <th className="ax-table__th">Deadline Date</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Site Count</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>File</th>
+              
+
                 <th className="ax-table__th" style={{ minWidth: 140 }}>Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center', width: 120 }}>Action</th>
@@ -1034,9 +949,7 @@ export function ViewAssignLights() {
                           {count} Site{count === 1 ? '' : 's'} ↗
                         </button>
                       </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <MediaFileThumbnail file={fileUrl} onClick={setLightboxUrl} />
-                      </td>
+                 
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ax-text-muted, #64748b)' }}>
                         {row.remark || row.remarks || '—'}
                       </td>

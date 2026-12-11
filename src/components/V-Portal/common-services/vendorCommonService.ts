@@ -316,6 +316,21 @@ export interface VendorComplaintsData {
    Vendor Common Service Class
    ═══════════════════════════════════════════════════════════════════════════ */
 
+export interface VendorDashboardData {
+  data: any[];
+  totalStates: number;
+  totalProjects: number;
+  assignedProjects: number;
+  stateLabels: string[];
+  stateCounts: number[];
+  stateProjectMap: Record<string, Record<string, boolean>>;
+  barStateLabels: string[];
+  barInstallationCounts: number[];
+  totalComplaintCount: number;
+  closedComplaintCount: number;
+  openComplaintCount: number;
+}
+
 class VendorCommonService {
   /**
    * Helper to parse API responses and extract JSON data or throw friendly errors
@@ -625,6 +640,35 @@ class VendorCommonService {
       body: formData,
     });
     return this.parseResponse(res);
+  }
+
+  /**
+   * 0. Fetch Vendor Portal Dashboard summary
+   * GET /vendor/dashboard
+   */
+  async getVendorDashboard(): Promise<VendorDashboardData> {
+    const res = await fetch(VENDOR_COMMON_API.DASHBOARD, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    const json = await this.parseResponse(res);
+    const d = json?.data ?? json ?? {};
+    return {
+      data: Array.isArray(d.data) ? d.data : [],
+      totalStates: Number(d.totalStates ?? 0) || 0,
+      totalProjects: Number(d.totalProjects ?? 0) || 0,
+      assignedProjects: Number(d.assignedProjects ?? 0) || 0,
+      stateLabels: Array.isArray(d.stateLabels) ? d.stateLabels : [],
+      stateCounts: Array.isArray(d.stateCounts) ? d.stateCounts.map((x: unknown) => Number(x ?? 0) || 0) : [],
+      stateProjectMap: d.stateProjectMap && typeof d.stateProjectMap === 'object' ? d.stateProjectMap : {},
+      barStateLabels: Array.isArray(d.barStateLabels) ? d.barStateLabels : [],
+      barInstallationCounts: Array.isArray(d.barInstallationCounts)
+        ? d.barInstallationCounts.map((x: unknown) => Number(x ?? 0) || 0)
+        : [],
+      totalComplaintCount: Number(d.totalComplaintCount ?? 0) || 0,
+      closedComplaintCount: Number(d.closedComplaintCount ?? 0) || 0,
+      openComplaintCount: Number(d.openComplaintCount ?? 0) || 0,
+    };
   }
 
   /**

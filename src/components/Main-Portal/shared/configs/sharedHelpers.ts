@@ -2,12 +2,14 @@ import type { MainPortalColumnConfig, MainPortalFormSectionConfig, MainPortalKpi
 
 export const STATUS_BADGE_MAP: MainPortalColumnConfig['badgeMap'] = {
   '1': { label: 'Completed', tone: 'success' },
+  yes: { label: 'YES', tone: 'success' },
   completed: { label: 'Completed', tone: 'success' },
   approved: { label: 'Approved', tone: 'success' },
   installed: { label: 'Installed', tone: 'success' },
   active: { label: 'Active', tone: 'success' },
   dispatched: { label: 'Dispatched', tone: 'info' },
   '0': { label: 'Pending', tone: 'warning' },
+  no: { label: 'NO', tone: 'warning' },
   pending: { label: 'Pending', tone: 'warning' },
   open: { label: 'Open', tone: 'warning' },
   in_progress: { label: 'In Progress', tone: 'info' },

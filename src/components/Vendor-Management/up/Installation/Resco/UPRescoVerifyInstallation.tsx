@@ -297,7 +297,7 @@ const X_ICON = (
   </svg>
 );
 
-/* Helper to parse panel serial numbers safely */
+/* Helper to parse serial numbers safely (panel / inverter / loger) */
 function parseModuleSerials(raw?: string | string[] | null): string[] {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.map(String).filter(Boolean);
@@ -459,6 +459,14 @@ export function UPRescoVerifyInstallation() {
 
   // Lightbox Photo preview
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  // Serial list modal (Inverter / Loger multiple numbers)
+  const [serialModal, setSerialModal] = useState<{
+    title: string;
+    label: string;
+    items: string[];
+    site: UpRescoSiteRow;
+  } | null>(null);
 
   // Fetch API: GET /up/resco/installation/view-installation
   const fetchInstallations = useCallback(async () => {
@@ -651,9 +659,9 @@ export function UPRescoVerifyInstallation() {
       { header: 'Contact Person', accessor: (r: UpRescoSiteRow) => r.contact_person || '—' },
       { header: 'Contact Number', accessor: (r: UpRescoSiteRow) => r.contact_number || '—' },
       { header: 'Solar Meter No.', accessor: (r: UpRescoSiteRow) => r.solarmeter_no || '—' },
-      { header: 'Inverter No.', accessor: (r: UpRescoSiteRow) => r.inverter_no || r.Inverter_no || '—' },
+      { header: 'Inverter No.', accessor: (r: UpRescoSiteRow) => parseModuleSerials(r.inverter_no || r.Inverter_no).join(', ') || '—' },
       { header: 'Net/Smart Meter No.', accessor: (r: UpRescoSiteRow) => r.nm_sm_no || '—' },
-      { header: 'Loger No.', accessor: (r: UpRescoSiteRow) => r.loger_no || '—' },
+      { header: 'Loger No.', accessor: (r: UpRescoSiteRow) => parseModuleSerials(r.loger_no).join(', ') || '—' },
       { header: 'Panel No.', accessor: (r: UpRescoSiteRow) => r.panel_no || (r.panel_qty ? `${r.panel_qty} Panels` : '—') },
       { header: 'System Image', accessor: (r: UpRescoSiteRow) => r.system_image ? resolveUpMediaUrl(r.system_image, 'resco') : '—' },
       { header: 'Inverter Image', accessor: (r: UpRescoSiteRow) => r.inverter_image || r.Inverter_image || (r as any).inverter_img ? resolveUpMediaUrl(r.inverter_image || r.Inverter_image || (r as any).inverter_img, 'resco') : '—' },
@@ -757,6 +765,37 @@ export function UPRescoVerifyInstallation() {
     </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${columns.map((c) => `<th>${escapeHtml(escapeExportValue(c.header))}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
     w.document.close();
     w.focus();
+  };
+
+  // Button cell: 0 => "—", 1 => plain value, 2+ => "N Items ↗" button (opens modal with full list)
+  const renderSerialCell = (
+    raw: string | string[] | null | undefined,
+    label: string,
+    site: UpRescoSiteRow
+  ) => {
+    const items = parseModuleSerials(raw);
+    if (items.length === 0) return <span>—</span>;
+    if (items.length === 1) return <span style={{ fontFamily: 'monospace' }}>{items[0]}</span>;
+
+    return (
+      <button
+        type="button"
+        onClick={() => setSerialModal({ title: `${label} List`, label, items, site })}
+        style={{
+          background: 'rgba(37, 99, 235, 0.1)',
+          color: '#2563eb',
+          border: '1px solid rgba(37, 99, 235, 0.25)',
+          borderRadius: 6,
+          padding: '2px 8px',
+          fontSize: 12,
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+        title={`Click to view all ${label}`}
+      >
+        {items.length} {label.replace(/\.$/, '')}s ↗
+      </button>
+    );
   };
 
   // Helper to render image cell with thumbnail & lightbox
@@ -936,9 +975,8 @@ export function UPRescoVerifyInstallation() {
         />
       </div>
 
-      {/* ── Report Wise Bifurcation & Volume Filter Card ── */}
+      {/* ── Report Wise Bifurcation ── */}
       <div>
-        {/* Row 1: Report Wise Bifurcation */}
         <div style={{ marginBottom: 12 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)', marginBottom: 8 }}>
             Report Wise Bifurcation:
@@ -972,8 +1010,6 @@ export function UPRescoVerifyInstallation() {
             </button>
           </div>
         </div>
-
-     
       </div>
 
       {/* ── Main Data Card ── */}
@@ -1045,13 +1081,6 @@ export function UPRescoVerifyInstallation() {
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 2200 }}>
             <thead className="ax-table__head">
               <tr>
-                {/* Requested 24 Fields:
-                    Sr. No. | UID | State | District | Site Name | Contact Person | Contact Number |
-                    Solar Meter No. | Inverter No. | Net/Smart Meter No. | Loger No. | Panel No. |
-                    System Image | Inverter Image | Panel Image | Net Meter/Smart Meter Image | Loger Image |
-                    Latitude | Longitude | Inst.Remarks | Installation Status | Verify Status |
-                    [Verify By | Verify Remarks] (in approved_rejected) OR [Action] (in pending)
-                */}
                 <th className="ax-table__th" style={{ textAlign: 'center', width: 60 }}>Sr. No.</th>
                 <th className="ax-table__th">UID</th>
                 <th className="ax-table__th">State</th>
@@ -1075,7 +1104,6 @@ export function UPRescoVerifyInstallation() {
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Installation Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Verify Status</th>
 
-                {/* Approved and reject has Verify By & Verify Remarks, ONLY NO ACTION */}
                 {activeTab === 'approved_rejected' ? (
                   <>
                     <th className="ax-table__th">Verify By</th>
@@ -1162,9 +1190,9 @@ export function UPRescoVerifyInstallation() {
                         {row.solarmeter_no || '—'}
                       </td>
 
-                      {/* 9. Inverter No. */}
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
-                        {row.inverter_no || row.Inverter_no || '—'}
+                      {/* 9. Inverter No. (button + modal when multiple) */}
+                      <td className="ax-table__td">
+                        {renderSerialCell(row.inverter_no || row.Inverter_no, 'Inverter No.', row)}
                       </td>
 
                       {/* 10. Net/Smart Meter No. */}
@@ -1172,9 +1200,9 @@ export function UPRescoVerifyInstallation() {
                         {row.nm_sm_no || '—'}
                       </td>
 
-                      {/* 11. Loger No. */}
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
-                        {row.loger_no || '—'}
+                      {/* 11. Loger No. (button + modal when multiple) */}
+                      <td className="ax-table__td">
+                        {renderSerialCell(row.loger_no, 'Loger No.', row)}
                       </td>
 
                       {/* 12. Panel No. */}
@@ -1321,7 +1349,6 @@ export function UPRescoVerifyInstallation() {
                         )}
                       </td>
 
-                      {/* In approved_rejected: 23. Verify By & 24. Verify Remarks (NO ACTION) */}
                       {activeTab === 'approved_rejected' ? (
                         <>
                           <td className="ax-table__td">
@@ -1332,7 +1359,6 @@ export function UPRescoVerifyInstallation() {
                           </td>
                         </>
                       ) : (
-                        /* In pending: Action Button */
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                             <button
@@ -1502,7 +1528,6 @@ export function UPRescoVerifyInstallation() {
 
             {/* Grid 1: Building & Location */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
-              {/* Building & Contact Details */}
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Site & Contact Details
@@ -1530,7 +1555,6 @@ export function UPRescoVerifyInstallation() {
                 </div>
               </div>
 
-              {/* Location Details */}
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Site Location
@@ -1584,7 +1608,7 @@ export function UPRescoVerifyInstallation() {
                   <div style={{ color: '#64748b', fontSize: 11 }}>Inverter Make & No</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>
                     {selectedSiteForDetails.inverter_make ? `${selectedSiteForDetails.inverter_make} - ` : ''}
-                    {selectedSiteForDetails.inverter_no || selectedSiteForDetails.Inverter_no || '—'}
+                    {parseModuleSerials(selectedSiteForDetails.inverter_no || selectedSiteForDetails.Inverter_no).join(', ') || '—'}
                   </div>
                 </div>
                 <div>
@@ -1602,7 +1626,7 @@ export function UPRescoVerifyInstallation() {
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Datalogger No.</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>
-                    {selectedSiteForDetails.loger_no || '—'}
+                    {parseModuleSerials(selectedSiteForDetails.loger_no).join(', ') || '—'}
                   </div>
                 </div>
                 <div>
@@ -1661,140 +1685,34 @@ export function UPRescoVerifyInstallation() {
                 Photographic Evidence
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
-                {/* Photo 1: System Image */}
-                {(() => {
-                  const img = selectedSiteForDetails.system_image;
-                  return (
-                    <div style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center' }}>
-                      <div style={{ padding: '6px 8px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
-                        System Photo
-                      </div>
-                      {img ? (
-                        <div
-                          style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
-                          onClick={() => setLightboxUrl(resolveUpMediaUrl(img, 'resco'))}
-                        >
-                          <img
-                            src={resolveUpMediaUrl(img, 'resco')}
-                            alt="System"
-                            style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
-                          />
-                          <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>Click to view full image</div>
-                        </div>
-                      ) : (
-                        <div style={{ padding: 30, color: '#94a3b8', fontSize: 12 }}>No Image Available</div>
-                      )}
+                {[
+                  { label: 'System Photo', alt: 'System', img: selectedSiteForDetails.system_image },
+                  { label: 'Inverter Photo', alt: 'Inverter', img: selectedSiteForDetails.inverter_image || (selectedSiteForDetails as any).inverter_img },
+                  { label: 'Solar Panels Photo', alt: 'Solar Panels', img: selectedSiteForDetails.panel_image || (selectedSiteForDetails as any).panel_img },
+                  { label: 'Net Meter / Smart Meter', alt: 'Net Meter / Smart Meter', img: selectedSiteForDetails.nm_sm_image || (selectedSiteForDetails as any).meter_image },
+                  { label: 'Loger Photo', alt: 'Loger', img: selectedSiteForDetails.loger_image },
+                ].map((p) => (
+                  <div key={p.label} style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center' }}>
+                    <div style={{ padding: '6px 8px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
+                      {p.label}
                     </div>
-                  );
-                })()}
-
-                {/* Photo 2: Inverter Image */}
-                {(() => {
-                  const img = selectedSiteForDetails.inverter_image || (selectedSiteForDetails as any).inverter_img;
-                  return (
-                    <div style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center' }}>
-                      <div style={{ padding: '6px 8px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
-                        Inverter Photo
+                    {p.img ? (
+                      <div
+                        style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
+                        onClick={() => setLightboxUrl(resolveUpMediaUrl(p.img as string, 'resco'))}
+                      >
+                        <img
+                          src={resolveUpMediaUrl(p.img as string, 'resco')}
+                          alt={p.alt}
+                          style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
+                        />
+                        <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>Click to view full image</div>
                       </div>
-                      {img ? (
-                        <div
-                          style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
-                          onClick={() => setLightboxUrl(resolveUpMediaUrl(img, 'resco'))}
-                        >
-                          <img
-                            src={resolveUpMediaUrl(img, 'resco')}
-                            alt="Inverter"
-                            style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
-                          />
-                          <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>Click to view full image</div>
-                        </div>
-                      ) : (
-                        <div style={{ padding: 30, color: '#94a3b8', fontSize: 12 }}>No Image Available</div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Photo 3: Panel Image */}
-                {(() => {
-                  const img = selectedSiteForDetails.panel_image || (selectedSiteForDetails as any).panel_img;
-                  return (
-                    <div style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center' }}>
-                      <div style={{ padding: '6px 8px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
-                        Solar Panels Photo
-                      </div>
-                      {img ? (
-                        <div
-                          style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
-                          onClick={() => setLightboxUrl(resolveUpMediaUrl(img, 'resco'))}
-                        >
-                          <img
-                            src={resolveUpMediaUrl(img, 'resco')}
-                            alt="Solar Panels"
-                            style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
-                          />
-                          <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>Click to view full image</div>
-                        </div>
-                      ) : (
-                        <div style={{ padding: 30, color: '#94a3b8', fontSize: 12 }}>No Image Available</div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Photo 4: Net Meter / Smart Meter Image */}
-                {(() => {
-                  const img = selectedSiteForDetails.nm_sm_image || (selectedSiteForDetails as any).meter_image;
-                  return (
-                    <div style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center' }}>
-                      <div style={{ padding: '6px 8px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
-                        Net Meter / Smart Meter
-                      </div>
-                      {img ? (
-                        <div
-                          style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
-                          onClick={() => setLightboxUrl(resolveUpMediaUrl(img, 'resco'))}
-                        >
-                          <img
-                            src={resolveUpMediaUrl(img, 'resco')}
-                            alt="Net Meter / Smart Meter"
-                            style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
-                          />
-                          <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>Click to view full image</div>
-                        </div>
-                      ) : (
-                        <div style={{ padding: 30, color: '#94a3b8', fontSize: 12 }}>No Image Available</div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Photo 5: Loger Image */}
-                {(() => {
-                  const img = selectedSiteForDetails.loger_image;
-                  return (
-                    <div style={{ border: '1px solid #cbd5e1', borderRadius: 8, overflow: 'hidden', textAlign: 'center' }}>
-                      <div style={{ padding: '6px 8px', background: '#f8fafc', fontSize: 11, fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
-                        Loger Photo
-                      </div>
-                      {img ? (
-                        <div
-                          style={{ padding: 8, cursor: 'pointer', background: '#f1f5f9' }}
-                          onClick={() => setLightboxUrl(resolveUpMediaUrl(img, 'resco'))}
-                        >
-                          <img
-                            src={resolveUpMediaUrl(img, 'resco')}
-                            alt="Loger"
-                            style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }}
-                          />
-                          <div style={{ fontSize: 10, color: '#2563eb', marginTop: 4, fontWeight: 600 }}>Click to view full image</div>
-                        </div>
-                      ) : (
-                        <div style={{ padding: 30, color: '#94a3b8', fontSize: 12 }}>No Image Available</div>
-                      )}
-                    </div>
-                  );
-                })()}
+                    ) : (
+                      <div style={{ padding: 30, color: '#94a3b8', fontSize: 12 }}>No Image Available</div>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -1893,6 +1811,52 @@ export function UPRescoVerifyInstallation() {
             />
           </div>
         </form>
+      </Modal>
+
+      {/* ── Serial Numbers List Modal (Inverter / Loger) ── */}
+      <Modal
+        open={Boolean(serialModal)}
+        onClose={() => setSerialModal(null)}
+        title={serialModal?.title || ''}
+        subtitle={
+          serialModal
+            ? `Site: ${serialModal.site.site_name} • District: ${serialModal.site.district} • Total: ${serialModal.items.length}`
+            : ''
+        }
+        maxWidth={520}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--primary"
+            onClick={() => setSerialModal(null)}
+            style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600 }}
+          >
+            Close
+          </button>
+        }
+      >
+        {serialModal && (
+          <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+            <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th className="ax-table__th" style={{ width: 60 }}>#</th>
+                  <th className="ax-table__th">{serialModal.label}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {serialModal.items.map((item, i) => (
+                  <tr key={`${item}-${i}`}>
+                    <td className="ax-table__td">{i + 1}</td>
+                    <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                      {item}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Modal>
 
       {/* ── Image Lightbox Modal ── */}

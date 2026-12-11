@@ -305,45 +305,69 @@ export interface DistrictSSLStat {
   district: string;
   volume: string;
   totalLights: number;
+  totalAssigned: number;
   completed: number;
   pending: number;
   approved: number;
+  verifyPending: number;
   rejected: number;
+  cmsPending: number;
+  claimRaised: number;
+  claimApproved: number;
+  claimRejected: number;
+  paymentDone: number;
+  paymentPending: number;
 }
 
 export interface VendorSSLStat {
   vendor: string;
   volume: string;
-  assignedLights: number;
+  totalAllocation: number;
   completed: number;
   pending: number;
   approved: number;
+  verifyPending: number;
   rejected: number;
+  cmsPending: number;
+  claimRaised: number;
+  claimApproved: number;
+  claimRejected: number;
+  paymentDone: number;
+  paymentPending: number;
 }
 
 const EMPTY_STATS = {
   totalLights: 0,
+  assignedLights: 0,
+  notAssignedLights: 0,
   completeLights: 0,
   pendingLights: 0,
   approveLights: 0,
-  rejectLights: 0,
   verifyPending: 0,
+  rejectLights: 0,
+  cmsPending: 0,
   claimApplicable: 0,
+  claimRaised: 0,
+  claimApproved: 0,
+  claimPending: 0,
+  claimRejected: 0,
   paymentDone: 0,
+  paymentPending: 0,
+  paymentAmount: 0,
 };
 
-const toList = (val: any, nested: string[]): any[] => {
-  if (Array.isArray(val)) return val;
-  if (Array.isArray(val?.data)) return val.data;
-  for (const k of nested) {
-    if (Array.isArray(val?.data?.[k])) return val.data[k];
-    if (Array.isArray(val?.[k])) return val[k];
-  }
-  return [];
+const nVal = (v: unknown) => {
+  const x = Number(v ?? 0);
+  return Number.isFinite(x) ? x : 0;
 };
-const lightCount = (a: any) => Number(a.site_count) || Number(a.light_count) || 1;
-const isApproved = (i: any) => i.verify_status === 'Approved' || i.status === 'Approved' || i.verification_status === 1;
-const isRejected = (i: any) => i.verify_status === 'Rejected' || i.status === 'Rejected' || i.verification_status === 2;
+
+const pickNum = (obj: any, ...keys: string[]) => {
+  if (!obj || typeof obj !== 'object') return 0;
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return nVal(obj[k]);
+  }
+  return 0;
+};
 
 export function BiharSSLInstallationDashboard() {
   const navigate = useNavigate();
@@ -354,6 +378,7 @@ export function BiharSSLInstallationDashboard() {
   const [rawStats, setRawStats] = useState(EMPTY_STATS);
   const [districtData, setDistrictData] = useState<DistrictSSLStat[]>([]);
   const [vendorData, setVendorData] = useState<VendorSSLStat[]>([]);
+  const [bifurcationTab, setBifurcationTab] = useState<'vendor' | 'district'>('vendor');
 
   // Filters
   const [selectedDistrict, setSelectedDistrict] = useState<string>('All');
@@ -364,101 +389,101 @@ export function BiharSSLInstallationDashboard() {
   const chartH = useChartHeight(320, 260);
   const donutH = useChartHeight(230, 210);
 
-  // 1. Load dashboard data (live API only)
+  // 1. Load dashboard data from /admin/bihar/ssl/installation/dashboard
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
     setApiError(null);
     try {
-      const [assignRes, installRes, claimsRes, paymentsRes] = await Promise.allSettled([
-        biharAdminService.getViewAssignSsl(),
-        biharAdminService.getViewSslInstallation(),
-        biharAdminService.getViewSslClaims(),
-        biharAdminService.getViewSslPayments(),
-      ]);
+      const res: any = await biharAdminService.getSslDashboard('all');
+      const root = res?.data ?? res ?? {};
+      const ssl = root?.ssl ?? root;
 
-      const rawAssigns: any[] = assignRes.status === 'fulfilled' && assignRes.value
-        ? toList(assignRes.value, ['assigned'])
-        : [];
-      const rawInstalls: any[] = installRes.status === 'fulfilled' && installRes.value
-        ? toList(installRes.value, ['verification'])
-        : [];
-
-      let total = rawAssigns.reduce((sum, a) => sum + lightCount(a), 0);
-      let completed = rawInstalls.length;
-      let approved = rawInstalls.filter(isApproved).length;
-      let rejected = rawInstalls.filter(isRejected).length;
-      let vPending = completed - (approved + rejected);
-      let claimApp = 0;
-      let payDone = 0;
-
-      if (claimsRes.status === 'fulfilled' && claimsRes.value) {
-        claimApp = toList(claimsRes.value, []).length;
-      }
-      if (paymentsRes.status === 'fulfilled' && paymentsRes.value) {
-        payDone = toList(paymentsRes.value, []).filter((p: any) => p.status === 'Processed' || p.status === 'Success' || p.status === 1).length;
-      }
-
-      // Root stats object (if API returns summary directly)
-      if (installRes.status === 'fulfilled') {
-        const d: any = (installRes.value as any)?.data;
-        if (d && !Array.isArray(d) && typeof d === 'object') {
-          if (d.totalsite || d.totalLights) total = Number(d.totalsite || d.totalLights);
-          if (d.complete || d.completeLights) completed = Number(d.complete || d.completeLights);
-          if (d.approvedsite || d.approveLights) approved = Number(d.approvedsite || d.approveLights);
-          if (d.rejectsite || d.rejectLights) rejected = Number(d.rejectsite || d.rejectLights);
-          if (d.verifypending) vPending = Number(d.verifypending);
-          if (d.claimedapplicable) claimApp = Number(d.claimedapplicable);
-          if (d.paymentsitecount) payDone = Number(d.paymentsitecount);
-        }
-      }
-
-      if (assignRes.status === 'rejected' && installRes.status === 'rejected') {
-        setApiError((installRes.reason as any)?.message || 'Failed to load SSL installation data');
-      }
+      const total = pickNum(ssl, 'site_count', 'total_light', 'total_lights', 'totalsite', 'totalSites', 'total');
+      const assigned = pickNum(ssl, 'site_assigned', 'total_assigned', 'assigned');
+      const notAssigned = pickNum(ssl, 'site_not_assigned', 'not_assigned', 'assign_pending');
+      const completed = pickNum(ssl, 'complete', 'inst_complete', 'installed', 'total_installed');
+      const pending = pickNum(ssl, 'pending', 'inst_pending', 'pending_installation') || Math.max(0, (assigned || total) - completed);
+      const approved = pickNum(ssl, 'verify_approved', 'inst_verify_approved', 'approvedsite', 'approved');
+      const vPending = pickNum(ssl, 'verify_pending', 'inst_verify_pending', 'verifypending');
+      const rejected = pickNum(ssl, 'verify_reject', 'inst_verify_reject', 'rejectsite', 'rejected');
+      const cmsPending = pickNum(ssl, 'cms_upload_pending', 'cms_pending', 'cms_approve_pending');
+      const claimApp = pickNum(ssl, 'claim_applicable', 'claimedapplicable', 'claim_eligible');
+      const claimRaised = pickNum(ssl, 'claim_raised', 'claims_submitted');
+      const claimApproved = pickNum(ssl, 'claim_verify_approved', 'claim_approved');
+      const claimPending = pickNum(ssl, 'claim_verify_pending', 'claim_pending');
+      const claimRejected = pickNum(ssl, 'claim_verify_reject', 'claim_reject', 'claim_rejected');
+      const payDone = pickNum(ssl, 'inst_pay_done', 'payment_done', 'paymentsitecount', 'paid');
+      const payPending = pickNum(ssl, 'inst_pay_pending', 'payment_pending');
+      const payAmount = pickNum(root, 'payment_amount') || pickNum(ssl, 'payment_amount', 'total_payment_amount');
 
       setRawStats({
         totalLights: total,
+        assignedLights: assigned,
+        notAssignedLights: notAssigned,
         completeLights: completed,
-        pendingLights: Math.max(0, total - completed),
+        pendingLights: pending,
         approveLights: approved,
+        verifyPending: vPending,
         rejectLights: rejected,
-        verifyPending: Math.max(0, vPending),
+        cmsPending,
         claimApplicable: claimApp,
+        claimRaised,
+        claimApproved,
+        claimPending,
+        claimRejected,
         paymentDone: payDone,
+        paymentPending: payPending,
+        paymentAmount: payAmount,
       });
 
-      // District aggregation
-      const dMap = new Map<string, DistrictSSLStat>();
-      rawAssigns.forEach((a) => {
-        const dist = a.district || 'Unknown';
-        const cur = dMap.get(dist) || { district: dist, volume: a.volume || '-', totalLights: 0, completed: 0, pending: 0, approved: 0, rejected: 0 };
-        const cnt = lightCount(a);
-        cur.totalLights += cnt;
-        cur.pending += cnt;
-        dMap.set(dist, cur);
-      });
-      rawInstalls.forEach((i) => {
-        const dist = i.district || 'Unknown';
-        const cur = dMap.get(dist) || { district: dist, volume: i.volume || '-', totalLights: 1, completed: 0, pending: 1, approved: 0, rejected: 0 };
-        cur.completed += 1;
-        if (isApproved(i)) cur.approved += 1;
-        else if (isRejected(i)) cur.rejected += 1;
-        cur.pending = Math.max(0, cur.totalLights - cur.completed);
-        dMap.set(dist, cur);
-      });
-      setDistrictData(Array.from(dMap.values()));
+      const rawDistricts: any[] = Array.isArray(root?.districtwise)
+        ? root.districtwise
+        : Array.isArray(root?.districts)
+        ? root.districts
+        : [];
+      setDistrictData(
+        rawDistricts.map((d: any) => ({
+          district: d.district || d.name || 'Unknown',
+          volume: d.volume || '-',
+          totalLights: pickNum(d, 'total_light', 'total_lights', 'site_count', 'totalLights'),
+          totalAssigned: pickNum(d, 'total_assigned', 'site_assigned', 'assigned', 'total_light'),
+          completed: pickNum(d, 'inst_complete', 'complete', 'completed', 'total_installed'),
+          pending: pickNum(d, 'inst_pending', 'pending', 'pending_installation'),
+          approved: pickNum(d, 'verify_approved', 'approved'),
+          verifyPending: pickNum(d, 'verify_pending'),
+          rejected: pickNum(d, 'verify_reject', 'verify_rejected', 'rejected'),
+          cmsPending: pickNum(d, 'cms_approve_pending', 'cms_pending', 'cms_upload_pending'),
+          claimRaised: pickNum(d, 'claim_raised'),
+          claimApproved: pickNum(d, 'claim_approved', 'claim_verify_approved'),
+          claimRejected: pickNum(d, 'claim_reject', 'claim_verify_reject', 'claim_rejected'),
+          paymentDone: pickNum(d, 'payment_done', 'inst_pay_done'),
+          paymentPending: pickNum(d, 'payment_pending', 'inst_pay_pending'),
+        }))
+      );
 
-      // Vendor aggregation
-      const vMap = new Map<string, VendorSSLStat>();
-      rawAssigns.forEach((a) => {
-        const v = a.vendor || a.vendor_name || 'Unknown Vendor';
-        const cur = vMap.get(v) || { vendor: v, volume: a.volume || '-', assignedLights: 0, completed: 0, pending: 0, approved: 0, rejected: 0 };
-        const cnt = lightCount(a);
-        cur.assignedLights += cnt;
-        cur.pending += cnt;
-        vMap.set(v, cur);
-      });
-      setVendorData(Array.from(vMap.values()));
+      const rawVendors: any[] = Array.isArray(root?.vendorwise)
+        ? root.vendorwise
+        : Array.isArray(root?.vendors)
+        ? root.vendors
+        : [];
+      setVendorData(
+        rawVendors.map((v: any, idx: number) => ({
+          vendor: v.vendor || v.vendor_name || v.name || `Vendor #${v.vendor_id || idx + 1}`,
+          volume: v.volume || '-',
+          totalAllocation: pickNum(v, 'total_allocation', 'total_assigned', 'site_count', 'total_light', 'assigned'),
+          completed: pickNum(v, 'inst_complete', 'complete', 'completed', 'total_installed'),
+          pending: pickNum(v, 'inst_pending', 'pending', 'pending_installation'),
+          approved: pickNum(v, 'verify_approved', 'approved'),
+          verifyPending: pickNum(v, 'verify_pending'),
+          rejected: pickNum(v, 'verify_reject', 'verify_rejected', 'rejected'),
+          cmsPending: pickNum(v, 'cms_approve_pending', 'cms_pending', 'cms_upload_pending'),
+          claimRaised: pickNum(v, 'claim_raised'),
+          claimApproved: pickNum(v, 'claim_approved', 'claim_verify_approved'),
+          claimRejected: pickNum(v, 'claim_reject', 'claim_verify_reject', 'claim_rejected'),
+          paymentDone: pickNum(v, 'payment_done', 'inst_pay_done'),
+          paymentPending: pickNum(v, 'payment_pending', 'inst_pay_pending'),
+        }))
+      );
 
       setUpdatedAt(new Date());
     } catch (err: any) {
@@ -583,22 +608,35 @@ export function BiharSSLInstallationDashboard() {
 
   const districtCols: ExportColumn<DistrictSSLStat>[] = useMemo(() => [
     { header: 'District', accessor: 'district' },
-    { header: 'Volume', accessor: 'volume' },
-    { header: 'Total Lights', accessor: 'totalLights' },
-    { header: 'Completed', accessor: 'completed' },
-    { header: 'Pending', accessor: 'pending' },
-    { header: 'Approved', accessor: 'approved' },
-    { header: 'Rejected', accessor: 'rejected' },
+    { header: 'Total Light', accessor: 'totalLights' },
+    { header: 'Total Assigned', accessor: 'totalAssigned' },
+    { header: 'Total Installed', accessor: 'completed' },
+    { header: 'Pending Installation', accessor: 'pending' },
+    { header: 'Verify Approved', accessor: 'approved' },
+    { header: 'Verify Pending', accessor: 'verifyPending' },
+    { header: 'Verify Reject', accessor: 'rejected' },
+    { header: 'CMS Pending', accessor: 'cmsPending' },
+    { header: 'Claim Raised', accessor: 'claimRaised' },
+    { header: 'Claim Approved', accessor: 'claimApproved' },
+    { header: 'Claim Reject', accessor: 'claimRejected' },
+    { header: 'Payment Done', accessor: 'paymentDone' },
+    { header: 'Payment Pending', accessor: 'paymentPending' },
   ], []);
 
   const vendorCols: ExportColumn<VendorSSLStat>[] = useMemo(() => [
-    { header: 'Vendor Name', accessor: 'vendor' },
-    { header: 'Volume', accessor: 'volume' },
-    { header: 'Assigned Lights', accessor: 'assignedLights' },
-    { header: 'Completed', accessor: 'completed' },
-    { header: 'Pending', accessor: 'pending' },
-    { header: 'Approved', accessor: 'approved' },
-    { header: 'Rejected', accessor: 'rejected' },
+    { header: 'Vendor', accessor: 'vendor' },
+    { header: 'Total allocation', accessor: 'totalAllocation' },
+    { header: 'Total Installed', accessor: 'completed' },
+    { header: 'Pending Installation', accessor: 'pending' },
+    { header: 'Verify Approved', accessor: 'approved' },
+    { header: 'Verify Pending', accessor: 'verifyPending' },
+    { header: 'Verify Reject', accessor: 'rejected' },
+    { header: 'CMS Pending', accessor: 'cmsPending' },
+    { header: 'Claim Raised', accessor: 'claimRaised' },
+    { header: 'Claim Approved', accessor: 'claimApproved' },
+    { header: 'Claim Reject', accessor: 'claimRejected' },
+    { header: 'Payment Done', accessor: 'paymentDone' },
+    { header: 'Payment Pending', accessor: 'paymentPending' },
   ], []);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -805,14 +843,14 @@ export function BiharSSLInstallationDashboard() {
         </section>
 
         {/* 4. Core KPI Cards */}
-        <KpiCard icon={I_PIN} tone="accent" label="Total Assigned Lights" value={num(stats.totalLights)} unit="Lights" sub="Scope across Bihar" spark={totalSpark} onClick={() => go('view-assign')} />
-        <KpiCard icon={I_DONE} tone="emerald" label="Complete Lights" value={num(stats.completeLights)} unit="Lights" sub="Installed & glowing" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_CLOCK} tone="amber" label="Pending Installation" value={num(stats.pendingLights)} unit="Lights" sub="In progress at field" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => go('view-assign')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Approve Lights" value={num(stats.approveLights)} unit="Lights" sub={`${num(stats.verifyPending)} Audit in progress`} badge={`${pctApproved}%`} spark={approvedSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_CLOCK} tone="amber" label="Verify Pending" value={num(stats.verifyPending)} unit="Lights" sub="Under scrutiny" onClick={() => go('verify')} />
-        <KpiCard icon={I_X} tone="red" label="Reject Lights" value={num(stats.rejectLights)} unit="Lights" sub="Rejected audit count" onClick={() => go('verify')} />
-        <KpiCard icon={I_DOC} tone="violet" label="Claim Applicable" value={num(stats.claimApplicable)} unit="Lights" sub="Eligible claims raised" badge={`${pctClaim}%`} onClick={() => go('claim-request')} />
-        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment Done" value={num(stats.paymentDone)} unit="Lights" sub="Disbursed settlements" badge={`${pctPaid}%`} onClick={() => go('payment-request')} />
+        <KpiCard icon={I_PIN} tone="accent" label="Total Light" value={num(stats.totalLights)} unit="Lights" sub={`${num(rawStats.assignedLights)} / ${num(rawStats.notAssignedLights)} Assigned / Pending`} spark={totalSpark} onClick={() => go('view-assign')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Installation Status" value={`${num(stats.completeLights)} / ${num(stats.pendingLights)}`} sub="Installed / Pending" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('verify')} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Verification Status" value={`${num(stats.approveLights)} / ${num(stats.verifyPending)} / ${num(stats.rejectLights)}`} sub="Approved / Pending / Rejected" badge={`${pctApproved}%`} spark={approvedSpark} onClick={() => go('verify')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="CMS Upload Status" value={num(rawStats.cmsPending)} unit="Pending" sub="Awaiting CMS upload" onClick={() => go('verify')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim Status" value={`${num(rawStats.claimApplicable)} / ${num(rawStats.claimRaised)}`} sub="Applicable / Raised" badge={`${pctClaim}%`} onClick={() => go('claim-request')} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Claim Verify Status" value={`${num(rawStats.claimApproved)} / ${num(rawStats.claimPending)}`} sub="Approved / Pending" onClick={() => go('claim-request')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment Status" value={`${num(rawStats.paymentDone)} / ${num(rawStats.paymentPending)}`} sub="Done / Pending" badge={`${pctPaid}%`} onClick={() => go('payment-request')} />
+        <KpiCard icon={I_CREDIT} tone="accent" label="Payment Amount" value={`₹ ${num(rawStats.paymentAmount)}`} sub="Done" onClick={() => go('payment-request')} />
 
         {/* 5. Operations header */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -986,92 +1024,232 @@ export function BiharSSLInstallationDashboard() {
           </div>
         </section>
 
-        {/* 7. District & Volume table + Milestones */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District and volume summary table">
+        {/* 7. Report Wise Bifurcation (Vendor & District Performance) + Milestones */}
+        <section className="ax-card ax-col--12" role="region" aria-label="Report Wise Bifurcation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District & Volume Summary</h2>
-              <p className="ax-card__subtitle">Allocated, installed and verification metrics per district & volume</p>
+              <span className="ax-card__eyebrow">Performance Section</span>
+              <h2 className="ax-card__title">Report Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">
+                {bifurcationTab === 'vendor'
+                  ? 'Vendor-wise allocation, installation, verification, CMS, claim & payment metrics'
+                  : 'District-wise light allocation, installation, verification, CMS, claim & payment metrics'}
+              </p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
-                <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district or volume..." ariaLabel="Search districts" />
-                <TableExportToolbar
-                  onCopy={() => copyToClipboard(tableDistricts, districtCols)}
-                  onExportCSV={() => exportToCSV(tableDistricts, districtCols, `${distFileBase}_${stamp}`)}
-                  onExportExcel={() => exportToExcel(tableDistricts, districtCols, `${distFileBase}_${stamp}`)}
-                  onExportPDF={() => exportToPDF(tableDistricts, districtCols, distFileTitle)}
-                />
+                <div className="ax-cluster" style={{ gap: 6 }}>
+                  <button
+                    type="button"
+                    onClick={() => setBifurcationTab('vendor')}
+                    className={`ax-btn ax-btn--sm ${bifurcationTab === 'vendor' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                  >
+                    Vendor Wise Bifurcation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBifurcationTab('district')}
+                    className={`ax-btn ax-btn--sm ${bifurcationTab === 'district' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                  >
+                    District Wise Bifurcation
+                  </button>
+                </div>
+                {bifurcationTab === 'vendor' ? (
+                  <>
+                    <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendor..." ariaLabel="Search vendors" />
+                    <TableExportToolbar
+                      onCopy={() => copyToClipboard(tableVendors, vendorCols)}
+                      onExportCSV={() => exportToCSV(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableVendors, vendorCols, vendorFileTitle)}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district..." ariaLabel="Search districts" />
+                    <TableExportToolbar
+                      onCopy={() => copyToClipboard(tableDistricts, districtCols)}
+                      onExportCSV={() => exportToCSV(tableDistricts, districtCols, `${distFileBase}_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableDistricts, districtCols, `${distFileBase}_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableDistricts, districtCols, distFileTitle)}
+                    />
+                  </>
+                )}
               </div>
             </div>
           </div>
 
-          <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
-              <thead className="ax-table__head">
-                <tr>
-                  <th className="ax-table__th" scope="col">Sr. No.</th>
-                  <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th" scope="col">Volume</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Total Lights</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Completed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Rejected</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedDistricts.map((d, idx) => (
-                  <tr key={`${d.district}-${d.volume}`} className="ax-table__row">
-                    <td className="ax-table__td">{(currentPage - 1) * pageSize + idx + 1}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
-                    <td className="ax-table__td"><span className="ax-badge ax-badge--soft ax-badge--neutral">{d.volume}</span></td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(d.totalLights)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.completed)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(d.approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.rejected)}</td>
-                  </tr>
-                ))}
-                {!loading && pagedDistricts.length === 0 && (
-                  <tr>
-                    <td className="ax-table__td" colSpan={8} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
-                      No districts match the filter criteria.
-                    </td>
-                  </tr>
-                )}
-                {pagedDistricts.length > 0 && (
-                  <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" />
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistricts.length} Districts)</td>
-                    <td className="ax-table__td" />
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(stats.totalLights)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(stats.completeLights)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(stats.pendingLights)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(stats.approveLights)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(stats.rejectLights)}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="ax-card__footer" style={footerStyle}>
-            <div className="ula-pagination-left">
-              <Pagination
-                currentPage={currentPage}
-                totalItems={totalItems}
-                pageSize={pageSize}
-                onPageChange={setPage}
-                onPageSizeChange={setPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
-              />
-            </div>
-          </div>
+          {bifurcationTab === 'vendor' ? (
+            <>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">Vendor</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">CMS Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Claim Reject</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedVendors.map((v, idx) => (
+                      <tr key={`${v.vendor}-${idx}`} className="ax-table__row">
+                        <td className="ax-table__td">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.vendor}</b></td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(v.totalAllocation)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.completed)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.approved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.verifyPending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.rejected)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(v.cmsPending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(v.claimRaised)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.claimApproved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.claimRejected)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.paymentDone)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.paymentPending)}</td>
+                      </tr>
+                    ))}
+                    {!loading && pagedVendors.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={14} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No vendors match the search criteria.
+                        </td>
+                      </tr>
+                    )}
+                    {pagedVendors.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                        <td className="ax-table__td" />
+                        <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, v) => a + v.totalAllocation, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + v.completed, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a, v) => a + v.pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + v.approved, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a, v) => a + v.verifyPending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((a, v) => a + v.rejected, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(tableVendors.reduce((a, v) => a + v.cmsPending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((a, v) => a + v.claimRaised, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + v.claimApproved, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((a, v) => a + v.claimRejected, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + v.paymentDone, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((a, v) => a + v.paymentPending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination
+                    currentPage={vendorCurrentPage}
+                    totalItems={vendorTotalItems}
+                    pageSize={vendorPageSize}
+                    onPageChange={setVendorPage}
+                    onPageSizeChange={setVendorPageSize}
+                    pageSizeOptions={[10, 25, 50, 100, 200]}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">District</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Light</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Assigned</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">CMS Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Claim Reject</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedDistricts.map((d, idx) => (
+                      <tr key={`${d.district}-${idx}`} className="ax-table__row">
+                        <td className="ax-table__td">{(currentPage - 1) * pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(d.totalLights)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-accent, #2563eb)', fontWeight: 600 }}>{num(d.totalAssigned)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.completed)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.approved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.verifyPending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.rejected)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(d.cmsPending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(d.claimRaised)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.claimApproved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.claimRejected)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.paymentDone)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.paymentPending)}</td>
+                      </tr>
+                    ))}
+                    {!loading && pagedDistricts.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={15} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No districts match the filter criteria.
+                        </td>
+                      </tr>
+                    )}
+                    {pagedDistricts.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                        <td className="ax-table__td" />
+                        <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, d) => a + d.totalLights, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-accent, #2563eb)' }}>{num(tableDistricts.reduce((a, d) => a + d.totalAssigned, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + d.completed, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + d.pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + d.approved, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + d.verifyPending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + d.rejected, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(tableDistricts.reduce((a, d) => a + d.cmsPending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a, d) => a + d.claimRaised, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + d.claimApproved, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + d.claimRejected, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + d.paymentDone, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + d.paymentPending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination
+                    currentPage={currentPage}
+                    totalItems={totalItems}
+                    pageSize={pageSize}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                    pageSizeOptions={[10, 25, 50, 100, 200]}
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </section>
 
-        <section className="ax-card ax-col--4" role="region" aria-label="SSL Workflow Milestones and quick actions">
+        <section className="ax-card ax-col--12" role="region" aria-label="SSL Workflow Milestones and quick actions">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Workflow Lifecycle</span>
@@ -1122,95 +1300,6 @@ export function BiharSSLInstallationDashboard() {
           </div>
         </section>
 
-        {/* 8. Vendor table */}
-        <section className="ax-card ax-col--12" role="region" aria-label="Vendor wise performance table">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Field Partner Analytics</span>
-              <h2 className="ax-card__title">Vendor SSL Allotment & Performance</h2>
-              <p className="ax-card__subtitle">Assigned volumes, quotas and field verified completion across Bihar</p>
-            </div>
-            <div className="ax-card__actions">
-              <div className="ax-cluster" style={actionsRowStyle}>
-                <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendor or volume..." ariaLabel="Search vendors" />
-                <TableExportToolbar
-                  onCopy={() => copyToClipboard(tableVendors, vendorCols)}
-                  onExportCSV={() => exportToCSV(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
-                  onExportExcel={() => exportToExcel(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
-                  onExportPDF={() => exportToPDF(tableVendors, vendorCols, vendorFileTitle)}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
-              <thead className="ax-table__head">
-                <tr>
-                  <th className="ax-table__th" scope="col">Sr. No.</th>
-                  <th className="ax-table__th" scope="col">Vendor Name</th>
-                  <th className="ax-table__th" scope="col">Volume</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Assigned Lights</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Completed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Rejected</th>
-                  <th className="ax-table__th" scope="col">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedVendors.map((v, idx) => (
-                  <tr key={`${v.vendor}-${v.volume}`} className="ax-table__row">
-                    <td className="ax-table__td">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.vendor}</b></td>
-                    <td className="ax-table__td"><span className="ax-badge ax-badge--soft ax-badge--neutral">{v.volume}</span></td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(v.assignedLights)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.completed)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(v.approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.rejected)}</td>
-                    <td className="ax-table__td">
-                      <Link to={`${BASE}/view-assign`} className="ax-btn ax-btn--secondary ax-btn--sm">View Orders</Link>
-                    </td>
-                  </tr>
-                ))}
-                {!loading && pagedVendors.length === 0 && (
-                  <tr>
-                    <td className="ax-table__td" colSpan={9} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
-                      No vendors match the search criteria.
-                    </td>
-                  </tr>
-                )}
-                {pagedVendors.length > 0 && (
-                  <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" />
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({vendorData.length} Vendors)</td>
-                    <td className="ax-table__td" />
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(vendorData.reduce((a, v) => a + v.assignedLights, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorData.reduce((a, v) => a + v.completed, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorData.reduce((a, v) => a + v.pending, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(vendorData.reduce((a, v) => a + v.approved, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(vendorData.reduce((a, v) => a + v.rejected, 0))}</td>
-                    <td className="ax-table__td" />
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="ax-card__footer" style={footerStyle}>
-            <div className="ula-pagination-left">
-              <Pagination
-                currentPage={vendorCurrentPage}
-                totalItems={vendorTotalItems}
-                pageSize={vendorPageSize}
-                onPageChange={setVendorPage}
-                onPageSizeChange={setVendorPageSize}
-                pageSizeOptions={[10, 15, 25, 50, 100]}
-              />
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   );

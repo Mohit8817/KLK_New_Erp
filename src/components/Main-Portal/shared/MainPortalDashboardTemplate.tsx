@@ -347,6 +347,7 @@ interface PhaseSummaryRow extends DistrictSummaryRow {
 function findSummaryObject(raw: any): Record<string, any> {
   if (!raw || typeof raw !== 'object') return {};
   if (raw.ssl && typeof raw.ssl === 'object' && !Array.isArray(raw.ssl)) return raw.ssl;
+  if (raw.shl && typeof raw.shl === 'object' && !Array.isArray(raw.shl)) return raw.shl;
   if (raw.swp && typeof raw.swp === 'object' && !Array.isArray(raw.swp)) return raw.swp;
   if (raw.site_count !== undefined || raw.complete !== undefined || raw.total !== undefined) return raw;
   const knownKeys = ['summary', 'counts', 'stats', 'overview'];
@@ -387,10 +388,12 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
 
   const isPunjabSsl = config.key === 'punjab.dashboard.ssl';
   const isAssamSwp = config.key === 'assam.dashboard.swp';
-  const completeStatusKey = isPunjabSsl ? 'installation-done' : isAssamSwp ? 'installed' : 'complete';
-  const pendingStatusKey = isPunjabSsl ? 'installation-pending' : isAssamSwp ? 'not-installed' : 'pending';
-  const verifyApprovedKey = isPunjabSsl ? 'inspection-done' : isAssamSwp ? 'jcr-done' : 'verify-approved';
-  const verifyPendingKey = isPunjabSsl ? 'inspection-pending' : isAssamSwp ? 'jcr-pending' : 'verify-pending';
+  const isArunachalShl = config.key === 'arunachal.dashboard.shl';
+  const isKarnatakaSwp = config.key === 'karnataka.dashboard.swp';
+  const completeStatusKey = isPunjabSsl || isArunachalShl || isKarnatakaSwp ? 'installation-done' : isAssamSwp ? 'installed' : 'complete';
+  const pendingStatusKey = isPunjabSsl || isArunachalShl || isKarnatakaSwp ? 'installation-pending' : isAssamSwp ? 'not-installed' : 'pending';
+  const verifyApprovedKey = isPunjabSsl || isArunachalShl ? 'inspection-done' : isAssamSwp ? 'jcr-done' : isKarnatakaSwp ? 'doc-submit' : 'verify-approved';
+  const verifyPendingKey = isPunjabSsl || isArunachalShl ? 'inspection-pending' : isAssamSwp ? 'jcr-pending' : isKarnatakaSwp ? 'doc-pending' : 'verify-pending';
   const pay80DoneKey = isAssamSwp ? 'pay90-done' : 'inst-pay80-complete';
   const pay80PendKey = isAssamSwp ? 'pay90-pending' : 'inst-pay80-pending';
   const pay20DoneKey = isAssamSwp ? 'pay10-done' : 'inst-pay20-complete';
@@ -435,7 +438,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     const targetRoute = baseDashboardRoute ? `${baseDashboardRoute}/status-view` : config.viewRoute || config.quickLinks?.[0]?.to;
     if (targetRoute) {
       const params = new URLSearchParams();
-      params.set('status', (isPunjabSsl || isAssamSwp ? statusKey || 'total' : (statusKey || 'total').replace(/-/g, '_')));
+      params.set('status', (isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp ? statusKey || 'total' : (statusKey || 'total').replace(/-/g, '_')));
       if (label) params.set('label', label);
       if (selectedVolume && selectedVolume !== 'all') params.set('volume', selectedVolume);
       const effMode = drillMode || (district && district !== 'All' ? 'district' : selectedDistrict !== 'All' ? 'district' : undefined);
@@ -538,7 +541,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         const entry = grouped.get(dist)!;
         entry.site_count += 1;
         const st = String(r.status ?? r.inst_status ?? '').toLowerCase();
-        if (['1', 'completed', 'approved', 'installed'].includes(st)) entry.inst_complete += 1;
+        if (['1', 'yes', 'completed', 'approved', 'installed'].includes(st)) entry.inst_complete += 1;
         else entry.inst_pending += 1;
         if (r.vendor_name || r.assigned_to || r.inst_vendor) entry.total_assigned += 1;
         else entry.site_not_assigned += 1;
@@ -677,12 +680,12 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       verify_reject: Number(s.verify_reject ?? s.feasible_no ?? 0),
       claim_applicable: Number(s.claim_applicable ?? s.feasible_yes ?? s.pole_status_done ?? 0),
       claim_raised: Number(s.claim_raised ?? s.survey_done ?? s.pole_status_pending ?? 0),
-      inst_doc_complete: Number(s.inst_doc_complete ?? s.doc_done ?? 0),
+      inst_doc_complete: Number(s.inst_doc_complete ?? s.doc_done ?? s.doc_submit ?? 0),
       inst_doc_pending: Number(s.inst_doc_pending ?? s.doc_pending ?? 0),
-      inst_pay80_complete: Number(s.inst_pay80_complete ?? s.pay90_done ?? s.pole_status_done ?? 0),
-      inst_pay20_complete: Number(s.inst_pay20_complete ?? s.pay10_done ?? s.scada_done ?? 0),
-      inst_pay80_pending: Number(s.inst_pay80_pending ?? s.pay90_pending ?? s.pole_status_pending ?? 0),
-      inst_pay20_pending: Number(s.inst_pay20_pending ?? s.pay10_pending ?? s.scada_pending ?? 0),
+      inst_pay80_complete: Number(s.inst_pay80_complete ?? s.pay90_done ?? s.payment90_done ?? s.pole_status_done ?? 0),
+      inst_pay20_complete: Number(s.inst_pay20_complete ?? s.pay10_done ?? s.payment10_done ?? s.scada_done ?? 0),
+      inst_pay80_pending: Number(s.inst_pay80_pending ?? s.pay90_pending ?? s.payment90_pending ?? s.pole_status_pending ?? 0),
+      inst_pay20_pending: Number(s.inst_pay20_pending ?? s.pay10_pending ?? s.payment10_pending ?? s.scada_pending ?? 0),
       wo_status_done: Number(s.wo_status_done ?? s.wo_done ?? 0),
       wo_status_pending: Number(s.wo_status_pending ?? s.wo_pending ?? 0),
       pole_status_done: Number(s.pole_status_done ?? 0),
@@ -691,10 +694,21 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       inspection_pending: Number(s.inspection_pending ?? 0),
       survey_done: Number(s.survey_done ?? 0),
       survey_pending: Number(s.survey_pending ?? 0),
-      feasible_yes: Number(s.feasible_yes ?? 0),
-      feasible_no: Number(s.feasible_no ?? 0),
+      feasible_yes: Number(s.feasible_yes ?? s.site_accept ?? 0),
+      feasible_no: Number(s.feasible_no ?? s.site_reject ?? 0),
+      site_pending: Number(s.site_pending ?? 0),
+      ntp_done: Number(s.ntp_done ?? 0),
+      ntp_pending: Number(s.ntp_pending ?? 0),
       scada_done: Number(s.scada_done ?? 0),
       scada_pending: Number(s.scada_pending ?? 0),
+      scada_7days_done: Number(s.scada_7days_done ?? 0),
+      scada_7days_pending: Number(s.scada_7days_pending ?? 0),
+      scada_90days_done: Number(s.scada_90days_done ?? 0),
+      scada_90days_pending: Number(s.scada_90days_pending ?? 0),
+      invoice_done: Number(s.invoice_done ?? 0),
+      invoice_pending: Number(s.invoice_pending ?? 0),
+      payment45_done: Number(s.payment45_done ?? 0),
+      payment45_pending: Number(s.payment45_pending ?? 0),
       jcr_done: Number(s.jcr_done ?? 0),
       jcr_pending: Number(s.jcr_pending ?? 0),
     };
@@ -1159,7 +1173,37 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         </section>
 
         {/* 4-6. State-Aware KPI Cards Grid */}
-        {isPunjabSsl ? (
+        {isKarnatakaSwp ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Karnataka SWP allocation" spark={siteSpark} onClick={() => openDrillDown('total', 'All Karnataka SWP Sites')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="Survey Done" value={num(srt.survey_done)} unit="Sites" sub={`${num(srt.survey_pending)} survey pending`} badge={`${pctOf(srt.survey_done, srt.site_count)}%`} onClick={() => openDrillDown('survey-done', 'Survey Done')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="NTP Done" value={num(srt.ntp_done)} unit="Sites" sub={`${num(srt.ntp_pending)} NTP pending`} badge={`${pctOf(srt.ntp_done, srt.site_count)}%`} onClick={() => openDrillDown('ntp-collect', 'NTP Collected')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Site Accept" value={num(srt.feasible_yes)} unit="Sites" sub={`${num(srt.feasible_no)} rejected · ${num(srt.site_pending)} pending`} badge={`${pctOf(srt.feasible_yes, srt.site_count)}%`} onClick={() => openDrillDown('site-accept', 'Site Accepted')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Done" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(srt.material_pending)} material pending`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('material-done', 'Material Done')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(srt.pending)} install pending`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+
+            <KpiCard icon={I_BOLT} tone="violet" label="SCADA 7D Done" value={num(srt.scada_7days_done)} unit="Sites" sub={`${num(srt.scada_7days_pending)} 7D pending`} badge={`${pctOf(srt.scada_7days_done, srt.site_count)}%`} onClick={() => openDrillDown('scada7days-done', 'SCADA 7 Days Done')} />
+            <KpiCard icon={I_BOLT} tone="pink" label="SCADA 90D Done" value={num(srt.scada_90days_done)} unit="Sites" sub={`${num(srt.scada_90days_pending)} 90D pending`} badge={`${pctOf(srt.scada_90days_done, srt.site_count)}%`} onClick={() => openDrillDown('scada90days-done', 'SCADA 90 Days Done')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="Docs Submitted" value={num(srt.inst_doc_complete)} unit="Sites" sub={`${num(srt.inst_doc_pending)} doc pending`} badge={`${pctOf(srt.inst_doc_complete, srt.site_count)}%`} onClick={() => openDrillDown('doc-submit', 'Documents Submitted')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="Invoice Done" value={num(srt.invoice_done)} unit="Sites" sub={`${num(srt.invoice_pending)} invoice pending`} badge={`${pctOf(srt.invoice_done, srt.site_count)}%`} onClick={() => openDrillDown('invoice-done', 'Invoice Done')} />
+            <KpiCard icon={I_CREDIT} tone="violet" label="Pay 45 / 90 Done" value={num(srt.payment45_done + srt.inst_pay80_complete)} unit="Sites" sub={`45%: ${num(srt.payment45_done)} · 90%: ${num(srt.inst_pay80_complete)}`} onClick={() => openDrillDown('payment90-done', 'Payment 90% Done')} />
+            <KpiCard icon={I_CREDIT} tone="amber" label="Pay 10% Done" value={num(srt.inst_pay20_complete)} unit="Sites" sub={`${num(srt.inst_pay20_pending)} 10% pending`} onClick={() => openDrillDown('payment10-done', 'Payment 10% Done')} />
+          </>
+        ) : isArunachalShl ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Arunachal SHL allocation" onClick={() => openDrillDown('total', 'All Arunachal SHL Sites')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="WO Done" value={num(srt.wo_status_done)} unit="Sites" sub={`${num(srt.wo_status_pending)} WO pending`} badge={`${pctOf(srt.wo_status_done, srt.site_count)}%`} onClick={() => openDrillDown('wo-done', 'Work Order Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="WO Pending" value={num(srt.wo_status_pending)} unit="Sites" sub="Work order awaiting issue" onClick={() => openDrillDown('wo-pending', 'Work Order Pending')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Done" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(srt.material_pending)} material pending`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('material-done', 'Material Done')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(srt.material_pending)} unit="Sites" sub="Material dispatch pending" onClick={() => openDrillDown('material-pending', 'Material Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub="SHL installation complete" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(srt.pending)} unit="Sites" sub="Installation awaiting" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-pending', 'Installation Pending')} />
+            <KpiCard icon={I_SHIELD} tone="cyan" label="Inspection Done" value={num(srt.inspection_done)} unit="Sites" sub="Final inspection complete" badge={`${pctOf(srt.inspection_done, srt.site_count)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
+            <KpiCard icon={I_X} tone="red" label="Inspection Pending" value={num(srt.inspection_pending)} unit="Sites" sub="Awaiting QA inspection" onClick={() => openDrillDown('inspection-pending', 'Inspection Pending')} />
+            <KpiCard icon={I_AWARD} tone="pink" label="Phase / Districts" value={num(phasewise.length || districtOptions.length)} unit="Active" sub={`${districtOptions.length} Districts tracked`} onClick={() => openDrillDown('total', 'All Sites')} />
+          </>
+        ) : isPunjabSsl ? (
           <>
             <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Punjab SSL allocation" onClick={() => openDrillDown('total', 'All Punjab SSL Sites')} />
             <KpiCard icon={I_USER_CHECK} tone="emerald" label="WO Done" value={num(srt.wo_status_done)} unit="Sites" sub={`${num(srt.wo_status_pending)} WO pending`} badge={`${pctOf(srt.wo_status_done, srt.site_count)}%`} onClick={() => openDrillDown('wo-done', 'Work Order Done')} />
@@ -1532,8 +1576,8 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                   >
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Allocated Sites', d.district); }}>{num(d.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(isPunjabSsl || isAssamSwp ? 'wo-done' : 'site-assigned', 'Assigned / WO Done', d.district); }}>{num(d.total_assigned)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(isPunjabSsl || isAssamSwp ? 'material-done' : 'material-dispatch', 'Material Done', d.district); }}>{num(d.material_dispatch)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(isPunjabSsl || isAssamSwp || isArunachalShl ? 'wo-done' : isKarnatakaSwp ? 'ntp-collect' : 'site-assigned', isKarnatakaSwp ? 'NTP Done' : 'Assigned / WO Done', d.district); }}>{num(d.total_assigned)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp ? 'material-done' : 'material-dispatch', 'Material Done', d.district); }}>{num(d.material_dispatch)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', 'Material Pending', d.district); }}>{num(d.material_pending)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(completeStatusKey, 'Installed Sites', d.district); }}>{num(d.inst_complete)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pendingStatusKey, 'Pending Sites', d.district); }}>{num(d.inst_pending)}</td>

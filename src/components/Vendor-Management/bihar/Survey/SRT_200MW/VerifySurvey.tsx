@@ -540,13 +540,43 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
       { header: 'Site Name', accessor: (r: Row) => r.site_name },
       { header: 'Site Address', accessor: (r: Row) => r.site_address || DASH },
       { header: 'CA No.', accessor: (r: Row) => r.ca_no || DASH },
-      { header: 'Sanction Load', accessor: (r: Row) => r.sanction_load || DASH },
-      { header: 'Connected Load', accessor: (r: Row) => r.connected_load || DASH },
-      { header: 'Meter Number', accessor: (r: Row) => r.meter_number || DASH },
+      { header: 'Survey Address', accessor: (r: Row) => r.survey_address || DASH },
+      { header: 'Nearest Landmark', accessor: (r: Row) => r.near_landmark || DASH },
+      { header: 'Agency Contact Person Name', accessor: (r: Row) => r.agency_person_name || DASH },
+      { header: 'Agency Contact Number', accessor: (r: Row) => r.agency_person_contact || DASH },
+      { header: 'Nodal Person', accessor: (r: Row) => r.nodal_person || DASH },
+      { header: 'Nodal Person Contact', accessor: (r: Row) => r.contact_nodal || DASH },
       { header: 'Latitude', accessor: (r: Row) => r.latitude || DASH },
       { header: 'Longitude', accessor: (r: Row) => r.longitude || DASH },
-      { header: 'Roof Area (Sq.Ft)', accessor: (r: Row) => r.area_roof || DASH },
-      { header: 'Free Space (Sq.Ft)', accessor: (r: Row) => r.free_space_solar || DASH },
+      { header: 'Load Type', accessor: (r: Row) => r.load_type || DASH },
+      { header: 'Connection Phase', accessor: (r: Row) => r.connection_phase || DASH },
+      { header: 'Meter Connection Type', accessor: (r: Row) => r.meter_connection || DASH },
+      { header: 'Meter Number', accessor: (r: Row) => r.meter_number || DASH },
+      { header: 'Meter Type', accessor: (r: Row) => r.meter_type || DASH },
+      { header: 'Sanction Load (KW/KVA)', accessor: (r: Row) => r.sanction_load || DASH },
+      { header: 'Connected Load (KW)', accessor: (r: Row) => r.connected_load || DASH },
+      { header: 'Grid Power Availability', accessor: (r: Row) => r.grid_power || DASH },
+      { header: 'Three-Phase Availability', accessor: (r: Row) => r.all_3_phase_ltdb || DASH },
+      { header: 'Missing Phase', accessor: (r: Row) => r.missing_phase || DASH },
+      { header: 'LTDB Present', accessor: (r: Row) => r.ltdb_present || DASH },
+      { header: 'Roof Condition', accessor: (r: Row) => r.roof_condition || DASH },
+      { header: 'Total Roof Area (Sq.Feet)', accessor: (r: Row) => r.area_roof || DASH },
+      { header: 'Free Space for Solar Installation (in Sq.Feet)', accessor: (r: Row) => r.free_space_solar || DASH },
+      { header: 'Free Space for Control Room/Inverter (in Sq.Feet)', accessor: (r: Row) => r.free_space_inverter || DASH },
+      { header: 'Earth Pit Position', accessor: (r: Row) => r.earth_pit || DASH },
+      { header: 'Age of Building', accessor: (r: Row) => r.building_age || DASH },
+      { header: 'Access to the Roof (Availability of Staircase)', accessor: (r: Row) => r.roof_access || DASH },
+      { header: 'Rooftop Height (Feet)', accessor: (r: Row) => r.rooftop_height || DASH },
+      { header: 'Parapet Height (Feet)', accessor: (r: Row) => r.parapet_height || DASH },
+      { header: 'No. of Floors (G+...)', accessor: (r: Row) => r.floors_number || DASH },
+      { header: 'Water Source for Cleaning', accessor: (r: Row) => r.water_source || DASH },
+      { header: 'Access to Site', accessor: (r: Row) => r.site_access || DASH },
+      { header: 'Distance of Site from Main Road (km)', accessor: (r: Row) => r.site_distance || DASH },
+      { header: 'Building Image', accessor: (r: Row) => r.image1 || DASH },
+      { header: 'Roof Image', accessor: (r: Row) => r.image2 || DASH },
+      { header: 'Control Room', accessor: (r: Row) => r.image3 || DASH },
+      { header: 'Other Image', accessor: (r: Row) => r.image4 || DASH },
+      { header: 'PDF', accessor: (r: Row) => r.pdf_file || DASH },
       { header: 'Vendor Remarks', accessor: (r: Row) => r.survey_remarks || DASH },
       {
         header: 'Verify Status',
@@ -639,7 +669,7 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
   };
 
   // Table column count: 20 base + Action (21); verified tab adds 2 extra columns (23)
-  const TOTAL_COLUMNS = activeTab === 'verified' ? 23 : 21;
+  const TOTAL_COLUMNS = activeTab === 'verified' ? 53 : 51;
 
   const photoTiles: { label: string; src?: string | null }[] = selectedSite
     ? [
@@ -809,21 +839,51 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
                 <th className="ax-table__th">Vendor Name</th>
                 <th className="ax-table__th">State</th>
                 <th className="ax-table__th">District</th>
-                <th className="ax-table__th">Division / Sub-div</th>
+                <th className="ax-table__th">Division</th>
+                <th className="ax-table__th">Sub Division</th>
                 <th className="ax-table__th">Department</th>
                 <th className="ax-table__th">Site Name</th>
+                <th className="ax-table__th">Site Address</th>
                 <th className="ax-table__th">CA No.</th>
-                <th className="ax-table__th">Coordinates (GPS)</th>
-                <th className="ax-table__th">Contact & Nodal</th>
-                <th className="ax-table__th">Load Specs</th>
-                <th className="ax-table__th">Meter Specs</th>
-                <th className="ax-table__th">Roof & Solar Area</th>
+                <th className="ax-table__th">Survey Address</th>
+                <th className="ax-table__th">Nearest Landmark</th>
+                <th className="ax-table__th">Agency Contact Person Name</th>
+                <th className="ax-table__th">Agency Contact Number</th>
+                <th className="ax-table__th">Nodal Person</th>
+                <th className="ax-table__th">Nodal Person Contact</th>
+                <th className="ax-table__th">Latitude</th>
+                <th className="ax-table__th">Longitude</th>
+                <th className="ax-table__th">Load Type</th>
+                <th className="ax-table__th">Connection Phase</th>
+                <th className="ax-table__th">Meter Connection Type</th>
+                <th className="ax-table__th">Meter Number</th>
+                <th className="ax-table__th">Meter Type</th>
+                <th className="ax-table__th">Sanction Load (KW/KVA)</th>
+                <th className="ax-table__th">Connected Load (KW)</th>
+                <th className="ax-table__th">Grid Power Availability</th>
+                <th className="ax-table__th">Three-Phase Availability</th>
+                <th className="ax-table__th">Missing Phase</th>
+                <th className="ax-table__th">LTDB Present</th>
+                <th className="ax-table__th">Roof Condition</th>
+                <th className="ax-table__th">Total Roof Area (Sq.Feet)</th>
+                <th className="ax-table__th">Free Space for Solar Installation (in Sq.Feet)</th>
+                <th className="ax-table__th">Free Space for Control Room/Inverter (in Sq.Feet)</th>
+                <th className="ax-table__th">Earth Pit Position</th>
+                <th className="ax-table__th">Age of Building</th>
+                <th className="ax-table__th">Access to the Roof (Availability of Staircase)</th>
+                <th className="ax-table__th">Rooftop Height (Feet)</th>
+                <th className="ax-table__th">Parapet Height (Feet)</th>
+                <th className="ax-table__th">No. of Floors (G+...)</th>
+                <th className="ax-table__th">Water Source for Cleaning</th>
+                <th className="ax-table__th">Access to Site</th>
+                <th className="ax-table__th">Distance of Site from Main Road (km)</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Building Image</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Roof Image</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Control Room</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Other Image</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>PDF</th>
                 <th className="ax-table__th">Vendor Remarks</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Verify Status</th>
                 {activeTab === 'verified' && (
                   <>
                     <th className="ax-table__th">Verify Remarks</th>
@@ -857,7 +917,6 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
                   const srNo = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const vStatus = Number(row.survey_verify_status || 0);
                   const isLocked = vStatus === 1 || vStatus === 2;
-                  const hasGeo = row.latitude && row.longitude && row.latitude !== DASH && row.longitude !== DASH;
 
                   return (
                     <tr key={row.id}>
@@ -866,53 +925,44 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{txt(row.vendor_name)}</td>
                       <td className="ax-table__td">{txt(row.state)}</td>
                       <td className="ax-table__td"><b>{txt(row.district)}</b></td>
-                      <td className="ax-table__td">{txt(row.division)} / {txt(row.sub_division)}</td>
+                      <td className="ax-table__td">{txt(row.division)}</td>
+                      <td className="ax-table__td">{txt(row.sub_division)}</td>
                       <td className="ax-table__td">{txt(row.department)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{txt(row.site_name)}</td>
+                      <td className="ax-table__td">{txt(row.site_address)}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{txt(row.ca_no)}</td>
-                      <td className="ax-table__td">
-                        {hasGeo ? (
-                          <a
-                            href={`https://maps.google.com/?q=${row.latitude},${row.longitude}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: '#2563eb', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                            title={`GPS: ${row.latitude}, ${row.longitude} (Click to open map)`}
-                          >
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                              <circle cx="12" cy="10" r="3" />
-                            </svg>
-                            {row.latitude}, {row.longitude}
-                          </a>
-                        ) : (
-                          DASH
-                        )}
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{txt(row.nodal_person)}</span>
-                          <span style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>{txt(row.contact_nodal)}</span>
-                        </div>
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <span style={{ fontWeight: 700, color: '#2563eb' }}>{txt(row.sanction_load)} KW (Sanction)</span>
-                          <span style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>{txt(row.connected_load)} KW (Connected)</span>
-                        </div>
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{txt(row.meter_number)}</span>
-                          <span style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>{txt(row.meter_type)} ({txt(row.connection_phase)})</span>
-                        </div>
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <span style={{ fontWeight: 600 }}>Roof: {txt(row.area_roof)} Sq.Ft</span>
-                          <span style={{ fontSize: 11, color: '#16a34a', fontWeight: 600 }}>Free: {txt(row.free_space_solar)} Sq.Ft</span>
-                        </div>
-                      </td>
+                      <td className="ax-table__td">{txt(row.survey_address)}</td>
+                      <td className="ax-table__td">{txt(row.near_landmark)}</td>
+                      <td className="ax-table__td">{txt(row.agency_person_name)}</td>
+                      <td className="ax-table__td">{txt(row.agency_person_contact)}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{txt(row.nodal_person)}</td>
+                      <td className="ax-table__td">{txt(row.contact_nodal)}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{txt(row.latitude)}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{txt(row.longitude)}</td>
+                      <td className="ax-table__td">{txt(row.load_type)}</td>
+                      <td className="ax-table__td">{txt(row.connection_phase)}</td>
+                      <td className="ax-table__td">{txt(row.meter_connection)}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>{txt(row.meter_number)}</td>
+                      <td className="ax-table__td">{txt(row.meter_type)}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: '#2563eb' }}>{txt(row.sanction_load)}</td>
+                      <td className="ax-table__td">{txt(row.connected_load)}</td>
+                      <td className="ax-table__td">{txt(row.grid_power)}</td>
+                      <td className="ax-table__td">{txt(row.all_3_phase_ltdb)}</td>
+                      <td className="ax-table__td">{txt(row.missing_phase)}</td>
+                      <td className="ax-table__td">{txt(row.ltdb_present)}</td>
+                      <td className="ax-table__td">{txt(row.roof_condition)}</td>
+                      <td className="ax-table__td">{txt(row.area_roof)}</td>
+                      <td className="ax-table__td" style={{ color: '#16a34a', fontWeight: 600 }}>{txt(row.free_space_solar)}</td>
+                      <td className="ax-table__td">{txt(row.free_space_inverter)}</td>
+                      <td className="ax-table__td">{txt(row.earth_pit)}</td>
+                      <td className="ax-table__td">{txt(row.building_age)}</td>
+                      <td className="ax-table__td">{txt(row.roof_access)}</td>
+                      <td className="ax-table__td">{txt(row.rooftop_height)}</td>
+                      <td className="ax-table__td">{txt(row.parapet_height)}</td>
+                      <td className="ax-table__td">{txt(row.floors_number)}</td>
+                      <td className="ax-table__td">{txt(row.water_source)}</td>
+                      <td className="ax-table__td">{txt(row.site_access)}</td>
+                      <td className="ax-table__td">{txt(row.site_distance)}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaThumbnail src={row.image1} label="Building Image" onClick={(url, title) => setLightbox({ url, title })} />
                       </td>
@@ -924,6 +974,22 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaThumbnail src={row.image4} label="Other Image" onClick={(url, title) => setLightbox({ url, title })} />
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {row.pdf_file && row.pdf_file !== DASH ? (
+                          <button
+                            type="button"
+                            onClick={() => setLightbox({ url: row.pdf_file!, title: `Survey PDF - ${row.site_name}` })}
+                            style={{
+                              padding: '4px 10px', borderRadius: 6, background: '#fef2f2', color: '#dc2626',
+                              border: '1px solid #fecaca', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                            }}
+                          >
+                            PDF
+                          </button>
+                        ) : (
+                          DASH
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.survey_remarks}>
                         {row.survey_remarks || DASH}

@@ -199,8 +199,7 @@ export const BIHAR_ADMIN_API = {
       ),
   },
 
-  // ── 6. Bihar SRT Installation ──
-  // Controller: BiharSrtInstallationController · Prefix: /admin/bihar/srt/installation/
+
   // ── 6. Bihar SRT Installation ──
   // Controller: BiharSrtInstallationController · Prefix: /admin/bihar/srt/installation/
   SRT_INSTALLATION: {

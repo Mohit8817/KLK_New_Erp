@@ -31,6 +31,7 @@ export interface MainPortalFormFieldConfig {
   readOnly?: boolean;
   placeholder?: string;
   defaultValue?: string;
+  dateFormat?: 'Y-m-d' | 'd-m-Y';
   helperText?: string;
   accept?: string;
   maxSizeMb?: number;

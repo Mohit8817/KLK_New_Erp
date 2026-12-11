@@ -87,6 +87,7 @@ export function extractArray(raw: any): MainPortalRecord[] {
   const candidates = [
     raw.data?.data,
     raw.data?.ssl,
+    raw.data?.shl,
     raw.data?.swp,
     raw.data?.rows,
     raw.data?.records,
@@ -95,6 +96,7 @@ export function extractArray(raw: any): MainPortalRecord[] {
     raw.data?.sites,
     raw.data,
     raw.ssl,
+    raw.shl,
     raw.swp,
     raw.rows,
     raw.records,

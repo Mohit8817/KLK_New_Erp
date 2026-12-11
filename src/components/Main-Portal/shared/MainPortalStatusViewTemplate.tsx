@@ -90,6 +90,69 @@ const PUNJAB_SSL_QUICK_PILLS = [
   { key: 'inspection-pending', label: 'Inspection Pending' },
 ];
 
+const ARUNACHAL_SHL_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'wo-done', label: 'Work Order Done' },
+  { key: 'wo-pending', label: 'Work Order Pending' },
+  { key: 'material-done', label: 'Material Done' },
+  { key: 'material-pending', label: 'Material Pending' },
+  { key: 'installation-done', label: 'Installation Done' },
+  { key: 'installation-pending', label: 'Installation Pending' },
+  { key: 'inspection-done', label: 'Inspection Done' },
+  { key: 'inspection-pending', label: 'Inspection Pending' },
+];
+
+const ARUNACHAL_SHL_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'wo-done', label: 'WO Done' },
+  { key: 'material-done', label: 'Material Done' },
+  { key: 'installation-done', label: 'Installed' },
+  { key: 'installation-pending', label: 'Pending' },
+  { key: 'inspection-done', label: 'Inspection Done' },
+  { key: 'inspection-pending', label: 'Inspection Pending' },
+];
+
+const KARNATAKA_SWP_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'survey-done', label: 'Survey Done' },
+  { key: 'survey-pending', label: 'Survey Pending' },
+  { key: 'ntp-collect', label: 'NTP Collected' },
+  { key: 'ntp-pending', label: 'NTP Pending' },
+  { key: 'site-accept', label: 'Site Accept' },
+  { key: 'site-reject', label: 'Site Reject' },
+  { key: 'site-pending', label: 'Site Pending' },
+  { key: 'material-done', label: 'Material Done' },
+  { key: 'material-pending', label: 'Material Pending' },
+  { key: 'installation-done', label: 'Installation Done' },
+  { key: 'installation-pending', label: 'Installation Pending' },
+  { key: 'scada7days-done', label: 'SCADA 7 Days Done' },
+  { key: 'scada7days-pending', label: 'SCADA 7 Days Pending' },
+  { key: 'scada90days-done', label: 'SCADA 90 Days Done' },
+  { key: 'scada90days-pending', label: 'SCADA 90 Days Pending' },
+  { key: 'doc-submit', label: 'Documents Submitted' },
+  { key: 'doc-pending', label: 'Documents Pending' },
+  { key: 'invoice-done', label: 'Invoice Done' },
+  { key: 'invoice-pending', label: 'Invoice Pending' },
+  { key: 'payment45-done', label: '45% Payment Done' },
+  { key: 'payment45-pending', label: '45% Payment Pending' },
+  { key: 'payment90-done', label: '90% Payment Done' },
+  { key: 'payment90-pending', label: '90% Payment Pending' },
+  { key: 'payment10-done', label: '10% Payment Done' },
+  { key: 'payment10-pending', label: '10% Payment Pending' },
+];
+
+const KARNATAKA_SWP_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'survey-done', label: 'Survey Done' },
+  { key: 'site-accept', label: 'Site Accept' },
+  { key: 'material-done', label: 'Material Done' },
+  { key: 'installation-done', label: 'Installed' },
+  { key: 'scada7days-done', label: 'SCADA 7D' },
+  { key: 'doc-submit', label: 'Docs Submitted' },
+  { key: 'invoice-done', label: 'Invoiced' },
+  { key: 'payment90-done', label: '90% Paid' },
+];
+
 const ASSAM_SWP_STATUS_OPTIONS = [
   { key: 'total', label: 'All Sites' },
   { key: 'installed', label: 'Installed Sites' },
@@ -251,19 +314,29 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
   const schemeLabel = useMemo(() => config.title.replace(/\s*Dashboard\s*$/i, '').trim(), [config.title]);
   const isPunjabSsl = state === 'punjab' && scheme === 'ssl';
   const isAssamSwp = state === 'assam' && scheme === 'swp';
+  const isArunachalShl = state === 'arunachal' && scheme === 'shl';
+  const isKarnatakaSwp = state === 'karnataka' && scheme === 'swp';
   const statusOptions = isPunjabSsl
     ? PUNJAB_SSL_STATUS_OPTIONS
+    : isArunachalShl
+    ? ARUNACHAL_SHL_STATUS_OPTIONS
+    : isKarnatakaSwp
+    ? KARNATAKA_SWP_STATUS_OPTIONS
     : isAssamSwp
     ? ASSAM_SWP_STATUS_OPTIONS
     : MAIN_PORTAL_STATUS_OPTIONS;
   const quickPills = isPunjabSsl
     ? PUNJAB_SSL_QUICK_PILLS
+    : isArunachalShl
+    ? ARUNACHAL_SHL_QUICK_PILLS
+    : isKarnatakaSwp
+    ? KARNATAKA_SWP_QUICK_PILLS
     : isAssamSwp
     ? ASSAM_SWP_QUICK_PILLS
     : QUICK_STATUS_PILLS;
 
   const rawStatus = searchParams.get('status') || 'total';
-  const status = normalizeStatusKey(rawStatus, isPunjabSsl || isAssamSwp);
+  const status = normalizeStatusKey(rawStatus, isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp);
   const mode = (searchParams.get('mode') as 'vendor' | 'district' | 'phase' | null) || (searchParams.get('district') ? 'district' : null);
   const value = searchParams.get('value') || searchParams.get('district') || searchParams.get('vendor') || searchParams.get('phase') || '';
   const volume = searchParams.get('volume') || '';

@@ -1,37 +1,55 @@
 import {
   buildStateModuleApi,
+  MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
 } from './MainPortalCommon_API';
 
 const AR_BASE = `${MAIN_PORTAL_API_BASE_URL}/arunachal`;
+const AR_SHL_BASE = `${MAIN_API_ROOT}/arunachal/shl`;
 
 /**
  * Arunachal Pradesh Main Portal API Registry
  * ---------------------------------------------------------------------------
- * Organized according to Arunachal Pradesh sidebar structure.
- * Update or override any backend endpoint URL here without touching UI pages.
+ * Live Arunachal SHL endpoints mapped per API specification (/arunachal/shl/*).
  */
 export const ARUNACHAL_MAIN_APIS = {
-  // ── 1. Dashboards (1) ──
+
   DASHBOARDS: {
     SHL: {
-      dashboard: `${AR_BASE}/dashboard/shl`,
-      list: `${AR_BASE}/shl/view-data`,
-      statusView: (status: string) => `${AR_BASE}/shl/view-dashboard/${encodeURIComponent(status)}`,
+      dashboard: `${AR_SHL_BASE}/dashboard`,
+      list: `${AR_SHL_BASE}/view`,
+      statusView: (status: string) => `${AR_SHL_BASE}/view-dashboard?status=${encodeURIComponent(status)}`,
       districtStatusView: (status: string, district: string) =>
-        `${AR_BASE}/shl/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
+        `${AR_SHL_BASE}/districtwise?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${AR_SHL_BASE}/phasewise?status=${encodeURIComponent(status)}&phase=${encodeURIComponent(phase)}`,
       vendorStatusView: (status: string, vendor: string) =>
-        `${AR_BASE}/shl/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`,
+        `${AR_SHL_BASE}/vendorwise?status=${encodeURIComponent(status)}&vendor=${encodeURIComponent(vendor)}`,
     } satisfies MainPortalApiEndpoints,
   },
 
-  // ── 2. SHL (SHL Detail) ──
-  SHL_DETAIL: buildStateModuleApi('arunachal', 'shl', {
-    formInit: `${AR_BASE}/shl/add-data`,
-    create: `${AR_BASE}/shl/store-data`,
-    list: `${AR_BASE}/shl/view-data`,
-  }),
+  // ── 2. SHL (SHL Detail - Live /arunachal/shl APIs) ──
+  SHL_DETAIL: {
+    list: `${AR_SHL_BASE}/view`,
+    create: `${AR_SHL_BASE}/store`,
+    upload: `${AR_SHL_BASE}/store-import`,
+    editFetch: (id: string) => `${AR_SHL_BASE}/edit?id=${encodeURIComponent(id)}`,
+    update: `${AR_SHL_BASE}/update`,
+    updateMethod: 'POST',
+    dashboard: `${AR_SHL_BASE}/dashboard`,
+    statusView: (status: string) => `${AR_SHL_BASE}/view-dashboard?status=${encodeURIComponent(status)}`,
+    districtStatusView: (status: string, district: string) =>
+      `${AR_SHL_BASE}/districtwise?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
+    phaseStatusView: (status: string, phase: string) =>
+      `${AR_SHL_BASE}/phasewise?status=${encodeURIComponent(status)}&phase=${encodeURIComponent(phase)}`,
+    vendorStatusView: (status: string, vendor: string) =>
+      `${AR_SHL_BASE}/vendorwise?status=${encodeURIComponent(status)}&vendor=${encodeURIComponent(vendor)}`,
+    actions: {
+      installLight: (id: string) => `${AR_SHL_BASE}/install-light?id=${encodeURIComponent(id)}`,
+      installStore: `${AR_SHL_BASE}/install-store`,
+    },
+  } satisfies MainPortalApiEndpoints,
 
   // ── 3. Materials Detail ──
   HO_DISPATCH: {

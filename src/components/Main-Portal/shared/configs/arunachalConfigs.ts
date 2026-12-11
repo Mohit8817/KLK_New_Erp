@@ -2,11 +2,31 @@ import { ARUNACHAL_MAIN_APIS } from '../../Main_Portal_APIS';
 import type { MainPortalModuleConfig } from '../mainPortalTypes';
 import {
   ARUNACHAL_DISTRICTS,
-  buildProjectFormSections,
-  COMMON_PROJECT_COLUMNS,
   DEFAULT_MAIN_KPIS,
   STATUS_BADGE_MAP,
 } from './sharedHelpers';
+
+const ARUNACHAL_SHL_DISTRICTS = ['Itanagar', ...ARUNACHAL_DISTRICTS];
+
+const ARUNACHAL_SHL_COLUMNS: MainPortalModuleConfig['table']['columns'] = [
+  { key: 'unique_id', header: 'Unique ID', keys: ['unique_id', 'id'], kind: 'accent' },
+  { key: 'volume', header: 'Vol', keys: ['volume'] },
+  { key: 'phase', header: 'Phase', keys: ['phase'] },
+  { key: 'district', header: 'District', keys: ['district'], kind: 'strong' },
+  { key: 'block', header: 'Block', keys: ['block'] },
+  { key: 'panchayat', header: 'Panchayat', keys: ['panchayat'] },
+  { key: 'ward_no', header: 'Ward No', keys: ['ward_no'] },
+  { key: 'pole_no', header: 'Pole No', keys: ['pole_no'], kind: 'monospace' },
+  { key: 'beneficiary_name', header: 'Beneficiary', keys: ['beneficiary_name'] },
+  { key: 'contact_no', header: 'Contact', keys: ['contact_no'], kind: 'monospace' },
+  { key: 'uuid_no', header: 'UUID No', keys: ['uuid_no'], kind: 'monospace' },
+  { key: 'light_no', header: 'Light No', keys: ['light_no'], kind: 'monospace' },
+  { key: 'wo_status', header: 'WO', keys: ['wo_status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'material_status', header: 'Material', keys: ['material_status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'inst_status', header: 'Installation', keys: ['inst_status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'inspection_status', header: 'Inspection', keys: ['inspection_status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'light_file', header: 'Photo', keys: ['light_file_url', 'light_file'], kind: 'image' },
+];
 
 const arCrumb = (category: string, label: string) => [
   { label: 'ERP Dashboard', href: '/' },
@@ -34,11 +54,11 @@ export const ARUNACHAL_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add SHL Data', to: '/main-portal/arunachal/shl/add', tone: 'primary' },
       { label: 'View SHL Data', to: '/main-portal/arunachal/shl/view', tone: 'secondary' },
     ],
-    table: { columns: COMMON_PROJECT_COLUMNS },
+    table: { columns: ARUNACHAL_SHL_COLUMNS },
   },
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 2. SHL (SHL Detail)
+  // 2. SHL (SHL Detail - Live /arunachal/shl API schema)
   // ═══════════════════════════════════════════════════════════════════════════
   'arunachal.shl.add': {
     key: 'arunachal.shl.add',
@@ -47,13 +67,114 @@ export const ARUNACHAL_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     category: 'SHL',
     subCategory: 'SHL Detail',
     title: 'Add SHL Data',
-    subtitle: 'Add Arunachal Pradesh Solar Home Lighting (SHL) installation record',
+    subtitle: 'Add or update Arunachal Pradesh Solar Home Lighting (SHL) installation record',
     mode: 'form',
     route: '/main-portal/arunachal/shl/add',
     viewRoute: '/main-portal/arunachal/shl/view',
     apis: ARUNACHAL_MAIN_APIS.SHL_DETAIL,
     breadcrumbs: arCrumb('SHL • SHL Detail', 'Add Data'),
-    form: { sections: buildProjectFormSections('Arunachal Pradesh SHL', true, ARUNACHAL_DISTRICTS) },
+    form: {
+      sections: [
+        {
+          id: 'ar-shl-location',
+          title: 'Location & Work Order Details',
+          pillLabel: 'Location & WO',
+          columns: 3,
+          fields: [
+            { name: 'volume', label: 'Volume', type: 'number', required: true, placeholder: 'e.g. 1' },
+            { name: 'phase', label: 'Phase', type: 'text', required: true, placeholder: 'e.g. Phase 1' },
+            { name: 'district', label: 'District', type: 'select', required: true, options: ARUNACHAL_SHL_DISTRICTS },
+            { name: 'block', label: 'Block', type: 'text', required: true },
+            { name: 'panchayat', label: 'Panchayat', type: 'text', required: true },
+            { name: 'ward_no', label: 'Ward No', type: 'text', required: true },
+            { name: 'address', label: 'Address', type: 'textarea', required: true, colSpan: 'full' },
+            { name: 'wo_no', label: 'Work Order No', type: 'text', required: true },
+            {
+              name: 'wo_status',
+              label: 'WO Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '1', label: 'Done (1)' },
+                { value: '0', label: 'Pending (0)' },
+              ],
+            },
+            { name: 'wo_date', label: 'WO Date', type: 'date', required: true },
+          ],
+        },
+        {
+          id: 'ar-shl-beneficiary',
+          title: 'Beneficiary Details',
+          pillLabel: 'Beneficiary',
+          columns: 2,
+          fields: [
+            { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
+            { name: 'contact_no', label: 'Contact No (10 digits)', type: 'tel', required: true },
+          ],
+        },
+        {
+          id: 'ar-shl-equipment',
+          title: 'Pole & Equipment Serials',
+          pillLabel: 'Equipment',
+          columns: 3,
+          fields: [
+            { name: 'pole_no', label: 'Pole No', type: 'text', required: true },
+            { name: 'uuid_no', label: 'UUID No (Unique)', type: 'text', required: true },
+            { name: 'light_no', label: 'Light Serial No (Unique)', type: 'text', required: true },
+            { name: 'battery_serial_no', label: 'Battery Serial No (Unique)', type: 'text', required: true },
+            { name: 'panel_no', label: 'Panel Serial No (Unique)', type: 'text', required: true },
+          ],
+        },
+        {
+          id: 'ar-shl-execution',
+          title: 'Material, Installation & Inspection',
+          pillLabel: 'Execution & Geo',
+          columns: 3,
+          fields: [
+            {
+              name: 'material_status',
+              label: 'Material Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '1', label: 'Done (1)' },
+                { value: '0', label: 'Pending (0)' },
+              ],
+            },
+            { name: 'material_date', label: 'Material Date', type: 'date', required: true },
+            {
+              name: 'inst_status',
+              label: 'Installation Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '1', label: 'Done (1)' },
+                { value: '0', label: 'Pending (0)' },
+              ],
+            },
+            { name: 'inst_date', label: 'Installation Date', type: 'date', defaultValue: '' },
+            {
+              name: 'inspection_status',
+              label: 'Inspection Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '1', label: 'Done (1)' },
+                { value: '0', label: 'Pending (0)' },
+              ],
+            },
+            { name: 'inspection_date', label: 'Inspection Date', type: 'date', required: true },
+            { name: 'latitude', label: 'Latitude', type: 'text', required: true },
+            { name: 'longitude', label: 'Longitude', type: 'text', required: true },
+            { name: 'remark', label: 'Remark', type: 'textarea', required: true, colSpan: 'full' },
+          ],
+        },
+      ],
+    },
   },
   'arunachal.shl.view': {
     key: 'arunachal.shl.view',
@@ -69,10 +190,28 @@ export const ARUNACHAL_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     dashboardRoute: '/main-portal/arunachal/dashboard/shl',
     apis: ARUNACHAL_MAIN_APIS.SHL_DETAIL,
     breadcrumbs: arCrumb('SHL • SHL Detail', 'View Data'),
-    kpis: DEFAULT_MAIN_KPIS,
+    kpis: [
+      { key: 'total', label: 'Total Records', tone: 'accent', icon: 'total', getValue: (_s, r) => r.length, sub: 'Fetched SHL sites' },
+      { key: 'wo_done', label: 'WO Done', tone: 'cyan', icon: 'active', getValue: (_s, r) => r.filter((x) => Number(x.wo_status ?? 0) === 1).length, sub: 'Work order issued' },
+      { key: 'mat_done', label: 'Material Done', tone: 'amber', icon: 'dispatch', getValue: (_s, r) => r.filter((x) => Number(x.material_status ?? 0) === 1).length, sub: 'Material supplied' },
+      { key: 'installed', label: 'Installed', tone: 'emerald', icon: 'completed', getValue: (_s, r) => r.filter((x) => Number(x.inst_status ?? 0) === 1).length, sub: 'Installation complete' },
+      { key: 'inspected', label: 'Inspected', tone: 'violet', icon: 'active', getValue: (_s, r) => r.filter((x) => Number(x.inspection_status ?? 0) === 1).length, sub: 'Inspection passed' },
+    ],
     table: {
-      filters: [{ key: 'district', label: 'District', fieldKeys: ['district'] }],
-      columns: COMMON_PROJECT_COLUMNS,
+      rowIdKey: 'id',
+      allowEdit: true,
+      tabs: [
+        { key: 'all', label: 'All Sites', filter: () => true },
+        { key: 'installed', label: 'Installed', filter: (r) => Number(r.inst_status ?? 0) === 1 },
+        { key: 'pending', label: 'Pending', filter: (r) => Number(r.inst_status ?? 0) === 0 },
+        { key: 'inspected', label: 'Inspected', filter: (r) => Number(r.inspection_status ?? 0) === 1 },
+      ],
+      filters: [
+        { key: 'volume', label: 'Volume', fieldKeys: ['volume'] },
+        { key: 'district', label: 'District', fieldKeys: ['district'] },
+        { key: 'phase', label: 'Phase', fieldKeys: ['phase'] },
+      ],
+      columns: ARUNACHAL_SHL_COLUMNS,
     },
   },
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../shell/PageHead';
 import { Pagination, usePagination, TableExportToolbar, type ExportColumn } from '../../common';
@@ -9,7 +9,7 @@ import {
   exportRowsExcel,
   exportRowsPDF,
 } from '../Vendor-Management/up/Installation/upInstallationShared';
-import { ALL_COMPLAINT_MODULES } from './shared';
+import { ALL_COMPLAINT_MODULES, complaintPortalService, type ComplaintModuleConfig } from './shared';
 
 const ApexChart = lazy(() => import('../charts/ApexChart').then((m) => ({ default: m.ApexChart })));
 
@@ -69,7 +69,51 @@ const I_ALERT = svg(<><path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1
 const I_DONE = svg(<><path d="M7 12l5 5l10 -10" /><path d="M2 12l5 5m5 -5l5 -5" /></>);
 const I_LIST = svg(<><path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" /></>);
 const I_PLUS = svg(<><path d="M12 5v14" /><path d="M5 12h14" /></>);
-const ICON_FILTER = svg(<path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" />);
+const I_REFRESH = svg(<><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></>);
+
+interface ModuleCountMapping {
+  openKey: string;
+  closeKey: string;
+  userOpenKey?: string;
+  userCloseKey?: string;
+}
+
+const MODULE_COUNT_KEYS: Record<string, ModuleCountMapping> = {
+  'jammu.shl': { openKey: 'jammu_shl_com_open', closeKey: 'jammu_shl_com_close' },
+  'jharkhand.shl': { openKey: 'jharkhand_shl_com_open', closeKey: 'jharkhand_shl_com_close' },
+  'tripura.shl': { openKey: 'tripura_shl_com_open', closeKey: 'tripura_shl_com_close' },
+  'himachal.shl': { openKey: 'himachal_shl_com_open', closeKey: 'himachal_shl_com_close' },
+  'kashmir.swp': { openKey: 'kashmir_swp_com_open', closeKey: 'kashmir_swp_com_close' },
+  'jammu.swp': { openKey: 'jammu_swp_com_open', closeKey: 'jammu_swp_com_close' },
+  'karnataka.swp': { openKey: 'karnataka_swp_com_open', closeKey: 'karnataka_swp_com_close' },
+  'bihar.ssl': { openKey: 'bihar_ssl_com_open', closeKey: 'bihar_ssl_com_close' },
+  'up.ssl': { openKey: 'up_ssl_com_open', closeKey: 'up_ssl_com_close' },
+  'jammu.ssl': { openKey: 'jammu_ssl_com_open', closeKey: 'jammu_ssl_com_close' },
+  'himachal.ssl': { openKey: 'himachal_ssl_com_open', closeKey: 'himachal_ssl_com_close' },
+  'bihar.srt': { openKey: 'bihar_srt_com_open', closeKey: 'bihar_srt_com_close' },
+  'jammu.srt_70mw': { openKey: 'jammu_srt_com_open', closeKey: 'jammu_srt_com_close' },
+  'up.power_pack': { openKey: 'up_powerpack_com_open', closeKey: 'up_powerpack_com_close' },
+  'up.kusum_c': { openKey: 'up_kusumc_com_open', closeKey: 'up_kusumc_com_close' },
+  'up.kusum_b': { openKey: 'up_kusumb_com_open', closeKey: 'up_kusumb_com_close' },
+  'up.offgrid': { openKey: 'up_offgrid_com_open', closeKey: 'up_offgrid_com_close' },
+  'up.ongrid': { openKey: 'up_ongrid_com_open', closeKey: 'up_ongrid_com_close' },
+  'up.srlmsrt': {
+    openKey: 'up_srlmsrt_com_open',
+    closeKey: 'up_srlmsrt_com_close',
+    userOpenKey: 'up_srlmsrt_user_com_open',
+    userCloseKey: 'up_srlmsrt_user_com_close',
+  },
+  'up.resco': { openKey: 'up_resco_user_com_open', closeKey: 'up_resco_user_com_close' },
+};
+
+interface EnrichedComplaintModule {
+  mod: ComplaintModuleConfig;
+  open: number;
+  closed: number;
+  total: number;
+  userOpen?: number;
+  userClosed?: number;
+}
 
 const TONE = {
   accent: { bg: 'rgba(var(--ax-accent-rgb), 0.12)', fg: 'var(--ax-accent)' },
@@ -129,24 +173,62 @@ export function ComplaintsDashboard() {
   const [selectedState, setSelectedState] = useState('All');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadDashboardCounts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await complaintPortalService.fetchMainDashboard();
+      setCounts(res.counts);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load complaint dashboard counts.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboardCounts();
+  }, [loadDashboardCounts]);
 
   const states = useMemo(
     () => Array.from(new Set(ALL_COMPLAINT_MODULES.map((m) => m.stateLabel))),
     []
   );
 
+  const moduleRows = useMemo<EnrichedComplaintModule[]>(() => {
+    return ALL_COMPLAINT_MODULES.map((mod) => {
+      const keys = MODULE_COUNT_KEYS[mod.id];
+      const open = keys ? (counts[keys.openKey] ?? 0) : 0;
+      const closed = keys ? (counts[keys.closeKey] ?? 0) : 0;
+      const userOpen = keys?.userOpenKey ? (counts[keys.userOpenKey] ?? 0) : undefined;
+      const userClosed = keys?.userCloseKey ? (counts[keys.userCloseKey] ?? 0) : undefined;
+      return {
+        mod,
+        open,
+        closed,
+        total: open + closed,
+        userOpen,
+        userClosed,
+      };
+    });
+  }, [counts]);
+
   const filteredModules = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
-    return ALL_COMPLAINT_MODULES.filter((m) => {
-      if (selectedState !== 'All' && m.stateLabel !== selectedState) return false;
+    return moduleRows.filter(({ mod }) => {
+      if (selectedState !== 'All' && mod.stateLabel !== selectedState) return false;
       if (!q) return true;
       return (
-        m.stateLabel.toLowerCase().includes(q) ||
-        m.categoryLabel.toLowerCase().includes(q) ||
-        m.id.toLowerCase().includes(q)
+        mod.stateLabel.toLowerCase().includes(q) ||
+        mod.categoryLabel.toLowerCase().includes(q) ||
+        mod.id.toLowerCase().includes(q)
       );
     });
-  }, [deferredQuery, selectedState]);
+  }, [deferredQuery, moduleRows, selectedState]);
 
   const { paged, curPage, pageSize, totalItems, setPage, setPageSize } = usePagination(
     filteredModules,
@@ -157,37 +239,65 @@ export function ComplaintsDashboard() {
     setPage(1);
   }, [selectedState, query, setPage]);
 
-  const byState = useMemo(() => {
-    const map = new Map<string, { state: string; total: number; liveApi: number }>();
-    ALL_COMPLAINT_MODULES.forEach((m) => {
-      const entry = map.get(m.stateLabel) || { state: m.stateLabel, total: 0, liveApi: 0 };
-      entry.total += 1;
-      if (m.api.list || m.api.create) entry.liveApi += 1;
-      map.set(m.stateLabel, entry);
-    });
-    return [...map.values()].sort((a, b) => b.total - a.total);
-  }, []);
+  const overallTotals = useMemo(() => {
+    return moduleRows.reduce(
+      (acc, r) => {
+        acc.open += r.open;
+        acc.closed += r.closed;
+        acc.total += r.total;
+        return acc;
+      },
+      { open: 0, closed: 0, total: 0 }
+    );
+  }, [moduleRows]);
 
-  const byCategory = useMemo(() => {
-    const map = new Map<string, number>();
-    filteredModules.forEach((m) => {
-      map.set(m.categoryLabel, (map.get(m.categoryLabel) || 0) + 1);
-    });
-    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  const filteredTotals = useMemo(() => {
+    return filteredModules.reduce(
+      (acc, r) => {
+        acc.open += r.open;
+        acc.closed += r.closed;
+        acc.total += r.total;
+        return acc;
+      },
+      { open: 0, closed: 0, total: 0 }
+    );
   }, [filteredModules]);
 
-  const liveCount = useMemo(
-    () => filteredModules.filter((m) => Boolean(m.api.list || m.api.create)).length,
-    [filteredModules]
-  );
+  const byState = useMemo(() => {
+    const map = new Map<string, { state: string; modules: number; open: number; closed: number; total: number }>();
+    moduleRows.forEach(({ mod, open, closed, total }) => {
+      const entry = map.get(mod.stateLabel) || { state: mod.stateLabel, modules: 0, open: 0, closed: 0, total: 0 };
+      entry.modules += 1;
+      entry.open += open;
+      entry.closed += closed;
+      entry.total += total;
+      map.set(mod.stateLabel, entry);
+    });
+    return [...map.values()].sort((a, b) => b.total - a.total || b.modules - a.modules);
+  }, [moduleRows]);
 
-  const exportCols: ExportColumn<(typeof ALL_COMPLAINT_MODULES)[number]>[] = [
-    { header: 'State', accessor: 'stateLabel' },
-    { header: 'Category', accessor: 'categoryLabel' },
-    { header: 'Module Key', accessor: 'id' },
-    { header: 'Dashboard Route', accessor: (r) => r.routes.dashboard },
-    { header: 'Add Route', accessor: (r) => r.routes.add },
-    { header: 'View Route', accessor: (r) => r.routes.view },
+  const byCategory = useMemo(() => {
+    const map = new Map<string, { total: number; open: number; closed: number }>();
+    filteredModules.forEach(({ mod, open, closed, total }) => {
+      const entry = map.get(mod.categoryLabel) || { total: 0, open: 0, closed: 0 };
+      entry.open += open;
+      entry.closed += closed;
+      entry.total += total;
+      map.set(mod.categoryLabel, entry);
+    });
+    return [...map.entries()].sort((a, b) => b[1].total - a[1].total);
+  }, [filteredModules]);
+
+  const exportCols: ExportColumn<EnrichedComplaintModule>[] = [
+    { header: 'State', accessor: (r) => r.mod.stateLabel },
+    { header: 'Category', accessor: (r) => r.mod.categoryLabel },
+    { header: 'Module Key', accessor: (r) => r.mod.id },
+    { header: 'Open', accessor: (r) => r.open },
+    { header: 'Closed', accessor: (r) => r.closed },
+    { header: 'Total', accessor: (r) => r.total },
+    { header: 'Dashboard Route', accessor: (r) => r.mod.routes.dashboard },
+    { header: 'Add Route', accessor: (r) => r.mod.routes.add },
+    { header: 'View Route', accessor: (r) => r.mod.routes.view },
   ];
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -207,8 +317,16 @@ export function ComplaintsDashboard() {
         actions={
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
-              <span className="ax-badge__dot" /> States: {states.length}
+              <span className="ax-badge__dot" /> {loading ? 'Syncing…' : `States: ${states.length}`}
             </span>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary ax-btn--sm"
+              onClick={loadDashboardCounts}
+              disabled={loading}
+            >
+              {I_REFRESH} {loading ? 'Refreshing…' : 'Refresh'}
+            </button>
             <Link to="/up-kusum-b-complaint" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
               + UP Kusum B
             </Link>
@@ -218,6 +336,30 @@ export function ComplaintsDashboard() {
           </div>
         }
       />
+
+      {error && (
+        <div
+          className="ax-card"
+          role="alert"
+          style={{
+            marginBottom: 12,
+            padding: '10px 14px',
+            borderRadius: 'var(--ax-radius-md)',
+            borderLeft: '4px solid var(--ax-viz-amber)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)' }}>
+            Unable to fetch live dashboard counts: {error}
+          </span>
+          <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={loadDashboardCounts}>
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="ax-dash-grid mt-0 pt-0">
     
@@ -246,42 +388,72 @@ export function ComplaintsDashboard() {
             </div>
             <dl className="ax-welcome__stats">
               <div className="ax-welcome__stat">
-                <dt>Total Portals</dt>
-                <dd className="ax-num">{ALL_COMPLAINT_MODULES.length}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{states.length} States</small>
+                <dt>Total Complaints</dt>
+                <dd className="ax-num">{loading ? '—' : num(overallTotals.total)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{states.length} States · {ALL_COMPLAINT_MODULES.length} Portals</small>
               </div>
               <div className="ax-welcome__stat">
-                <dt>Live API Wired</dt>
-                <dd className="ax-num">{liveCount}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-accent)' }}>{liveCount} of {ALL_COMPLAINT_MODULES.length} active</small>
+                <dt>Open Tickets</dt>
+                <dd className="ax-num">{loading ? '—' : num(overallTotals.open)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber)' }}>{pctOf(overallTotals.open, overallTotals.total)}% pending</small>
+              </div>
+              <div className="ax-welcome__stat">
+                <dt>Closed Tickets</dt>
+                <dd className="ax-num">{loading ? '—' : num(overallTotals.closed)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{pctOf(overallTotals.closed, overallTotals.total)}% resolved</small>
               </div>
               <div className="ax-welcome__stat">
                 <dt>Program Types</dt>
                 <dd className="ax-num">{byCategory.length}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-cyan)' }}>SWP, SHL, SSL, SRT</small>
-              </div>
-              <div className="ax-welcome__stat">
-                <dt>Unified UI</dt>
-                <dd className="ax-num">100%</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-violet)' }}>Form · Table · Dash</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-violet)' }}>SWP, SHL, SSL, SRT</small>
               </div>
             </dl>
           </div>
         </section>
 
         {/* 4 Summary KPI Cards */}
-        <KpiCard icon={I_MODULES} tone="accent" label="Total Portals" value={num(filteredModules.length)} unit="Modules" sub="Configured complaint portals" onClick={() => setSelectedState('All')} />
-        <KpiCard icon={I_PIN} tone="emerald" label="States Covered" value={num(states.length)} unit="States" sub={states.slice(0, 4).join(', ')} />
-        <KpiCard icon={I_DONE} tone="cyan" label="Live API Portals" value={num(liveCount)} unit="Active" sub="Connected to live endpoints" onClick={() => navigate('/kusum-b-complaint-dashboard/up')} />
-        <KpiCard icon={I_ALERT} tone="amber" label="Program Categories" value={num(byCategory.length)} unit="Types" sub={byCategory.slice(0, 4).map(([c]) => c.replace(' Complaint', '')).join(', ') || 'All schemes'} />
+        <KpiCard
+          icon={I_MODULES}
+          tone="accent"
+          label={selectedState === 'All' ? 'Total Complaints' : `${selectedState} Complaints`}
+          value={loading ? '—' : num(filteredTotals.total)}
+          unit="Tickets"
+          sub={`${filteredModules.length} of ${ALL_COMPLAINT_MODULES.length} modules`}
+          onClick={() => setSelectedState('All')}
+        />
+        <KpiCard
+          icon={I_ALERT}
+          tone="amber"
+          label="Open / Pending"
+          value={loading ? '—' : num(filteredTotals.open)}
+          unit="Open"
+          sub={`${pctOf(filteredTotals.open, filteredTotals.total)}% of filtered total`}
+        />
+        <KpiCard
+          icon={I_DONE}
+          tone="emerald"
+          label="Closed / Resolved"
+          value={loading ? '—' : num(filteredTotals.closed)}
+          unit="Closed"
+          sub={`${pctOf(filteredTotals.closed, filteredTotals.total)}% resolution rate`}
+        />
+        <KpiCard
+          icon={I_PIN}
+          tone="cyan"
+          label="States Covered"
+          value={num(states.length)}
+          unit="States"
+          sub={selectedState === 'All' ? states.slice(0, 4).join(', ') : `Filtered: ${selectedState}`}
+          onClick={() => navigate('/kusum-b-complaint-dashboard/up')}
+        />
 
         {/* State Charts */}
         <section className="ax-card ax-card--chart ax-col--8">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Coverage</span>
-              <h2 className="ax-card__title">Complaint Portals by State</h2>
-              <p className="ax-card__subtitle">Total modules vs live API wired modules per state</p>
+              <h2 className="ax-card__title">Complaints by State (Open vs Closed)</h2>
+              <p className="ax-card__subtitle">Live open and closed ticket counts across all {states.length} states</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
@@ -291,14 +463,14 @@ export function ComplaintsDashboard() {
                 type="bar"
                 height={280}
                 legend="bottom"
-                ariaLabel="Complaint portals by state"
+                ariaLabel="Complaints by state"
                 series={[
-                  { name: 'Total Portals', data: byState.map((s) => s.total) },
-                  { name: 'Live API Wired', data: byState.map((s) => s.liveApi) },
+                  { name: 'Open', data: byState.map((s) => s.open) },
+                  { name: 'Closed', data: byState.map((s) => s.closed) },
                 ]}
                 apex={{
-                  colors: [LIGHT_BLUE, LIGHT_GREEN],
-                  plotOptions: { bar: { borderRadius: 4, columnWidth: '45%' } },
+                  colors: ['#f59e0b', LIGHT_GREEN],
+                  plotOptions: { bar: { borderRadius: 4, columnWidth: '48%' } },
                   xaxis: { categories: byState.map((s) => s.state) },
                 }}
               />
@@ -310,8 +482,8 @@ export function ComplaintsDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Program Mix</span>
-              <h2 className="ax-card__title">Category Distribution</h2>
-              <p className="ax-card__subtitle">Share across solar schemes</p>
+              <h2 className="ax-card__title">Complaints by Category</h2>
+              <p className="ax-card__subtitle">Total tickets across solar schemes</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
@@ -322,7 +494,7 @@ export function ComplaintsDashboard() {
                 height={230}
                 legend="bottom"
                 ariaLabel="Categories"
-                series={byCategory.map(([, n]) => n)}
+                series={byCategory.map(([, v]) => v.total)}
                 apex={{
                   labels: byCategory.map(([name]) => name),
                   colors: [cv('--ax-accent') || LIGHT_BLUE, cv('--ax-viz-emerald') || LIGHT_GREEN, cv('--ax-viz-amber') || '#f59e0b', cv('--ax-viz-violet') || '#7c3aed', cv('--ax-viz-cyan') || '#06b6d4'],
@@ -339,7 +511,22 @@ export function ComplaintsDashboard() {
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Portal Directory</span>
               <h2 className="ax-card__title">All State &amp; Category Portals</h2>
-              <p className="ax-card__subtitle">Showing {filteredModules.length} of {ALL_COMPLAINT_MODULES.length} modules</p>
+              <p className="ax-card__subtitle">
+                Showing {filteredModules.length} of {ALL_COMPLAINT_MODULES.length} modules
+                {selectedState !== 'All' && (
+                  <>
+                    {' · '}
+                    <button
+                      type="button"
+                      className="ax-btn ax-btn--ghost ax-btn--sm"
+                      style={{ padding: '0 6px', height: 'auto', fontSize: 'var(--ax-text-xs)' }}
+                      onClick={() => setSelectedState('All')}
+                    >
+                      Clear filter ({selectedState}) ×
+                    </button>
+                  </>
+                )}
+              </p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
@@ -360,22 +547,39 @@ export function ComplaintsDashboard() {
                   <th className="ax-table__th">Sr. No.</th>
                   <th className="ax-table__th">State</th>
                   <th className="ax-table__th">Category</th>
-                  <th className="ax-table__th">API Status</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Open</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Closed</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Total</th>
                   <th className="ax-table__th" style={{ textAlign: 'center' }}>Navigation</th>
                 </tr>
               </thead>
               <tbody>
-                {paged.map((mod, idx) => {
-                  const hasApi = Boolean(mod.api.list || mod.api.create);
+                {paged.map((row, idx) => {
+                  const { mod, open, closed, total, userOpen, userClosed } = row;
                   return (
                     <tr key={mod.id} className="ax-table__row">
                       <td className="ax-table__td">{(curPage - 1) * pageSize + idx + 1}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{mod.stateLabel}</td>
-                      <td className="ax-table__td">{mod.categoryLabel}</td>
                       <td className="ax-table__td">
-                        <span className={`ax-badge ax-badge--soft ax-badge--${hasApi ? 'success' : 'neutral'}`}>
-                          {hasApi ? 'Live API' : 'Schema Ready'}
+                        <div>{mod.categoryLabel}</div>
+                        {userOpen !== undefined && userClosed !== undefined && (
+                          <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)' }}>
+                            My tickets: {num(userOpen)} open · {num(userClosed)} closed
+                          </div>
+                        )}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                        <span className="ax-badge ax-badge--soft ax-badge--warning ax-num">
+                          {loading ? '—' : num(open)}
                         </span>
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                        <span className="ax-badge ax-badge--soft ax-badge--success ax-num">
+                          {loading ? '—' : num(closed)}
+                        </span>
+                      </td>
+                      <td className="ax-table__td ax-num" style={{ textAlign: 'right', fontWeight: 700 }}>
+                        {loading ? '—' : num(total)}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6 }}>
@@ -419,32 +623,42 @@ export function ComplaintsDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Leaderboard</span>
-              <h2 className="ax-card__title">States by Portal Count</h2>
+              <h2 className="ax-card__title">States by Complaint Volume</h2>
               <p className="ax-card__subtitle">Click a state to filter</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
             <ol className="ax-ranklist">
-              {byState.map((s, idx) => (
-                <li
-                  key={s.state}
-                  className="ax-ranklist__item ax-ranklist__item--clickable"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedState(s.state)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedState(s.state); } }}
-                >
-                  <span className="ax-ranklist__rank">{idx + 1}</span>
-                  <span className="ax-ranklist__label">
-                    {s.state}
-                    <span className="ax-ranklist__meta">{s.liveApi} live APIs</span>
-                  </span>
-                  <span className="ax-ranklist__value">{s.total}</span>
-                  <span className="ax-ranklist__bar">
-                    <i style={{ width: `${pctOf(s.total, ALL_COMPLAINT_MODULES.length)}%` }} />
-                  </span>
-                </li>
-              ))}
+              {byState.map((s, idx) => {
+                const isSelected = selectedState === s.state;
+                return (
+                  <li
+                    key={s.state}
+                    className={`ax-ranklist__item ax-ranklist__item--clickable${isSelected ? ' is-active' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedState(isSelected ? 'All' : s.state)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedState(isSelected ? 'All' : s.state);
+                      }
+                    }}
+                  >
+                    <span className="ax-ranklist__rank">{idx + 1}</span>
+                    <span className="ax-ranklist__label">
+                      {s.state}
+                      <span className="ax-ranklist__meta">
+                        {num(s.open)} open · {num(s.closed)} closed
+                      </span>
+                    </span>
+                    <span className="ax-ranklist__value">{loading ? '—' : num(s.total)}</span>
+                    <span className="ax-ranklist__bar">
+                      <i style={{ width: `${pctOf(s.total, overallTotals.total)}%` }} />
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
           </div>
         </section>

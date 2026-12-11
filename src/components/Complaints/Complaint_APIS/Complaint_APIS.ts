@@ -6,6 +6,8 @@ export const COMPLAINT_API_BASE_URL = RAW_BASE.endsWith('/api')
   ? `${RAW_BASE}/complaint`
   : `${RAW_BASE}/api/complaint`;
 
+export const COMPLAINT_MAIN_DASHBOARD_API = `${COMPLAINT_API_BASE_URL}/dashboard`;
+
 /**
  * Central Complaint Portal API Route Registry
  * ---------------------------------------------------------------------------

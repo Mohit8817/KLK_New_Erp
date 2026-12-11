@@ -30,7 +30,8 @@ export interface GoaClaimItem {
   claim_update_by: string;
   claim_status: 'Approved' | 'Pending' | 'Rejected';
   installation_inspection: 'Approved' | 'Rejected' | 'Pending';
-  document_status: 'Approved' | 'Pending' | 'Rejected';
+  document_status: 'Approved' | 'Submitted' | 'Pending' | 'Rejected';
+  can_verify_inspection: boolean;
   generation_image: string;
   logger_image: string;
   payment3_verification_status: string;
@@ -327,6 +328,7 @@ export function GoaSRTInstallationViewClaim() {
         const claimCode = Number(c.inst_claim_status ?? 0);
         const inspCode = Number(c.inst_inspection ?? 0);
         const docCode = Number(c.inst_doc_submit ?? 0);
+        const siteInstCode = c.site_inst_status !== undefined && c.site_inst_status !== null ? Number(c.site_inst_status) : 1;
         const pay3Status = Number(c.inst_pay3_status ?? 0);
         const pay3Raised = Number(c.inst_pay3_raised_status ?? 0);
 
@@ -342,7 +344,8 @@ export function GoaSRTInstallationViewClaim() {
           claim_update_by: txt(c.inst_claim_update_by),
           claim_status: claimCode === 2 ? 'Approved' : claimCode === 3 ? 'Rejected' : 'Pending',
           installation_inspection: inspCode === 1 ? 'Approved' : inspCode === 2 ? 'Rejected' : 'Pending',
-          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : 'Pending',
+          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : docCode === 1 ? 'Submitted' : 'Pending',
+          can_verify_inspection: siteInstCode === 1,
           generation_image: cleanFile(c.inst_gen_image ?? c.generation_image),
           logger_image: cleanFile(c.inst_rms_loger_image ?? c.loger_image ?? c.logger_image),
           payment3_verification_status:
@@ -428,13 +431,22 @@ export function GoaSRTInstallationViewClaim() {
   const renderInlineStatusControl = (
     row: GoaClaimItem,
     kind: 'inspection' | 'document',
-    status: 'Approved' | 'Pending' | 'Rejected',
+    status: 'Approved' | 'Submitted' | 'Pending' | 'Rejected',
     approveCode: string,
     rejectCode: string
   ) => {
     if (status === 'Approved' || status === 'Rejected') {
       return (
         <span className={`ax-badge ax-badge--soft ax-badge--${claimBadgeClass(status)}`} style={badgeStyle}>
+          {status}
+        </span>
+      );
+    }
+    // Hide Approve/Reject dropdown when installation is not done or document is not yet submitted
+    const canVerify = kind === 'inspection' ? row.can_verify_inspection : status === 'Submitted';
+    if (!canVerify) {
+      return (
+        <span className="ax-badge ax-badge--soft ax-badge--warning" style={badgeStyle}>
           {status}
         </span>
       );

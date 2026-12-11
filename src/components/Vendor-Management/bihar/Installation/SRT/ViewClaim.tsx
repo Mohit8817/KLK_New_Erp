@@ -28,7 +28,8 @@ export interface BiharSRTClaimItem {
   claim_update_by: string;
   claim_status: 'Approved' | 'Pending' | 'Rejected';
   installation_inspection: 'Approved' | 'Pending' | 'Rejected';
-  document_status: 'Approved' | 'Pending' | 'Rejected';
+  document_status: 'Approved' | 'Submitted' | 'Pending' | 'Rejected';
+  can_verify_inspection: boolean;
   generation_image: string;
   loger_image: string;
   payment3_verification_status: string;
@@ -427,6 +428,7 @@ export function BiharSRTInstallationViewClaim() {
 
         const inspCode = Number(item.inst_inspection ?? 0);
         const docCode = Number(item.inst_doc_submit ?? 0);
+        const siteInstCode = item.site_inst_status !== undefined && item.site_inst_status !== null ? Number(item.site_inst_status) : 1;
         const pay3Status = Number(item.inst_pay3_status ?? 0);
         const pay3Raised = Number(item.inst_pay3_raised_status ?? 0);
 
@@ -448,7 +450,8 @@ export function BiharSRTInstallationViewClaim() {
           claim_update_by: updateBy,
           claim_status: statusVal,
           installation_inspection: inspCode === 1 ? 'Approved' : inspCode === 2 ? 'Rejected' : 'Pending',
-          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : 'Pending',
+          document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : docCode === 1 ? 'Submitted' : 'Pending',
+          can_verify_inspection: siteInstCode === 1,
           generation_image: cleanFile(item.inst_gen_image),
           loger_image: cleanFile(item.inst_rms_loger_image),
           payment3_verification_status:
@@ -549,13 +552,22 @@ export function BiharSRTInstallationViewClaim() {
   const renderInlineStatusControl = (
     row: BiharSRTClaimItem,
     kind: 'inspection' | 'document',
-    status: 'Approved' | 'Pending' | 'Rejected',
+    status: 'Approved' | 'Submitted' | 'Pending' | 'Rejected',
     approveCode: string,
     rejectCode: string
   ) => {
     if (status === 'Approved' || status === 'Rejected') {
       return (
         <span className={`ax-badge ax-badge--soft ax-badge--${claimBadgeClass(status)}`} style={badgeStyle}>
+          {status}
+        </span>
+      );
+    }
+    // Hide Approve/Reject dropdown when installation is not done or document is not yet submitted
+    const canVerify = kind === 'inspection' ? row.can_verify_inspection : status === 'Submitted';
+    if (!canVerify) {
+      return (
+        <span className="ax-badge ax-badge--soft ax-badge--warning" style={badgeStyle}>
           {status}
         </span>
       );

@@ -12,6 +12,9 @@ export const BASE_URL = API_PREFIX;
 export const ROOT_URL = API_PREFIX.replace(/\/api\/?$/, '');
 
 export const VENDOR_COMMON_API = {
+  // ── 0. Vendor Portal Dashboard ──
+  DASHBOARD: `${BASE_URL}/vendor/dashboard`,
+
   // ── A. Vendor Progress (VendorProgressController) ──
   REPORTS: {
     // A1. Work order list for a progress report: GET /vendor-add-progress

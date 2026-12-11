@@ -141,14 +141,35 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
           sections.forEach((sec) => {
             sec.fields.forEach((f) => {
               let rawVal = record[f.name];
-              if ((rawVal === undefined || rawVal === null) && f.name === 'pincode') {
-                rawVal = record.pin;
+              if (rawVal === undefined || rawVal === null) {
+                const aliasMap: Record<string, string> = {
+                  type: 'unip_type',
+                  customer_no: 'f_customer_no',
+                  beneficiary_name: 'f_farmer_name',
+                  father_name: 'f_father_name',
+                  caste_category: 'caste',
+                  aadhaar: 'f_aadhar',
+                  mobile: 'f_contact',
+                  taluka: 'f_tehsil',
+                  post: 'f_post',
+                  village: 'f_village',
+                  pincode: 'f_pincode',
+                  document: 'inst_doc_status',
+                };
+                const altKey = aliasMap[f.name] || (f.name === 'pincode' ? 'pin' : '');
+                if (altKey && record[altKey] !== undefined) rawVal = record[altKey];
+                else if (f.name === 'pincode' && record.pin !== undefined) rawVal = record.pin;
               }
               if (f.type === 'file') {
                 const fileOrUrl = rawVal || record[`${f.name}_url`];
                 if (fileOrUrl) existingFiles[f.name] = String(fileOrUrl).split('/').pop();
               } else if (rawVal !== undefined && rawVal !== null) {
-                hydrated[f.name] = String(rawVal);
+                let valStr = String(rawVal);
+                if (f.type === 'date' && /^\d{2}-\d{2}-\d{4}$/.test(valStr)) {
+                  const [dd, mm, yyyy] = valStr.split('-');
+                  valStr = `${yyyy}-${mm}-${dd}`;
+                }
+                hydrated[f.name] = valStr;
               }
             });
           });
@@ -287,7 +308,12 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
         if (f.type === 'file') {
           if (files[f.name]) fd.append(f.name, files[f.name] as File);
         } else {
-          fd.append(f.name, String(values[f.name] ?? '').trim());
+          let valStr = String(values[f.name] ?? '').trim();
+          if (f.type === 'date' && f.dateFormat === 'd-m-Y' && /^\d{4}-\d{2}-\d{2}$/.test(valStr)) {
+            const [yyyy, mm, dd] = valStr.split('-');
+            valStr = `${dd}-${mm}-${yyyy}`;
+          }
+          fd.append(f.name, valStr);
         }
       });
     });

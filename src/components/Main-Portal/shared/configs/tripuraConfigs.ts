@@ -1,13 +1,42 @@
 import { TRIPURA_MAIN_APIS } from '../../Main_Portal_APIS';
-import type { MainPortalModuleConfig } from '../mainPortalTypes';
+import type { MainPortalFormFieldConfig, MainPortalModuleConfig } from '../mainPortalTypes';
 import {
   TRIPURA_DISTRICTS,
   buildProjectFormSections,
-  buildUploadFormSections,
   COMMON_PROJECT_COLUMNS,
   DEFAULT_MAIN_KPIS,
   STATUS_BADGE_MAP,
 } from './sharedHelpers';
+
+const YES_NO_OPTIONS = [
+  { value: 'YES', label: 'YES' },
+  { value: 'NO', label: 'NO' },
+];
+
+const TRIPURA_CMC_FIELDS: MainPortalFormFieldConfig[] = [1, 2, 3, 4, 5].flatMap((yr) => [
+  { name: `y${yr}_1q_cmc`, label: `Y${yr} Q1 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+  { name: `y${yr}_2q_cmc`, label: `Y${yr} Q2 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+  { name: `y${yr}_3q_cmc`, label: `Y${yr} Q3 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+  { name: `y${yr}_4q_cmc`, label: `Y${yr} Q4 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+  { name: `y${yr}_date_of_visit`, label: `Y${yr} Date of Visit`, type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
+  { name: `y${yr}_cmc_submission_date`, label: `Y${yr} CMC Submission Date`, type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
+]);
+
+const TRIPURA_TREDA_COLUMNS: MainPortalModuleConfig['table']['columns'] = [
+  { key: 'unique_id', header: 'Unique ID', keys: ['unique_id', 'id'], kind: 'accent' },
+  { key: 'department', header: 'Department', keys: ['department'] },
+  { key: 'project', header: 'Project', keys: ['project'] },
+  { key: 'district', header: 'District', keys: ['district'], kind: 'strong' },
+  { key: 'block', header: 'Block', keys: ['block'] },
+  { key: 'location', header: 'Location', keys: ['location'] },
+  { key: 'qty', header: 'Qty', keys: ['qty'] },
+  { key: 'luminiary_no', header: 'Luminary No', keys: ['luminiary_no'], kind: 'monospace' },
+  { key: 'panel_no', header: 'Panel No', keys: ['panel_no'], kind: 'monospace' },
+  { key: 'battery_no', header: 'Battery No', keys: ['battery_no'], kind: 'monospace' },
+  { key: 'status', header: 'Status', keys: ['status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'installation_date', header: 'Install Date', keys: ['installation_date'] },
+  { key: 'pay_90', header: '90% Pay', keys: ['pay_90'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+];
 
 const trCrumb = (category: string, label: string) => [
   { label: 'ERP Dashboard', href: '/' },
@@ -26,7 +55,7 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     stateLabel: 'Tripura',
     category: 'Dashboards',
     title: 'Tripura SHL Dashboard',
-    subtitle: 'Solar Home Lighting (SHL) installations, verification and analytics across Tripura',
+    subtitle: 'Solar Home Lighting (SHL) / TREDA installations, verification and analytics across Tripura',
     mode: 'dashboard',
     route: '/main-portal/tripura/dashboard/shl',
     apis: TRIPURA_MAIN_APIS.DASHBOARDS.SHL,
@@ -36,11 +65,11 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: 'View SHL Data', to: '/main-portal/tripura/shl/view', tone: 'secondary' },
       { label: 'Upload SHL Data', to: '/main-portal/tripura/shl/upload', tone: 'secondary' },
     ],
-    table: { columns: COMMON_PROJECT_COLUMNS },
+    table: { columns: TRIPURA_TREDA_COLUMNS },
   },
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 2. SHL (SHL Detail)
+  // 2. SHL (SHL Detail - Live /tripura/treda API schema)
   // ═══════════════════════════════════════════════════════════════════════════
   'tripura.shl.add': {
     key: 'tripura.shl.add',
@@ -49,13 +78,75 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     category: 'SHL',
     subCategory: 'SHL Detail',
     title: 'Add SHL Data',
-    subtitle: 'Add Tripura Solar Home Lighting (SHL) installation record',
+    subtitle: 'Add or update Tripura TREDA Solar Lighting installation record',
     mode: 'form',
     route: '/main-portal/tripura/shl/add',
     viewRoute: '/main-portal/tripura/shl/view',
     apis: TRIPURA_MAIN_APIS.SHL_DETAIL,
     breadcrumbs: trCrumb('SHL • SHL Detail', 'Add Data'),
-    form: { sections: buildProjectFormSections('Tripura SHL', true, TRIPURA_DISTRICTS) },
+    form: {
+      sections: [
+        {
+          id: 'tr-treda-location',
+          title: 'Project & Location Details',
+          pillLabel: 'Project & Location',
+          columns: 3,
+          fields: [
+            { name: 'department', label: 'Department', type: 'text', required: true, defaultValue: 'TREDA', placeholder: 'e.g. TREDA' },
+            { name: 'project', label: 'Project', type: 'text', required: true, placeholder: 'e.g. Solar Street Light' },
+            { name: 'district', label: 'District', type: 'select', required: true, options: TRIPURA_DISTRICTS },
+            { name: 'block', label: 'Block', type: 'text', required: true },
+            { name: 'location', label: 'Location / Village', type: 'text', required: true },
+            { name: 'latitude', label: 'Latitude', type: 'text', required: true },
+            { name: 'longitude', label: 'Longitude', type: 'text', required: true },
+            { name: 'qty', label: 'Quantity', type: 'number', placeholder: 'e.g. 1' },
+            {
+              name: 'status',
+              label: 'Status',
+              type: 'select',
+              required: true,
+              defaultValue: 'NO',
+              options: YES_NO_OPTIONS,
+            },
+          ],
+        },
+        {
+          id: 'tr-treda-equipment',
+          title: 'Equipment, Officer & Dates',
+          pillLabel: 'Equipment & Dates',
+          columns: 3,
+          fields: [
+            { name: 'luminiary_no', label: 'Luminary No', type: 'text' },
+            { name: 'panel_no', label: 'Panel No', type: 'text' },
+            { name: 'battery_no', label: 'Battery No', type: 'text' },
+            { name: 'project_officer', label: 'Project Officer', type: 'text' },
+            { name: 'installation_date', label: 'Installation Date', type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
+            { name: 'completion_date', label: 'Completion Date', type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
+          ],
+        },
+        {
+          id: 'tr-treda-cmc',
+          title: '5-Year CMC Quarters & Visits',
+          pillLabel: 'CMC (Y1-Y5)',
+          columns: 3,
+          fields: TRIPURA_CMC_FIELDS,
+        },
+        {
+          id: 'tr-treda-payments',
+          title: 'Payment Statuses',
+          pillLabel: 'Payments',
+          columns: 3,
+          fields: [
+            { name: 'pay_90', label: '90% Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay1_2', label: 'Year 1 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay2_2', label: 'Year 2 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay3_2', label: 'Year 3 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay4_2', label: 'Year 4 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay5_2', label: 'Year 5 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+          ],
+        },
+      ],
+    },
   },
   'tripura.shl.view': {
     key: 'tripura.shl.view',
@@ -64,7 +155,7 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     category: 'SHL',
     subCategory: 'SHL Detail',
     title: 'View SHL Data',
-    subtitle: 'View Tripura Solar Home Lighting installations & status',
+    subtitle: 'View Tripura TREDA Solar Lighting installations & status',
     mode: 'table',
     route: '/main-portal/tripura/shl/view',
     addRoute: '/main-portal/tripura/shl/add',
@@ -72,10 +163,28 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     dashboardRoute: '/main-portal/tripura/dashboard/shl',
     apis: TRIPURA_MAIN_APIS.SHL_DETAIL,
     breadcrumbs: trCrumb('SHL • SHL Detail', 'View Data'),
-    kpis: DEFAULT_MAIN_KPIS,
+    kpis: [
+      { key: 'total', label: 'Total Records', tone: 'accent', icon: 'total', getValue: (_s, r) => r.length, sub: 'Fetched TREDA sites' },
+      { key: 'yes', label: 'Status YES', tone: 'emerald', icon: 'completed', getValue: (_s, r) => r.filter((x) => String(x.status ?? '').toUpperCase() === 'YES').length, sub: 'Completed / Active' },
+      { key: 'no', label: 'Status NO', tone: 'amber', icon: 'pending', getValue: (_s, r) => r.filter((x) => String(x.status ?? '').toUpperCase() === 'NO').length, sub: 'Pending sites' },
+      { key: 'pay90', label: '90% Paid', tone: 'cyan', icon: 'active', getValue: (_s, r) => r.filter((x) => String(x.pay_90 ?? '').toUpperCase() === 'YES').length, sub: '90% payment done' },
+      { key: 'qty', label: 'Total Qty', tone: 'violet', icon: 'dispatch', getValue: (_s, r) => r.reduce((acc, x) => acc + Number(x.qty || 0), 0), sub: 'Sum of site quantities' },
+    ],
     table: {
-      filters: [{ key: 'district', label: 'District', fieldKeys: ['district'] }],
-      columns: COMMON_PROJECT_COLUMNS,
+      rowIdKey: 'id',
+      allowEdit: true,
+      tabs: [
+        { key: 'all', label: 'All Sites', filter: () => true },
+        { key: 'yes', label: 'Status YES', filter: (r) => String(r.status ?? '').toUpperCase() === 'YES' },
+        { key: 'no', label: 'Status NO', filter: (r) => String(r.status ?? '').toUpperCase() === 'NO' },
+        { key: 'pay90', label: '90% Paid', filter: (r) => String(r.pay_90 ?? '').toUpperCase() === 'YES' },
+      ],
+      filters: [
+        { key: 'district', label: 'District', fieldKeys: ['district'] },
+        { key: 'department', label: 'Department', fieldKeys: ['department'] },
+        { key: 'project', label: 'Project', fieldKeys: ['project'] },
+      ],
+      columns: TRIPURA_TREDA_COLUMNS,
     },
   },
   'tripura.shl.upload': {
@@ -85,7 +194,7 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     category: 'SHL',
     subCategory: 'SHL Detail',
     title: 'Upload SHL Data',
-    subtitle: 'Bulk upload Tripura SHL records via Excel / CSV',
+    subtitle: 'Bulk upload Tripura TREDA records via Excel / CSV',
     mode: 'upload',
     route: '/main-portal/tripura/shl/upload',
     viewRoute: '/main-portal/tripura/shl/view',
@@ -93,13 +202,28 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     breadcrumbs: trCrumb('SHL • SHL Detail', 'Upload Data'),
     form: {
       isBulkUpload: true,
-      sampleHeaders: ['district', 'block', 'village', 'beneficiary_name', 'contact_no', 'capacity', 'application_no'],
-      sampleFilename: 'tripura-shl-template.csv',
-      sections: buildUploadFormSections(
-        'Upload Tripura SHL Excel / CSV',
-        'district, block, village, beneficiary_name, contact_no, capacity, application_no',
-        TRIPURA_DISTRICTS
-      ),
+      sampleHeaders: ['department', 'project', 'district', 'block', 'location', 'latitude', 'longitude', 'qty', 'status', 'installation_date'],
+      sampleFilename: 'tripura-treda-template.csv',
+      sections: [
+        {
+          id: 'bulk-upload',
+          title: 'Upload Tripura TREDA Excel / CSV',
+          pillLabel: 'Excel / CSV Upload',
+          description: 'Required columns: department, project, district, block, location, latitude, longitude, status (YES/NO)',
+          columns: 1,
+          fields: [
+            {
+              name: 'import_file',
+              label: 'Excel / CSV File',
+              type: 'file',
+              required: true,
+              colSpan: 'full',
+              accept: '.xlsx,.xls,.csv',
+              helperText: 'Accepted formats: .xlsx, .xls, .csv',
+            },
+          ],
+        },
+      ],
     },
   },
 
