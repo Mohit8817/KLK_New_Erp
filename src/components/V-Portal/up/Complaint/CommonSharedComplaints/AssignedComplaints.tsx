@@ -283,7 +283,11 @@ function CloseModal<T extends object>({
       { label: 'Order No', value: pick(item, ['wo_no', 'work_order_no', 'order_no']) },
       {
         label: 'Created By',
+<<<<<<< HEAD
         value: logged.name || pick(item, ['created_by_name', 'created_by', 'complaint_raised_by'], DASH),
+=======
+        value: pick(item, ['created_by', 'complaint_raised_by'], logged.name || DASH),
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       },
       { label: 'Complaint No', value: pick(item, ['complaint_id', 'id']) },
       {
@@ -319,7 +323,10 @@ function CloseModal<T extends object>({
   const dateInvalid = attempted && !date;
   const remarksInvalid = attempted && !remarks.trim();
   const fileInvalid = attempted && !file;
+<<<<<<< HEAD
   const file1Invalid = Boolean(cfg.file1Required && attempted && !file1);
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -618,6 +625,7 @@ function CloseModal<T extends object>({
                 {resolver && (
                   <UploadDrop
                     id="up-cl-file1"
+<<<<<<< HEAD
                     label={cfg.file1Label || (cfg.file1Required ? 'Resolution File 2 (Required)' : 'Resolution File 2 (Optional)')}
                     required={Boolean(cfg.file1Required)}
                     file={file1}
@@ -630,6 +638,14 @@ function CloseModal<T extends object>({
                       setFile1(f);
                       if (error) setError('');
                     }}
+=======
+                    label={cfg.file1Label || 'Resolution File 2 (Optional)'}
+                    file={file1}
+                    accept="image/*,.pdf"
+                    hint="PDF, JPG or PNG — single file (Optional)"
+                    disabled={submitting}
+                    onPick={(f) => setFile1(f)}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                     onClear={() => setFile1(null)}
                   />
                 )}

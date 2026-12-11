@@ -16,9 +16,12 @@ import {
   opts,
   getTodayFormatted,
   formatDateForInput,
+<<<<<<< HEAD
   extractBackendError,
   formatMissingRequiredMsg,
   scrollToFirstError,
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   type SectionItem,
 } from '../CommonSharedComplaints';
 
@@ -451,10 +454,22 @@ export function UPComplaintPPAdd() {
           navigate('/v/complaint/up/powerpack-view-complaint');
         }, 1200);
       } else {
+<<<<<<< HEAD
         const extracted = extractBackendError(res, isEdit ? 'Update failed. Please check form data.' : 'Submission failed. Please check form data.');
         setFieldErrors((prev) => ({ ...prev, ...extracted.fieldErrors }));
         setToast({ type: 'error', message: extracted.message });
         setTimeout(() => scrollToFirstError(), 50);
+=======
+        if (res.errors) {
+          const mapped: Record<string, string> = {};
+          Object.entries(res.errors).forEach(([k, v]) => {
+            mapped[k] = Array.isArray(v) ? v[0] : String(v);
+          });
+          setFieldErrors(mapped);
+        }
+        setToast({ type: 'error', message: res.message || (isEdit ? 'Update failed. Please check form data.' : 'Submission failed. Please check form data.') });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       }
     } catch (errAny: any) {
       const extracted = extractBackendError(errAny, 'Network error occurred during submission.');

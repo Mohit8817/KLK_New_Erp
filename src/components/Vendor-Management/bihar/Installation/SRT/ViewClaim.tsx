@@ -34,6 +34,7 @@ export interface BiharSRTClaimItem {
   payment3_verification_status: string;
 }
 
+<<<<<<< HEAD
 const DASH = '—';
 
 const fmtDate = (val?: string | null): string => {
@@ -50,8 +51,26 @@ const fmtMoney = (val?: string | number | null): string => {
   const n = parseFloat(String(val).replace(/[^0-9.-]/g, ''));
   if (isNaN(n)) return String(val);
   return `₹ ${n.toLocaleString('en-IN')}`;
+=======
+const fmtDate = (v: any) => {
+<<<<<<< HEAD
+  if (!v) return '-';
+=======
+  if (!v) return '—';
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
+  const d = new Date(String(v).replace(' ', 'T'));
+  if (isNaN(d.getTime())) return String(v);
+  return d.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 };
 
+<<<<<<< HEAD
 /* API may send null / "" / "null" for missing files - normalise to '' */
 const cleanFile = (v: unknown): string => {
   if (v === null || v === undefined) return '';
@@ -370,6 +389,7 @@ function KpiCard({ icon, tone, label, value, sub }: { icon: ReactNode; tone: Kpi
   );
 }
 
+<<<<<<< HEAD
 /* ── Status badge helpers ── */
 const claimBadgeClass = (s: BiharSRTClaimItem['claim_status']) =>
   s === 'Approved' ? 'success' : s === 'Rejected' ? 'danger' : 'warning';
@@ -381,6 +401,10 @@ const stepBadgeClass = (s: string) => {
   return 'warning';
 };
 
+=======
+=======
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 export function BiharSRTInstallationViewClaim() {
   const [claims, setClaims] = useState<BiharSRTClaimItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -434,7 +458,12 @@ export function BiharSRTInstallationViewClaim() {
           ? String(item.inst_claim_update_by) === loginId && loginName
             ? loginName
             : `User #${item.inst_claim_update_by}`
+<<<<<<< HEAD
           : DASH;
+=======
+<<<<<<< HEAD
+          : '-';
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 
         return {
           id: item.id ?? idx + 1,
@@ -443,16 +472,56 @@ export function BiharSRTInstallationViewClaim() {
           site_name: item.site_name || DASH,
           claim_raised_date: fmtDate(item.inst_claim_date),
           claim_invoice: cleanFile(item.inst_claim_invoice),
+<<<<<<< HEAD
           claim_amount: fmtMoney(item.inst_claim_amount),
+=======
+          claim_amount:
+            item.inst_claim_amount !== null && item.inst_claim_amount !== undefined && item.inst_claim_amount !== ''
+              ? `₹ ${item.inst_claim_amount}`
+              : '-',
+=======
+          : '—';
+
+        return {
+          id: item.id ?? idx + 1,
+          state: item.state || '—',
+          district: item.district || '—',
+          site_name: item.site_name || '—',
+          claim_raised_date: fmtDate(item.inst_claim_date),
+          claim_invoice: item.inst_claim_invoice || '—',
+          claim_amount:
+            item.inst_claim_amount !== null && item.inst_claim_amount !== undefined && item.inst_claim_amount !== ''
+              ? `₹ ${item.inst_claim_amount}`
+              : '—',
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           claim_update_date: fmtDate(item.inst_claim_update_date),
           claim_update_by: updateBy,
           claim_status: statusVal,
+<<<<<<< HEAD
           installation_inspection: inspCode === 1 ? 'Approved' : inspCode === 2 ? 'Rejected' : 'Pending',
           document_status: docCode === 2 ? 'Approved' : docCode === 3 ? 'Rejected' : 'Pending',
+=======
+          installation_inspection: inspCode === 1 ? 'Verified' : inspCode === 2 ? 'Completed' : 'Pending',
+          document_status: docCode === 1 ? 'Verified' : docCode === 2 ? 'Rejected' : 'Pending',
+<<<<<<< HEAD
+>>>>>>> 0a9f33d8b515eb6a30351a35173b46ca9d9e00b9
           generation_image: cleanFile(item.inst_gen_image),
           loger_image: cleanFile(item.inst_rms_loger_image),
           payment3_verification_status:
             pay3Status === 1 ? 'Verified' : pay3Status === 2 ? 'Rejected' : pay3Raised === 1 ? 'Pending Scrutiny' : 'Not Raised',
+=======
+          generation_image: item.inst_gen_image || '',
+          loger_image: item.inst_rms_loger_image || '',
+          payment3_verification_status:
+            pay3Status === 1
+              ? 'Verified'
+              : pay3Status === 2
+              ? 'Rejected'
+              : pay3Raised === 1
+              ? 'Pending Scrutiny'
+              : 'Not Raised',
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
         };
       });
 
@@ -486,8 +555,13 @@ export function BiharSRTInstallationViewClaim() {
       setErrorMsg('');
       setSuccessMsg('');
       const isApprove = claimStatusChoice === '1';
+<<<<<<< HEAD
       // Backend payload code: Approved = 2, Rejected = 3
       const statusToSend = isApprove ? 2 : 3;
+=======
+      // NOTE: Reject par 1 (Pending) ja raha hai. Backend confirm ho to 3 kar dena: isApprove ? 2 : 3
+      const statusToSend = isApprove ? 2 : 1;
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
       await biharAdminService.updateSrtClaimStatus({
         id: Number(actionItem.id),
         status: statusToSend,
@@ -783,13 +857,47 @@ export function BiharSRTInstallationViewClaim() {
                       <td className="ax-table__td">{r.state}</td>
                       <td className="ax-table__td"><b>{r.district}</b></td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{r.site_name}</td>
+<<<<<<< HEAD
                       <td className="ax-table__td">{r.claim_raised_date}</td>
                       <td className="ax-table__td">
+=======
+                      <td className="ax-table__td ax-num">{r.claim_raised_date}</td>
+<<<<<<< HEAD
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
                         <MediaFileThumbnail
                           file={r.claim_invoice}
                           alt="Claim Invoice"
                           onClick={(url) => setLightbox({ title: `Claim Invoice - ${r.site_name}`, url })}
                         />
+=======
+                      <td className="ax-table__td">
+                        {r.claim_invoice && r.claim_invoice !== '—' ? (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              color: '#2563eb',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              fontSize: 12,
+                            }}
+                            onClick={() => setPreviewModal({ title: `Invoice: ${r.claim_invoice.split('/').pop()}`, url: resolveBiharMediaUrl(r.claim_invoice) })}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 14, height: 14 }}>
+                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                              <polyline points="14 2 14 8 20 8" />
+                            </svg>
+                            {r.claim_invoice.split('/').pop()}
+                          </span>
+                        ) : (
+                          <span style={{ color: '#94a3b8' }}>—</span>
+                        )}
+                      </td>
+                      <td className="ax-table__td" style={{ fontWeight: 700, color: '#047857' }}>
+                        {r.claim_amount}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{r.claim_amount}</td>
                       <td className="ax-table__td">{r.claim_update_date}</td>
@@ -819,16 +927,54 @@ export function BiharSRTInstallationViewClaim() {
                           onClick={(url) => setLightbox({ title: `Loger Image - ${r.site_name}`, url })}
                         />
                       </td>
+<<<<<<< HEAD
                       <td className="ax-table__td">
                         {r.payment3_verification_status === 'Not Raised' ? (
                           <span className="ax-badge ax-badge--soft" style={{ ...badgeStyle, fontWeight: 600, color: 'var(--ax-text-muted)' }}>
                             Not Raised
                           </span>
+=======
+                      <td className="ax-table__td">{r.payment3_verification_status}</td>
+
+                      {/* Action: Verify Claim / Locked (same pattern as ULA) */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+<<<<<<< HEAD
+                        {isLocked ? (
+                          <button
+                            type="button"
+                            disabled
+                            title={`Claim has been ${r.claim_status} (Locked)`}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                              padding: '4px 10px', borderRadius: 6, background: '#f1f5f9', color: '#94a3b8',
+                              border: '1px solid #e2e8f0', fontSize: 11, fontWeight: 700, cursor: 'not-allowed',
+                            }}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            Locked
+                          </button>
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
                         ) : (
                           <span className={`ax-badge ax-badge--soft ax-badge--${stepBadgeClass(r.payment3_verification_status)}`} style={badgeStyle}>
                             {r.payment3_verification_status}
                           </span>
                         )}
+=======
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionItem(r);
+                            setClaimStatusChoice('1');
+                          }}
+                          className="ax-btn ax-btn--primary ax-btn--sm"
+                          style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
+                        >
+                          Action
+                        </button>
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
@@ -991,6 +1137,7 @@ export function BiharSRTInstallationViewClaim() {
               background: '#ffffff', borderRadius: 12, maxWidth: '90vw', maxHeight: '90vh', overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column',
             }}
+<<<<<<< HEAD
           >
             <div
               style={{
@@ -1014,10 +1161,116 @@ export function BiharSRTInstallationViewClaim() {
                   onClick={() => setLightbox(null)}
                   aria-label="Close preview"
                   style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18, color: '#64748b', lineHeight: 1 }}
+=======
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bihar-srt-claim-status-title"
+          >
+            <div
+              style={{
+                background: '#ffffff',
+                borderRadius: 16,
+                width: '100%',
+                maxWidth: 520,
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                overflow: 'hidden',
+              }}
+            >
+              {/* Header */}
+              <div
+                style={{
+                  padding: '22px 24px 18px',
+                  borderBottom: '1px solid #e2e8f0',
+                  background: '#f0f4fa',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <h3 id="bihar-srt-claim-status-title" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#111827' }}>
+                    Verify Claim Status
+                  </h3>
+                  <p style={{ margin: '6px 0 0', fontSize: 12, color: '#64748b' }}>
+                    Site: {actionItem.site_name} • District: {actionItem.district} • ID: #{actionItem.id}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActionItem(null)}
+                  disabled={submitting}
+                  aria-label="Close modal"
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 20, lineHeight: 1, color: '#64748b', padding: 2 }}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                 >
                   ✕
                 </button>
               </div>
+<<<<<<< HEAD
+=======
+
+              {/* Status-only form */}
+              <form onSubmit={handleUpdateClaimStatus} style={{ padding: 24 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 4 }}>
+                  <label htmlFor="bihar_srt_claim_status" style={{ fontSize: 12, fontWeight: 700, color: '#1f2937' }}>
+                    Claim Decision <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <select
+                    id="bihar_srt_claim_status"
+                    value={claimStatusChoice}
+                    onChange={(e) => setClaimStatusChoice(e.target.value as '1' | '2')}
+                    required
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      minHeight: 40,
+                      border: '1px solid #cbd5e1',
+                      borderRadius: 9,
+                      padding: '9px 12px',
+                      background: '#fff',
+                      color: '#475569',
+                      fontSize: 13,
+                      outline: 'none',
+                    }}
+                  >
+                    <option value="1">Approved</option>
+                    <option value="2">Rejected</option>
+                  </select>
+                </div>
+
+                {/* Footer buttons */}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: 10,
+                    margin: '24px -24px -24px',
+                    padding: '16px 24px',
+                    background: '#f0f4fa',
+                    borderTop: '1px solid #e2e8f0',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActionItem(null)}
+                    className="ax-btn ax-btn--secondary ax-btn--sm"
+                    disabled={submitting}
+                    style={{ borderRadius: 12, minHeight: 40, padding: '9px 16px' }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="ax-btn ax-btn--primary ax-btn--sm"
+                    disabled={submitting}
+                    style={{ borderRadius: 12, minHeight: 40, padding: '9px 20px', background: '#2858c9', borderColor: '#2858c9' }}
+                  >
+                    {submitting ? 'Submitting…' : 'Submit Status'}
+                  </button>
+                </div>
+              </form>
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             </div>
             <div
               style={{
@@ -1025,6 +1278,7 @@ export function BiharSRTInstallationViewClaim() {
                 background: '#0f172a', minWidth: 320, minHeight: 240, maxHeight: '80vh', overflow: 'auto',
               }}
             >
+<<<<<<< HEAD
               {/\.(pdf)($|\?)/i.test(lightbox.url) ? (
                 <iframe
                   src={lightbox.url}
@@ -1057,13 +1311,44 @@ export function BiharSRTInstallationViewClaim() {
                   }}
                 />
               )}
+=======
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>{previewModal.title}</h3>
+                <button
+                  type="button"
+                  onClick={() => setPreviewModal(null)}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 18, color: '#64748b' }}
+                >
+                  ✕
+                </button>
+              </div>
+              <div style={{ padding: 20, textAlign: 'center' }}>
+                {previewModal.url.toLowerCase().endsWith('.pdf') ? (
+                  <iframe
+                    src={previewModal.url}
+                    title={previewModal.title}
+                    style={{ width: '100%', height: 450, border: 'none', borderRadius: 8 }}
+                  />
+                ) : (
+                  <img
+                    src={previewModal.url}
+                    alt={previewModal.title}
+                    style={{ maxWidth: '100%', maxHeight: 450, borderRadius: 8, objectFit: 'contain' }}
+                  />
+                )}
+              </div>
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             </div>
           </div>
         </div>
       )}
     </div>
   );
+<<<<<<< HEAD
 }
 
 export const ViewClaim = BiharSRTInstallationViewClaim;
 export default BiharSRTInstallationViewClaim;
+=======
+}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974

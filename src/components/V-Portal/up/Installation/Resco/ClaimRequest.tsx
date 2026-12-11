@@ -451,6 +451,7 @@ const footerStyle: CSSProperties = {
 };
 const centerCell: CSSProperties = { textAlign: 'center', padding: 24 };
 
+<<<<<<< HEAD
 // Table Column Headers matching EXACT format
 const RESCO_PAYMENT_HEADERS = [
   'S.No.',
@@ -467,6 +468,257 @@ const RESCO_PAYMENT_HEADERS = [
   'Payment Remarks',
   'Payment Status',
   'Action',
+=======
+  const invoiceUrl = item.invoice ? resolveUpMediaUrl(item.invoice) : '';
+
+  return (
+    <Modal open={open} onClose={onClose} labelledBy="resco-view-title" dialogClass="ax-modal__dialog--md" dialogStyle={{ maxWidth: 620 }}>
+      <div className="ax-modal__header">
+        <div>
+          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ax-accent, #2563eb)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Resco Installation
+          </span>
+          <h3 id="resco-view-title" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ax-text, #0f172a)' }}>
+            Claim Details <span style={{ fontWeight: 400, color: 'var(--ax-text-muted)' }}>(#{item.id})</span>
+          </h3>
+        </div>
+        <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">{X_ICON}</button>
+      </div>
+
+      <div className="ax-modal__body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {/* Claim Info */}
+        <div style={{ padding: 14, borderRadius: 10, background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)' }}>
+          <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700 }}>Claim Information</h4>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 12.5 }}>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Claim Type: </span><strong>{txt(item.claim)}</strong></div>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Date: </span><strong>{txt(item.date)}</strong></div>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Sites: </span><strong>{txt(item.sites)}</strong></div>
+            <div>
+              <span style={{ color: 'var(--ax-text-muted)' }}>Amount: </span>
+              <strong style={{ color: 'var(--ax-accent, #2563eb)' }}>{item.amount ? `₹${Number(item.amount).toLocaleString('en-IN')}` : DASH}</strong>
+            </div>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Remarks: </span><strong>{txt(item.remarks)}</strong></div>
+            <div>
+              <span style={{ color: 'var(--ax-text-muted)' }}>Status: </span>
+              <span className={`ax-badge ax-badge--soft ${item.status === 2 ? 'ax-badge--success' : 'ax-badge--warning'}`}>
+                {item.status === 2 ? 'Approved' : 'Pending'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Payment Info */}
+        <div style={{ padding: 14, borderRadius: 10, background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)' }}>
+          <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700 }}>Payment Details</h4>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 12.5 }}>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Payment Amount: </span><strong>{item.payment_amount ? `₹${Number(item.payment_amount).toLocaleString('en-IN')}` : DASH}</strong></div>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Payment Balance: </span><strong>{item.payment_balance ? `₹${Number(item.payment_balance).toLocaleString('en-IN')}` : DASH}</strong></div>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Payment Date: </span><strong>{txt(item.payment_date)}</strong></div>
+            <div><span style={{ color: 'var(--ax-text-muted)' }}>Payment Remarks: </span><strong>{txt(item.payment_remarks)}</strong></div>
+            <div>
+              <span style={{ color: 'var(--ax-text-muted)' }}>Payment Status: </span>
+              <span className={`ax-badge ax-badge--soft ${item.payment_status === 1 ? 'ax-badge--success' : 'ax-badge--warning'}`}>
+                {item.payment_status === 1 ? 'Complete' : 'Pending'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {invoiceUrl && (
+          <a href={invoiceUrl} target="_blank" rel="noopener noreferrer" className="ax-btn ax-btn--ghost ax-btn--sm" style={{ alignSelf: 'flex-start' }}>
+            View Invoice ↗
+          </a>
+        )}
+      </div>
+
+      <div className="ax-modal__footer">
+        <button type="button" className="ax-btn ax-btn--primary" onClick={onClose}>Close</button>
+      </div>
+    </Modal>
+  );
+}
+
+/* ───────── Claim Submission Modal ───────── */
+function ClaimModal({
+  open,
+  title,
+  claimType,
+  milestone,
+  onClose,
+  onSubmit,
+  submitting,
+  verifiedSites,
+  loadingSites,
+}: {
+  open: boolean;
+  title: string;
+  claimType: string;
+  milestone: number;
+  onClose: () => void;
+  onSubmit: (
+    e: FormEvent,
+    data: { siteId: string; siteName: string; amount: string; invoice: File | null; remarks: string }
+  ) => void;
+  submitting: boolean;
+  verifiedSites: UpRescoVerifiedSite[];
+  loadingSites: boolean;
+}) {
+  const [selectedSiteId, setSelectedSiteId] = useState('');
+  const [amount, setAmount] = useState('');
+  const [invoice, setInvoice] = useState<File | null>(null);
+  const [remarks, setRemarks] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setSelectedSiteId('');
+      setAmount('');
+      setInvoice(null);
+      setRemarks('');
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  const selectedSite = verifiedSites.find((s) => String(s.id) === selectedSiteId);
+  const siteName = selectedSite ? selectedSite.site_name : '';
+
+  return (
+    <Modal open={open} onClose={onClose} labelledBy="resco-claim-title" dialogClass="ax-modal__dialog--md" dialogStyle={{ maxWidth: 540 }}>
+      <form onSubmit={(e) => onSubmit(e, { siteId: selectedSiteId, siteName, amount, invoice, remarks })}>
+        <div className="ax-modal__header">
+          <div>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ax-accent, #2563eb)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Resco Installation Claim
+            </span>
+            <h4 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)' }} id="resco-claim-title">
+              {title}
+            </h4>
+          </div>
+          <button type="button" className="ax-modal__close" onClick={onClose} disabled={submitting} aria-label="Close dialog">{X_ICON}</button>
+        </div>
+
+        <div className="ax-modal__body" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Select Site */}
+          <div className="ax-modern-field">
+            <label className="ax-modern-label" htmlFor="claim_site_select">
+              <span>Select Site</span>
+              <span className="ax-modern-req">*</span>
+            </label>
+            <select
+              id="claim_site_select"
+              required
+              className="ax-input"
+              value={selectedSiteId}
+              onChange={(e) => setSelectedSiteId(e.target.value)}
+              disabled={submitting}
+              style={{ width: '100%', height: 42 }}
+            >
+              <option value="">-- Select Site --</option>
+              {verifiedSites.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.site_name || `Site #${s.id}`} {s.district ? `(${s.district})` : ''} {s.sanction_load ? `[${s.sanction_load} kW]` : ''}
+                </option>
+              ))}
+            </select>
+            {loadingSites ? (
+              <span style={{ fontSize: 11, color: 'var(--ax-accent, #2563eb)' }}>
+                Loading verified sites…
+              </span>
+            ) : verifiedSites.length === 0 ? (
+              <span style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)' }}>
+                No verified sites available from server.
+              </span>
+            ) : null}
+          </div>
+
+          {/* Invoice */}
+          <div className="ax-modern-field">
+            <label className="ax-modern-label" htmlFor="claim_invoice_file">
+              <span>Invoice</span>
+              <span className="ax-modern-req">*</span>
+            </label>
+            <input
+              id="claim_invoice_file"
+              type="file"
+              required
+              accept=".pdf,image/*"
+              className="ax-input"
+              style={{ padding: '8px 12px', height: 'auto', width: '100%' }}
+              onChange={(e) => setInvoice(e.target.files?.[0] || null)}
+              disabled={submitting}
+            />
+            {invoice && (
+              <div style={{ fontSize: 12, color: '#16a34a', fontWeight: 600, marginTop: 4 }}>
+                Selected: {invoice.name} ({(invoice.size / 1024).toFixed(1)} KB)
+              </div>
+            )}
+          </div>
+
+          {/* Amount */}
+          <div className="ax-modern-field">
+            <label className="ax-modern-label" htmlFor="claim_amount">
+              <span>Amount</span>
+              <span className="ax-modern-req">*</span>
+            </label>
+            <input
+              id="claim_amount"
+              type="number"
+              required
+              min="1"
+              step="any"
+              className="ax-input"
+              placeholder="Enter Amount"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              disabled={submitting}
+              style={{ width: '100%', height: 42 }}
+            />
+          </div>
+
+          {/* Remarks */}
+          <div className="ax-modern-field">
+            <label className="ax-modern-label" htmlFor="claim_remarks">
+              <span>Remarks</span>
+            </label>
+            <textarea
+              id="claim_remarks"
+              className="ax-input"
+              placeholder="Enter Remarks..."
+              rows={3}
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              disabled={submitting}
+              style={{ width: '100%', padding: '10px 12px' }}
+            />
+          </div>
+        </div>
+
+        <div className="ax-modal__footer">
+          <button type="button" className="ax-btn ax-btn--secondary" onClick={onClose} disabled={submitting}>Cancel</button>
+          <button type="submit" className="ax-btn ax-btn--primary" disabled={submitting || !selectedSiteId || !amount.trim() || !invoice}>
+            {submitting ? 'Submitting…' : 'Submit Claim'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/* ───────── Export Columns ───────── */
+const EXPORT_COLS: ExportColumn<Row>[] = [
+  { header: 'S.No.', accessor: (_: any, idx?: number) => (idx !== undefined ? idx + 1 : 1) },
+  { header: 'Date', accessor: (r: any) => r.date || DASH },
+  { header: 'Claim', accessor: (r: any) => r.claim || DASH },
+  { header: 'Sites', accessor: (r: any) => String(r.sites ?? DASH) },
+  { header: 'Amount', accessor: (r: any) => (r.amount ? `₹${Number(r.amount).toLocaleString('en-IN')}` : DASH) },
+  { header: 'Remarks', accessor: (r: any) => r.remarks || DASH },
+  { header: 'Status', accessor: (r: any) => (r.status === 2 ? 'Approved' : 'Pending') },
+  { header: 'Payment Amount', accessor: (r: any) => (r.payment_amount ? `₹${Number(r.payment_amount).toLocaleString('en-IN')}` : DASH) },
+  { header: 'Payment Balance', accessor: (r: any) => (r.payment_balance ? `₹${Number(r.payment_balance).toLocaleString('en-IN')}` : DASH) },
+  { header: 'Payment Date', accessor: (r: any) => r.payment_date || DASH },
+  { header: 'Payment Remarks', accessor: (r: any) => r.payment_remarks || DASH },
+  { header: 'Payment Status', accessor: (r: any) => (r.payment_status === 1 ? 'Complete' : 'Pending') },
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 ];
 
 type TabKey = 'all' | 'pay40' | 'pay30_1' | 'pay30_2';

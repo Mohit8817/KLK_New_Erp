@@ -707,7 +707,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
     () => [
       { header: 'S.No.', accessor: (_r: UlaClaimItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'Date', accessor: (r: UlaClaimItem) => r.date },
-      { header: 'Vendor', accessor: (r: UlaClaimItem) => r.vendor || 'ETS Networks Pvt Ltd' },
+      { header: 'Vendor', accessor: (r: UlaClaimItem) => r.vendor || '—' },
       { header: 'Payment Type', accessor: (r: UlaClaimItem) => r.payment_type },
       {
         header: 'Sites',
@@ -1077,7 +1077,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{row.date}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor || 'ETS Networks Pvt Ltd'}
+                        {row.vendor || '—'}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: '#334155' }}>
                         {row.payment_type}
@@ -1234,6 +1234,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
               className="ax-btn ax-btn--secondary"
               onClick={() => setSelectedClaimForAction(null)}
               disabled={submittingAction}
+<<<<<<< HEAD
               style={{
                 padding: '8px 18px',
                 fontSize: 13,
@@ -1243,22 +1244,34 @@ const res = await biharAdminService.updateUlaClaimStatus({
                 color: '#334155',
                 border: '1px solid #cbd5e1',
               }}
+=======
+              style={{ padding: '6px 14px', fontSize: 13 }}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             >
               Cancel
             </button>
             <button
               type="button"
+<<<<<<< HEAD
               className="ax-btn ax-btn--primary"
               onClick={handleActionSubmit}
               disabled={submittingAction}
               style={{
                 padding: '8px 20px',
+=======
+              className="ax-button ax-button--primary"
+              onClick={handleActionSubmit}
+              disabled={submittingAction}
+              style={{
+                padding: '6px 18px',
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                 fontSize: 13,
                 fontWeight: 700,
                 borderRadius: 10,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
+<<<<<<< HEAD
                 background: '#2563eb',
                 borderColor: '#2563eb',
                 color: '#ffffff',
@@ -1267,6 +1280,14 @@ const res = await biharAdminService.updateUlaClaimStatus({
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
               {submittingAction ? 'Saving...' : 'Save Claim Status'}
+=======
+                background: actionStatus === '1' ? '#10b981' : actionStatus === '2' ? '#ef4444' : '#2563eb',
+                borderColor: actionStatus === '1' ? '#10b981' : actionStatus === '2' ? '#ef4444' : '#2563eb',
+              }}
+            >
+              {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+              {submittingAction ? 'Updating...' : actionStatus === '1' ? 'Approve Claim' : actionStatus === '2' ? 'Reject Claim' : 'Save Status'}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             </button>
           </>
         }
@@ -1364,7 +1385,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
         open={Boolean(previewInvoiceDetails)}
         onClose={() => setPreviewInvoiceDetails(null)}
         title={`Tax Invoice: ${previewInvoiceDetails?.invoice}`}
-        subtitle={previewInvoiceDetails ? `Vendor: ${previewInvoiceDetails.vendor || 'ETS Networks Pvt Ltd'}` : ''}
+        subtitle={previewInvoiceDetails ? `Vendor: ${previewInvoiceDetails.vendor || '—'}` : ''}
         maxWidth={560}
         footer={
           <button

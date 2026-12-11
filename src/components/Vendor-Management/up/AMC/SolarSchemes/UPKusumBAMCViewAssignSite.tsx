@@ -217,7 +217,11 @@ export function UPKusumBAMCViewAssignSite() {
     });
   }, [assigns, searchQuery, districtFilter, amcTypeFilter]);
 
+<<<<<<< HEAD
   const pagination = usePagination(filteredAssigns, { initialPageSize: 100 });
+=======
+  const pagination = usePagination(filteredAssigns, { initialPageSize: 50 });
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
 
   const exportCols = useMemo<ExportColumn<UpKusumBAmcAssignedRecord>[]>(
     () => [
@@ -526,7 +530,11 @@ export function UPKusumBAMCViewAssignSite() {
                                   padding: 0,
                                 }}
                               >
+<<<<<<< HEAD
                                 +{sites.length - 2} more beneficiary(ies) - View all ↗
+=======
+                                +{sites.length - 2} more beneficiary(ies) — View all ↗
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                               </button>
                             )}
                           </div>
