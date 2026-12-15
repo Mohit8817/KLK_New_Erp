@@ -1,5 +1,7 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+﻿import { CommonTaskAssignByMe } from '../../shared';
 
-export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['up.task.by-me']} />;
+export function TaskAssignByMe() {
+  return <CommonTaskAssignByMe state="up" />;
 }
+
+export default TaskAssignByMe;

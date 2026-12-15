@@ -483,6 +483,8 @@ export interface UploadDropzoneProps {
   onRemove?: () => void;
   onClear?: () => void;
   error?: string;
+  compact?: boolean;
+  placeholderText?: string;
 }
 
 export function UploadDropzone({
@@ -502,6 +504,8 @@ export function UploadDropzone({
   onRemove,
   onClear,
   error,
+  compact = false,
+  placeholderText,
 }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -601,31 +605,36 @@ export function UploadDropzone({
             ? '#fbfcfd'
             : '#ffffff',
           opacity: disabled ? 0.75 : 1,
-          padding: file || preview ? '12px 14px' : '22px 16px',
+          padding: compact
+            ? '6px 10px'
+            : file || preview
+            ? '12px 14px'
+            : '22px 16px',
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: compact ? 'row' : 'column',
           alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
+          justifyContent: compact && !(file || preview) ? 'space-between' : 'center',
+          textAlign: compact ? 'left' : 'center',
+          gap: compact ? 8 : undefined,
           cursor: disabled ? 'not-allowed' : 'pointer',
           transition: 'all 0.2s ease',
-          minHeight: 110,
+          minHeight: compact ? 46 : 110,
         }}
       >
         {file || preview ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textAlign: 'left' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 8, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, textAlign: 'left', flex: 1 }}>
               {preview ? (
                 <img
                   src={preview}
                   alt={label}
-                  style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1' }}
+                  style={{ width: compact ? 30 : 44, height: compact ? 30 : 44, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', flexShrink: 0 }}
                 />
               ) : (
                 <div
                   style={{
-                    width: 36,
-                    height: 36,
+                    width: compact ? 28 : 36,
+                    height: compact ? 28 : 36,
                     borderRadius: '50%',
                     background: '#ecfdf5',
                     color: '#10b981',
@@ -635,18 +644,20 @@ export function UploadDropzone({
                     flexShrink: 0,
                   }}
                 >
-                  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <svg width={compact ? 14 : 18} height={compact ? 14 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                     <path d="M20 6L9 17l-5-5" />
                   </svg>
                 </div>
               )}
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: compact ? 12 : 13, fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {file ? file.name : effectiveExisting || label}
                 </div>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                  {file ? `${(file.size / 1024).toFixed(0)} KB · Ready to upload` : 'File selected'}
-                </div>
+                {!compact && (
+                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                    {file ? `${(file.size / 1024).toFixed(0)} KB · Ready to upload` : 'File selected'}
+                  </div>
+                )}
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
@@ -655,12 +666,58 @@ export function UploadDropzone({
               type="button"
               className="ax-btn ax-btn--ghost ax-btn--sm"
               onClick={handleClear}
-              style={{ color: '#ef4444', flexShrink: 0 }}
+              style={{ color: '#ef4444', flexShrink: 0, paddingInline: compact ? 6 : undefined }}
             >
               Remove
             </button>
             </div>
           </div>
+        ) : compact ? (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+              <div
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 6,
+                  background: '#eff6ff',
+                  color: '#2563eb',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {effectiveExisting ? effectiveExisting : placeholderText || 'Choose file or drag & drop'}
+                </div>
+                <div style={{ fontSize: 10.5, color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {effectiveExisting ? 'Click to replace file' : effectiveHelper}
+                </div>
+              </div>
+            </div>
+            <span
+              style={{
+                padding: '3px 9px',
+                borderRadius: 6,
+                background: '#eff4fc',
+                color: '#2559bf',
+                border: '1px solid #bfd3f8',
+                fontSize: 11,
+                fontWeight: 700,
+                flexShrink: 0,
+              }}
+            >
+              Browse
+            </span>
+          </>
         ) : (
           <>
             <div
@@ -683,7 +740,7 @@ export function UploadDropzone({
               </svg>
             </div>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>
-              Click to upload or drag & drop installation work order document
+              {placeholderText || 'Click to upload or drag & drop file'}
             </div>
             <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
               {effectiveExisting ? `Current file: ${effectiveExisting} (upload new to replace)` : effectiveHelper}
@@ -896,7 +953,7 @@ export function MediaFileThumbnail({
 
   const activeUrl = effectiveCandidates[candidateIdx] || url || '';
   const isPdf = /\.pdf($|\?)/i.test(activeUrl);
-  const isImage = !isPdf && (/\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(activeUrl) || !/\.[a-z0-9]{2,5}($|\?)/i.test(activeUrl));
+  const isImage = !isPdf && (/\.(jpe?g|png|webp|gif|bmp|svg|avif)($|\?)/i.test(activeUrl) || !/\.[a-z0-9]{2,5}($|\?)/i.test(activeUrl));
   const displayTitle = title || alt || filename || 'File Preview';
 
   const handleClick = () => {

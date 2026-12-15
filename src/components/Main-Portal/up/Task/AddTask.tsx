@@ -1,5 +1,7 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+﻿import { CommonAddTaskAssign } from '../../shared';
 
-export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['up.task.add']} />;
+export function AddTask() {
+  return <CommonAddTaskAssign state="up" />;
 }
+
+export default AddTask;

@@ -28,6 +28,7 @@ export const TRIPURA_MAIN_APIS = {
     editFetch: (id: string) => `${TR_TREDA_BASE}/edit?id=${encodeURIComponent(id)}`,
     update: `${TR_TREDA_BASE}/update`,
     updateMethod: 'POST',
+    submitFormat: 'json',
     upload: `${TR_TREDA_BASE}/upload-import-store`,
   } satisfies MainPortalApiEndpoints,
 

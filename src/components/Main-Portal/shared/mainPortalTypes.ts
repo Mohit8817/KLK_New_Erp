@@ -32,6 +32,12 @@ export interface MainPortalFormFieldConfig {
   placeholder?: string;
   defaultValue?: string;
   dateFormat?: 'Y-m-d' | 'd-m-Y';
+  min?: number;
+  max?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  patternMessage?: string;
   helperText?: string;
   accept?: string;
   maxSizeMb?: number;
@@ -39,6 +45,8 @@ export interface MainPortalFormFieldConfig {
   rows?: number;
   options?: SelectOption[] | string[];
   optionsKey?: string;
+  optionValueKey?: string;
+  optionLabelKey?: string;
   dependsOn?: string[];
   loadOptions?: (values: Record<string, any>) => Promise<SelectOption[]>;
   visibleWhen?: (values: Record<string, any>, isEditing: boolean) => boolean;
@@ -49,7 +57,7 @@ export interface MainPortalFormSectionConfig {
   title: string;
   pillLabel?: string;
   description?: string;
-  columns?: 1 | 2 | 3;
+  columns?: 1 | 2 | 3 | 4;
   fields: MainPortalFormFieldConfig[];
 }
 
@@ -69,7 +77,7 @@ export interface MainPortalColumnConfig {
   key: string;
   header: string;
   keys?: string[];
-  kind?: 'text' | 'strong' | 'accent' | 'monospace' | 'badge' | 'clamp' | 'image' | 'date';
+  kind?: 'text' | 'strong' | 'accent' | 'monospace' | 'badge' | 'clamp' | 'image' | 'date' | 'serial_list' | 'billing_doc';
   badgeMap?: Record<
     string,
     { label: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'accent' }
@@ -144,6 +152,7 @@ export interface MainPortalModuleConfig {
     filters?: MainPortalFilterConfig[];
     columns: MainPortalColumnConfig[];
     detailGroups?: MainPortalDetailGroupConfig[];
+    allowActions?: boolean;
     allowEdit?: boolean;
     allowDelete?: boolean;
   };

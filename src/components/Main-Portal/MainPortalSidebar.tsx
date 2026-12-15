@@ -18,8 +18,9 @@ interface NavSubGroup {
 interface NavGroup {
   id: string;
   title: string;
-  icon: 'dashboard' | 'srt' | 'resco' | 'ssl' | 'shl' | 'swp' | 'complaints' | 'materials' | 'other' | 'task';
+  icon: 'dashboard' | 'srt' | 'resco' | 'ssl' | 'shl' | 'swp' | 'complaints' | 'materials' | 'other' | 'task' | 'logout';
   badge?: string;
+  to?: string;
   children: (NavLeaf | NavSubGroup)[];
 }
 
@@ -1560,6 +1561,121 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
       },
     ],
   },
+  /* ═══════════════════ JHARKHAND ═══════════════════ */
+  {
+    section: 'Jharkhand',
+    state: 'jharkhand',
+    groups: [
+      {
+        id: 'jh.dashboards',
+        title: 'Dashboards',
+        icon: 'dashboard',
+        children: [
+          { id: 'jh.db.shl', title: 'SHL Dashboard', to: '/main-portal/jharkhand/dashboard/shl' },
+          { id: 'jh.db.ssl', title: 'SSL Dashboard', to: '/main-portal/jharkhand/dashboard/ssl' },
+        ],
+      },
+      {
+        id: 'jh.shl',
+        title: 'SHL Module',
+        icon: 'shl',
+        children: [
+          {
+            id: 'jh.shl.detail',
+            title: 'SHL Detail',
+            children: [
+              { id: 'jh.shl.add', title: 'Add Data', to: '/main-portal/jharkhand/shl/add' },
+              { id: 'jh.shl.view', title: 'View Data', to: '/main-portal/jharkhand/shl/view' },
+              { id: 'jh.shl.upload', title: 'Upload Data', to: '/main-portal/jharkhand/shl/upload' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'jh.ssl',
+        title: 'SSL Module',
+        icon: 'ssl',
+        children: [
+          {
+            id: 'jh.ssl.detail',
+            title: 'SSL Detail',
+            children: [
+              { id: 'jh.ssl.add', title: 'Add Data', to: '/main-portal/jharkhand/ssl/add' },
+              { id: 'jh.ssl.view', title: 'View Data', to: '/main-portal/jharkhand/ssl/view' },
+              { id: 'jh.ssl.filter', title: 'Filter Data', to: '/main-portal/jharkhand/ssl/filter' },
+              { id: 'jh.ssl.upload', title: 'Upload Data', to: '/main-portal/jharkhand/ssl/upload' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'jh.materials',
+        title: 'Materials Detail',
+        icon: 'materials',
+        children: [
+          {
+            id: 'jh.mat.ho',
+            title: 'HO Dispatch',
+            children: [
+              { id: 'jh.ho.sim', title: 'Dispatch SIM No', to: '/main-portal/jharkhand/materials/ho-dispatch/sim' },
+              { id: 'jh.ho.panel', title: 'Dispatch Panel No', to: '/main-portal/jharkhand/materials/ho-dispatch/panel' },
+              { id: 'jh.ho.battery', title: 'Dispatch Battery No', to: '/main-portal/jharkhand/materials/ho-dispatch/battery' },
+              { id: 'jh.ho.imei', title: 'Dispatch IMEI No', to: '/main-portal/jharkhand/materials/ho-dispatch/imei' },
+            ],
+          },
+          {
+            id: 'jh.mat.prod',
+            title: 'Products Detail',
+            children: [
+              { id: 'jh.prod.add', title: 'Add Product', to: '/main-portal/jharkhand/materials/products/add' },
+              { id: 'jh.prod.view', title: 'View Product', to: '/main-portal/jharkhand/materials/products/view' },
+            ],
+          },
+          {
+            id: 'jh.mat.req',
+            title: 'Request Details',
+            children: [
+              { id: 'jh.req.add', title: 'Add Request', to: '/main-portal/jharkhand/materials/request/add' },
+              { id: 'jh.req.view', title: 'View Request', to: '/main-portal/jharkhand/materials/request/view' },
+            ],
+          },
+          {
+            id: 'jh.mat.disp',
+            title: 'Dispatch Details',
+            children: [
+              { id: 'jh.disp.in', title: 'Inhouse Dispatch', to: '/main-portal/jharkhand/materials/dispatch/inhouse' },
+              { id: 'jh.disp.vin', title: 'View Inhouse', to: '/main-portal/jharkhand/materials/dispatch/view-inhouse' },
+              { id: 'jh.disp.prod', title: 'Product Dispatch', to: '/main-portal/jharkhand/materials/dispatch/product' },
+              { id: 'jh.disp.out', title: 'View Outer', to: '/main-portal/jharkhand/materials/dispatch/view-outer' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'jh.other',
+        title: 'Other',
+        icon: 'other',
+        children: [
+          {
+            id: 'jh.other.task',
+            title: 'Task Assign',
+            children: [
+              { id: 'jh.task.add', title: 'Add Task Assign', to: '/main-portal/jharkhand/other/task-assign/add' },
+              { id: 'jh.task.view', title: 'View Task Assign', to: '/main-portal/jharkhand/other/task-assign/view' },
+              { id: 'jh.task.byme', title: 'Task Assign By Me', to: '/main-portal/jharkhand/other/task-assign/by-me' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'jh.logout',
+        title: 'Logout',
+        icon: 'logout',
+        to: '/pages/logout',
+        children: [],
+      },
+    ],
+  },
 ];
 
 export const MAIN_PORTAL_ROUTE_PATHS: string[] = [
@@ -1575,6 +1691,7 @@ export const MAIN_PORTAL_ROUTE_PATHS: string[] = [
   '/main-portal/goa',
   '/main-portal/tripura',
   '/main-portal/maharashtra',
+  '/main-portal/jharkhand',
   ...MAIN_PORTAL_NAVIGATION.flatMap((sec) =>
     sec.groups.flatMap((grp) =>
       grp.children.flatMap((c) => ('to' in c ? [c.to] : c.children.map((sc) => sc.to)))
@@ -1641,6 +1758,13 @@ function GroupIcon({ icon }: { icon: NavGroup['icon'] }) {
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 11l3 3L22 4" />
         <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+      </svg>
+    ),
+    logout: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <polyline points="16 17 21 12 16 7" />
+        <line x1="21" y1="12" x2="9" y2="12" />
       </svg>
     ),
   };
@@ -1750,6 +1874,24 @@ function MainPortalGroupItem({
   filter: string;
   onNavigate?: () => void;
 }) {
+  if (group.to) {
+    return (
+      <div className="vp-sb__group">
+        <Link
+          to={group.to}
+          className="vp-sb__item-btn vp-sb__item-btn--group"
+          onClick={onNavigate}
+          title={group.title}
+          data-tooltip={group.title}
+          style={{ textDecoration: 'none' }}
+        >
+          <GroupIcon icon={group.icon} />
+          <span className="vp-sb__label">{group.title}</span>
+        </Link>
+      </div>
+    );
+  }
+
   const isLeafActive = (to: string) => currentPath === to || currentPath === `${to}/status-view`;
   const hasActiveChild = group.children.some((c) =>
     'to' in c ? isLeafActive(c.to) : c.children.some((sc) => isLeafActive(sc.to))

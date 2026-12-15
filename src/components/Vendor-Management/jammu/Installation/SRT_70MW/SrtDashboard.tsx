@@ -1866,10 +1866,6 @@ export function SrtDashboard() {
           </div>
         </section>
       </div>
-
-      <footer style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--ax-border, #e2e8f0)', textAlign: 'center', color: 'var(--ax-text-muted)', fontSize: 13 }}>
-        Copyright © ETS NETWORKS. All rights reserved.
-      </footer>
     </div>
   );
 }

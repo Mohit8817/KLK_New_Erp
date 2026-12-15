@@ -228,6 +228,33 @@ export const ARUNACHAL_DISTRICTS = [
 
 export const GOA_DISTRICTS = ['North Goa', 'South Goa'];
 
+export const JHARKHAND_DISTRICTS = [
+  'Bokaro',
+  'Chatra',
+  'Deoghar',
+  'Dhanbad',
+  'Dumka',
+  'East Singhbhum',
+  'Garhwa',
+  'Giridih',
+  'Godda',
+  'Gumla',
+  'Hazaribagh',
+  'Jamtara',
+  'Khunti',
+  'Koderma',
+  'Latehar',
+  'Lohardaga',
+  'Pakur',
+  'Palamu',
+  'Ramgarh',
+  'Ranchi',
+  'Sahibganj',
+  'Seraikela Kharsawan',
+  'Simdega',
+  'West Singhbhum',
+];
+
 export const TRIPURA_DISTRICTS = [
   'Dhalai',
   'Gomati',

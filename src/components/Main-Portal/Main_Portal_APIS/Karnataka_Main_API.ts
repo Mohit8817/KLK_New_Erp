@@ -19,6 +19,7 @@ export const KARNATAKA_MAIN_APIS = {
     SWP: {
       dashboard: `${KA_SWP_BASE}/dashboard`,
       list: `${KA_SWP_BASE}/view`,
+      viewFullData: (id: string) => `${KA_SWP_BASE}/view-all-data?id=${encodeURIComponent(id)}`,
       statusView: (status: string) => `${KA_SWP_BASE}/view-dashboard?status=${encodeURIComponent(status)}`,
       districtStatusView: (status: string, district: string) =>
         `${KA_SWP_BASE}/districtwise?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
@@ -26,6 +27,14 @@ export const KARNATAKA_MAIN_APIS = {
         `${KA_SWP_BASE}/phasewise?status=${encodeURIComponent(status)}&phase=${encodeURIComponent(phase)}`,
       vendorStatusView: (status: string, vendor: string) =>
         `${KA_SWP_BASE}/vendorwise?status=${encodeURIComponent(status)}&vendor=${encodeURIComponent(vendor)}`,
+      lookups: {
+        lotwise: (params: Record<string, any>) =>
+          `${KA_SWP_BASE}/lotwise?status=${encodeURIComponent(params.status ?? 'total')}&lot=${encodeURIComponent(params.lot ?? '')}`,
+      },
+      actions: {
+        billingDocument: (id: string) => `${KA_SWP_BASE}/billing-document?id=${encodeURIComponent(id)}`,
+        downloadAllImages: `${KA_SWP_BASE}/download-all-images`,
+      },
     } satisfies MainPortalApiEndpoints,
   },
 
@@ -36,6 +45,7 @@ export const KARNATAKA_MAIN_APIS = {
     editFetch: (id: string) => `${KA_SWP_BASE}/edit?id=${encodeURIComponent(id)}`,
     update: `${KA_SWP_BASE}/update`,
     updateMethod: 'POST',
+    submitFormat: 'formData',
     viewFullData: (id: string) => `${KA_SWP_BASE}/view-all-data?id=${encodeURIComponent(id)}`,
     dashboard: `${KA_SWP_BASE}/dashboard`,
     statusView: (status: string) => `${KA_SWP_BASE}/view-dashboard?status=${encodeURIComponent(status)}`,

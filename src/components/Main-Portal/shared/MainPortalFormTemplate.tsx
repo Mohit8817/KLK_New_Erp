@@ -42,12 +42,19 @@ const FORM_EXTRA_CSS = `
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 16px;
+    align-items: end;
   }
   .swp-inst-form .mp-form-grid--3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .swp-inst-form .mp-form-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .swp-inst-form .mp-form-grid--1 {
     grid-template-columns: 1fr;
+  }
+  @media (max-width: 1100px) {
+    .swp-inst-form .mp-form-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 900px) {
     .swp-inst-form .mp-form-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -56,7 +63,8 @@ const FORM_EXTRA_CSS = `
     .swp-inst-form .swp-field-span-2,
     .swp-inst-form .swp-field-span-full { grid-column: 1 / -1; }
     .swp-inst-form .mp-form-grid,
-    .swp-inst-form .mp-form-grid--3 { grid-template-columns: 1fr; }
+    .swp-inst-form .mp-form-grid--3,
+    .swp-inst-form .mp-form-grid--4 { grid-template-columns: 1fr; }
   }
 `;
 
@@ -91,6 +99,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
   const [filePreviews, setFilePreviews] = useState<Record<string, string | undefined>>({});
   const [existingFileNames, setExistingFileNames] = useState<Record<string, string | undefined>>({});
   const [initialLoading, setInitialLoading] = useState(true);
+  const [editLoadFailed, setEditLoadFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -114,6 +123,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
 
     const load = async () => {
       setInitialLoading(true);
+      setEditLoadFailed(false);
       setErrorMsg('');
       try {
         const initEndpoint =
@@ -121,15 +131,38 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
             ? config.apis.editFetch(editId)
             : config.apis.formInit;
 
-        const initRes = await mainPortalService.fetchFormInit(initEndpoint);
+        const initMethod =
+          isEditing && editId && config.apis.editFetch
+            ? 'GET'
+            : config.apis.formInitMethod || 'GET';
+
+        const [initRes, extraFormInitRes] = await Promise.all([
+          mainPortalService.fetchFormInit(initEndpoint, initMethod),
+          isEditing && config.apis.formInit && config.apis.formInit !== initEndpoint
+            ? mainPortalService.fetchFormInit(config.apis.formInit, config.apis.formInitMethod || 'GET')
+            : Promise.resolve(null),
+        ]);
         if (cancelled) return;
 
+        if (isEditing && initEndpoint && !initRes.apiConnected) {
+          setEditLoadFailed(true);
+          setErrorMsg(initRes.notice || `Unable to load ${config.title} record #${editId}.`);
+        }
+
         const initData = initRes.data || {};
+        const optionsSource = extraFormInitRes?.data ?? initData;
         const optsMap: Record<string, SelectOption[]> = {};
         sections.forEach((sec) => {
           sec.fields.forEach((f) => {
-            if (f.optionsKey && initData[f.optionsKey]) {
-              optsMap[f.name] = normalizeOptions(initData[f.optionsKey]);
+            if (f.optionsKey === '__root__' && optionsSource) {
+              optsMap[f.name] = normalizeOptions(optionsSource, f.optionValueKey, f.optionLabelKey);
+            } else if (f.optionsKey && optionsSource && !Array.isArray(optionsSource)) {
+              const rawOpts =
+                optionsSource[f.optionsKey] ??
+                (f.optionsKey === 'vendors' ? optionsSource.vendor : f.optionsKey === 'vendor' ? optionsSource.vendors : undefined);
+              if (rawOpts) {
+                optsMap[f.name] = normalizeOptions(rawOpts, f.optionValueKey, f.optionLabelKey);
+              }
             }
           });
         });
@@ -137,7 +170,16 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
         const hydrated = { ...defaults };
         const existingFiles: Record<string, string | undefined> = {};
         if (isEditing && initData && typeof initData === 'object') {
-          const record = initData.record || initData.item || initData.swp || initData.ssl || initData.data || initData;
+          const record =
+            initData.record ||
+            initData.item ||
+            initData.srt ||
+            initData.swp ||
+            initData.ssl ||
+            initData.shl ||
+            initData.treda ||
+            initData.data ||
+            initData;
           sections.forEach((sec) => {
             sec.fields.forEach((f) => {
               let rawVal = record[f.name];
@@ -155,6 +197,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                   village: 'f_village',
                   pincode: 'f_pincode',
                   document: 'inst_doc_status',
+                  wo_no: 'work_order_no',
                 };
                 const altKey = aliasMap[f.name] || (f.name === 'pincode' ? 'pin' : '');
                 if (altKey && record[altKey] !== undefined) rawVal = record[altKey];
@@ -164,10 +207,14 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                 const fileOrUrl = rawVal || record[`${f.name}_url`];
                 if (fileOrUrl) existingFiles[f.name] = String(fileOrUrl).split('/').pop();
               } else if (rawVal !== undefined && rawVal !== null) {
-                let valStr = String(rawVal);
-                if (f.type === 'date' && /^\d{2}-\d{2}-\d{4}$/.test(valStr)) {
-                  const [dd, mm, yyyy] = valStr.split('-');
-                  valStr = `${yyyy}-${mm}-${dd}`;
+                let valStr = String(rawVal).trim();
+                if (f.type === 'date') {
+                  if (/^\d{2}-\d{2}-\d{4}$/.test(valStr)) {
+                    const [dd, mm, yyyy] = valStr.split('-');
+                    valStr = `${yyyy}-${mm}-${dd}`;
+                  } else if (/^\d{4}-\d{2}-\d{2}/.test(valStr)) {
+                    valStr = valStr.slice(0, 10);
+                  }
                 }
                 hydrated[f.name] = valStr;
               }
@@ -278,10 +325,48 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
           }
-        } else if (f.required && !String(values[f.name] ?? '').trim()) {
-          setErrorMsg(`${f.label} is required.`);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          return;
+        } else {
+          const valStr = String(values[f.name] ?? '').trim();
+          if (f.required && !valStr) {
+            setErrorMsg(`${f.label} is required.`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          if (valStr) {
+            if (f.type === 'number') {
+              const numVal = Number(valStr);
+              if (Number.isNaN(numVal)) {
+                setErrorMsg(`${f.label} must be a valid number.`);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+              }
+              if (f.min !== undefined && numVal < f.min) {
+                setErrorMsg(`${f.label} must be at least ${f.min}.`);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+              }
+              if (f.max !== undefined && numVal > f.max) {
+                setErrorMsg(`${f.label} must not exceed ${f.max}.`);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+              }
+            }
+            if (f.minLength !== undefined && valStr.length < f.minLength) {
+              setErrorMsg(`${f.label} must be at least ${f.minLength} characters.`);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+            if (f.maxLength !== undefined && valStr.length > f.maxLength) {
+              setErrorMsg(`${f.label} must not exceed ${f.maxLength} characters.`);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+            if (f.pattern && !new RegExp(f.pattern).test(valStr)) {
+              setErrorMsg(f.patternMessage || `${f.label} format is invalid.`);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+          }
         }
       }
     }
@@ -298,30 +383,70 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
       return;
     }
 
-    const fd = new FormData();
-    if (isEditing && editId) fd.append('id', editId);
-    fd.append('state', config.state);
+    const hasSelectedFile = sections.some((sec) =>
+      sec.fields.some((f) => f.type === 'file' && Boolean(files[f.name]))
+    );
+    const useJsonSubmit =
+      !config.form?.isBulkUpload &&
+      (config.apis.submitFormat === 'json' ||
+        (config.apis.submitFormat === 'auto' && !hasSelectedFile));
 
-    sections.forEach((sec) => {
-      sec.fields.forEach((f) => {
-        if (f.visibleWhen && !f.visibleWhen(values, isEditing)) return;
-        if (f.type === 'file') {
-          if (files[f.name]) fd.append(f.name, files[f.name] as File);
-        } else {
+    const submitMethod = isEditing ? (config.apis.updateMethod || 'POST') : 'POST';
+    let payload: FormData | Record<string, any>;
+
+    if (useJsonSubmit) {
+      const jsonBody: Record<string, any> = {};
+      if (isEditing && editId) jsonBody.id = Number(editId) || editId;
+      if (!config.apis.submitFormat) jsonBody.state = config.state;
+
+      sections.forEach((sec) => {
+        sec.fields.forEach((f) => {
+          if (f.visibleWhen && !f.visibleWhen(values, isEditing)) return;
+          if (f.type === 'file') return;
           let valStr = String(values[f.name] ?? '').trim();
           if (f.type === 'date' && f.dateFormat === 'd-m-Y' && /^\d{4}-\d{2}-\d{2}$/.test(valStr)) {
             const [yyyy, mm, dd] = valStr.split('-');
             valStr = `${dd}-${mm}-${yyyy}`;
           }
-          fd.append(f.name, valStr);
-        }
+          if (!valStr && !f.required) {
+            jsonBody[f.name] = null;
+          } else if (f.type === 'number' && valStr !== '') {
+            const parsed = Number(valStr);
+            jsonBody[f.name] = Number.isNaN(parsed) ? valStr : parsed;
+          } else {
+            jsonBody[f.name] = valStr;
+          }
+        });
       });
-    });
+      payload = jsonBody;
+    } else {
+      const fd = new FormData();
+      if (isEditing && editId) fd.append('id', editId);
+      fd.append('state', config.state);
+
+      sections.forEach((sec) => {
+        sec.fields.forEach((f) => {
+          if (f.visibleWhen && !f.visibleWhen(values, isEditing)) return;
+          if (f.type === 'file') {
+            if (files[f.name]) fd.append(f.name, files[f.name] as File);
+          } else {
+            let valStr = String(values[f.name] ?? '').trim();
+            if (f.type === 'date' && f.dateFormat === 'd-m-Y' && /^\d{4}-\d{2}-\d{2}$/.test(valStr)) {
+              const [yyyy, mm, dd] = valStr.split('-');
+              valStr = `${dd}-${mm}-${yyyy}`;
+            }
+            if (valStr !== '' || f.required) {
+              fd.append(f.name, valStr);
+            }
+          }
+        });
+      });
+      payload = fd;
+    }
 
     setLoading(true);
     try {
-      const submitMethod = isEditing ? (config.apis.updateMethod || 'POST') : 'POST';
-      const res = await mainPortalService.submitForm(endpoint, fd, submitMethod);
+      const res = await mainPortalService.submitForm(endpoint, payload, submitMethod);
       setSuccessMsg(res?.message || `${config.title} ${isEditing ? 'updated' : 'saved'} successfully!`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (config.viewRoute) {
@@ -341,11 +466,25 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
     const map: Record<string, SelectOption[]> = {};
     sections.forEach((sec) => {
       sec.fields.forEach((f) => {
-        map[f.name] = dynamicOptions[f.name]?.length ? dynamicOptions[f.name] : toOptionList(f.options);
+        const dynOpts = dynamicOptions[f.name] || [];
+        const staticOpts = toOptionList(f.options);
+        const base: SelectOption[] = [];
+        const seen = new Set<string>();
+        [...dynOpts, ...staticOpts].forEach((o) => {
+          if (!seen.has(o.value)) {
+            seen.add(o.value);
+            base.push(o);
+          }
+        });
+        const curVal = String(values[f.name] ?? '').trim();
+        if (f.type === 'select' && curVal && !base.some((o) => o.value === curVal)) {
+          base.unshift({ value: curVal, label: curVal });
+        }
+        map[f.name] = base;
       });
     });
     return map;
-  }, [dynamicOptions, sections]);
+  }, [dynamicOptions, sections, values]);
 
   const pageTitle = isEditing ? `Edit ${config.stateLabel} ${config.title} #${editId}` : `${config.stateLabel} ${config.title}`;
 
@@ -468,7 +607,13 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
 
                   <div
                     className={`mp-form-grid ${
-                      sec.columns === 3 ? 'mp-form-grid--3' : sec.columns === 1 ? 'mp-form-grid--1' : ''
+                      sec.columns === 4
+                        ? 'mp-form-grid--4'
+                        : sec.columns === 3
+                        ? 'mp-form-grid--3'
+                        : sec.columns === 1
+                        ? 'mp-form-grid--1'
+                        : ''
                     }`}
                   >
                     {sec.fields.map((field) => {
@@ -481,9 +626,14 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                           : '';
 
                       if (field.type === 'file') {
+                        const inlineFile =
+                          field.colSpan === 1 || (sec.columns && sec.columns >= 3 && field.colSpan !== 'full');
                         return (
-                          <div key={field.name} className={spanClass || 'swp-field-span-full'}>
-                            <div style={{ maxWidth: 540 }}>
+                          <div
+                            key={field.name}
+                            className={inlineFile ? spanClass : spanClass || 'swp-field-span-full'}
+                          >
+                            <div style={inlineFile ? { width: '100%' } : { maxWidth: 540 }}>
                               <UploadDropzone
                                 id={`mp-file-${field.name}`}
                                 label={field.label}
@@ -492,6 +642,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                                 helperText={field.helperText || 'PDF, JPG, JPEG or PNG (Max 5 MB)'}
                                 existingFileLabel={existingFileNames[field.name]}
                                 disabled={loading}
+                                compact={Boolean(inlineFile)}
                                 file={files[field.name] || null}
                                 preview={filePreviews[field.name]}
                                 onSelect={(f) => handleFileSelect(field.name, f)}
@@ -601,6 +752,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                             label={field.label}
                             name={field.name}
                             type={field.type === 'readonly' ? 'text' : field.type}
+                            min={field.min}
                             value={String(values[field.name] ?? '')}
                             required={field.required}
                             disabled={loading || field.disabled}
@@ -644,7 +796,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
             <button
               type="submit"
               className="ax-btn ax-btn--primary"
-              disabled={loading || initialLoading}
+              disabled={loading || initialLoading || editLoadFailed}
               style={{ minWidth: 200, fontWeight: 700 }}
             >
               {loading ? (

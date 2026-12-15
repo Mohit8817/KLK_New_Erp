@@ -809,17 +809,6 @@ export function DispatchMaterial() {
           </div>
         </div>
       </form>
-
-      <footer
-        style={{
-          marginTop: 32,
-          textAlign: 'center',
-          color: 'var(--ax-text-muted, #64748b)',
-          fontSize: 13,
-        }}
-      >
-        Copyright © ETS NETWORKS. All rights reserved.
-      </footer>
     </div>
   );
 }

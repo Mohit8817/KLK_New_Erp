@@ -1,12 +1,47 @@
 import { MAHARASHTRA_MAIN_APIS } from '../../Main_Portal_APIS';
-import type { MainPortalModuleConfig } from '../mainPortalTypes';
+import type { MainPortalColumnConfig, MainPortalModuleConfig } from '../mainPortalTypes';
 import {
   MAHARASHTRA_DISTRICTS,
-  buildProjectFormSections,
-  COMMON_PROJECT_COLUMNS,
   DEFAULT_MAIN_KPIS,
   STATUS_BADGE_MAP,
 } from './sharedHelpers';
+
+const MH_DONE_BADGE_MAP: MainPortalColumnConfig['badgeMap'] = {
+  '0': { label: 'Pending', tone: 'warning' },
+  '1': { label: 'Done', tone: 'success' },
+};
+
+const MH_FEASIBLE_BADGE_MAP: MainPortalColumnConfig['badgeMap'] = {
+  '0': { label: 'Pending', tone: 'warning' },
+  '1': { label: 'Feasible', tone: 'success' },
+};
+
+const MH_INST_BADGE_MAP: MainPortalColumnConfig['badgeMap'] = {
+  '0': { label: 'Pending', tone: 'warning' },
+  '1': { label: 'Installed', tone: 'success' },
+};
+
+const MAHARASHTRA_SWP_COLUMNS: NonNullable<MainPortalModuleConfig['table']>['columns'] = [
+  { key: 'consumer_name', header: 'Consumer Details', keys: ['consumer_name', 'cons_cast_category'], kind: 'strong' },
+  { key: 'consumer_number', header: 'Consumer Number', keys: ['consumer_number'], kind: 'monospace' },
+  { key: 'zone_name', header: 'Zone', keys: ['zone_name'] },
+  { key: 'circle_name', header: 'Circle', keys: ['circle_name'] },
+  { key: 'division_name', header: 'Division', keys: ['division_name'], kind: 'strong' },
+  { key: 'village_name', header: 'Village', keys: ['village_name'] },
+  { key: 'volume', header: 'Volume', keys: ['volume'] },
+  { key: 'phase', header: 'Phase', keys: ['phase'] },
+  { key: 'pump_capacity', header: 'Pump Capacity', keys: ['pump_capacity'] },
+  { key: 'wo_no', header: 'WO Number', keys: ['wo_no'], kind: 'monospace' },
+  { key: 'wo_status', header: 'WO Status', keys: ['wo_status'], kind: 'badge', badgeMap: MH_DONE_BADGE_MAP },
+  { key: 'material_status', header: 'Material Status', keys: ['material_status'], kind: 'badge', badgeMap: MH_DONE_BADGE_MAP },
+  { key: 'feasible_status', header: 'Feasible Status', keys: ['feasible_status'], kind: 'badge', badgeMap: MH_FEASIBLE_BADGE_MAP },
+  { key: 'inst_status', header: 'Installation', keys: ['inst_status'], kind: 'badge', badgeMap: MH_INST_BADGE_MAP },
+  { key: 'inspection_status', header: 'Inspection', keys: ['inspection_status'], kind: 'badge', badgeMap: MH_DONE_BADGE_MAP },
+  { key: 'bill_invoice_status', header: 'Bill Invoice', keys: ['bill_invoice_status'], kind: 'badge', badgeMap: MH_DONE_BADGE_MAP },
+  { key: 'bill_invoice_date', header: 'Bill Date', keys: ['bill_invoice_date'], kind: 'date' },
+  { key: 'payment_90_status', header: '90% Payment', keys: ['payment_90_status'], kind: 'badge', badgeMap: MH_DONE_BADGE_MAP },
+  { key: 'payment_10_status', header: '10% Payment', keys: ['payment_10_status'], kind: 'badge', badgeMap: MH_DONE_BADGE_MAP },
+];
 
 const mhCrumb = (category: string, label: string) => [
   { label: 'ERP Dashboard', href: '/' },
@@ -25,20 +60,21 @@ export const MAHARASHTRA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = 
     stateLabel: 'Maharashtra',
     category: 'Dashboards',
     title: 'Maharashtra SWP Dashboard',
-    subtitle: 'Solar Water Pump (SWP) installations, dispatch and analytics across Maharashtra',
+    subtitle: 'Solar Water Pump (SWP) division, firm, phase & volume analytics across Maharashtra',
     mode: 'dashboard',
     route: '/main-portal/maharashtra/dashboard/swp',
+    viewRoute: '/main-portal/maharashtra/swp/view',
     apis: MAHARASHTRA_MAIN_APIS.DASHBOARDS.SWP,
     breadcrumbs: mhCrumb('Dashboards', 'SWP Dashboard'),
     quickLinks: [
-      { label: '+ Add SWP Data', to: '/main-portal/maharashtra/swp/add', tone: 'primary' },
-      { label: 'View SWP Data', to: '/main-portal/maharashtra/swp/view', tone: 'secondary' },
+      { label: '+ Add Solar Pump', to: '/main-portal/maharashtra/swp/add', tone: 'primary' },
+      { label: 'View SWP Records', to: '/main-portal/maharashtra/swp/view', tone: 'secondary' },
     ],
-    table: { columns: COMMON_PROJECT_COLUMNS },
+    table: { columns: MAHARASHTRA_SWP_COLUMNS },
   },
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 2. SWP (SWP Detail)
+  // 2. SWP (SWP Detail - Live /maharashtra/swp APIs)
   // ═══════════════════════════════════════════════════════════════════════════
   'maharashtra.swp.add': {
     key: 'maharashtra.swp.add',
@@ -46,14 +82,205 @@ export const MAHARASHTRA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = 
     stateLabel: 'Maharashtra',
     category: 'SWP',
     subCategory: 'SWP Detail',
-    title: 'Add SWP Data',
-    subtitle: 'Add Maharashtra Solar Water Pump (SWP) farmer & pump details',
+    title: 'Add New Solar Water Pump Details',
+    subtitle: 'Maharashtra Solar Water Pump — Add / Edit Solar Pump consumer & work order details',
     mode: 'form',
     route: '/main-portal/maharashtra/swp/add',
     viewRoute: '/main-portal/maharashtra/swp/view',
     apis: MAHARASHTRA_MAIN_APIS.SWP_DETAIL,
     breadcrumbs: mhCrumb('SWP • SWP Detail', 'Add Data'),
-    form: { sections: buildProjectFormSections('Maharashtra SWP', true, MAHARASHTRA_DISTRICTS) },
+    form: {
+      submitLabel: 'Add Solar Pump',
+      sections: [
+        {
+          id: 'mh-project-wo',
+          title: 'Project & Work Order Details',
+          pillLabel: 'Work Order',
+          columns: 3,
+          fields: [
+            {
+              name: 'volume',
+              label: 'Volume',
+              type: 'select',
+              required: true,
+              defaultValue: '1',
+              options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+            },
+            {
+              name: 'phase',
+              label: 'Phase',
+              type: 'select',
+              required: true,
+              defaultValue: '1',
+              options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+            },
+            { name: 'wo_no', label: 'Work Order Number', type: 'text', required: true, placeholder: 'e.g. WO-001' },
+            { name: 'wo_date', label: 'Work Order Date', type: 'date', required: true },
+            {
+              name: 'wo_status',
+              label: 'Work Order Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Done' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'mh-material',
+          title: 'Material Details',
+          pillLabel: 'Material',
+          columns: 2,
+          fields: [
+            {
+              name: 'material_status',
+              label: 'Material Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Done' },
+              ],
+            },
+            { name: 'material_date', label: 'Material Date', type: 'date' },
+          ],
+        },
+        {
+          id: 'mh-location',
+          title: 'Location Details',
+          pillLabel: 'Location',
+          columns: 3,
+          fields: [
+            { name: 'zone_name', label: 'Zone Name', type: 'text', placeholder: 'e.g. Pune' },
+            { name: 'circle_name', label: 'Circle Name', type: 'text', placeholder: 'e.g. Pune Rural' },
+            { name: 'division_name', label: 'Division Name', type: 'text', placeholder: 'e.g. Baramati' },
+            { name: 'subdivision_name', label: 'Sub Division Name', type: 'text', placeholder: 'e.g. Indapur' },
+            { name: 'village_name', label: 'Village Name', type: 'text', required: true, placeholder: 'Enter village name' },
+            { name: 'pin', label: 'PIN Code', type: 'text', required: true, maxLength: 10, placeholder: 'e.g. 413106' },
+          ],
+        },
+        {
+          id: 'mh-consumer',
+          title: 'Consumer Details',
+          pillLabel: 'Consumer',
+          columns: 3,
+          fields: [
+            { name: 'consumer_number', label: 'Consumer Number', type: 'text', placeholder: 'e.g. CN001' },
+            { name: 'consumer_name', label: 'Consumer Name', type: 'text', placeholder: 'e.g. Ramesh Patil' },
+            { name: 'consumer_contact_no', label: 'Consumer Contact Number', type: 'tel', maxLength: 20, placeholder: 'e.g. 9876543210' },
+            { name: 'cons_cast_category', label: 'Consumer Caste Category', type: 'text', required: true, placeholder: 'e.g. General / OBC / SC / ST' },
+            { name: 'msedcl_office_name', label: 'MSEDCL Office Name', type: 'text', required: true, placeholder: 'e.g. Indapur Office' },
+          ],
+        },
+        {
+          id: 'mh-pump-gps',
+          title: 'Pump & GPS Details',
+          pillLabel: 'Pump & GPS',
+          columns: 4,
+          fields: [
+            { name: 'pump_capacity', label: 'Pump Capacity', type: 'text', required: true, placeholder: 'e.g. 5 HP' },
+            { name: 'pump_in_mtr', label: 'Pump Head (Mtr)', type: 'number', placeholder: 'e.g. 70' },
+            { name: 'lattitude', label: 'Latitude', type: 'text', required: true, placeholder: 'e.g. 18.1124' },
+            { name: 'longitude', label: 'Longitude', type: 'text', required: true, placeholder: 'e.g. 75.0236' },
+          ],
+        },
+        {
+          id: 'mh-feasibility-install',
+          title: 'Feasibility & Installation Details',
+          pillLabel: 'Installation',
+          columns: 4,
+          fields: [
+            {
+              name: 'feasible_status',
+              label: 'Feasible Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Feasible' },
+              ],
+            },
+            {
+              name: 'inst_status',
+              label: 'Installation Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Installed' },
+              ],
+            },
+            { name: 'inst_date', label: 'Installation Date', type: 'date' },
+            { name: 'firm', label: 'Firm Name', type: 'text', required: true, placeholder: 'e.g. ABC Firm' },
+          ],
+        },
+        {
+          id: 'mh-inspection',
+          title: 'Inspection Details',
+          pillLabel: 'Inspection',
+          columns: 2,
+          fields: [
+            {
+              name: 'inspection_status',
+              label: 'Inspection Status',
+              type: 'select',
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Done' },
+              ],
+            },
+            { name: 'inspection_date', label: 'Inspection Date', type: 'date' },
+          ],
+        },
+        {
+          id: 'mh-billing-payment',
+          title: 'Bill Invoice & Payment Details',
+          pillLabel: 'Billing & Payment',
+          columns: 4,
+          fields: [
+            {
+              name: 'bill_invoice_status',
+              label: 'Bill Invoice Status',
+              type: 'select',
+              required: true,
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Done' },
+              ],
+            },
+            { name: 'bill_invoice_date', label: 'Bill Invoice Date', type: 'date' },
+            {
+              name: 'payment_90_status',
+              label: '90% Payment Status',
+              type: 'select',
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Done' },
+              ],
+            },
+            {
+              name: 'payment_10_status',
+              label: '10% Payment Status',
+              type: 'select',
+              defaultValue: '0',
+              options: [
+                { value: '0', label: 'Pending' },
+                { value: '1', label: 'Done' },
+              ],
+            },
+          ],
+        },
+      ],
+    },
   },
   'maharashtra.swp.view': {
     key: 'maharashtra.swp.view',
@@ -61,18 +288,64 @@ export const MAHARASHTRA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = 
     stateLabel: 'Maharashtra',
     category: 'SWP',
     subCategory: 'SWP Detail',
-    title: 'View SWP Data',
-    subtitle: 'View Maharashtra Solar Water Pump installations & status',
+    title: 'Maharashtra Solar Water Pump Records',
+    subtitle: 'Centralized records of consumers, work orders, material, installation, inspection and billing status.',
     mode: 'table',
     route: '/main-portal/maharashtra/swp/view',
     addRoute: '/main-portal/maharashtra/swp/add',
     dashboardRoute: '/main-portal/maharashtra/dashboard/swp',
     apis: MAHARASHTRA_MAIN_APIS.SWP_DETAIL,
     breadcrumbs: mhCrumb('SWP • SWP Detail', 'View Data'),
-    kpis: DEFAULT_MAIN_KPIS,
+    kpis: [
+      { key: 'total', label: 'Total Records', tone: 'accent', icon: 'total', getValue: (_s, r) => r.length, sub: 'Solar pump consumers' },
+      {
+        key: 'material',
+        label: 'Material Dispatched',
+        tone: 'cyan',
+        icon: 'dispatch',
+        getValue: (_s, r) => r.filter((x) => Number(x.material_status ?? 0) === 1).length,
+        sub: (_s, r) => `${r.length ? ((r.filter((x) => Number(x.material_status ?? 0) === 1).length / r.length) * 100).toFixed(1) : '0.0'}% completed`,
+      },
+      {
+        key: 'installed',
+        label: 'Installed',
+        tone: 'emerald',
+        icon: 'completed',
+        getValue: (_s, r) => r.filter((x) => Number(x.inst_status ?? 0) === 1).length,
+        sub: (_s, r) => `${r.length ? ((r.filter((x) => Number(x.inst_status ?? 0) === 1).length / r.length) * 100).toFixed(1) : '0.0'}% completed`,
+      },
+      {
+        key: 'inspection',
+        label: 'Inspection Done',
+        tone: 'violet',
+        icon: 'active',
+        getValue: (_s, r) => r.filter((x) => Number(x.inspection_status ?? 0) === 1).length,
+        sub: 'Inspection completed',
+      },
+    ],
     table: {
-      filters: [{ key: 'district', label: 'District', fieldKeys: ['district'] }],
-      columns: COMMON_PROJECT_COLUMNS,
+      rowIdKey: 'id',
+      allowEdit: true,
+      allowDelete: false,
+      searchPlaceholder: 'Search consumer, number, village, WO...',
+      emptyTitle: 'No Maharashtra Solar Pump Records Found',
+      emptyMessage: 'No Maharashtra SWP records match the current filters.',
+      tabs: [
+        { key: 'all', label: 'All Records', filter: () => true },
+        { key: 'installed', label: 'Installed', filter: (r) => Number(r.inst_status ?? 0) === 1 },
+        { key: 'pending', label: 'Install Pending', filter: (r) => Number(r.inst_status ?? 0) === 0 },
+        { key: 'feasible', label: 'Feasible', filter: (r) => Number(r.feasible_status ?? 0) === 1 },
+        { key: 'inspection', label: 'Inspection Done', filter: (r) => Number(r.inspection_status ?? 0) === 1 },
+        { key: 'invoiced', label: 'Bill Invoice Done', filter: (r) => Number(r.bill_invoice_status ?? 0) === 1 },
+      ],
+      filters: [
+        { key: 'zone_name', label: 'Zone', placeholder: 'All Zones', fieldKeys: ['zone_name'] },
+        { key: 'circle_name', label: 'Circle', placeholder: 'All Circles', fieldKeys: ['circle_name'] },
+        { key: 'division_name', label: 'Division', placeholder: 'All Divisions', fieldKeys: ['division_name'] },
+        { key: 'volume', label: 'Volume', placeholder: 'All Volumes', fieldKeys: ['volume'] },
+        { key: 'phase', label: 'Phase', placeholder: 'All Phases', fieldKeys: ['phase'] },
+      ],
+      columns: MAHARASHTRA_SWP_COLUMNS,
     },
   },
 

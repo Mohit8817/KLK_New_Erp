@@ -1,8 +1,7 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+﻿import { CommonTaskAssignByMe } from '../../../shared';
 
 export function TaskAssignByMe() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['punjab.other.task-assign.by-me']} />;
+  return <CommonTaskAssignByMe state="punjab" />;
 }
 
 export default TaskAssignByMe;
-

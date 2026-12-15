@@ -267,6 +267,23 @@ const COMPLAINTS_NAVIGATION: ComplaintStateSection[] = [
       },
     ],
   },
+
+  /* ═══════════════════ GOA ═══════════════════ */
+  {
+    section: 'Goa',
+    state: 'goa',
+    categories: [
+      {
+        id: 'goa.srt',
+        title: 'SRT Complaint',
+        items: [
+          { title: 'Dashboard', to: '/srt-complaint-dashboard/goa' },
+          { title: 'Add SRT Complaint', to: '/goa-srt-complaint' },
+          { title: 'View SRT Complaint', to: '/view-goa-srt-complaint' },
+        ],
+      },
+    ],
+  },
 ];
 
 export const COMPLAINT_ROUTE_PATHS: string[] = [
