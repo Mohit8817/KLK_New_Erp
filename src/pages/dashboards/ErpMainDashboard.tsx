@@ -506,7 +506,7 @@ export function ErpMainDashboard() {
           && (accessFilter === 'all' || (accessFilter === 'granted' ? ok : !ok))
           && (!q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
       })
-      .sort((a, b) => Number(hasStateAccess(b.id)) - Number(hasStateAccess(a.id)) || (b.dles + b.vendors) - (a.dles + a.vendors));
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [query, region, accessFilter]);
 
   const recentStates = useMemo(

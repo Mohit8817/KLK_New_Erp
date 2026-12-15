@@ -101,8 +101,8 @@ const claimOf = (r: Row): number => {
     const s = raw.trim().toLowerCase();
     if (s === '2' || s === 'approved' || s === 'claim approved' || s === 'claim-approved') return 2;
     if (s === '3' || s === 'reject' || s === 'rejected' || s === 'claim rejected' || s === 'claim-rejected') return 3;
-    if (s === '1' || s === 'claim applicable' || s === 'claim-applicable' || s === 'applicable') return 1;
-    if (s === '0' || s === 'not applicable' || s === 'not-applicable' || s === 'not_applicable' || s === 'na' || s === 'n/a') return 0;
+    if (s === '1' || s === 'claim raised' || s === 'claim-raised' || s === 'raised' || s === 'claim applicable' || s === 'claim-applicable' || s === 'applicable') return 1;
+    if (s === '0' || s === 'pending' || s === 'not applicable' || s === 'not-applicable' || s === 'not_applicable' || s === 'na' || s === 'n/a') return 0;
     const n = Number(raw);
     return Number.isNaN(n) ? 0 : n;
   }
@@ -110,7 +110,7 @@ const claimOf = (r: Row): number => {
   return Number.isNaN(n) ? 0 : n;
 };
 const payOf = (r: Row) => Number(r.payment_status ?? r.inst_pay_status ?? 0);
-const claimLabel = (c: number) => (c === 2 ? 'Approved' : c === 3 ? 'Reject' : c === 1 ? 'Claim Applicable' : 'Not Applicable');
+const claimLabel = (c: number) => (c === 2 ? 'Approved' : c === 3 ? 'Reject' : c === 1 ? 'Claim Raised' : 'Pending');
 const instDate = (r: Row) => r.installation_date || r.inst_date;
 
 const VerifyBadge = ({ row }: { row: Row }) => {
@@ -121,8 +121,8 @@ const VerifyBadge = ({ row }: { row: Row }) => {
 const ClaimBadge = ({ status }: { status: number }) => {
   if (status === 2) return <Badge tone="success">Approved</Badge>;
   if (status === 3) return <Badge tone="danger">Reject</Badge>;
-  if (status === 1) return <Badge tone="info">Claim Applicable</Badge>;
-  return <Badge tone="neutral">Not Applicable</Badge>;
+  if (status === 1) return <Badge tone="info">Claim Raised</Badge>;
+  return <Badge tone="warning">Pending</Badge>;
 };
 
 const PaymentBadge = ({ status }: { status: number }) =>

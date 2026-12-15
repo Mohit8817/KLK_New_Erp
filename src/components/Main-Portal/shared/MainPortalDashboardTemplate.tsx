@@ -34,6 +34,10 @@ const LIGHT_RED = '#ef4444';
 const LIGHT_PINK = '#db2777';
 
 const num = (x: number | string | undefined | null) => Number(x || 0).toLocaleString('en-IN');
+const inr = (x: number | string | undefined | null) => {
+  const n = Number(x ?? 0);
+  return `₹${(Number.isFinite(n) ? n : 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -223,7 +227,7 @@ interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
   label: string;
-  value: string;
+  value: ReactNode;
   unit?: string;
   sub: string;
   badge?: string;
@@ -314,6 +318,7 @@ const footerStyle = { borderTop: '1px solid var(--ax-border, #e2e8f0)', padding:
 interface DistrictSummaryRow {
   district: string;
   site_count: number;
+  sanction_load?: number;
   total_assigned: number;
   site_not_assigned: number;
   material_dispatch: number;
@@ -327,6 +332,59 @@ interface DistrictSummaryRow {
   inst_pay20_complete: number;
   inst_pay80_pending: number;
   inst_pay20_pending: number;
+  survey_done: number;
+  survey_pending: number;
+  wo_done: number;
+  wo_pending: number;
+  feasible_yes: number;
+  feasible_no: number;
+  doc_done: number;
+  doc_pending: number;
+  jcr_done: number;
+  jcr_pending: number;
+  scada_done: number;
+  scada_pending: number;
+  inspection_done: number;
+  inspection_pending: number;
+  supply_done: number;
+  supply_not_done: number;
+  supply_payment_done: number;
+  supply_payment_not_done: number;
+  installation_payment_done: number;
+  installation_payment_not_done: number;
+  performance_equity_done: number;
+  performance_equity_not_done: number;
+  site_pending?: number;
+  ntp_done?: number;
+  ntp_pending?: number;
+  invoice_done?: number;
+  invoice_pending?: number;
+  payment45_done?: number;
+  payment45_pending?: number;
+  scada_7days_done?: number;
+  scada_7days_pending?: number;
+  scada_90days_done?: number;
+  scada_90days_pending?: number;
+  goa_material_payment?: number;
+  metering_status?: number;
+  rms_status?: number;
+  abc_format?: number;
+  geo_image_status?: number;
+  insurance?: number;
+  ic_bill_submit?: number;
+  bill_i_no?: number;
+  ic_payment?: number;
+  site_cancel?: number;
+  amc_1st_2_done?: number;
+  amc_2nd_2_done?: number;
+  amc_3rd_2_done?: number;
+  amc_4th_2_done?: number;
+  amc_5th_2_done?: number;
+  raw?: Record<string, any>;
+}
+
+interface BlockSummaryRow extends DistrictSummaryRow {
+  block: string;
 }
 
 interface VendorSummaryRow extends DistrictSummaryRow {
@@ -344,10 +402,121 @@ interface PhaseSummaryRow extends DistrictSummaryRow {
   phase: string;
 }
 
+interface LotSummaryRow extends DistrictSummaryRow {
+  lot: string;
+}
+
+interface VolumeSummaryRow extends DistrictSummaryRow {
+  volume: string;
+}
+
+function mapBreakdownMetrics(d: any, separateScada = false) {
+  const siteCount = Number(d.site_count ?? d.total ?? d.total_site ?? d.light_count ?? 0);
+  const totalAssigned = Number(
+    d.total_assigned ?? d.wo_status_done ?? d.wo_done ?? d.ntp_done ?? d.assigned ?? 0
+  );
+  const surveyDone = Number(d.survey_done ?? 0);
+  const woDone = Number(d.wo_done ?? d.wo_status_done ?? d.total_assigned ?? 0);
+  const feasibleYes = Number(d.feasible_yes ?? 0);
+  const feasibleNo = Number(d.feasible_no ?? d.site_reject ?? d.site_cancel ?? 0);
+  const instComplete = Number(d.count_install ?? d.inst_complete ?? d.installation_done ?? d.installed ?? d.complete ?? 0);
+  const materialDone = Number(d.count_material_dispatch ?? d.material_dispatch ?? d.material_status_done ?? d.material_done ?? d.supply_done ?? 0);
+  const docDone = Number(d.doc_done ?? d.inst_doc_complete ?? d.inst_doc_done ?? d.doc_submit ?? 0);
+  const jcrDone = Number(d.jcr_done ?? 0);
+  const inspectionDone = Number(d.inspection_done ?? d.verify_approved ?? 0);
+  const supplyDone = Number(d.supply_done ?? materialDone);
+  const supplyNotDone = Number(d.supply_not_done ?? d.material_pending ?? Math.max(0, siteCount - supplyDone));
+  const supplyPayDone = Number(d.supply_payment_done ?? 0);
+  const supplyPayNotDone = Number(d.supply_payment_not_done ?? 0);
+  const instPayDone = Number(d.installation_payment_done ?? 0);
+  const instPayNotDone = Number(d.installation_payment_not_done ?? d.installation_payment_pending ?? 0);
+  const perfEquityDone = Number(d.performance_equity_done ?? 0);
+  const perfEquityNotDone = Number(d.performance_equity_not_done ?? 0);
+  const pay90Done = Number(
+    d.inst_pay80_complete ?? d.pay90_done ?? d.payment90_done ?? d.payment_90_done ?? d.pole_status_done ?? 0
+  );
+  const pay10Done = Number(
+    d.inst_pay20_complete ?? d.pay10_done ?? d.payment10_done ?? d.payment_10_done ?? (separateScada ? 0 : d.scada_done) ?? 0
+  );
+  const scadaDone = Number(d.scada_done ?? 0);
+
+  return {
+    site_count: siteCount,
+    sanction_load: Number(d.sanction_load ?? 0),
+    total_assigned: totalAssigned,
+    site_not_assigned: Math.max(0, siteCount - totalAssigned),
+    material_dispatch: materialDone,
+    material_pending: Number(d.count_material_not_dispatch ?? d.material_pending ?? d.material_status_pending ?? d.supply_not_done ?? Math.max(0, siteCount - materialDone)),
+    inst_complete: instComplete,
+    inst_pending: Number(d.count_not_install ?? d.inst_pending ?? d.installation_pending ?? d.installation_not_done ?? d.not_installed ?? d.pending ?? Math.max(0, siteCount - instComplete)),
+    verify_approved: Number(d.verify_approved ?? d.inspection_done ?? d.jcr_done ?? d.doc_submit ?? 0),
+    verify_pending: Number(d.verify_pending ?? d.inspection_pending ?? d.inspection_not_done ?? d.jcr_pending ?? d.doc_pending ?? 0),
+    verify_reject: Number(d.verify_reject ?? d.feasible_no ?? d.site_reject ?? d.site_cancel ?? 0),
+    inst_pay80_complete: pay90Done,
+    inst_pay20_complete: pay10Done,
+    inst_pay80_pending: Number(
+      d.inst_pay80_pending ?? d.pay90_pending ?? d.payment90_pending ?? d.payment_90_pending ?? d.pole_status_pending ?? Math.max(0, siteCount - pay90Done)
+    ),
+    inst_pay20_pending: Number(
+      d.inst_pay20_pending ?? d.pay10_pending ?? d.payment10_pending ?? d.payment_10_pending ?? (separateScada ? undefined : d.scada_pending) ?? Math.max(0, siteCount - pay10Done)
+    ),
+    survey_done: surveyDone,
+    survey_pending: Number(d.survey_pending ?? Math.max(0, siteCount - surveyDone)),
+    wo_done: woDone,
+    wo_pending: Number(d.wo_pending ?? d.wo_status_pending ?? Math.max(0, siteCount - woDone)),
+    feasible_yes: feasibleYes,
+    feasible_no: feasibleNo,
+    doc_done: docDone,
+    doc_pending: Number(d.doc_pending ?? d.inst_doc_pending ?? Math.max(0, siteCount - docDone)),
+    jcr_done: jcrDone,
+    jcr_pending: Number(d.jcr_pending ?? Math.max(0, siteCount - jcrDone)),
+    scada_done: scadaDone,
+    scada_pending: Number(d.scada_pending ?? Math.max(0, siteCount - scadaDone)),
+    inspection_done: inspectionDone,
+    inspection_pending: Number(d.inspection_pending ?? d.inspection_not_done ?? d.verify_pending ?? Math.max(0, siteCount - inspectionDone)),
+    supply_done: supplyDone,
+    supply_not_done: supplyNotDone,
+    supply_payment_done: supplyPayDone,
+    supply_payment_not_done: supplyPayNotDone,
+    installation_payment_done: instPayDone,
+    installation_payment_not_done: instPayNotDone,
+    performance_equity_done: perfEquityDone,
+    performance_equity_not_done: perfEquityNotDone,
+    site_pending: Number(d.site_pending ?? Math.max(0, siteCount - feasibleYes - feasibleNo)),
+    ntp_done: Number(d.ntp_done ?? 0),
+    ntp_pending: Number(d.ntp_pending ?? Math.max(0, siteCount - Number(d.ntp_done ?? 0))),
+    invoice_done: Number(d.invoice_done ?? 0),
+    invoice_pending: Number(d.invoice_pending ?? Math.max(0, siteCount - Number(d.invoice_done ?? 0))),
+    payment45_done: Number(d.payment45_done ?? 0),
+    payment45_pending: Number(d.payment45_pending ?? 0),
+    scada_7days_done: Number(d.scada_7days_done ?? 0),
+    scada_7days_pending: Number(d.scada_7days_pending ?? Math.max(0, siteCount - Number(d.scada_7days_done ?? 0))),
+    scada_90days_done: Number(d.scada_90days_done ?? 0),
+    scada_90days_pending: Number(d.scada_90days_pending ?? Math.max(0, siteCount - Number(d.scada_90days_done ?? 0))),
+    goa_material_payment: Number(d.count_material_payment ?? d.material_payment ?? 0),
+    metering_status: Number(d.metering_status ?? 0),
+    rms_status: Number(d.rms_status ?? 0),
+    abc_format: Number(d.abc_format ?? 0),
+    geo_image_status: Number(d.geo_image_status ?? 0),
+    insurance: Number(d.insurance ?? 0),
+    ic_bill_submit: Number(d.ic_bill_submit ?? 0),
+    bill_i_no: Number(d.bill_i_no ?? 0),
+    ic_payment: Number(d.ic_payment ?? 0),
+    site_cancel: Number(d.site_cancel ?? 0),
+    amc_1st_2_done: Number(d.amc_1st_2_done ?? 0),
+    amc_2nd_2_done: Number(d.amc_2nd_2_done ?? 0),
+    amc_3rd_2_done: Number(d.amc_3rd_2_done ?? 0),
+    amc_4th_2_done: Number(d.amc_4th_2_done ?? 0),
+    amc_5th_2_done: Number(d.amc_5th_2_done ?? 0),
+  };
+}
+
 function findSummaryObject(raw: any): Record<string, any> {
   if (!raw || typeof raw !== 'object') return {};
+  if (raw.query && typeof raw.query === 'object' && !Array.isArray(raw.query)) return raw.query;
   if (raw.ssl && typeof raw.ssl === 'object' && !Array.isArray(raw.ssl)) return raw.ssl;
   if (raw.shl && typeof raw.shl === 'object' && !Array.isArray(raw.shl)) return raw.shl;
+  if (raw.shldatas && typeof raw.shldatas === 'object' && !Array.isArray(raw.shldatas)) return raw.shldatas;
   if (raw.swp && typeof raw.swp === 'object' && !Array.isArray(raw.swp)) return raw.swp;
   if (raw.site_count !== undefined || raw.complete !== undefined || raw.total !== undefined) return raw;
   const knownKeys = ['summary', 'counts', 'stats', 'overview'];
@@ -375,13 +544,21 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const [loading, setLoading] = useState(true);
   const [apiConnected, setApiConnected] = useState(true);
   const [notice, setNotice] = useState('');
+  const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
+  const [actionMsg, setActionMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [zipDownloading, setZipDownloading] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 
   const [selectedVolume, setSelectedVolume] = useState<string>('all');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('All');
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
   const [tableQuery, setTableQuery] = useState<string>('');
+  const [blockTableQuery, setBlockTableQuery] = useState<string>('');
   const [vendorTableQuery, setVendorTableQuery] = useState<string>('');
+  const [phaseTableQuery, setPhaseTableQuery] = useState<string>('');
+  const [lotTableQuery, setLotTableQuery] = useState<string>('');
+  const [volumeTableQuery, setVolumeTableQuery] = useState<string>('');
+  const [tripuraTableQuery, setTripuraTableQuery] = useState<string>('');
 
   const chartH = useChartHeight(320, 260);
   const donutH = useChartHeight(230, 210);
@@ -390,24 +567,129 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const isAssamSwp = config.key === 'assam.dashboard.swp';
   const isArunachalShl = config.key === 'arunachal.dashboard.shl';
   const isKarnatakaSwp = config.key === 'karnataka.dashboard.swp';
-  const completeStatusKey = isPunjabSsl || isArunachalShl || isKarnatakaSwp ? 'installation-done' : isAssamSwp ? 'installed' : 'complete';
-  const pendingStatusKey = isPunjabSsl || isArunachalShl || isKarnatakaSwp ? 'installation-pending' : isAssamSwp ? 'not-installed' : 'pending';
-  const verifyApprovedKey = isPunjabSsl || isArunachalShl ? 'inspection-done' : isAssamSwp ? 'jcr-done' : isKarnatakaSwp ? 'doc-submit' : 'verify-approved';
-  const verifyPendingKey = isPunjabSsl || isArunachalShl ? 'inspection-pending' : isAssamSwp ? 'jcr-pending' : isKarnatakaSwp ? 'doc-pending' : 'verify-pending';
-  const pay80DoneKey = isAssamSwp ? 'pay90-done' : 'inst-pay80-complete';
-  const pay80PendKey = isAssamSwp ? 'pay90-pending' : 'inst-pay80-pending';
-  const pay20DoneKey = isAssamSwp ? 'pay10-done' : 'inst-pay20-complete';
-  const pay20PendKey = isAssamSwp ? 'pay10-pending' : 'inst-pay20-pending';
+  const isMaharashtraSwp = config.key === 'maharashtra.dashboard.swp';
+  const isTripuraShl = config.key === 'tripura.dashboard.shl';
+  const isGoaSrt = config.key === 'goa.dashboard.srt';
+  const isHimachalSsl = config.key === 'himachal.dashboard.ssl';
+  const isHimachalShl = config.key === 'himachal.dashboard.shl';
+  const isHimachal = isHimachalSsl || isHimachalShl;
+  const completeStatusKey =
+    isGoaSrt
+      ? 'install'
+      : isHimachal
+      ? 'installation-done'
+      : isPunjabSsl || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp
+      ? 'installation-done'
+      : isAssamSwp
+      ? 'installed'
+      : isTripuraShl
+      ? 'status-yes'
+      : 'complete';
+  const pendingStatusKey =
+    isGoaSrt
+      ? 'not-install'
+      : isHimachal
+      ? 'installation-not-done'
+      : isPunjabSsl || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp
+      ? 'installation-pending'
+      : isAssamSwp
+      ? 'not-installed'
+      : isTripuraShl
+      ? 'status-no'
+      : 'pending';
+  const verifyApprovedKey =
+    isGoaSrt
+      ? 'meter-install'
+      : isHimachal || isPunjabSsl || isArunachalShl || isMaharashtraSwp
+      ? 'inspection-done'
+      : isAssamSwp
+      ? 'jcr-done'
+      : isKarnatakaSwp
+      ? 'doc-submit'
+      : isTripuraShl
+      ? 'y1-cmc-done'
+      : 'verify-approved';
+  const verifyPendingKey =
+    isGoaSrt
+      ? 'meter-not-install'
+      : isHimachal
+      ? 'inspection-not-done'
+      : isPunjabSsl || isArunachalShl || isMaharashtraSwp
+      ? 'inspection-pending'
+      : isAssamSwp
+      ? 'jcr-pending'
+      : isKarnatakaSwp
+      ? 'doc-pending'
+      : isTripuraShl
+      ? 'y1-cmc-pending'
+      : 'verify-pending';
+  const pay80DoneKey = isHimachalSsl
+    ? 'on-supply-payment-done'
+    : isHimachalShl
+    ? 'installation-payment-done'
+    : isPunjabSsl
+    ? 'pole-done'
+    : isAssamSwp || isTripuraShl
+    ? 'pay90-done'
+    : isMaharashtraSwp
+    ? 'payment-90-done'
+    : isKarnatakaSwp
+    ? 'payment90-done'
+    : 'inst-pay80-complete';
+  const pay80PendKey = isHimachalSsl
+    ? 'on-supply-payment-pending'
+    : isHimachalShl
+    ? 'installation-payment-pending'
+    : isPunjabSsl
+    ? 'pole-pending'
+    : isAssamSwp || isTripuraShl
+    ? 'pay90-pending'
+    : isMaharashtraSwp
+    ? 'payment-90-pending'
+    : isKarnatakaSwp
+    ? 'payment90-pending'
+    : 'inst-pay80-pending';
+  const pay20DoneKey = isHimachalSsl
+    ? 'installation-payment-done'
+    : isAssamSwp
+    ? 'pay10-done'
+    : isMaharashtraSwp
+    ? 'payment-10-done'
+    : isKarnatakaSwp
+    ? 'payment10-done'
+    : 'inst-pay20-complete';
+  const pay20PendKey = isHimachalSsl
+    ? 'installation-payment-pending'
+    : isAssamSwp
+    ? 'pay10-pending'
+    : isMaharashtraSwp
+    ? 'payment-10-pending'
+    : isKarnatakaSwp
+    ? 'payment10-pending'
+    : 'inst-pay20-pending';
 
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
     let endpoint = config.apis.dashboard || config.apis.list;
     if (endpoint && selectedVolume !== 'all') {
-      endpoint += `${endpoint.includes('?') ? '&' : '?'}volume=${encodeURIComponent(selectedVolume)}`;
+      const volParam = isMaharashtraSwp ? 'volume[]' : 'volume';
+      endpoint += `${endpoint.includes('?') ? '&' : '?'}${volParam}=${encodeURIComponent(selectedVolume)}`;
     }
     const res = await mainPortalService.fetchDashboard(endpoint);
     let listRows = res.rows;
-    if (!listRows.length && config.apis.list && config.apis.list !== endpoint) {
+    const hasDashboardBreakdown =
+      res.apiConnected &&
+      (listRows.length > 0 ||
+        Array.isArray(res.summary?.districtwise) ||
+        Array.isArray(res.summary?.divisionwise) ||
+        Array.isArray(res.summary?.districts) ||
+        Array.isArray(res.summary?.vendorswise) ||
+        Array.isArray(res.summary?.vendors) ||
+        Array.isArray(res.summary?.phasewise) ||
+        Array.isArray(res.summary?.phases) ||
+        Array.isArray(res.summary?.volumewise) ||
+        Boolean(res.summary?.swp || res.summary?.shl || res.summary?.ssl || res.summary?.query));
+    if (!hasDashboardBreakdown && res.apiConnected && config.apis.list && config.apis.list !== endpoint) {
       let listEp = config.apis.list;
       if (selectedVolume !== 'all') {
         listEp += `${listEp.includes('?') ? '&' : '?'}volume=${encodeURIComponent(selectedVolume)}`;
@@ -419,29 +701,51 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     setRows(listRows);
     setApiConnected(res.apiConnected);
     setNotice(res.notice || '');
+    setErrorStatus(res.errorStatus);
     setUpdatedAt(new Date());
     setLoading(false);
-  }, [config.apis.dashboard, config.apis.list, selectedVolume]);
+  }, [config.apis.dashboard, config.apis.list, selectedVolume, isMaharashtraSwp]);
 
   useEffect(() => {
     void loadDashboardData();
   }, [loadDashboardData]);
 
+  const handleDownloadAllImages = async () => {
+    const ep = config.apis.actions?.downloadAllImages;
+    if (!ep || typeof ep !== 'string') return;
+    setZipDownloading(true);
+    setActionMsg(null);
+    try {
+      await mainPortalService.downloadFile(ep, `${config.state}_Images.zip`);
+      setActionMsg({ type: 'success', text: 'Images ZIP downloaded successfully.' });
+    } catch (err: any) {
+      setActionMsg({ type: 'error', text: err?.message || 'Unable to download images ZIP.' });
+    } finally {
+      setZipDownloading(false);
+    }
+  };
+
   const openDrillDown = (
     statusKey: string,
     label?: string,
     district?: string,
-    drillMode?: 'district' | 'vendor' | 'phase',
+    drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume',
     drillValue?: string
   ) => {
     const baseDashboardRoute = config.route?.startsWith('/main-portal/') ? config.route.replace(/\/+$/, '') : '';
     const targetRoute = baseDashboardRoute ? `${baseDashboardRoute}/status-view` : config.viewRoute || config.quickLinks?.[0]?.to;
     if (targetRoute) {
       const params = new URLSearchParams();
-      params.set('status', (isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp ? statusKey || 'total' : (statusKey || 'total').replace(/-/g, '_')));
+      params.set(
+        'status',
+        isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isHimachal
+          ? statusKey || 'total'
+          : (statusKey || 'total').replace(/-/g, '_')
+      );
       if (label) params.set('label', label);
       if (selectedVolume && selectedVolume !== 'all') params.set('volume', selectedVolume);
-      const effMode = drillMode || (district && district !== 'All' ? 'district' : selectedDistrict !== 'All' ? 'district' : undefined);
+      const fallbackMode = isMaharashtraSwp ? 'division' : 'district';
+      const effMode = drillMode || (district && district !== 'All' ? fallbackMode : selectedDistrict !== 'All' ? fallbackMode : undefined);
       const effValue =
         drillValue ||
         (district && district !== 'All' ? district : selectedDistrict !== 'All' ? selectedDistrict : '');
@@ -489,30 +793,21 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     return Number(rawPayload?.today_install || 0);
   }, [rawPayload]);
 
-  // Normalized Districtwise data (uses backend districtwise[] or aggregates from flat rows[])
+  // Normalized Districtwise data (uses backend districtwise[] / districts[] or aggregates from flat rows[])
   const districtwise: DistrictSummaryRow[] = useMemo(() => {
-    if (Array.isArray(rawPayload?.districtwise) && rawPayload.districtwise.length > 0) {
-      return rawPayload.districtwise.map((d: any) => {
-        const siteCount = Number(d.site_count ?? d.total ?? 0);
-        const totalAssigned = Number(d.total_assigned ?? d.wo_status_done ?? d.wo_done ?? d.assigned ?? 0);
-        return {
-          district: d.district || 'Unknown',
-          site_count: siteCount,
-          total_assigned: totalAssigned,
-          site_not_assigned: Math.max(0, siteCount - totalAssigned),
-          material_dispatch: Number(d.material_dispatch ?? d.material_status_done ?? d.material_done ?? 0),
-          material_pending: Number(d.material_pending ?? d.material_status_pending ?? 0),
-          inst_complete: Number(d.inst_complete ?? d.installation_done ?? d.installed ?? d.complete ?? 0),
-          inst_pending: Number(d.inst_pending ?? d.installation_pending ?? d.not_installed ?? d.pending ?? 0),
-          verify_approved: Number(d.verify_approved ?? d.inspection_done ?? d.jcr_done ?? 0),
-          verify_pending: Number(d.verify_pending ?? d.inspection_pending ?? d.jcr_pending ?? 0),
-          verify_reject: Number(d.verify_reject ?? d.feasible_no ?? 0),
-          inst_pay80_complete: Number(d.inst_pay80_complete ?? d.pay90_done ?? d.pole_status_done ?? 0),
-          inst_pay20_complete: Number(d.inst_pay20_complete ?? d.pay10_done ?? d.scada_done ?? 0),
-          inst_pay80_pending: Number(d.inst_pay80_pending ?? d.pay90_pending ?? d.pole_status_pending ?? 0),
-          inst_pay20_pending: Number(d.inst_pay20_pending ?? d.pay10_pending ?? d.scada_pending ?? 0),
-        };
-      });
+    const rawDistrictList = Array.isArray(rawPayload?.districtwise)
+      ? rawPayload.districtwise
+      : Array.isArray(rawPayload?.divisionwise)
+      ? rawPayload.divisionwise
+      : Array.isArray(rawPayload?.districts)
+      ? rawPayload.districts
+      : [];
+    if (rawDistrictList.length > 0) {
+      return rawDistrictList.map((d: any) => ({
+        district: d.district || d.division_name || 'Unknown',
+        ...mapBreakdownMetrics(d, isAssamSwp),
+        raw: d,
+      }));
     }
 
     if (rows.length > 0) {
@@ -536,80 +831,220 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             inst_pay20_complete: 0,
             inst_pay80_pending: 0,
             inst_pay20_pending: 0,
+            survey_done: 0,
+            survey_pending: 0,
+            wo_done: 0,
+            wo_pending: 0,
+            feasible_yes: 0,
+            feasible_no: 0,
+            doc_done: 0,
+            doc_pending: 0,
+            jcr_done: 0,
+            jcr_pending: 0,
+            scada_done: 0,
+            scada_pending: 0,
+            inspection_done: 0,
+            inspection_pending: 0,
           });
         }
         const entry = grouped.get(dist)!;
         entry.site_count += 1;
         const st = String(r.status ?? r.inst_status ?? '').toLowerCase();
-        if (['1', 'yes', 'completed', 'approved', 'installed'].includes(st)) entry.inst_complete += 1;
+        if (['1', 'yes', 'completed', 'approved', 'installed', 'install'].includes(st)) entry.inst_complete += 1;
         else entry.inst_pending += 1;
-        if (r.vendor_name || r.assigned_to || r.inst_vendor) entry.total_assigned += 1;
-        else entry.site_not_assigned += 1;
+        if (Number(r.wo_status ?? 0) === 1 || r.project_officer || r.vendor_name || r.assigned_to || r.inst_vendor || r.vendors?.name) {
+          entry.total_assigned += 1;
+        } else {
+          entry.site_not_assigned += 1;
+        }
+        if (Number(r.wo_status ?? 0) === 1) entry.wo_done += 1;
+        else entry.wo_pending += 1;
+        if (Number(r.survey_status ?? 0) === 1) entry.survey_done += 1;
+        else entry.survey_pending += 1;
+        if (Number(r.feasible_status ?? 0) === 1) entry.feasible_yes += 1;
+        else entry.feasible_no += 1;
+        if (Number(r.inst_doc_status ?? 0) === 1) entry.doc_done += 1;
+        else entry.doc_pending += 1;
+        if (Number(r.jcr_status ?? 0) === 1) entry.jcr_done += 1;
+        else entry.jcr_pending += 1;
+        if (Number(r.scada_upload ?? 0) === 1) entry.scada_done += 1;
+        else entry.scada_pending += 1;
+        if (Number(r.pay10_status ?? 0) === 1) entry.inst_pay20_complete += 1;
+        else entry.inst_pay20_pending += 1;
+        if (
+          r.luminiary_no ||
+          r.panel_no ||
+          r.battery_no ||
+          Number(r.material ?? r.material_status ?? r.material_supply ?? 0) === 1
+        ) {
+          entry.material_dispatch += 1;
+        } else {
+          entry.material_pending += 1;
+        }
+        if (
+          String(r.pay_90 ?? '').toUpperCase() === 'YES' ||
+          Number(r.pay90_status ?? r.payment90_done ?? r.invoice_90_payment ?? 0) === 1
+        ) {
+          entry.inst_pay80_complete += 1;
+        } else {
+          entry.inst_pay80_pending += 1;
+        }
+        if (String(r.y1_1q_cmc ?? '').toUpperCase() === 'YES' || Number(r.inspection_status ?? r.jcr_status ?? 0) === 1) {
+          entry.verify_approved += 1;
+          entry.inspection_done += 1;
+        } else {
+          entry.verify_pending += 1;
+          entry.inspection_pending += 1;
+        }
       });
       return Array.from(grouped.values());
     }
 
     return [];
-  }, [rawPayload?.districtwise, rows]);
+  }, [rawPayload?.districtwise, rawPayload?.divisionwise, rawPayload?.districts, rows, isAssamSwp]);
 
   const vendorswise: VendorSummaryRow[] = useMemo(() => {
     const rawVendors = Array.isArray(rawPayload?.vendorswise)
       ? rawPayload.vendorswise
       : Array.isArray(rawPayload?.vendorwise)
       ? rawPayload.vendorwise
+      : isGoaSrt && Array.isArray(rawPayload?.vendors)
+      ? rawPayload.vendors
       : [];
     return rawVendors.map((v: any) => {
-      const vId = String(v.inst_vendor ?? v.vendor_id ?? '');
-      const siteCount = Number(v.site_count ?? v.total ?? 0);
-      const totalAssigned = Number(v.total_assigned ?? v.wo_status_done ?? v.wo_done ?? siteCount);
+      const vId = String(v.inst_vendor ?? v.vendor_id ?? v.vendor ?? v.firm ?? v.vendors?.id ?? '');
+      const metrics = mapBreakdownMetrics(v, isAssamSwp);
       return {
         inst_vendor: vId,
         district: vId,
-        name: vendorMap.get(vId) || v.name || (vId === 'NA' ? 'Unknown' : isAssamSwp ? vId : `Vendor #${vId}`),
+        name:
+          vendorMap.get(vId) ||
+          v.vendors?.name ||
+          v.vendor_name ||
+          v.firm ||
+          v.name ||
+          (vId === 'NA' || !vId ? 'NA' : isAssamSwp || isGoaSrt || isMaharashtraSwp ? vId : `Vendor #${vId}`),
         today_install: todayInstallMap.get(vId) ?? Number(v.today_install || 0),
-        site_count: siteCount,
-        total_assigned: totalAssigned,
-        site_not_assigned: Math.max(0, siteCount - totalAssigned),
-        material_dispatch: Number(v.material_dispatch ?? v.material_status_done ?? v.material_done ?? 0),
-        material_pending: Number(v.material_pending ?? v.material_status_pending ?? 0),
-        inst_complete: Number(v.inst_complete ?? v.installation_done ?? v.installed ?? 0),
-        inst_pending: Number(v.inst_pending ?? v.installation_pending ?? v.not_installed ?? 0),
-        verify_approved: Number(v.verify_approved ?? v.inspection_done ?? v.jcr_done ?? 0),
-        verify_pending: Number(v.verify_pending ?? v.inspection_pending ?? v.jcr_pending ?? 0),
-        verify_reject: Number(v.verify_reject ?? v.feasible_no ?? 0),
-        inst_pay80_complete: Number(v.inst_pay80_complete ?? v.pay90_done ?? v.pole_status_done ?? 0),
-        inst_pay20_complete: Number(v.inst_pay20_complete ?? v.pay10_done ?? v.scada_done ?? 0),
-        inst_pay80_pending: Number(v.inst_pay80_pending ?? v.pay90_pending ?? v.pole_status_pending ?? 0),
-        inst_pay20_pending: Number(v.inst_pay20_pending ?? v.pay10_pending ?? v.scada_pending ?? 0),
+        ...metrics,
+        total_assigned: Number(
+          v.total_assigned ?? v.wo_status_done ?? v.wo_done ?? v.ntp_done ?? metrics.site_count
+        ),
       };
     });
-  }, [rawPayload?.vendorswise, rawPayload?.vendorwise, vendorMap, todayInstallMap, isAssamSwp]);
+  }, [rawPayload?.vendorswise, rawPayload?.vendorwise, rawPayload?.vendors, vendorMap, todayInstallMap, isAssamSwp, isGoaSrt, isMaharashtraSwp]);
 
   const phasewise: PhaseSummaryRow[] = useMemo(() => {
-    if (!Array.isArray(rawPayload?.phasewise)) return [];
-    return rawPayload.phasewise.map((p: any) => {
-      const siteCount = Number(p.site_count ?? p.total ?? 0);
-      const totalAssigned = Number(p.total_assigned ?? p.wo_status_done ?? p.wo_done ?? siteCount);
+    const rawPhases = Array.isArray(rawPayload?.phasewise)
+      ? rawPayload.phasewise
+      : Array.isArray(rawPayload?.phases)
+      ? rawPayload.phases
+      : [];
+    if (rawPhases.length > 0) {
+      return rawPhases.map((p: any) => {
+        const metrics = mapBreakdownMetrics(p, isAssamSwp);
+        return {
+          phase: String(p.phase ?? 'N/A'),
+          district: String(p.phase ?? 'N/A'),
+          ...metrics,
+          total_assigned: Number(
+            p.total_assigned ?? p.wo_status_done ?? p.wo_done ?? p.ntp_done ?? metrics.site_count
+          ),
+        };
+      });
+    }
+    if (isArunachalShl && rows.length > 0) {
+      const grouped = new Map<string, PhaseSummaryRow>();
+      rows.forEach((r) => {
+        const ph = String(r.phase || 'N/A').trim() || 'N/A';
+        if (!grouped.has(ph)) {
+          grouped.set(ph, {
+            phase: ph,
+            district: ph,
+            site_count: 0,
+            total_assigned: 0,
+            site_not_assigned: 0,
+            material_dispatch: 0,
+            material_pending: 0,
+            inst_complete: 0,
+            inst_pending: 0,
+            verify_approved: 0,
+            verify_pending: 0,
+            verify_reject: 0,
+            inst_pay80_complete: 0,
+            inst_pay20_complete: 0,
+            inst_pay80_pending: 0,
+            inst_pay20_pending: 0,
+            survey_done: 0,
+            survey_pending: 0,
+            wo_done: 0,
+            wo_pending: 0,
+            feasible_yes: 0,
+            feasible_no: 0,
+            doc_done: 0,
+            doc_pending: 0,
+            jcr_done: 0,
+            jcr_pending: 0,
+            scada_done: 0,
+            scada_pending: 0,
+            inspection_done: 0,
+            inspection_pending: 0,
+          });
+        }
+        const entry = grouped.get(ph)!;
+        entry.site_count += 1;
+        if (Number(r.wo_status ?? 0) === 1) entry.wo_done += 1;
+        else entry.wo_pending += 1;
+        if (Number(r.material_status ?? 0) === 1) entry.material_dispatch += 1;
+        else entry.material_pending += 1;
+        if (Number(r.inst_status ?? 0) === 1) entry.inst_complete += 1;
+        else entry.inst_pending += 1;
+        if (Number(r.inspection_status ?? 0) === 1) {
+          entry.inspection_done += 1;
+          entry.verify_approved += 1;
+        } else {
+          entry.inspection_pending += 1;
+          entry.verify_pending += 1;
+        }
+      });
+      return Array.from(grouped.values());
+    }
+    return [];
+  }, [rawPayload?.phasewise, rawPayload?.phases, isAssamSwp, isArunachalShl, rows]);
+
+  const lotwise: LotSummaryRow[] = useMemo(() => {
+    if (!Array.isArray(rawPayload?.lotwise)) return [];
+    return rawPayload.lotwise.map((l: any) => {
+      const metrics = mapBreakdownMetrics(l);
       return {
-        phase: String(p.phase || 'N/A'),
-        district: String(p.phase || 'N/A'),
-        site_count: siteCount,
-        total_assigned: totalAssigned,
-        site_not_assigned: Math.max(0, siteCount - totalAssigned),
-        material_dispatch: Number(p.material_dispatch ?? p.material_status_done ?? p.material_done ?? 0),
-        material_pending: Number(p.material_pending ?? p.material_status_pending ?? 0),
-        inst_complete: Number(p.inst_complete ?? p.installation_done ?? p.installed ?? 0),
-        inst_pending: Number(p.inst_pending ?? p.installation_pending ?? p.not_installed ?? 0),
-        verify_approved: Number(p.verify_approved ?? p.inspection_done ?? p.jcr_done ?? 0),
-        verify_pending: Number(p.verify_pending ?? p.inspection_pending ?? p.jcr_pending ?? 0),
-        verify_reject: Number(p.verify_reject ?? p.feasible_no ?? 0),
-        inst_pay80_complete: Number(p.inst_pay80_complete ?? p.pay90_done ?? p.pole_status_done ?? 0),
-        inst_pay20_complete: Number(p.inst_pay20_complete ?? p.pay10_done ?? p.scada_done ?? 0),
-        inst_pay80_pending: Number(p.inst_pay80_pending ?? p.pay90_pending ?? p.pole_status_pending ?? 0),
-        inst_pay20_pending: Number(p.inst_pay20_pending ?? p.pay10_pending ?? p.scada_pending ?? 0),
+        lot: String(l.lot ?? 'N/A'),
+        district: String(l.lot ?? 'N/A'),
+        ...metrics,
+        total_assigned: Number(
+          l.total_assigned ?? l.wo_status_done ?? l.wo_done ?? l.ntp_done ?? metrics.site_count
+        ),
       };
     });
-  }, [rawPayload?.phasewise]);
+  }, [rawPayload?.lotwise]);
+
+  const blockwise: BlockSummaryRow[] = useMemo(() => {
+    if (!Array.isArray(rawPayload?.blocks)) return [];
+    return rawPayload.blocks.map((b: any) => ({
+      block: String(b.block || 'Unknown'),
+      district: String(b.block || 'Unknown'),
+      ...mapBreakdownMetrics(b, false),
+      raw: b,
+    }));
+  }, [rawPayload?.blocks]);
+
+  const volumewise: VolumeSummaryRow[] = useMemo(() => {
+    if (!Array.isArray(rawPayload?.volumewise)) return [];
+    return rawPayload.volumewise.map((v: any) => ({
+      volume: String(v.volume ?? 'N/A'),
+      district: String(v.volume ?? 'N/A'),
+      ...mapBreakdownMetrics(v, false),
+      raw: v,
+    }));
+  }, [rawPayload?.volumewise]);
 
   const monthlyInstallations: MonthlyItem[] = useMemo(() => {
     const rawList = Array.isArray(rawPayload?.monthly_installations)
@@ -651,9 +1086,39 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   }, [districtwise, selectedDistrict, selectedStatus]);
 
   const volumeOptions = useMemo(() => {
-    if (!Array.isArray(rawPayload?.volumes)) return [];
-    return rawPayload.volumes.map((v: any) => String(v));
-  }, [rawPayload?.volumes]);
+    const rawVol = Array.isArray(rawPayload?.volumes)
+      ? rawPayload.volumes
+      : Array.isArray(rawPayload?.vol)
+      ? rawPayload.vol
+      : Array.isArray(rawPayload?.volumewise) && rawPayload.volumewise.length > 0
+      ? rawPayload.volumewise.map((v: any) => v.volume)
+      : isMaharashtraSwp
+      ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
+      : [];
+    return [...new Set(rawVol.map((v: any) => String(v)))].sort((a, b) => {
+      const na = Number(a);
+      const nb = Number(b);
+      if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    });
+  }, [rawPayload?.volumes, rawPayload?.vol, rawPayload?.volumewise, isMaharashtraSwp]);
+
+  const goaQuery = useMemo(() => {
+    const baseQuery = (rawPayload?.query && typeof rawPayload.query === 'object' ? rawPayload.query : {}) as Record<string, any>;
+    if (!isGoaSrt || (selectedDistrict === 'All' && selectedStatus === 'All')) {
+      return baseQuery;
+    }
+    const agg: Record<string, number> = {};
+    filteredDistricts.forEach((d) => {
+      if (!d.raw) return;
+      Object.entries(d.raw).forEach(([k, val]) => {
+        if (k === 'district' || k === 'phase' || k === 'vendor' || k === 'vendors') return;
+        const n = Number(val);
+        if (!Number.isNaN(n)) agg[k] = (agg[k] || 0) + n;
+      });
+    });
+    return agg;
+  }, [rawPayload?.query, isGoaSrt, selectedDistrict, selectedStatus, filteredDistricts]);
 
   const rawSummary = useMemo(() => {
     const s = findSummaryObject(rawPayload);
@@ -661,37 +1126,73 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     const completeFromDistricts = districtwise.reduce((a, d) => a + d.inst_complete, 0);
     const pendingFromDistricts = districtwise.reduce((a, d) => a + d.inst_pending, 0);
     const assignedFromDistricts = districtwise.reduce((a, d) => a + d.total_assigned, 0);
+    const matDoneFromDistricts = districtwise.reduce((a, d) => a + d.material_dispatch, 0);
+    const matPendFromDistricts = districtwise.reduce((a, d) => a + d.material_pending, 0);
+    const pay80DoneFromDistricts = districtwise.reduce((a, d) => a + d.inst_pay80_complete, 0);
+    const pay80PendFromDistricts = districtwise.reduce((a, d) => a + d.inst_pay80_pending, 0);
+    const verifyDoneFromDistricts = districtwise.reduce((a, d) => a + d.verify_approved, 0);
+    const verifyPendFromDistricts = districtwise.reduce((a, d) => a + d.verify_pending, 0);
 
     const siteCount = Number(s.site_count ?? s.total ?? s.total_count ?? totalFromDistricts ?? 0);
-    const complete = Number(s.complete ?? s.installation_done ?? s.installed ?? s.completed ?? s.approved ?? completeFromDistricts ?? 0);
-    const pending = Number(s.pending ?? s.installation_pending ?? s.not_installed ?? pendingFromDistricts ?? Math.max(0, siteCount - complete));
-    const assigned = Number(s.site_assigned ?? s.wo_status_done ?? s.wo_done ?? s.assigned ?? assignedFromDistricts ?? 0);
+    const complete = Number(
+      s.count_install ?? s.complete ?? s.installation_done ?? s.installed ?? s.completed ?? s.approved ?? completeFromDistricts ?? 0
+    );
+    const pending = Number(
+      s.count_not_install ?? s.pending ?? s.installation_pending ?? s.installation_not_done ?? s.not_installed ?? pendingFromDistricts ?? Math.max(0, siteCount - complete)
+    );
+    const assigned = Number(
+      s.site_assigned ?? s.wo_status_done ?? s.wo_done ?? s.ntp_done ?? s.assigned ?? assignedFromDistricts ?? 0
+    );
+    const totalQty = isTripuraShl ? rows.reduce((acc, r) => acc + Number(r.qty || 0), 0) : 0;
 
     return {
       site_count: siteCount,
-      material_dispatch: Number(s.material_dispatch ?? s.material_status_done ?? s.material_done ?? 0),
-      material_pending: Number(s.material_pending ?? s.material_status_pending ?? 0),
+      total_qty: totalQty,
+      material_dispatch: Number(
+        s.count_material_dispatch ?? s.material_dispatch ?? s.material_status_done ?? s.material_done ?? s.supply_done ?? (isTripuraShl ? matDoneFromDistricts : 0)
+      ),
+      material_pending: Number(
+        s.count_material_not_dispatch ?? s.material_pending ?? s.material_status_pending ?? s.supply_not_done ?? (isTripuraShl ? matPendFromDistricts : 0)
+      ),
       site_assigned: assigned,
-      site_not_assigned: Number(s.site_not_assigned ?? s.wo_status_pending ?? s.wo_pending ?? Math.max(0, siteCount - assigned)),
+      site_not_assigned: Number(
+        s.site_not_assigned ?? s.wo_status_pending ?? s.wo_pending ?? s.ntp_pending ?? Math.max(0, siteCount - assigned)
+      ),
       complete,
       pending,
-      verify_pending: Number(s.verify_pending ?? s.inspection_pending ?? s.jcr_pending ?? 0),
-      verify_approved: Number(s.verify_approved ?? s.inspection_done ?? s.jcr_done ?? 0),
-      verify_reject: Number(s.verify_reject ?? s.feasible_no ?? 0),
+      verify_pending: Number(
+        s.verify_pending ?? s.inspection_pending ?? s.inspection_not_done ?? s.jcr_pending ?? s.doc_pending ?? (isTripuraShl ? verifyPendFromDistricts : 0)
+      ),
+      verify_approved: Number(
+        s.verify_approved ?? s.inspection_done ?? s.jcr_done ?? s.doc_submit ?? (isTripuraShl ? verifyDoneFromDistricts : 0)
+      ),
+      verify_reject: Number(s.verify_reject ?? s.feasible_no ?? s.site_reject ?? 0),
       claim_applicable: Number(s.claim_applicable ?? s.feasible_yes ?? s.pole_status_done ?? 0),
       claim_raised: Number(s.claim_raised ?? s.survey_done ?? s.pole_status_pending ?? 0),
       inst_doc_complete: Number(s.inst_doc_complete ?? s.doc_done ?? s.doc_submit ?? 0),
       inst_doc_pending: Number(s.inst_doc_pending ?? s.doc_pending ?? 0),
-      inst_pay80_complete: Number(s.inst_pay80_complete ?? s.pay90_done ?? s.payment90_done ?? s.pole_status_done ?? 0),
-      inst_pay20_complete: Number(s.inst_pay20_complete ?? s.pay10_done ?? s.payment10_done ?? s.scada_done ?? 0),
-      inst_pay80_pending: Number(s.inst_pay80_pending ?? s.pay90_pending ?? s.payment90_pending ?? s.pole_status_pending ?? 0),
-      inst_pay20_pending: Number(s.inst_pay20_pending ?? s.pay10_pending ?? s.payment10_pending ?? s.scada_pending ?? 0),
+      inst_pay80_complete: Number(
+        s.inst_pay80_complete ?? s.pay90_done ?? s.payment90_done ?? s.payment_90_done ?? s.pole_status_done ?? (isTripuraShl ? pay80DoneFromDistricts : 0)
+      ),
+      inst_pay20_complete: Number(s.inst_pay20_complete ?? s.pay10_done ?? s.payment10_done ?? s.payment_10_done ?? s.scada_done ?? 0),
+      inst_pay80_pending: Number(
+        s.inst_pay80_pending ?? s.pay90_pending ?? s.payment90_pending ?? s.payment_90_pending ?? s.pole_status_pending ?? (isTripuraShl ? pay80PendFromDistricts : 0)
+      ),
+      inst_pay20_pending: Number(s.inst_pay20_pending ?? s.pay10_pending ?? s.payment10_pending ?? s.payment_10_pending ?? s.scada_pending ?? 0),
       wo_status_done: Number(s.wo_status_done ?? s.wo_done ?? 0),
       wo_status_pending: Number(s.wo_status_pending ?? s.wo_pending ?? 0),
       pole_status_done: Number(s.pole_status_done ?? 0),
       pole_status_pending: Number(s.pole_status_pending ?? 0),
       inspection_done: Number(s.inspection_done ?? 0),
-      inspection_pending: Number(s.inspection_pending ?? 0),
+      inspection_pending: Number(s.inspection_pending ?? s.inspection_not_done ?? 0),
+      supply_done: Number(s.supply_done ?? 0),
+      supply_not_done: Number(s.supply_not_done ?? 0),
+      supply_payment_done: Number(s.supply_payment_done ?? 0),
+      supply_payment_not_done: Number(s.supply_payment_not_done ?? 0),
+      installation_payment_done: Number(s.installation_payment_done ?? 0),
+      installation_payment_not_done: Number(s.installation_payment_not_done ?? s.installation_payment_pending ?? 0),
+      performance_equity_done: Number(s.performance_equity_done ?? 0),
+      performance_equity_not_done: Number(s.performance_equity_not_done ?? 0),
       survey_done: Number(s.survey_done ?? 0),
       survey_pending: Number(s.survey_pending ?? 0),
       feasible_yes: Number(s.feasible_yes ?? s.site_accept ?? 0),
@@ -711,8 +1212,17 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       payment45_pending: Number(s.payment45_pending ?? 0),
       jcr_done: Number(s.jcr_done ?? 0),
       jcr_pending: Number(s.jcr_pending ?? 0),
+      apeda_billed: Number(s.apeda_billed ?? s.total_billed ?? rawPayload?.apeda_billed ?? rawPayload?.apeda?.total_billed ?? 0),
+      apeda_invoices: Number(s.apeda_invoices ?? s.total_invoices ?? rawPayload?.apeda_invoices ?? rawPayload?.apeda?.invoices_count ?? 0),
+      apeda_lights: Number(s.apeda_lights ?? s.billed_lights ?? s.billed_sets ?? rawPayload?.apeda_lights ?? rawPayload?.apeda?.billed_sets ?? 0),
+      apeda_received: Number(s.apeda_received ?? s.actual_received ?? rawPayload?.apeda_received ?? rawPayload?.apeda?.actual_received ?? 0),
+      apeda_short: Number(s.apeda_short ?? s.short_payment ?? rawPayload?.apeda_short ?? rawPayload?.apeda?.short_payment ?? 0),
+      vendor_paid: Number(s.vendor_paid ?? s.total_vendor_paid ?? rawPayload?.vendor_paid ?? rawPayload?.vendor_payment?.paid ?? 0),
+      vendor_net_payable: Number(s.vendor_net_payable ?? s.net_payable ?? rawPayload?.vendor_net_payable ?? rawPayload?.vendor_payment?.net_payable ?? 0),
+      vendor_due: Number(s.vendor_due ?? s.vendor_balance ?? rawPayload?.vendor_due ?? rawPayload?.vendor_payment?.due ?? 0),
+      vendor_tds: Number(s.vendor_tds ?? s.tds_amount ?? s.tds ?? rawPayload?.vendor_tds ?? rawPayload?.vendor_payment?.tds ?? 0),
     };
-  }, [districtwise, rawPayload]);
+  }, [districtwise, rawPayload, isTripuraShl, rows]);
 
   const srt = useMemo(() => {
     if (selectedDistrict === 'All' && selectedStatus === 'All') {
@@ -722,6 +1232,11 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       return {
         ...rawSummary,
         site_count: 0,
+        total_qty: isTripuraShl
+          ? rows
+              .filter((r) => selectedDistrict === 'All' || String(r.district || '').trim().toLowerCase() === selectedDistrict.toLowerCase())
+              .reduce((acc, r) => acc + Number(r.qty || 0), 0)
+          : 0,
         material_dispatch: 0,
         material_pending: 0,
         site_assigned: 0,
@@ -731,10 +1246,20 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         verify_pending: 0,
         verify_approved: 0,
         verify_reject: 0,
+        inst_doc_complete: 0,
+        inst_doc_pending: 0,
         inst_pay80_complete: 0,
         inst_pay20_complete: 0,
         inst_pay80_pending: 0,
         inst_pay20_pending: 0,
+        wo_status_done: 0,
+        wo_status_pending: 0,
+        pole_status_done: 0,
+        pole_status_pending: 0,
+        inspection_done: 0,
+        inspection_pending: 0,
+        invoice_done: 0,
+        invoice_pending: 0,
       };
     }
     return filteredDistricts.reduce(
@@ -752,14 +1277,101 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         verify_reject: acc.verify_reject + d.verify_reject,
         claim_applicable: rawSummary.claim_applicable,
         claim_raised: rawSummary.claim_raised,
-        inst_doc_complete: rawSummary.inst_doc_complete,
-        inst_doc_pending: rawSummary.inst_doc_pending,
+        inst_doc_complete: acc.inst_doc_complete + d.doc_done,
+        inst_doc_pending: acc.inst_doc_pending + d.doc_pending,
         inst_pay80_complete: acc.inst_pay80_complete + d.inst_pay80_complete,
         inst_pay20_complete: acc.inst_pay20_complete + d.inst_pay20_complete,
         inst_pay80_pending: acc.inst_pay80_pending + d.inst_pay80_pending,
         inst_pay20_pending: acc.inst_pay20_pending + d.inst_pay20_pending,
+        wo_status_done: acc.wo_status_done + d.wo_done,
+        wo_status_pending: acc.wo_status_pending + d.wo_pending,
+        pole_status_done: acc.pole_status_done + Number(d.raw?.pole_status_done ?? d.inst_pay80_complete ?? 0),
+        pole_status_pending: acc.pole_status_pending + Number(d.raw?.pole_status_pending ?? d.inst_pay80_pending ?? 0),
+        survey_done: acc.survey_done + d.survey_done,
+        survey_pending: acc.survey_pending + d.survey_pending,
+        feasible_yes: acc.feasible_yes + d.feasible_yes,
+        feasible_no: acc.feasible_no + d.feasible_no,
+        jcr_done: acc.jcr_done + d.jcr_done,
+        jcr_pending: acc.jcr_pending + d.jcr_pending,
+        scada_done: acc.scada_done + d.scada_done,
+        scada_pending: acc.scada_pending + d.scada_pending,
+        site_pending: acc.site_pending + Number(d.site_pending ?? 0),
+        ntp_done: acc.ntp_done + Number(d.ntp_done ?? 0),
+        ntp_pending: acc.ntp_pending + Number(d.ntp_pending ?? 0),
+        invoice_done: acc.invoice_done + Number(d.invoice_done ?? 0),
+        invoice_pending: acc.invoice_pending + Number(d.invoice_pending ?? 0),
+        payment45_done: acc.payment45_done + Number(d.payment45_done ?? 0),
+        payment45_pending: acc.payment45_pending + Number(d.payment45_pending ?? 0),
+        scada_7days_done: acc.scada_7days_done + Number(d.scada_7days_done ?? 0),
+        scada_7days_pending: acc.scada_7days_pending + Number(d.scada_7days_pending ?? 0),
+        scada_90days_done: acc.scada_90days_done + Number(d.scada_90days_done ?? 0),
+        scada_90days_pending: acc.scada_90days_pending + Number(d.scada_90days_pending ?? 0),
+        inspection_done: acc.inspection_done + d.inspection_done,
+        inspection_pending: acc.inspection_pending + d.inspection_pending,
+        supply_done: acc.supply_done + d.supply_done,
+        supply_not_done: acc.supply_not_done + d.supply_not_done,
+        supply_payment_done: acc.supply_payment_done + d.supply_payment_done,
+        supply_payment_not_done: acc.supply_payment_not_done + d.supply_payment_not_done,
+        installation_payment_done: acc.installation_payment_done + d.installation_payment_done,
+        installation_payment_not_done: acc.installation_payment_not_done + d.installation_payment_not_done,
+        performance_equity_done: acc.performance_equity_done + d.performance_equity_done,
+        performance_equity_not_done: acc.performance_equity_not_done + d.performance_equity_not_done,
       }),
-      { ...rawSummary, site_count: 0, material_dispatch: 0, material_pending: 0, site_assigned: 0, site_not_assigned: 0, complete: 0, pending: 0, verify_pending: 0, verify_approved: 0, verify_reject: 0, inst_pay80_complete: 0, inst_pay20_complete: 0, inst_pay80_pending: 0, inst_pay20_pending: 0 }
+      {
+        ...rawSummary,
+        site_count: 0,
+        total_qty: isTripuraShl
+          ? rows
+              .filter((r) => selectedDistrict === 'All' || String(r.district || '').trim().toLowerCase() === selectedDistrict.toLowerCase())
+              .reduce((acc, r) => acc + Number(r.qty || 0), 0)
+          : 0,
+        material_dispatch: 0,
+        material_pending: 0,
+        site_assigned: 0,
+        site_not_assigned: 0,
+        complete: 0,
+        pending: 0,
+        verify_pending: 0,
+        verify_approved: 0,
+        verify_reject: 0,
+        inst_doc_complete: 0,
+        inst_doc_pending: 0,
+        inst_pay80_complete: 0,
+        inst_pay20_complete: 0,
+        inst_pay80_pending: 0,
+        inst_pay20_pending: 0,
+        wo_status_done: 0,
+        wo_status_pending: 0,
+        survey_done: 0,
+        survey_pending: 0,
+        feasible_yes: 0,
+        feasible_no: 0,
+        jcr_done: 0,
+        jcr_pending: 0,
+        scada_done: 0,
+        scada_pending: 0,
+        site_pending: 0,
+        ntp_done: 0,
+        ntp_pending: 0,
+        invoice_done: 0,
+        invoice_pending: 0,
+        payment45_done: 0,
+        payment45_pending: 0,
+        scada_7days_done: 0,
+        scada_7days_pending: 0,
+        scada_90days_done: 0,
+        scada_90days_pending: 0,
+        inspection_done: 0,
+        inspection_pending: 0,
+        supply_done: 0,
+        supply_not_done: 0,
+        supply_payment_done: 0,
+        supply_payment_not_done: 0,
+        installation_payment_done: 0,
+        installation_payment_not_done: 0,
+        performance_equity_done: 0,
+        performance_equity_not_done: 0,
+      }
     );
   }, [rawSummary, filteredDistricts, selectedDistrict, selectedStatus]);
 
@@ -770,6 +1382,12 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     const q = deferredQuery.trim().toLowerCase();
     return filteredDistricts.filter((d) => !q || d.district.toLowerCase().includes(q));
   }, [filteredDistricts, deferredQuery]);
+
+  const deferredBlockQuery = useDeferredValue(blockTableQuery);
+  const tableBlocks = useMemo(() => {
+    const q = deferredBlockQuery.trim().toLowerCase();
+    return blockwise.filter((b) => !q || b.block.toLowerCase().includes(q));
+  }, [blockwise, deferredBlockQuery]);
 
   const {
     paged: pagedDistricts,
@@ -811,16 +1429,92 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const pctPay80 = pctOf(srt.inst_pay80_complete, srt.complete || 1);
   const pctPay20 = pctOf(srt.inst_pay20_complete, srt.complete || 1);
 
-  const milestones = [
-    { label: '1. Allocated Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
-    { label: '2. Assigned Sites', v: srt.site_assigned, of: srt.site_count || 1, color: LIGHT_CYAN },
-    { label: '3. Material Dispatched to Sites', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_AMBER },
-    { label: '4. Equipment Installed & Live', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
-    { label: '5. Field Verification Approved', v: srt.verify_approved, of: srt.complete || srt.site_count || 1, color: LIGHT_VIOLET },
-    { label: '6. Installation Claims Raised', v: srt.claim_raised, of: srt.complete || srt.site_count || 1, color: LIGHT_PINK },
-    { label: '7. Payment 80% Disbursed', v: srt.inst_pay80_complete, of: srt.complete || srt.site_count || 1, color: LIGHT_GREEN },
-    { label: '8. Payment 20% Disbursed', v: srt.inst_pay20_complete, of: srt.complete || srt.site_count || 1, color: LIGHT_BLUE },
-  ];
+  const milestones = isMaharashtraSwp
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Work Order Done', v: srt.wo_status_done, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. Material Done', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '4. Installed Sites', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '5. Inspection Done', v: srt.inspection_done, of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '6. Invoice Done', v: srt.invoice_done, of: srt.site_count || 1, color: LIGHT_PINK },
+        { label: '7. 90% Payment Done', v: srt.inst_pay80_complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '8. 10% Payment Done', v: srt.inst_pay20_complete, of: srt.site_count || 1, color: LIGHT_BLUE },
+      ]
+    : isKarnatakaSwp
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Survey Done', v: srt.survey_done, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. NTP Collected', v: srt.ntp_done, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '4. Site Accepted', v: srt.feasible_yes, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '5. Material Done', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '6. Installed Sites', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '7. Docs Submitted', v: srt.inst_doc_complete, of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '8. Invoice Done', v: srt.invoice_done, of: srt.site_count || 1, color: LIGHT_PINK },
+      ]
+    : isArunachalShl
+    ? [
+        { label: '1. Allocated Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Work Order Done', v: srt.wo_status_done, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. Material Done', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '4. Installed Sites', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '5. Inspection Done', v: srt.inspection_done, of: srt.complete || srt.site_count || 1, color: LIGHT_VIOLET },
+      ]
+    : isTripuraShl
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Equipment Mapped', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '3. Status YES', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '4. Y1 Q1 CMC Done', v: srt.verify_approved, of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '5. 90% Payment Done', v: srt.inst_pay80_complete, of: srt.site_count || 1, color: LIGHT_CYAN },
+      ]
+    : isGoaSrt
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Feasible Sites', v: Number(goaQuery.site_not_cancel ?? 0), of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '3. Material Dispatched', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '4. Material Payment', v: Number(goaQuery.count_material_payment ?? 0), of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '5. Installed Sites', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '6. Metering Done', v: Number(goaQuery.metering_status ?? 0), of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '7. RMS Active', v: Number(goaQuery.rms_status ?? 0), of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '8. Agreement & NDC', v: Number(goaQuery.ndc ?? 0), of: srt.site_count || 1, color: LIGHT_PINK },
+      ]
+    : isHimachalSsl
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Material Supply Done', v: srt.supply_done, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. Installation Done', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '4. Inspection Done', v: srt.inspection_done, of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '5. Supply Payment Done', v: srt.supply_payment_done, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '6. Installation Payment Done', v: srt.installation_payment_done, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '7. Performance Equity Done', v: srt.performance_equity_done, of: srt.site_count || 1, color: LIGHT_PINK },
+      ]
+    : isHimachalShl
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Material Supply Done', v: srt.supply_done, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. Installation Done', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '4. Inspection Done', v: srt.inspection_done, of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '5. Installation Payment Done', v: srt.installation_payment_done, of: srt.site_count || 1, color: LIGHT_AMBER },
+      ]
+    : isPunjabSsl
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Work Order Done', v: srt.wo_status_done, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. Material Done', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '4. Pole Done', v: srt.pole_status_done, of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '5. Installed Sites', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '6. Inspection Done', v: srt.inspection_done, of: srt.site_count || 1, color: LIGHT_PINK },
+      ]
+    : [
+        { label: '1. Allocated Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Assigned Sites', v: srt.site_assigned, of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. Material Dispatched to Sites', v: srt.material_dispatch, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '4. Equipment Installed & Live', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '5. Field Verification Approved', v: srt.verify_approved, of: srt.complete || srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '6. Installation Claims Raised', v: srt.claim_raised, of: srt.complete || srt.site_count || 1, color: LIGHT_PINK },
+        { label: '7. Payment 80% Disbursed', v: srt.inst_pay80_complete, of: srt.complete || srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '8. Payment 20% Disbursed', v: srt.inst_pay20_complete, of: srt.complete || srt.site_count || 1, color: LIGHT_BLUE },
+      ];
 
   const chartDistricts = useMemo(
     () => [...filteredDistricts].sort((a, b) => (b.inst_complete || 0) - (a.inst_complete || 0)).slice(0, 15),
@@ -832,37 +1526,408 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const pendingSpark = filteredDistricts.length > 1 ? filteredDistricts.slice(0, 10).map((d) => d.inst_pending || 0) : undefined;
   const verifySpark = filteredDistricts.length > 1 ? filteredDistricts.slice(0, 10).map((d) => d.verify_approved || 0) : undefined;
 
-  const districtCols: ExportColumn<DistrictSummaryRow>[] = useMemo(() => [
-    { header: 'District', accessor: 'district' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Assigned Sites', accessor: 'total_assigned' },
-    { header: 'Material Dispatched', accessor: 'material_dispatch' },
+  const deferredPhaseQuery = useDeferredValue(phaseTableQuery);
+  const tablePhases = useMemo(() => {
+    const q = deferredPhaseQuery.trim().toLowerCase();
+    return phasewise.filter((p) => !q || p.phase.toLowerCase().includes(q));
+  }, [phasewise, deferredPhaseQuery]);
+
+  const deferredLotQuery = useDeferredValue(lotTableQuery);
+  const tableLots = useMemo(() => {
+    const q = deferredLotQuery.trim().toLowerCase();
+    return lotwise.filter((l) => !q || l.lot.toLowerCase().includes(q));
+  }, [lotwise, deferredLotQuery]);
+
+  const makeKarnatakaExportCols = <T extends DistrictSummaryRow>(groupLabel: string, groupAccessor: keyof T | ((r: any) => string)): ExportColumn<any>[] => [
+    { header: groupLabel, accessor: groupAccessor as any },
+    { header: 'Total Site', accessor: 'site_count' },
+    { header: 'Survey Done', accessor: 'survey_done' },
+    { header: 'Survey Pending', accessor: 'survey_pending' },
+    { header: 'NTP Collect', accessor: 'ntp_done' },
+    { header: 'NTP Pending', accessor: 'ntp_pending' },
+    { header: 'Site Accept', accessor: 'feasible_yes' },
+    { header: 'Site Pending', accessor: (r: any) => Number(r.site_pending ?? 0) },
+    { header: 'Site Reject', accessor: 'feasible_no' },
+    { header: 'Material Done', accessor: 'material_dispatch' },
     { header: 'Material Pending', accessor: 'material_pending' },
-    { header: 'Installed Sites', accessor: 'inst_complete' },
-    { header: 'Pending Sites', accessor: 'inst_pending' },
-    { header: 'Verify Approved', accessor: 'verify_approved' },
-    { header: 'Verify Pending', accessor: 'verify_pending' },
-    { header: 'Payment 80% Done', accessor: 'inst_pay80_complete' },
-    { header: 'Payment 80% Pending', accessor: 'inst_pay80_pending' },
-    { header: 'Payment 20% Done', accessor: 'inst_pay20_complete' },
-    { header: 'Payment 20% Pending', accessor: 'inst_pay20_pending' },
+    { header: 'Installation Done', accessor: 'inst_complete' },
+    { header: 'Installation Pending', accessor: 'inst_pending' },
+    { header: 'DOC Submit', accessor: 'doc_done' },
+    { header: 'DOC Pending', accessor: 'doc_pending' },
+    { header: 'Invoice Status Done', accessor: (r: any) => Number(r.invoice_done ?? 0) },
+    { header: 'Invoice Status Pending', accessor: (r: any) => Number(r.invoice_pending ?? 0) },
+    { header: 'Payment-90% Done', accessor: 'inst_pay80_complete' },
+    { header: 'Payment-90% Pending', accessor: 'inst_pay80_pending' },
+    { header: 'Payment-45% Done', accessor: (r: any) => Number(r.payment45_done ?? 0) },
+    { header: 'Payment-45% Pending', accessor: (r: any) => Number(r.payment45_pending ?? 0) },
+    { header: 'Payment-10% Done', accessor: 'inst_pay20_complete' },
+    { header: 'Payment-10% Pending', accessor: 'inst_pay20_pending' },
+    { header: 'Scada-7Days Done', accessor: (r: any) => Number(r.scada_7days_done ?? 0) },
+    { header: 'Scada-7Days Pending', accessor: (r: any) => Number(r.scada_7days_pending ?? 0) },
+    { header: 'Scada-90Days Done', accessor: (r: any) => Number(r.scada_90days_done ?? 0) },
+    { header: 'Scada-90Days Pending', accessor: (r: any) => Number(r.scada_90days_pending ?? 0) },
+  ];
+
+  const kaDistrictCols = useMemo(() => makeKarnatakaExportCols<DistrictSummaryRow>('District', 'district'), []);
+  const kaVendorCols = useMemo(() => makeKarnatakaExportCols<VendorSummaryRow>('Vendor', 'name'), []);
+  const kaPhaseCols = useMemo(() => makeKarnatakaExportCols<PhaseSummaryRow>('Phase', 'phase'), []);
+  const kaLotCols = useMemo(() => makeKarnatakaExportCols<LotSummaryRow>('Lot', 'lot'), []);
+
+  const deferredVolumeQuery = useDeferredValue(volumeTableQuery);
+  const tableVolumes = useMemo(() => {
+    const q = deferredVolumeQuery.trim().toLowerCase();
+    return volumewise.filter((v) => !q || v.volume.toLowerCase().includes(q));
+  }, [volumewise, deferredVolumeQuery]);
+
+  const deferredTripuraQuery = useDeferredValue(tripuraTableQuery);
+  const tableTripuraRows = useMemo(() => {
+    if (!isTripuraShl) return [];
+    const q = deferredTripuraQuery.trim().toLowerCase();
+    return rows.filter((r) => {
+      const distOk = selectedDistrict === 'All' || String(r.district || '').trim().toLowerCase() === selectedDistrict.toLowerCase();
+      let stOk = true;
+      if (selectedStatus === 'Complete') stOk = String(r.status ?? '').toUpperCase() === 'YES';
+      else if (selectedStatus === 'Pending') stOk = String(r.status ?? '').toUpperCase() !== 'YES';
+      else if (selectedStatus === 'VerifyApproved') stOk = String(r.y1_1q_cmc ?? '').toUpperCase() === 'YES';
+      else if (selectedStatus === 'VerifyPending') stOk = String(r.y1_1q_cmc ?? '').toUpperCase() !== 'YES';
+      else if (selectedStatus === 'Pay80Complete') stOk = String(r.pay_90 ?? '').toUpperCase() === 'YES';
+      const searchOk =
+        !q ||
+        [r.department, r.project, r.district, r.block, r.location, r.luminiary_no, r.panel_no, r.battery_no, r.project_officer]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q);
+      return distOk && stOk && searchOk;
+    });
+  }, [isTripuraShl, rows, selectedDistrict, selectedStatus, deferredTripuraQuery]);
+
+  const {
+    paged: pagedTripuraRows,
+    curPage: tripuraCurrentPage,
+    pageSize: tripuraPageSize,
+    totalItems: tripuraTotalItems,
+    setPage: setTripuraPage,
+    setPageSize: setTripuraPageSize,
+  } = usePagination({ data: tableTripuraRows, initialPageSize: 50 });
+
+  useEffect(() => {
+    setTripuraPage(1);
+  }, [tripuraTableQuery, selectedDistrict, selectedStatus, setTripuraPage]);
+
+  const trCapacityCols: ExportColumn<MainPortalRecord>[] = useMemo(() => {
+    const yrOrds = ['1st', '2nd', '3rd', '4th', '5th'];
+    return [
+      { header: 'Department', accessor: (r) => r.department || '' },
+      { header: 'Project', accessor: (r) => r.project || '' },
+      { header: 'State', accessor: (r) => String(r.state || 'TRIPURA').toUpperCase() },
+      { header: 'District', accessor: (r) => r.district || '' },
+      { header: 'Block', accessor: (r) => r.block || '' },
+      { header: 'Latitude', accessor: (r) => r.latitude ?? '' },
+      { header: 'Longitude', accessor: (r) => r.longitude ?? '' },
+      { header: 'Location', accessor: (r) => r.location || '' },
+      { header: 'Quantity', accessor: (r) => r.qty ?? 0 },
+      { header: 'Status', accessor: (r) => r.status || '' },
+      { header: 'Luminary No.', accessor: (r) => r.luminiary_no || '' },
+      { header: 'Panel No.', accessor: (r) => r.panel_no || '' },
+      { header: 'Battery No.', accessor: (r) => r.battery_no || '' },
+      { header: 'Date of Installation', accessor: (r) => r.installation_date || '' },
+      { header: 'Date of Completion', accessor: (r) => r.completion_date || '' },
+      { header: 'Project Officer Name', accessor: (r) => r.project_officer || '' },
+      ...[1, 2, 3, 4, 5].flatMap((yr) => {
+        const ord = yrOrds[yr - 1];
+        return [
+          { header: `${ord} Yr Q1`, accessor: (r: MainPortalRecord) => r[`y${yr}_1q_cmc`] || '' },
+          { header: `${ord} Yr Q2`, accessor: (r: MainPortalRecord) => r[`y${yr}_2q_cmc`] || '' },
+          { header: `${ord} Yr Q3`, accessor: (r: MainPortalRecord) => r[`y${yr}_3q_cmc`] || '' },
+          { header: `${ord} Yr Q4`, accessor: (r: MainPortalRecord) => r[`y${yr}_4q_cmc`] || '' },
+          { header: `${ord} Yr Date of Visit`, accessor: (r: MainPortalRecord) => r[`y${yr}_date_of_visit`] || '' },
+          { header: `${ord} Yr CMC Sub Date`, accessor: (r: MainPortalRecord) => r[`y${yr}_cmc_submission_date`] || '' },
+        ];
+      }),
+    ];
+  }, []);
+
+  const makeMaharashtraExportCols = <T extends DistrictSummaryRow>(groupLabel: string, groupAccessor: keyof T | ((r: any) => string)): ExportColumn<any>[] => [
+    { header: groupLabel, accessor: groupAccessor as any },
+    { header: 'Total Site', accessor: 'site_count' },
+    { header: 'WO Done', accessor: 'wo_done' },
+    { header: 'WO Pending', accessor: 'wo_pending' },
+    { header: 'Material Done', accessor: 'material_dispatch' },
+    { header: 'Material Pending', accessor: 'material_pending' },
+    { header: 'Installation Done', accessor: 'inst_complete' },
+    { header: 'Installation Pending', accessor: 'inst_pending' },
+    { header: 'Inspection Done', accessor: 'inspection_done' },
+    { header: 'Inspection Pending', accessor: 'inspection_pending' },
+    { header: 'Invoice Done', accessor: (r: any) => Number(r.invoice_done ?? 0) },
+    { header: 'Invoice Pending', accessor: (r: any) => Number(r.invoice_pending ?? 0) },
+    { header: '90% Payment Done', accessor: 'inst_pay80_complete' },
+    { header: '90% Payment Pending', accessor: 'inst_pay80_pending' },
+    { header: '10% Payment Done', accessor: 'inst_pay20_complete' },
+    { header: '10% Payment Pending', accessor: 'inst_pay20_pending' },
+  ];
+
+  const mhDivisionCols = useMemo(() => makeMaharashtraExportCols<DistrictSummaryRow>('Division', 'district'), []);
+  const mhFirmCols = useMemo(() => makeMaharashtraExportCols<VendorSummaryRow>('Firm', 'name'), []);
+  const mhPhaseCols = useMemo(() => makeMaharashtraExportCols<PhaseSummaryRow>('Phase', 'phase'), []);
+  const mhVolumeCols = useMemo(() => makeMaharashtraExportCols<VolumeSummaryRow>('Volume', 'volume'), []);
+
+  const assamPhaseCols: ExportColumn<PhaseSummaryRow>[] = useMemo(() => [
+    { header: 'Phase', accessor: 'phase' },
+    { header: 'Total Site', accessor: 'site_count' },
+    { header: 'Survey Done', accessor: 'survey_done' },
+    { header: 'Survey Pending', accessor: 'survey_pending' },
+    { header: 'WO Done', accessor: 'wo_done' },
+    { header: 'WO Pending', accessor: 'wo_pending' },
+    { header: 'Feasible Yes', accessor: 'feasible_yes' },
+    { header: 'Feasible No', accessor: 'feasible_no' },
+    { header: 'Installed', accessor: 'inst_complete' },
+    { header: 'Not Installed', accessor: 'inst_pending' },
+    { header: 'Material Done', accessor: 'material_dispatch' },
+    { header: 'Material Pending', accessor: 'material_pending' },
+    { header: 'DOC Done', accessor: 'doc_done' },
+    { header: 'DOC Pending', accessor: 'doc_pending' },
+    { header: 'JCR Done', accessor: 'jcr_done' },
+    { header: 'JCR Pending', accessor: 'jcr_pending' },
+    { header: 'Payment90% Done', accessor: 'inst_pay80_complete' },
+    { header: 'Payment90% Pending', accessor: 'inst_pay80_pending' },
+    { header: 'Payment10% Done', accessor: 'inst_pay20_complete' },
+    { header: 'Payment10% Pending', accessor: 'inst_pay20_pending' },
+    { header: 'Scada Done', accessor: 'scada_done' },
+    { header: 'Scada Pending', accessor: 'scada_pending' },
   ], []);
 
-  const vendorCols: ExportColumn<VendorSummaryRow>[] = useMemo(() => [
-    { header: 'Vendor Name', accessor: 'name' },
-    { header: 'Today Installed', accessor: 'today_install' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Material Dispatched', accessor: 'material_dispatch' },
+  const arunachalDistrictCols: ExportColumn<DistrictSummaryRow>[] = useMemo(() => [
+    { header: 'District', accessor: 'district' },
+    { header: 'Total Site', accessor: 'site_count' },
+    { header: 'WO Done', accessor: 'wo_done' },
+    { header: 'WO Pending', accessor: 'wo_pending' },
+    { header: 'Material Done', accessor: 'material_dispatch' },
     { header: 'Material Pending', accessor: 'material_pending' },
-    { header: 'Installed Sites', accessor: 'inst_complete' },
-    { header: 'Pending Sites', accessor: 'inst_pending' },
-    { header: 'Verify Approved', accessor: 'verify_approved' },
-    { header: 'Verify Pending', accessor: 'verify_pending' },
-    { header: 'Payment 80% Done', accessor: 'inst_pay80_complete' },
-    { header: 'Payment 80% Pending', accessor: 'inst_pay80_pending' },
-    { header: 'Payment 20% Done', accessor: 'inst_pay20_complete' },
-    { header: 'Payment 20% Pending', accessor: 'inst_pay20_pending' },
+    { header: 'Installation Done', accessor: 'inst_complete' },
+    { header: 'Installation Pending', accessor: 'inst_pending' },
+    { header: 'Inspection Done', accessor: 'inspection_done' },
+    { header: 'Inspection Pending', accessor: 'inspection_pending' },
   ], []);
+
+  const arunachalPhaseCols: ExportColumn<PhaseSummaryRow>[] = useMemo(() => [
+    { header: 'Phase', accessor: 'phase' },
+    { header: 'Total Site', accessor: 'site_count' },
+    { header: 'WO Done', accessor: 'wo_done' },
+    { header: 'WO Pending', accessor: 'wo_pending' },
+    { header: 'Material Done', accessor: 'material_dispatch' },
+    { header: 'Material Pending', accessor: 'material_pending' },
+    { header: 'Installation Done', accessor: 'inst_complete' },
+    { header: 'Installation Pending', accessor: 'inst_pending' },
+    { header: 'Inspection Done', accessor: 'inspection_done' },
+    { header: 'Inspection Pending', accessor: 'inspection_pending' },
+  ], []);
+
+  const arunachalVendorCols: ExportColumn<VendorSummaryRow>[] = useMemo(() => [
+    { header: 'Vendor', accessor: 'name' },
+    { header: 'Total Site', accessor: 'site_count' },
+    { header: 'WO Done', accessor: 'wo_done' },
+    { header: 'WO Pending', accessor: 'wo_pending' },
+    { header: 'Material Done', accessor: 'material_dispatch' },
+    { header: 'Material Pending', accessor: 'material_pending' },
+    { header: 'Installation Done', accessor: 'inst_complete' },
+    { header: 'Installation Pending', accessor: 'inst_pending' },
+    { header: 'Inspection Done', accessor: 'inspection_done' },
+    { header: 'Inspection Pending', accessor: 'inspection_pending' },
+  ], []);
+
+  const makeGoaExportCols = <T extends DistrictSummaryRow>(
+    labelHeader: string,
+    labelAccessor: keyof T & string
+  ): ExportColumn<T>[] => [
+    { header: labelHeader, accessor: labelAccessor },
+    { header: 'Sites', accessor: 'site_count' },
+    { header: 'Total Capacity', accessor: (r) => r.sanction_load ?? 0 },
+    { header: 'Material', accessor: 'material_dispatch' },
+    { header: 'Payment', accessor: (r) => r.goa_material_payment ?? 0 },
+    { header: 'Install', accessor: 'inst_complete' },
+    { header: 'Metter', accessor: (r) => r.metering_status ?? 0 },
+    { header: 'RMS', accessor: (r) => r.rms_status ?? 0 },
+    { header: 'ABC', accessor: (r) => r.abc_format ?? 0 },
+    { header: 'Photo', accessor: (r) => r.geo_image_status ?? 0 },
+    { header: 'Insurance', accessor: (r) => r.insurance ?? 0 },
+    { header: 'I & C Bill Submitted', accessor: (r) => r.ic_bill_submit ?? 0 },
+    { header: 'Bill Invoice', accessor: (r) => r.bill_i_no ?? 0 },
+    { header: 'Bill Payment', accessor: (r) => r.ic_payment ?? 0 },
+    { header: 'AMC 1st Done', accessor: (r) => r.amc_1st_2_done ?? 0 },
+    { header: 'AMC 2nd Done', accessor: (r) => r.amc_2nd_2_done ?? 0 },
+    { header: 'AMC 3rd Done', accessor: (r) => r.amc_3rd_2_done ?? 0 },
+    { header: 'AMC 4th Done', accessor: (r) => r.amc_4th_2_done ?? 0 },
+    { header: 'AMC 5th Done', accessor: (r) => r.amc_5th_2_done ?? 0 },
+  ];
+
+  const goaPhaseCols = useMemo(() => makeGoaExportCols<PhaseSummaryRow>('Phase', 'phase'), []);
+  const goaDistrictCols = useMemo(() => makeGoaExportCols<DistrictSummaryRow>('District', 'district'), []);
+  const goaVendorCols = useMemo(() => makeGoaExportCols<VendorSummaryRow>('Vendor', 'name'), []);
+
+  const districtCols: ExportColumn<DistrictSummaryRow>[] = useMemo(() => {
+    if (isHimachal) {
+      const base: ExportColumn<DistrictSummaryRow>[] = [
+        { header: 'District', accessor: 'district' },
+        { header: 'Total Sites', accessor: 'site_count' },
+        { header: 'Supply Done', accessor: 'supply_done' },
+        { header: 'Supply Not Done', accessor: 'supply_not_done' },
+        { header: 'Installation Done', accessor: 'inst_complete' },
+        { header: 'Installation Not Done', accessor: 'inst_pending' },
+        { header: 'Inspection Done', accessor: 'inspection_done' },
+        { header: 'Inspection Not Done', accessor: 'inspection_pending' },
+      ];
+      if (isHimachalSsl) {
+        return [
+          ...base,
+          { header: 'Supply Payment Done', accessor: 'supply_payment_done' },
+          { header: 'Supply Payment Pending', accessor: 'supply_payment_not_done' },
+          { header: 'Inst Payment Done', accessor: 'installation_payment_done' },
+          { header: 'Inst Payment Pending', accessor: 'installation_payment_not_done' },
+          { header: 'Perf Equity Done', accessor: 'performance_equity_done' },
+          { header: 'Perf Equity Pending', accessor: 'performance_equity_not_done' },
+        ];
+      }
+      return [
+        ...base,
+        { header: 'Inst Payment Done', accessor: 'installation_payment_done' },
+        { header: 'Inst Payment Pending', accessor: 'installation_payment_not_done' },
+      ];
+    }
+    if (isAssamSwp) {
+      return [
+        { header: 'District', accessor: 'district' },
+        { header: 'Total Site', accessor: 'site_count' },
+        { header: 'Survey Done', accessor: 'survey_done' },
+        { header: 'Survey Pending', accessor: 'survey_pending' },
+        { header: 'WO Done', accessor: 'wo_done' },
+        { header: 'WO Pending', accessor: 'wo_pending' },
+        { header: 'Feasible Yes', accessor: 'feasible_yes' },
+        { header: 'Feasible No', accessor: 'feasible_no' },
+        { header: 'Installed', accessor: 'inst_complete' },
+        { header: 'Not Installed', accessor: 'inst_pending' },
+        { header: 'Material Done', accessor: 'material_dispatch' },
+        { header: 'Material Pending', accessor: 'material_pending' },
+        { header: 'DOC Done', accessor: 'doc_done' },
+        { header: 'DOC Pending', accessor: 'doc_pending' },
+        { header: 'JCR Done', accessor: 'jcr_done' },
+        { header: 'JCR Pending', accessor: 'jcr_pending' },
+        { header: 'Payment90% Done', accessor: 'inst_pay80_complete' },
+        { header: 'Payment90% Pending', accessor: 'inst_pay80_pending' },
+        { header: 'Payment10% Done', accessor: 'inst_pay20_complete' },
+        { header: 'Payment10% Pending', accessor: 'inst_pay20_pending' },
+        { header: 'Scada Done', accessor: 'scada_done' },
+        { header: 'Scada Pending', accessor: 'scada_pending' },
+      ];
+    }
+    if (isPunjabSsl) {
+      return [
+        { header: 'District', accessor: 'district' },
+        { header: 'Total Sites', accessor: 'site_count' },
+        { header: 'WO Done', accessor: 'wo_done' },
+        { header: 'WO Pending', accessor: 'wo_pending' },
+        { header: 'Material Done', accessor: 'material_dispatch' },
+        { header: 'Material Pending', accessor: 'material_pending' },
+        { header: 'Pole Done', accessor: 'inst_pay80_complete' },
+        { header: 'Pole Pending', accessor: 'inst_pay80_pending' },
+        { header: 'Installed', accessor: 'inst_complete' },
+        { header: 'Install Pending', accessor: 'inst_pending' },
+        { header: 'Inspection Done', accessor: 'inspection_done' },
+        { header: 'Inspection Pending', accessor: 'inspection_pending' },
+      ];
+    }
+    return [
+      { header: 'District', accessor: 'district' },
+      { header: 'Allocated Sites', accessor: 'site_count' },
+      { header: 'Assigned Sites', accessor: 'total_assigned' },
+      { header: 'Material Dispatched', accessor: 'material_dispatch' },
+      { header: 'Material Pending', accessor: 'material_pending' },
+      { header: 'Installed Sites', accessor: 'inst_complete' },
+      { header: 'Pending Sites', accessor: 'inst_pending' },
+      { header: 'Verify Approved', accessor: 'verify_approved' },
+      { header: 'Verify Pending', accessor: 'verify_pending' },
+      { header: 'Payment 80% Done', accessor: 'inst_pay80_complete' },
+      { header: 'Payment 80% Pending', accessor: 'inst_pay80_pending' },
+      { header: 'Payment 20% Done', accessor: 'inst_pay20_complete' },
+      { header: 'Payment 20% Pending', accessor: 'inst_pay20_pending' },
+    ];
+  }, [isAssamSwp, isHimachal, isHimachalSsl, isPunjabSsl]);
+
+  const hpBlockCols: ExportColumn<BlockSummaryRow>[] = useMemo(
+    () => [
+      { header: 'Block', accessor: 'block' },
+      { header: 'Total Sites', accessor: 'site_count' },
+      { header: 'Supply Done', accessor: 'supply_done' },
+      { header: 'Supply Not Done', accessor: 'supply_not_done' },
+      { header: 'Installation Done', accessor: 'inst_complete' },
+      { header: 'Installation Not Done', accessor: 'inst_pending' },
+      { header: 'Inspection Done', accessor: 'inspection_done' },
+      { header: 'Inspection Not Done', accessor: 'inspection_pending' },
+      { header: 'Inst Payment Done', accessor: 'installation_payment_done' },
+      { header: 'Inst Payment Pending', accessor: 'installation_payment_not_done' },
+    ],
+    []
+  );
+
+  const vendorCols: ExportColumn<VendorSummaryRow>[] = useMemo(() => {
+    if (isAssamSwp) {
+      return [
+        { header: 'Vendor', accessor: 'name' },
+        { header: 'Total Site', accessor: 'site_count' },
+        { header: 'Survey Done', accessor: 'survey_done' },
+        { header: 'Survey Pending', accessor: 'survey_pending' },
+        { header: 'WO Done', accessor: 'wo_done' },
+        { header: 'WO Pending', accessor: 'wo_pending' },
+        { header: 'Feasible Yes', accessor: 'feasible_yes' },
+        { header: 'Feasible No', accessor: 'feasible_no' },
+        { header: 'Installed', accessor: 'inst_complete' },
+        { header: 'Not Installed', accessor: 'inst_pending' },
+        { header: 'Material Done', accessor: 'material_dispatch' },
+        { header: 'Material Pending', accessor: 'material_pending' },
+        { header: 'DOC Done', accessor: 'doc_done' },
+        { header: 'DOC Pending', accessor: 'doc_pending' },
+        { header: 'JCR Done', accessor: 'jcr_done' },
+        { header: 'JCR Pending', accessor: 'jcr_pending' },
+        { header: 'Payment90% Done', accessor: 'inst_pay80_complete' },
+        { header: 'Payment90% Pending', accessor: 'inst_pay80_pending' },
+        { header: 'Payment10% Done', accessor: 'inst_pay20_complete' },
+        { header: 'Payment10% Pending', accessor: 'inst_pay20_pending' },
+        { header: 'Scada Done', accessor: 'scada_done' },
+        { header: 'Scada Pending', accessor: 'scada_pending' },
+      ];
+    }
+    if (isPunjabSsl) {
+      return [
+        { header: 'Vendor', accessor: 'name' },
+        { header: 'Total Sites', accessor: 'site_count' },
+        { header: 'WO Done', accessor: 'wo_done' },
+        { header: 'WO Pending', accessor: 'wo_pending' },
+        { header: 'Material Done', accessor: 'material_dispatch' },
+        { header: 'Material Pending', accessor: 'material_pending' },
+        { header: 'Pole Done', accessor: 'inst_pay80_complete' },
+        { header: 'Pole Pending', accessor: 'inst_pay80_pending' },
+        { header: 'Installed', accessor: 'inst_complete' },
+        { header: 'Install Pending', accessor: 'inst_pending' },
+        { header: 'Inspection Done', accessor: 'inspection_done' },
+        { header: 'Inspection Pending', accessor: 'inspection_pending' },
+      ];
+    }
+    return [
+      { header: 'Vendor Name', accessor: 'name' },
+      { header: 'Today Installed', accessor: 'today_install' },
+      { header: 'Allocated Sites', accessor: 'site_count' },
+      { header: 'Material Dispatched', accessor: 'material_dispatch' },
+      { header: 'Material Pending', accessor: 'material_pending' },
+      { header: 'Installed Sites', accessor: 'inst_complete' },
+      { header: 'Pending Sites', accessor: 'inst_pending' },
+      { header: 'Verify Approved', accessor: 'verify_approved' },
+      { header: 'Verify Pending', accessor: 'verify_pending' },
+      { header: 'Payment 80% Done', accessor: 'inst_pay80_complete' },
+      { header: 'Payment 80% Pending', accessor: 'inst_pay80_pending' },
+      { header: 'Payment 20% Done', accessor: 'inst_pay20_complete' },
+      { header: 'Payment 20% Pending', accessor: 'inst_pay20_pending' },
+    ];
+  }, [isAssamSwp, isPunjabSsl]);
 
   const stamp = new Date().toISOString().slice(0, 10);
   const safeBase = config.key.replace(/[^a-z0-9]+/gi, '_');
@@ -976,6 +2041,16 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 {q.label}
               </Link>
             ))}
+            {typeof config.apis.actions?.downloadAllImages === 'string' && (
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary ax-btn--sm"
+                onClick={() => void handleDownloadAllImages()}
+                disabled={zipDownloading}
+              >
+                {zipDownloading ? 'Downloading ZIP...' : 'Download All Images (ZIP)'}
+              </button>
+            )}
             <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => void loadDashboardData()}>
               Refresh
             </button>
@@ -984,20 +2059,59 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       />
 
       <div className="ax-dash-grid mt-0 pt-0">
+        {actionMsg && (
+          <div
+            className="ax-col--12"
+            style={{
+              padding: '10px 14px',
+              background: actionMsg.type === 'error' ? '#fef2f2' : '#ecfdf5',
+              border: `1px solid ${actionMsg.type === 'error' ? '#fecaca' : '#a7f3d0'}`,
+              color: actionMsg.type === 'error' ? '#991b1b' : '#065f46',
+              borderRadius: 'var(--ax-radius-md, 8px)',
+              fontSize: 'var(--ax-text-xs)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 10,
+            }}
+          >
+            <span>{actionMsg.text}</span>
+            <button type="button" className="ax-btn ax-btn--ghost ax-btn--xs" onClick={() => setActionMsg(null)}>
+              Dismiss
+            </button>
+          </div>
+        )}
         {!apiConnected && (
           <div
             className="ax-col--12"
             style={{
               padding: '10px 14px',
-              background: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              color: '#1e40af',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#991b1b',
               borderRadius: 'var(--ax-radius-md, 8px)',
               fontSize: 'var(--ax-text-xs)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
             }}
           >
-            <b>API Ready Mode:</b> Waiting for live backend response from <code>{config.apis.dashboard || config.apis.list}</code>
-            {notice ? ` (${notice})` : ''}. Update URLs anytime in <code>Main_Portal_APIS</code>.
+            <span>
+              <b>{errorStatus === 401 ? 'Authentication Required:' : 'API Error:'}</b>{' '}
+              {notice || `Unable to fetch live data from ${config.apis.dashboard || config.apis.list}.`}
+            </span>
+            <div style={{ display: 'inline-flex', gap: 8 }}>
+              {errorStatus === 401 && (
+                <Link to="/login" className="ax-btn ax-btn--primary ax-btn--xs" style={{ textDecoration: 'none' }}>
+                  Log In
+                </Link>
+              )}
+              <button type="button" className="ax-btn ax-btn--secondary ax-btn--xs" onClick={() => void loadDashboardData()}>
+                Retry
+              </button>
+            </div>
           </div>
         )}
 
@@ -1039,7 +2153,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               )}
 
               <div className="ax-cluster asw-filter-item">
-                <label htmlFor={`${config.key}-district`} style={labelStyle}>District:</label>
+                <label htmlFor={`${config.key}-district`} style={labelStyle}>{isMaharashtraSwp ? 'Division:' : 'District:'}</label>
                 <select
                   id={`${config.key}-district`}
                   className="ax-input ax-input--sm"
@@ -1047,7 +2161,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                   value={selectedDistrict}
                   onChange={(e) => setSelectedDistrict(e.target.value)}
                 >
-                  <option value="All">All Districts ({districtOptions.length})</option>
+                  <option value="All">{isMaharashtraSwp ? `All Divisions (${districtOptions.length})` : `All Districts (${districtOptions.length})`}</option>
                   {districtOptions.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
@@ -1129,7 +2243,33 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               <p className="ax-welcome__eyebrow">{config.stateLabel} · {config.category}</p>
               <h2 className="ax-card__title">Welcome to {config.title}</h2>
               <p className="ax-welcome__lede">
-                {selectedDistrict !== 'All' ? (
+                {isGoaSrt ? (
+                  <>
+                    {selectedDistrict !== 'All' ? `Execution overview for ` : `${config.stateLabel} execution overview: `}
+                    {selectedDistrict !== 'All' && <b>{selectedDistrict}: </b>}
+                    <b>{num(srt.site_count)} sites</b> ({num(goaQuery.sanction_load)} kW)
+                    {selectedDistrict === 'All' && <> across <b>{districtOptions.length} districts</b></>}.
+                    <b> {num(srt.complete)} ({pctComplete}%)</b> installed, <b>{num(goaQuery.metering_status)}</b> metered,{' '}
+                    <b>{num(goaQuery.rms_status)}</b> RMS active, and <b>{num(goaQuery.ic_payment)} kW</b> I&amp;C paid.
+                  </>
+                ) : isHimachal ? (
+                  <>
+                    {selectedDistrict !== 'All' ? `Execution overview for ` : `${config.stateLabel} execution overview: `}
+                    {selectedDistrict !== 'All' && <b>{selectedDistrict}: </b>}
+                    <b>{num(srt.site_count)} sites</b>
+                    {selectedDistrict === 'All' && (
+                      <> across <b>{districtOptions.length} districts</b>{isHimachalShl ? <> and <b>{blockwise.length} blocks</b></> : null}</>
+                    )}.
+                    <b> {num(srt.supply_done)}</b> supplied, <b>{num(srt.complete)} ({pctComplete}%)</b> installed,{' '}
+                    <b>{num(srt.inspection_done)}</b> inspected, and <b>{num(srt.installation_payment_done)}</b> inst. payments done.
+                  </>
+                ) : isMaharashtraSwp ? (
+                  <>
+                    Maharashtra SWP overview: <b>{num(srt.site_count)} sites</b> across <b>{districtOptions.length} divisions</b>.
+                    <b> {num(srt.wo_status_done)}</b> work orders done, <b>{num(srt.complete)} ({pctComplete}%)</b> installed,{' '}
+                    <b>{num(srt.inspection_done)}</b> inspected, and <b>{num(srt.invoice_done)}</b> invoiced.
+                  </>
+                ) : selectedDistrict !== 'All' ? (
                   <>
                     Execution overview for <b>{selectedDistrict}</b>: <b>{num(srt.site_count)} sites</b> allocated.
                     <b> {num(srt.complete)} ({pctComplete}%)</b> installed, with <b>{num(srt.verify_approved)}</b> verified approved, <b>{num(srt.claim_raised)}</b> claims raised, and <b>{num(srt.inst_pay80_complete)}</b> 80% payments settled.
@@ -1145,7 +2285,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
 
             <dl className="ax-welcome__stats">
               <div className="ax-welcome__stat">
-                <dt>{selectedDistrict !== 'All' ? 'District' : 'Total Districts'}</dt>
+                <dt>{selectedDistrict !== 'All' ? (isMaharashtraSwp ? 'Division' : 'District') : isMaharashtraSwp ? 'Total Divisions' : 'Total Districts'}</dt>
                 <dd className="ax-num" style={{ fontSize: selectedDistrict !== 'All' ? '1.1rem' : undefined }}>
                   {selectedDistrict !== 'All' ? selectedDistrict : num(districtOptions.length)}
                 </dd>
@@ -1164,16 +2304,29 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald, #10b981)' }}>{pctComplete}% Complete</small>
               </div>
               <div className="ax-welcome__stat">
-                <dt>Verify Approved</dt>
-                <dd className="ax-num">{num(srt.verify_approved)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(srt.verify_pending)} In Audit</small>
+                <dt>{isGoaSrt ? 'Meter Installed' : isHimachal ? 'Inspection Done' : 'Verify Approved'}</dt>
+                <dd className="ax-num">{isGoaSrt ? num(goaQuery.metering_status) : isHimachal ? num(srt.inspection_done) : num(srt.verify_approved)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>
+                  {isGoaSrt ? `${num(goaQuery.rms_status)} RMS Working` : isHimachal ? `${num(srt.inspection_pending)} Pending` : `${num(srt.verify_pending)} In Audit`}
+                </small>
               </div>
             </dl>
           </div>
         </section>
 
         {/* 4-6. State-Aware KPI Cards Grid */}
-        {isKarnatakaSwp ? (
+        {isMaharashtraSwp ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Maharashtra SWP allocation" spark={siteSpark} onClick={() => openDrillDown('total', 'All Maharashtra SWP Sites')} />
+            <KpiCard icon={I_USER_CHECK} tone="cyan" label="WO Done" value={num(srt.wo_status_done)} unit="Sites" sub={`${num(srt.wo_status_pending)} WO pending`} badge={`${pctOf(srt.wo_status_done, srt.site_count)}%`} onClick={() => openDrillDown('wo-done', 'Work Order Done')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Done" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(srt.material_pending)} material pending`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('material-done', 'Material Done')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(srt.pending)} install pending`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Inspection Done" value={num(srt.inspection_done)} unit="Sites" sub={`${num(srt.inspection_pending)} inspection pending`} badge={`${pctOf(srt.inspection_done, srt.site_count)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
+            <KpiCard icon={I_DOC} tone="emerald" label="Invoice Done" value={num(srt.invoice_done)} unit="Sites" sub={`${num(srt.invoice_pending)} invoice pending`} badge={`${pctOf(srt.invoice_done, srt.site_count)}%`} onClick={() => openDrillDown('invoice-done', 'Invoice Done')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="90% Payment Done" value={num(srt.inst_pay80_complete)} unit="Sites" sub={`${num(srt.inst_pay80_pending)} 90% pending`} badge={`${pctOf(srt.inst_pay80_complete, srt.site_count)}%`} onClick={() => openDrillDown('payment-90-done', '90% Payment Done')} />
+            <KpiCard icon={I_CREDIT} tone="amber" label="10% Payment Done" value={num(srt.inst_pay20_complete)} unit="Sites" sub={`${num(srt.inst_pay20_pending)} 10% pending`} badge={`${pctOf(srt.inst_pay20_complete, srt.site_count)}%`} onClick={() => openDrillDown('payment-10-done', '10% Payment Done')} />
+          </>
+        ) : isKarnatakaSwp ? (
           <>
             <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Karnataka SWP allocation" spark={siteSpark} onClick={() => openDrillDown('total', 'All Karnataka SWP Sites')} />
             <KpiCard icon={I_DOC} tone="cyan" label="Survey Done" value={num(srt.survey_done)} unit="Sites" sub={`${num(srt.survey_pending)} survey pending`} badge={`${pctOf(srt.survey_done, srt.site_count)}%`} onClick={() => openDrillDown('survey-done', 'Survey Done')} />
@@ -1186,22 +2339,143 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_BOLT} tone="pink" label="SCADA 90D Done" value={num(srt.scada_90days_done)} unit="Sites" sub={`${num(srt.scada_90days_pending)} 90D pending`} badge={`${pctOf(srt.scada_90days_done, srt.site_count)}%`} onClick={() => openDrillDown('scada90days-done', 'SCADA 90 Days Done')} />
             <KpiCard icon={I_DOC} tone="cyan" label="Docs Submitted" value={num(srt.inst_doc_complete)} unit="Sites" sub={`${num(srt.inst_doc_pending)} doc pending`} badge={`${pctOf(srt.inst_doc_complete, srt.site_count)}%`} onClick={() => openDrillDown('doc-submit', 'Documents Submitted')} />
             <KpiCard icon={I_AWARD} tone="emerald" label="Invoice Done" value={num(srt.invoice_done)} unit="Sites" sub={`${num(srt.invoice_pending)} invoice pending`} badge={`${pctOf(srt.invoice_done, srt.site_count)}%`} onClick={() => openDrillDown('invoice-done', 'Invoice Done')} />
-            <KpiCard icon={I_CREDIT} tone="violet" label="Pay 45 / 90 Done" value={num(srt.payment45_done + srt.inst_pay80_complete)} unit="Sites" sub={`45%: ${num(srt.payment45_done)} · 90%: ${num(srt.inst_pay80_complete)}`} onClick={() => openDrillDown('payment90-done', 'Payment 90% Done')} />
+            <KpiCard icon={I_CREDIT} tone="violet" label="Pay 45% Done" value={num(srt.payment45_done)} unit="Sites" sub={`${num(srt.payment45_pending)} 45% pending`} onClick={() => openDrillDown('payment45-done', '45% Payment Done')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Pay 90% Done" value={num(srt.inst_pay80_complete)} unit="Sites" sub={`${num(srt.inst_pay80_pending)} 90% pending`} badge={`${pctOf(srt.inst_pay80_complete, srt.site_count)}%`} onClick={() => openDrillDown('payment90-done', '90% Payment Done')} />
             <KpiCard icon={I_CREDIT} tone="amber" label="Pay 10% Done" value={num(srt.inst_pay20_complete)} unit="Sites" sub={`${num(srt.inst_pay20_pending)} 10% pending`} onClick={() => openDrillDown('payment10-done', 'Payment 10% Done')} />
+          </>
+        ) : isTripuraShl ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${districtOptions.length} Districts tracked`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Tripura TREDA Sites')} />
+            <KpiCard icon={I_PACKAGE} tone="cyan" label="Total Quantity" value={num(srt.total_qty)} unit="Units" sub="Sum of TREDA quantities" onClick={() => openDrillDown('total', 'All Tripura TREDA Sites')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Status YES" value={num(srt.complete)} unit="Sites" sub="Completed / Active sites" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('status-yes', 'Status YES')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Status NO" value={num(srt.pending)} unit="Sites" sub="Pending sites" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('status-no', 'Status NO')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="90% Paid" value={num(srt.inst_pay80_complete)} unit="Sites" sub={`${num(srt.inst_pay80_pending)} 90% pending`} badge={`${pctOf(srt.inst_pay80_complete, srt.site_count)}%`} onClick={() => openDrillDown('pay90-done', '90% Payment Done')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Y1 Q1 CMC Done" value={num(srt.verify_approved)} unit="Sites" sub={`${num(srt.verify_pending)} Y1 Q1 pending`} badge={`${pctOf(srt.verify_approved, srt.site_count)}%`} onClick={() => openDrillDown('y1-cmc-done', 'Y1 Q1 CMC Done')} />
           </>
         ) : isArunachalShl ? (
           <>
-            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Arunachal SHL allocation" onClick={() => openDrillDown('total', 'All Arunachal SHL Sites')} />
-            <KpiCard icon={I_USER_CHECK} tone="emerald" label="WO Done" value={num(srt.wo_status_done)} unit="Sites" sub={`${num(srt.wo_status_pending)} WO pending`} badge={`${pctOf(srt.wo_status_done, srt.site_count)}%`} onClick={() => openDrillDown('wo-done', 'Work Order Done')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="WO Pending" value={num(srt.wo_status_pending)} unit="Sites" sub="Work order awaiting issue" onClick={() => openDrillDown('wo-pending', 'Work Order Pending')} />
-            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Done" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(srt.material_pending)} material pending`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('material-done', 'Material Done')} />
-            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(srt.material_pending)} unit="Sites" sub="Material dispatch pending" onClick={() => openDrillDown('material-pending', 'Material Pending')} />
-            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub="SHL installation complete" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+            <KpiCard
+              icon={I_PIN}
+              tone="accent"
+              label="Total Sites"
+              value={num(srt.site_count)}
+              unit="Sites"
+              sub="Total Arunachal SHL sites"
+              spark={siteSpark}
+              onClick={() => openDrillDown('total', 'All Arunachal SHL Sites')}
+            />
+            <KpiCard
+              icon={I_USER_CHECK}
+              tone="emerald"
+              label="WO Done"
+              value={num(srt.wo_status_done)}
+              unit="Sites"
+              sub={`${num(srt.wo_status_pending)} WO pending`}
+              badge={`${pctOf(srt.wo_status_done, srt.site_count)}%`}
+              onClick={() => openDrillDown('wo-done', 'Work Order Done')}
+            />
+            <KpiCard
+              icon={I_CLOCK}
+              tone="amber"
+              label="WO Pending"
+              value={num(srt.wo_status_pending)}
+              unit="Sites"
+              sub="Work order awaiting issue"
+              onClick={() => openDrillDown('wo-pending', 'Work Order Pending')}
+            />
+            <KpiCard
+              icon={I_TRUCK}
+              tone="cyan"
+              label="Material Done"
+              value={num(srt.material_dispatch)}
+              unit="Sites"
+              sub={`${num(srt.material_pending)} material pending`}
+              badge={`${pctMaterialDispatch}%`}
+              onClick={() => openDrillDown('material-done', 'Material Done')}
+            />
+            <KpiCard
+              icon={I_PACKAGE}
+              tone="amber"
+              label="Material Pending"
+              value={num(srt.material_pending)}
+              unit="Sites"
+              sub="Material dispatch pending"
+              onClick={() => openDrillDown('material-pending', 'Material Pending')}
+            />
+            <KpiCard
+              icon={I_DONE}
+              tone="emerald"
+              label="Installed Sites"
+              value={num(srt.complete)}
+              unit="Sites"
+              sub={`${num(srt.pending)} install pending`}
+              badge={`${pctComplete}%`}
+              spark={completeSpark}
+              onClick={() => openDrillDown('installation-done', 'Installation Done')}
+            />
 
-            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(srt.pending)} unit="Sites" sub="Installation awaiting" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-pending', 'Installation Pending')} />
-            <KpiCard icon={I_SHIELD} tone="cyan" label="Inspection Done" value={num(srt.inspection_done)} unit="Sites" sub="Final inspection complete" badge={`${pctOf(srt.inspection_done, srt.site_count)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
-            <KpiCard icon={I_X} tone="red" label="Inspection Pending" value={num(srt.inspection_pending)} unit="Sites" sub="Awaiting QA inspection" onClick={() => openDrillDown('inspection-pending', 'Inspection Pending')} />
-            <KpiCard icon={I_AWARD} tone="pink" label="Phase / Districts" value={num(phasewise.length || districtOptions.length)} unit="Active" sub={`${districtOptions.length} Districts tracked`} onClick={() => openDrillDown('total', 'All Sites')} />
+            <KpiCard
+              icon={I_CLOCK}
+              tone="amber"
+              label="Install Pending"
+              value={num(srt.pending)}
+              unit="Sites"
+              sub="Installation awaiting"
+              badge={`${pctPending}%`}
+              spark={pendingSpark}
+              onClick={() => openDrillDown('installation-pending', 'Installation Pending')}
+            />
+            <KpiCard
+              icon={I_SHIELD}
+              tone="violet"
+              label="Inspection Done"
+              value={num(srt.inspection_done)}
+              unit="Sites"
+              sub={`${num(srt.inspection_pending)} inspection pending`}
+              badge={`${pctOf(srt.inspection_done, srt.site_count)}%`}
+              onClick={() => openDrillDown('inspection-done', 'Inspection Done')}
+            />
+            <KpiCard
+              icon={I_X}
+              tone="red"
+              label="Inspection Pending"
+              value={num(srt.inspection_pending)}
+              unit="Sites"
+              sub="Awaiting QA inspection"
+              onClick={() => openDrillDown('inspection-pending', 'Inspection Pending')}
+            />
+            <KpiCard
+              icon={I_DOC}
+              tone="accent"
+              label="APEDA Billed"
+              value={inr(srt.apeda_billed)}
+              sub={`${num(srt.apeda_invoices)} invoices · ${num(srt.apeda_lights)} lights`}
+              onClick={() => navigate('/main-portal/arunachal/shl/apeda-billing')}
+            />
+            <KpiCard
+              icon={I_CREDIT}
+              tone="cyan"
+              label="APEDA Received"
+              value={inr(srt.apeda_received)}
+              sub={`Short ${inr(srt.apeda_short)}`}
+              onClick={() => navigate('/main-portal/arunachal/shl/apeda-billing')}
+            />
+            <KpiCard
+              icon={I_AWARD}
+              tone="emerald"
+              label="Vendor Paid"
+              value={inr(srt.vendor_paid)}
+              sub={`Net payable ${inr(srt.vendor_net_payable)}`}
+              onClick={() => navigate('/main-portal/arunachal/shl/vendor-payment')}
+            />
+            <KpiCard
+              icon={I_CLOCK}
+              tone="amber"
+              label="Vendor Due"
+              value={inr(srt.vendor_due)}
+              sub={`TDS ${inr(srt.vendor_tds)}`}
+              onClick={() => navigate('/main-portal/arunachal/shl/vendor-payment')}
+            />
           </>
         ) : isPunjabSsl ? (
           <>
@@ -1241,6 +2515,67 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CREDIT} tone="violet" label="Pay 10% Done" value={num(srt.inst_pay20_complete)} unit="Sites" sub={`${num(srt.inst_pay20_pending)} 10% pending`} badge={`${pctOf(srt.inst_pay20_complete, srt.site_count)}%`} onClick={() => openDrillDown('pay10-done', '10% Payment Done')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Pay 10% Pending" value={num(srt.inst_pay20_pending)} unit="Sites" sub="10% tranche pending" onClick={() => openDrillDown('pay10-pending', '10% Payment Pending')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Docs Pending" value={num(srt.inst_doc_pending)} unit="Sites" sub="Documentation awaiting" onClick={() => openDrillDown('doc-pending', 'Documents Pending')} />
+          </>
+        ) : isGoaSrt ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Sanctioned`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Goa SRT Sites')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel ?? srt.site_count)} unit="Sites" sub={`${num(goaQuery.not_cancel_load)} kW`} onClick={() => openDrillDown('feasible-site', 'Feasible Sites')} />
+            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} unit="Sites" sub={`${num(goaQuery.cancel_load)} kW cancelled`} onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Dispatched" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(goaQuery.material_i_date)} kW dispatched`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('dispatched', 'Material Dispatched')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(srt.material_pending)} unit="Sites" sub={`${num(goaQuery.material_ni_date)} kW pending`} onClick={() => openDrillDown('not-dispatched', 'Material Not Dispatched')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Material Paid" value={num(goaQuery.count_material_payment)} unit="Sites" sub={`${num(goaQuery.material_payment)} kW`} onClick={() => openDrillDown('material-payment', 'Material Payment Done')} />
+
+            <KpiCard icon={I_CLOCK} tone="amber" label="Mat. Pay Pending" value={num(goaQuery.count_material_npayment)} unit="Sites" sub={`${num(goaQuery.material_npayment)} kW`} onClick={() => openDrillDown('not-material-payment', 'Material Payment Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(goaQuery.installation_status)} kW installed`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('install', 'Installed Sites')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(srt.pending)} unit="Sites" sub={`${num(goaQuery.installation_nstatus)} kW pending`} badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('not-install', 'Not Installed Sites')} />
+            <KpiCard icon={I_BOLT} tone="violet" label="Meter Installed" value={num(goaQuery.metering_status)} unit="Sites" sub={`${num(goaQuery.metering_load)} kW`} onClick={() => openDrillDown('meter-install', 'Meter Installed')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Meter Pending" value={num(goaQuery.metering_nstatus)} unit="Sites" sub={`${num(goaQuery.metering_nload)} kW`} onClick={() => openDrillDown('meter-not-install', 'Meter Not Installed')} />
+            <KpiCard icon={I_SHIELD} tone="cyan" label="RMS Working" value={num(goaQuery.rms_status)} unit="Sites" sub={`${num(goaQuery.rms_load)} kW`} onClick={() => openDrillDown('rms-working', 'RMS Working')} />
+
+            <KpiCard icon={I_X} tone="amber" label="RMS Pending" value={num(goaQuery.rms_nstatus)} unit="Sites" sub={`${num(goaQuery.rms_nload)} kW`} onClick={() => openDrillDown('not-rms-working', 'RMS Not Working')} />
+            <KpiCard icon={I_DOC} tone="accent" label="I & C Bill Submitted" value={num(goaQuery.ic_bill_submit)} unit="kW" sub={`${num(goaQuery.ic_bill_nsubmit)} kW pending`} onClick={() => openDrillDown('ic-bill-submit', 'I & C Bill Submitted')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="I & C Payment Done" value={num(goaQuery.ic_payment)} unit="kW" sub={`${num(goaQuery.ic_npayment)} kW pending`} onClick={() => openDrillDown('ic-payment', 'I & C Payment Done')} />
+            <KpiCard icon={I_AWARD} tone="cyan" label="Pay From Center" value={num(goaQuery.pay_from_center)} unit="Sites" sub={`${num(goaQuery.npay_from_center)} pending`} onClick={() => openDrillDown('pay-from-center', 'Pay From Center')} />
+            <KpiCard icon={I_AWARD} tone="violet" label="Pay From State" value={num(goaQuery.pay_from_state)} unit="Sites" sub={`${num(goaQuery.npay_from_state)} pending`} onClick={() => openDrillDown('pay-from-state', 'Pay From State')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Agreement & NDC" value={num(goaQuery.ndc)} unit="Sites" sub={`${num(goaQuery.nndc)} pending`} onClick={() => openDrillDown('ndc', 'NDC Complete')} />
+
+            <KpiCard icon={I_DOC} tone="pink" label="Cheque Received" value={num(goaQuery.check_received_status)} unit="Sites" sub={`${num(goaQuery.ncheck_received_status)} pending`} onClick={() => openDrillDown('check-received-status', 'Cheque Received')} />
+            <KpiCard icon={I_BOLT} tone="accent" label="Load Enhancement" value={num(goaQuery.load_enhancement)} unit="Sites" sub={`${num(goaQuery.load_enhancement_capacity)} kW`} onClick={() => openDrillDown('load-enhancement', 'Load Enhancement')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="AMC 1st Done" value={num(goaQuery.amc_1st_2_done)} unit="Sites" sub={`${num(goaQuery.amc_1st_2_pending)} pending`} onClick={() => openDrillDown('amc-1st-done', 'AMC 1st Done')} />
+            <KpiCard icon={I_DONE} tone="cyan" label="AMC 2nd Done" value={num(goaQuery.amc_2nd_2_done)} unit="Sites" sub={`${num(goaQuery.amc_2nd_2_pending)} pending`} onClick={() => openDrillDown('amc-2nd-done', 'AMC 2nd Done')} />
+            <KpiCard icon={I_DONE} tone="violet" label="AMC 3rd Done" value={num(goaQuery.amc_3rd_2_done)} unit="Sites" sub={`${num(goaQuery.amc_3rd_2_pending)} pending`} onClick={() => openDrillDown('amc-3rd-done', 'AMC 3rd Done')} />
+            <KpiCard icon={I_DONE} tone="pink" label="AMC 4th Done" value={num(goaQuery.amc_4th_2_done)} unit="Sites" sub={`${num(goaQuery.amc_4th_2_pending)} pending`} onClick={() => openDrillDown('amc-4th-done', 'AMC 4th Done')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="AMC 5th Done" value={num(goaQuery.amc_5th_2_done)} unit="Sites" sub={`${num(goaQuery.amc_5th_2_pending)} pending`} onClick={() => openDrillDown('amc-5th-done', 'AMC 5th Done')} />
+          </>
+        ) : isHimachalSsl ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Himachal SSL sites" spark={siteSpark} onClick={() => openDrillDown('total', 'All Himachal SSL Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Supplied" value={num(srt.supply_done)} unit="Sites" sub="Material supplied" badge={`${pctOf(srt.supply_done, srt.site_count)}%`} onClick={() => openDrillDown('supplied', 'Material Supplied')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Not Supplied" value={num(srt.supply_not_done)} unit="Sites" sub="Material supply pending" onClick={() => openDrillDown('not-supplied', 'Material Not Supplied')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installation Done" value={num(srt.complete)} unit="Sites" sub="SSL installed" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Installation Not Done" value={num(srt.pending)} unit="Sites" sub="Installation pending" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-not-done', 'Installation Not Done')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Inspection Done" value={num(srt.inspection_done)} unit="Sites" sub="QA inspected" badge={`${pctOf(srt.inspection_done, srt.site_count)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
+
+            <KpiCard icon={I_X} tone="red" label="Inspection Not Done" value={num(srt.inspection_not_done)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Not Done')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Supply Pay Done" value={num(srt.supply_payment_done)} unit="Sites" sub="On supply payment done" badge={`${pctOf(srt.supply_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('on-supply-payment-done', 'On Supply Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Supply Pay Pending" value={num(srt.supply_payment_not_done)} unit="Sites" sub="On supply payment pending" onClick={() => openDrillDown('on-supply-payment-pending', 'On Supply Payment Pending')} />
+            <KpiCard icon={I_CREDIT} tone="cyan" label="Install Pay Done" value={num(srt.installation_payment_done)} unit="Sites" sub="Installation payment done" badge={`${pctOf(srt.installation_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('installation-payment-done', 'Installation Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pay Pending" value={num(srt.installation_payment_not_done)} unit="Sites" sub="Installation payment pending" onClick={() => openDrillDown('installation-payment-pending', 'Installation Payment Pending')} />
+            <KpiCard icon={I_AWARD} tone="pink" label="Perf. Equity Done" value={num(srt.performance_equity_done)} unit="Sites" sub={`${num(srt.performance_equity_not_done)} equity pending`} badge={`${pctOf(srt.performance_equity_done, srt.site_count)}%`} onClick={() => openDrillDown('performance-equity-done', 'Performance Equity Done')} />
+          </>
+        ) : isHimachalShl ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Himachal SHL sites" spark={siteSpark} onClick={() => openDrillDown('total', 'All Himachal SHL Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Supplied" value={num(srt.supply_done)} unit="Sites" sub="Material supplied" badge={`${pctOf(srt.supply_done, srt.site_count)}%`} onClick={() => openDrillDown('supplied', 'Material Supplied')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Not Supplied" value={num(srt.supply_not_done)} unit="Sites" sub="Material supply pending" onClick={() => openDrillDown('not-supplied', 'Material Not Supplied')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installation Done" value={num(srt.complete)} unit="Sites" sub="Home lights installed" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Installation Not Done" value={num(srt.pending)} unit="Sites" sub="Installation pending" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-not-done', 'Installation Not Done')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Inspection Done" value={num(srt.inspection_done)} unit="Sites" sub="QA inspected" badge={`${pctOf(srt.inspection_done, srt.site_count)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
+
+            <KpiCard icon={I_X} tone="red" label="Inspection Not Done" value={num(srt.inspection_not_done)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Not Done')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Install Pay Done" value={num(srt.installation_payment_done)} unit="Sites" sub="Installation payment done" badge={`${pctOf(srt.installation_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('installation-payment-done', 'Installation Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pay Pending" value={num(srt.installation_payment_not_done)} unit="Sites" sub="Installation payment pending" onClick={() => openDrillDown('installation-payment-pending', 'Installation Payment Pending')} />
+            <KpiCard icon={I_AWARD} tone="cyan" label="Districts & Blocks" value={num(districtOptions.length)} unit="Districts" sub={`${num(blockwise.length)} Blocks tracked`} onClick={() => openDrillDown('total', 'All Himachal SHL Sites')} />
           </>
         ) : (
           <>
@@ -1315,25 +2650,67 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(srt.claim_raised)} claims raised · {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
+              {isGoaSrt ? (
+                <>
+                  <b>Verification &amp; Compliance:</b> {num(goaQuery.metering_status)} sites metered ({num(goaQuery.metering_load)} kW) · {num(goaQuery.rms_status)} RMS working · {num(goaQuery.ic_bill_submit)} kW I&amp;C billed and {num(goaQuery.ic_payment)} kW paid.
+                </>
+              ) : isHimachal ? (
+                <>
+                  <b>Supply, Inspection &amp; Payment:</b> {num(srt.supply_done)} supplied · {num(srt.inspection_done)} inspected · {num(srt.installation_payment_done)} installation payments done
+                  {isHimachalSsl && <> · {num(srt.supply_payment_done)} supply payments · {num(srt.performance_equity_done)} equity done</>}.
+                </>
+              ) : isMaharashtraSwp ? (
+                <>
+                  <b>Inspection, Invoice &amp; Payment:</b> {num(srt.inspection_done)} inspected · {num(srt.invoice_done)} invoiced ({num(srt.invoice_pending)} pending) · {num(srt.inst_pay80_complete)} 90% payments settled · {num(srt.inst_pay20_complete)} 10% payments settled.
+                </>
+              ) : isPunjabSsl ? (
+                <>
+                  <b>WO, Material, Pole &amp; Inspection:</b> {num(srt.wo_status_done)} WO done ({num(srt.wo_status_pending)} pending) · {num(srt.material_dispatch)} material done · {num(srt.pole_status_done)} poles done · {num(srt.inspection_done)} inspected ({num(srt.inspection_pending)} pending).
+                </>
+              ) : isTripuraShl ? (
+                <>
+                  <b>Quantity, CMC &amp; Payment:</b> {num(srt.total_qty)} units · {num(srt.material_dispatch)} equipment mapped · {num(srt.verify_approved)} Y1 Q1 CMC done · {num(srt.inst_pay80_complete)} 90% paid ({num(srt.inst_pay80_pending)} pending).
+                </>
+              ) : (
+                <>
+                  <b>Verification &amp; Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(srt.claim_raised)} claims raised · {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
+                </>
+              )}
             </div>
           </div>
         </section>
 
-        {/* 8. Charts: District Wise Installations + Status Donut */}
-        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="District wise installations">
+        {/* 8. Charts: District/Division Wise Progress + Status/Billing Donut */}
+        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label={isMaharashtraSwp ? 'Division wise billing and payment progress' : 'District wise installations'}>
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District Wise Installations</h2>
-              <p className="ax-card__subtitle">{num(srt.complete)} installed of {num(srt.site_count)} allocated across {districtOptions.length} districts</p>
+              <span className="ax-card__eyebrow">{isMaharashtraSwp ? 'Division Breakdown' : 'Geographic Breakdown'}</span>
+              <h2 className="ax-card__title">
+                {isGoaSrt
+                  ? 'Site Distribution'
+                  : isMaharashtraSwp
+                  ? 'Division Wise Scope, Invoicing & 90% Payment'
+                  : 'District Wise Installations'}
+              </h2>
+              <p className="ax-card__subtitle">
+                {isMaharashtraSwp
+                  ? `Top ${chartDistricts.length} divisions · ${num(srt.site_count)} sites · ${num(srt.invoice_done)} invoiced (${pctOf(srt.invoice_done, srt.site_count)}%) · ${num(srt.inst_pay80_complete)} 90% paid`
+                  : `${num(srt.complete)} installed of ${num(srt.site_count)} allocated across ${districtOptions.length} districts`}
+              </p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
-                {[
-                  { l: 'Installed Sites', c: LIGHT_GREEN },
-                  { l: 'Allocated Sites', c: LIGHT_BLUE },
-                ].map((i) => (
+                {(isMaharashtraSwp
+                  ? [
+                      { l: 'Total Sites', c: LIGHT_BLUE },
+                      { l: 'Invoiced Done', c: LIGHT_VIOLET },
+                      { l: '90% Paid', c: LIGHT_GREEN },
+                    ]
+                  : [
+                      { l: 'Installed Sites', c: LIGHT_GREEN },
+                      { l: 'Allocated Sites', c: LIGHT_BLUE },
+                    ]
+                ).map((i) => (
                   <span key={i.l} className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
                     <i style={{ width: 10, height: 10, borderRadius: 2, background: i.c, display: 'inline-block' }} />
                     <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>{i.l}</small>
@@ -1346,25 +2723,41 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             {chartDistricts.length > 0 ? (
               <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
                 <ApexChart
-                  key={`dist-chart-${chartH}-${chartDistricts.map((d) => `${d.district}-${d.inst_complete}-${d.site_count}`).join('-')}`}
+                  key={`dist-chart-${chartH}-${isMaharashtraSwp ? 'mh' : 'std'}-${chartDistricts.map((d) => `${d.district}-${d.inst_complete}-${d.invoice_done ?? 0}-${d.inst_pay80_complete}-${d.site_count}`).join('-')}`}
                   type="bar"
                   height={chartH}
                   legend="none"
-                  ariaLabel="District-wise installation comparison"
-                  series={[
-                    { name: 'Installed Sites', data: chartDistricts.map((d) => d.inst_complete || 0) },
-                    { name: 'Allocated Sites', data: chartDistricts.map((d) => d.site_count || 0) },
-                  ]}
+                  ariaLabel={isMaharashtraSwp ? 'Division-wise scope, invoice and 90% payment comparison' : 'District-wise installation comparison'}
+                  series={
+                    isMaharashtraSwp
+                      ? [
+                          { name: 'Total Sites', data: chartDistricts.map((d) => d.site_count || 0) },
+                          { name: 'Invoiced Done', data: chartDistricts.map((d) => d.invoice_done || 0) },
+                          { name: '90% Paid', data: chartDistricts.map((d) => d.inst_pay80_complete || 0) },
+                        ]
+                      : [
+                          { name: 'Installed Sites', data: chartDistricts.map((d) => d.inst_complete || 0) },
+                          { name: 'Allocated Sites', data: chartDistricts.map((d) => d.site_count || 0) },
+                        ]
+                  }
                   apex={{
-                    colors: [LIGHT_GREEN, LIGHT_BLUE],
-                    plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '35%' } },
+                    colors: isMaharashtraSwp ? [LIGHT_BLUE, LIGHT_VIOLET, LIGHT_GREEN] : [LIGHT_GREEN, LIGHT_BLUE],
+                    plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: isMaharashtraSwp ? '52%' : '35%' } },
                     xaxis: { categories: chartDistricts.map((d) => d.district), labels: { style: { fontSize: '11px' }, rotate: -35 } },
                     yaxis: { title: { text: 'Sites (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
                     chart: {
                       events: {
                         dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
                           const dist = chartDistricts[opts?.dataPointIndex]?.district;
-                          if (dist) openDrillDown('complete', 'Completed Installations', dist);
+                          if (!dist) return;
+                          if (isMaharashtraSwp) {
+                            const seriesIdx = opts?.seriesIndex ?? 0;
+                            const st = seriesIdx === 1 ? 'invoice-done' : seriesIdx === 2 ? 'payment-90-done' : 'total';
+                            const lbl = seriesIdx === 1 ? 'Invoice Done' : seriesIdx === 2 ? '90% Payment Done' : 'All Sites';
+                            openDrillDown(st, lbl, dist);
+                          } else {
+                            openDrillDown(completeStatusKey, 'Completed Installations', dist);
+                          }
                         },
                       },
                     },
@@ -1373,37 +2766,80 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               </Suspense>
             ) : (
               <div style={{ height: chartH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)', gap: 8 }}>
-                <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 500 }}>No district data returned by server.</span>
+                <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 500 }}>No {isMaharashtraSwp ? 'division' : 'district'} data returned by server.</span>
               </div>
             )}
           </div>
         </section>
 
-        <section className="ax-card ax-col--4" role="region" aria-label="Installation status split">
+        <section className="ax-card ax-col--4" role="region" aria-label={isMaharashtraSwp ? 'Invoice and 90% payment split' : 'Installation status split'}>
           <div className="ax-card__header">
             <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Execution Distribution</span>
-              <h2 className="ax-card__title">Status Breakdown</h2>
-              <p className="ax-card__subtitle">Total {num(srt.site_count)} Sites</p>
+              <span className="ax-card__eyebrow">{isMaharashtraSwp ? 'Billing & Collection Split' : 'Execution Distribution'}</span>
+              <h2 className="ax-card__title">{isGoaSrt ? 'Work Progress Status' : isMaharashtraSwp ? 'Invoice & 90% Pay Status' : 'Status Breakdown'}</h2>
+              <p className="ax-card__subtitle">
+                {isMaharashtraSwp
+                  ? `Total ${num(srt.site_count)} Sites · ${pctOf(srt.invoice_done, srt.site_count)}% Invoiced`
+                  : `Total ${num(srt.site_count)} Sites`}
+              </p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
             <Suspense fallback={<div className="ax-skeleton" style={{ height: donutH }} />}>
               <ApexChart
-                key={`donut-${donutH}-${srt.complete}-${srt.pending}-${srt.verify_reject}`}
+                key={`donut-${donutH}-${isMaharashtraSwp ? `${srt.inst_pay80_complete}-${srt.invoice_done}-${srt.invoice_pending}` : `${srt.complete}-${srt.pending}-${srt.verify_reject}`}`}
                 type="donut"
                 height={donutH}
                 legend="none"
-                ariaLabel="Installed, pending and rejected distribution"
-                series={[srt.complete, srt.pending, srt.verify_reject]}
+                ariaLabel={isMaharashtraSwp ? '90% paid, invoiced awaiting payment and invoice pending distribution' : 'Installed, pending and rejected distribution'}
+                series={
+                  isMaharashtraSwp
+                    ? [
+                        srt.inst_pay80_complete,
+                        Math.max(0, srt.invoice_done - srt.inst_pay80_complete),
+                        srt.invoice_pending,
+                      ]
+                    : isTripuraShl
+                    ? [srt.complete, srt.pending]
+                    : [
+                        srt.complete,
+                        srt.pending,
+                        isGoaSrt ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : srt.verify_reject,
+                      ]
+                }
                 apex={{
-                  labels: ['Installed', 'Pending', 'Rework Required'],
-                  colors: [LIGHT_GREEN, LIGHT_AMBER, LIGHT_RED],
+                  labels: isMaharashtraSwp
+                    ? ['90% Paid', 'Invoiced (Awaiting 90%)', 'Invoice Pending']
+                    : isTripuraShl
+                    ? ['Status YES', 'Status NO']
+                    : [
+                        'Installed',
+                        'Pending',
+                        isGoaSrt ? 'Cancelled Sites' : isHimachal ? 'Not Supplied' : isPunjabSsl ? 'Inspection Pending' : 'Rework Required',
+                      ],
+                  colors: isMaharashtraSwp ? [LIGHT_GREEN, LIGHT_VIOLET, LIGHT_AMBER] : isTripuraShl ? [LIGHT_GREEN, LIGHT_AMBER] : [LIGHT_GREEN, LIGHT_AMBER, LIGHT_RED],
                   stroke: { width: 0 },
                   chart: {
                     events: {
                       dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
-                        const labels = ['complete', 'pending', 'verify-reject'];
+                        if (isMaharashtraSwp) {
+                          const mhKeys = ['payment-90-done', 'invoice-done', 'invoice-pending'];
+                          const key = mhKeys[opts?.dataPointIndex];
+                          if (key) openDrillDown(key, 'Billing & Payment Drilldown');
+                          return;
+                        }
+                        const rejectKey = isGoaSrt
+                          ? 'cancel-site'
+                          : isHimachal
+                          ? 'not-supplied'
+                          : isKarnatakaSwp
+                          ? 'site-reject'
+                          : isArunachalShl || isPunjabSsl
+                          ? 'inspection-pending'
+                          : isTripuraShl
+                          ? 'pay90-pending'
+                          : 'verify-reject';
+                        const labels = [completeStatusKey, pendingStatusKey, rejectKey];
                         const key = labels[opts?.dataPointIndex];
                         if (key) openDrillDown(key, 'Sites Drilldown');
                       },
@@ -1426,11 +2862,51 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               />
             </Suspense>
             <ul className="ax-list ax-list--compact" style={{ marginTop: 'var(--ax-space-3)' }}>
-              {[
-                { label: 'Installed', sub: 'Completed sites', v: srt.complete, p: pctComplete, color: LIGHT_GREEN, key: 'complete' },
-                { label: 'Pending', sub: 'Awaiting execution', v: srt.pending, p: pctPending, color: LIGHT_AMBER, key: 'pending' },
-                { label: 'Rework Required', sub: 'Audit rejected', v: srt.verify_reject, p: pctOf(srt.verify_reject, srt.site_count), color: LIGHT_RED, key: 'verify-reject' },
-              ].map((s) => (
+              {(isMaharashtraSwp
+                ? [
+                    {
+                      label: '90% Paid',
+                      sub: '90% payment settled',
+                      v: srt.inst_pay80_complete,
+                      p: pctOf(srt.inst_pay80_complete, srt.site_count),
+                      color: LIGHT_GREEN,
+                      key: 'payment-90-done',
+                    },
+                    {
+                      label: 'Invoiced (Awaiting 90%)',
+                      sub: `${num(srt.invoice_done)} total invoiced`,
+                      v: Math.max(0, srt.invoice_done - srt.inst_pay80_complete),
+                      p: pctOf(Math.max(0, srt.invoice_done - srt.inst_pay80_complete), srt.site_count),
+                      color: LIGHT_VIOLET,
+                      key: 'invoice-done',
+                    },
+                    {
+                      label: 'Invoice Pending',
+                      sub: 'Billing pending',
+                      v: srt.invoice_pending,
+                      p: pctOf(srt.invoice_pending, srt.site_count),
+                      color: LIGHT_AMBER,
+                      key: 'invoice-pending',
+                    },
+                  ]
+                : isTripuraShl
+                ? [
+                    { label: 'Status YES', sub: 'Active / Completed TREDA sites', v: srt.complete, p: pctComplete, color: LIGHT_GREEN, key: 'status-yes' },
+                    { label: 'Status NO', sub: 'Pending TREDA sites', v: srt.pending, p: pctPending, color: LIGHT_AMBER, key: 'status-no' },
+                  ]
+                : [
+                    { label: 'Installed', sub: 'Completed sites', v: srt.complete, p: pctComplete, color: LIGHT_GREEN, key: completeStatusKey },
+                    { label: 'Pending', sub: 'Awaiting execution', v: srt.pending, p: pctPending, color: LIGHT_AMBER, key: pendingStatusKey },
+                    {
+                      label: isGoaSrt ? 'Cancel Sites' : isHimachal ? 'Not Supplied' : isKarnatakaSwp ? 'Site Rejected' : isArunachalShl || isPunjabSsl ? 'Inspection Pending' : 'Rework Required',
+                      sub: isGoaSrt ? 'Cancelled sites' : isHimachal ? 'Supply pending' : isKarnatakaSwp ? 'Feasible rejected' : isPunjabSsl || isArunachalShl ? 'Awaiting inspection' : 'Audit / QA',
+                      v: isGoaSrt ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : srt.verify_reject,
+                      p: pctOf(isGoaSrt ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : srt.verify_reject, srt.site_count),
+                      color: LIGHT_RED,
+                      key: isGoaSrt ? 'cancel-site' : isHimachal ? 'not-supplied' : isKarnatakaSwp ? 'site-reject' : isArunachalShl || isPunjabSsl ? 'inspection-pending' : 'verify-reject',
+                    },
+                  ]
+              ).map((s) => (
                 <li
                   key={s.label}
                   className="ax-list__row"
@@ -1449,51 +2925,291 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           </div>
         </section>
 
-        {/* 9. Monthly Installation Throughput + Milestones */}
-        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Monthly installation throughput">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Monthly Execution</span>
-              <h2 className="ax-card__title">Monthly Installation Trend</h2>
-              <p className="ax-card__subtitle">Installation pace and throughput across chronological timeline</p>
+        {/* 9. Stage-Wise Funnel (Maharashtra) / Monthly Installation Throughput + Milestones */}
+        {isMaharashtraSwp ? (
+          <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Maharashtra stage-wise done vs pending funnel">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">Stage Funnel Overview</span>
+                <h2 className="ax-card__title">Stage-Wise Done vs Pending Comparison</h2>
+                <p className="ax-card__subtitle">Live completion &amp; pending balance across all 7 operational stages (click any bar to drill down)</p>
+              </div>
+              <div className="ax-card__actions">
+                <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
+                  {[
+                    { l: 'Done', c: LIGHT_GREEN },
+                    { l: 'Pending', c: LIGHT_AMBER },
+                  ].map((i) => (
+                    <span key={i.l} className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
+                      <i style={{ width: 10, height: 10, borderRadius: 2, background: i.c, display: 'inline-block' }} />
+                      <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>{i.l}</small>
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="ax-card__actions">
-              <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">
-                {monthlyInstallations.length} Months Tracked
-              </span>
-            </div>
-          </div>
-          <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            {monthlyInstallations.length > 0 ? (
+            <div className="ax-card__body" style={{ paddingTop: 0 }}>
               <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
                 <ApexChart
-                  key={`monthly-${chartH}-${monthlyInstallations.map((m) => `${m.month_year}-${m.monthly_installations}`).join('-')}`}
-                  type="area"
+                  key={`mh-funnel-${chartH}-${srt.wo_status_done}-${srt.material_dispatch}-${srt.complete}-${srt.inspection_done}-${srt.invoice_done}-${srt.inst_pay80_complete}-${srt.inst_pay20_complete}`}
+                  type="bar"
                   height={chartH}
-                  legend="top"
-                  ariaLabel="Monthly installations area chart"
-                  series={[{ name: 'Monthly Installed Sites', data: monthlyInstallations.map((m) => m.monthly_installations || 0) }]}
+                  stacked
+                  legend="none"
+                  ariaLabel="Stage-wise done vs pending stacked bar chart"
+                  series={[
+                    {
+                      name: 'Done',
+                      data: [
+                        srt.wo_status_done,
+                        srt.material_dispatch,
+                        srt.complete,
+                        srt.inspection_done,
+                        srt.invoice_done,
+                        srt.inst_pay80_complete,
+                        srt.inst_pay20_complete,
+                      ],
+                    },
+                    {
+                      name: 'Pending',
+                      data: [
+                        srt.wo_status_pending,
+                        srt.material_pending,
+                        srt.pending,
+                        srt.inspection_pending,
+                        srt.invoice_pending,
+                        srt.inst_pay80_pending,
+                        srt.inst_pay20_pending,
+                      ],
+                    },
+                  ]}
                   apex={{
-                    colors: [LIGHT_BLUE],
-                    stroke: { curve: 'smooth', width: 2 },
-                    fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 90, 100] } },
-                    markers: { size: 4, strokeWidth: 0, hover: { size: 6 } },
-                    xaxis: { categories: monthlyInstallations.map((m) => m.month_year), labels: { style: { fontSize: '11px' } } },
-                    yaxis: { title: { text: 'Installed (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
+                    colors: [LIGHT_GREEN, LIGHT_AMBER],
+                    plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '46%' } },
+                    xaxis: {
+                      categories: ['Work Order', 'Material', 'Installation', 'Inspection', 'Invoice', '90% Payment', '10% Payment'],
+                      labels: { style: { fontSize: '11px' } },
+                    },
+                    yaxis: { title: { text: 'Sites (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
+                    chart: {
+                      events: {
+                        dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
+                          const stagePairs = [
+                            ['wo-done', 'wo-pending', 'Work Order'],
+                            ['material-done', 'material-pending', 'Material'],
+                            ['installation-done', 'installation-pending', 'Installation'],
+                            ['inspection-done', 'inspection-pending', 'Inspection'],
+                            ['invoice-done', 'invoice-pending', 'Invoice'],
+                            ['payment-90-done', 'payment-90-pending', '90% Payment'],
+                            ['payment-10-done', 'payment-10-pending', '10% Payment'],
+                          ];
+                          const idx = opts?.dataPointIndex ?? -1;
+                          const seriesIdx = opts?.seriesIndex ?? 0;
+                          if (idx < 0 || idx >= stagePairs.length) return;
+                          const [doneKey, pendKey, title] = stagePairs[idx];
+                          openDrillDown(seriesIdx === 1 ? pendKey : doneKey, `${title} ${seriesIdx === 1 ? 'Pending' : 'Done'}`);
+                        },
+                      },
+                    },
                   }}
                 />
               </Suspense>
-            ) : (
-              <div style={{ height: chartH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)', gap: 8 }}>
-                <svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.4 }}>
-                  <path d="M3 3v18h18" />
-                  <path d="m19 9-5 5-4-4-3 3" />
-                </svg>
-                <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 500 }}>No monthly installation timeline data returned by server.</span>
+            </div>
+          </section>
+        ) : isPunjabSsl ? (
+          <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Punjab SSL stage-wise done vs pending funnel">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">Stage Funnel Overview</span>
+                <h2 className="ax-card__title">Punjab SSL Stage-Wise Done vs Pending</h2>
+                <p className="ax-card__subtitle">Live Work Order, Material, Pole, Installation &amp; Inspection completion (click any bar to filter records)</p>
               </div>
-            )}
-          </div>
-        </section>
+              <div className="ax-card__actions">
+                <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
+                  {[
+                    { l: 'Done', c: LIGHT_GREEN },
+                    { l: 'Pending', c: LIGHT_AMBER },
+                  ].map((i) => (
+                    <span key={i.l} className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
+                      <i style={{ width: 10, height: 10, borderRadius: 2, background: i.c, display: 'inline-block' }} />
+                      <small style={{ color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-xs)' }}>{i.l}</small>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="ax-card__body" style={{ paddingTop: 0 }}>
+              <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
+                <ApexChart
+                  key={`pb-funnel-${chartH}-${srt.wo_status_done}-${srt.material_dispatch}-${srt.pole_status_done}-${srt.complete}-${srt.inspection_done}`}
+                  type="bar"
+                  height={chartH}
+                  stacked
+                  legend="none"
+                  ariaLabel="Punjab SSL stage-wise done vs pending chart"
+                  series={[
+                    {
+                      name: 'Done',
+                      data: [
+                        srt.wo_status_done,
+                        srt.material_dispatch,
+                        srt.pole_status_done,
+                        srt.complete,
+                        srt.inspection_done,
+                      ],
+                    },
+                    {
+                      name: 'Pending',
+                      data: [
+                        srt.wo_status_pending,
+                        srt.material_pending,
+                        srt.pole_status_pending,
+                        srt.pending,
+                        srt.inspection_pending,
+                      ],
+                    },
+                  ]}
+                  apex={{
+                    colors: [LIGHT_GREEN, LIGHT_AMBER],
+                    plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '42%' } },
+                    xaxis: {
+                      categories: ['Work Order', 'Material', 'Pole', 'Installation', 'Inspection'],
+                      labels: { style: { fontSize: '11px' } },
+                    },
+                    yaxis: { title: { text: 'Sites (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
+                    chart: {
+                      events: {
+                        dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
+                          const stagePairs = [
+                            ['wo-done', 'wo-pending', 'Work Order'],
+                            ['material-done', 'material-pending', 'Material'],
+                            ['pole-done', 'pole-pending', 'Pole'],
+                            ['installation-done', 'installation-pending', 'Installation'],
+                            ['inspection-done', 'inspection-pending', 'Inspection'],
+                          ];
+                          const idx = opts?.dataPointIndex ?? -1;
+                          const seriesIdx = opts?.seriesIndex ?? 0;
+                          if (idx < 0 || idx >= stagePairs.length) return;
+                          const [doneKey, pendKey, title] = stagePairs[idx];
+                          openDrillDown(seriesIdx === 1 ? pendKey : doneKey, `${title} ${seriesIdx === 1 ? 'Pending' : 'Done'}`);
+                        },
+                      },
+                    },
+                  }}
+                />
+              </Suspense>
+            </div>
+          </section>
+        ) : isTripuraShl ? (
+          <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Tripura TREDA CMC and payment completion chart">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">5-Year CMC &amp; Payment Progress</span>
+                <h2 className="ax-card__title">TREDA CMC &amp; Tranche Completion</h2>
+                <p className="ax-card__subtitle">Live YES counts across Status, Y1–Y5 CMC Q1 milestones, 90% &amp; 2% payment tranches</p>
+              </div>
+              <div className="ax-card__actions">
+                <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">
+                  {num(srt.site_count)} Sites
+                </span>
+              </div>
+            </div>
+            <div className="ax-card__body" style={{ paddingTop: 0 }}>
+              <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
+                <ApexChart
+                  key={`tr-cmc-${chartH}-${rows.length}-${srt.complete}-${srt.inst_pay80_complete}`}
+                  type="bar"
+                  height={chartH}
+                  legend="none"
+                  ariaLabel="Tripura TREDA CMC and payment completion bar chart"
+                  series={[
+                    {
+                      name: 'YES Count',
+                      data: [
+                        srt.complete,
+                        rows.filter((r) => String(r.y1_1q_cmc ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.y2_1q_cmc ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.y3_1q_cmc ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.y4_1q_cmc ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.y5_1q_cmc ?? '').toUpperCase() === 'YES').length,
+                        srt.inst_pay80_complete,
+                        rows.filter((r) => String(r.pay1_2 ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.pay2_2 ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.pay3_2 ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.pay4_2 ?? '').toUpperCase() === 'YES').length,
+                        rows.filter((r) => String(r.pay5_2 ?? '').toUpperCase() === 'YES').length,
+                      ],
+                    },
+                  ]}
+                  apex={{
+                    colors: [LIGHT_BLUE],
+                    plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '48%' } },
+                    xaxis: {
+                      categories: ['Status YES', 'Y1 CMC', 'Y2 CMC', 'Y3 CMC', 'Y4 CMC', 'Y5 CMC', 'Pay 90%', '1st 2%', '2nd 2%', '3rd 2%', '4th 2%', '5th 2%'],
+                      labels: { style: { fontSize: '11px' } },
+                    },
+                    yaxis: { title: { text: 'Sites (YES)', style: { color: 'var(--ax-text-muted)' } } },
+                    chart: {
+                      events: {
+                        dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
+                          const idx = opts?.dataPointIndex ?? -1;
+                          if (idx === 0) openDrillDown('status-yes', 'Status YES');
+                          else if (idx === 1) openDrillDown('y1-cmc-done', 'Y1 Q1 CMC Done');
+                          else if (idx === 6) openDrillDown('pay90-done', '90% Payment Done');
+                        },
+                      },
+                    },
+                  }}
+                />
+              </Suspense>
+            </div>
+          </section>
+        ) : (
+          <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Monthly installation throughput">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">Monthly Execution</span>
+                <h2 className="ax-card__title">{isGoaSrt ? 'Monthly Installation Status' : 'Monthly Installation Trend'}</h2>
+                <p className="ax-card__subtitle">Installation pace and throughput across chronological timeline</p>
+              </div>
+              <div className="ax-card__actions">
+                <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">
+                  {monthlyInstallations.length} Months Tracked
+                </span>
+              </div>
+            </div>
+            <div className="ax-card__body" style={{ paddingTop: 0 }}>
+              {monthlyInstallations.length > 0 ? (
+                <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
+                  <ApexChart
+                    key={`monthly-${chartH}-${monthlyInstallations.map((m) => `${m.month_year}-${m.monthly_installations}`).join('-')}`}
+                    type="area"
+                    height={chartH}
+                    legend="top"
+                    ariaLabel="Monthly installations area chart"
+                    series={[{ name: 'Monthly Installed Sites', data: monthlyInstallations.map((m) => m.monthly_installations || 0) }]}
+                    apex={{
+                      colors: [LIGHT_BLUE],
+                      stroke: { curve: 'smooth', width: 2 },
+                      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 90, 100] } },
+                      markers: { size: 4, strokeWidth: 0, hover: { size: 6 } },
+                      xaxis: { categories: monthlyInstallations.map((m) => m.month_year), labels: { style: { fontSize: '11px' } } },
+                      yaxis: { title: { text: 'Installed (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
+                    }}
+                  />
+                </Suspense>
+              ) : (
+                <div style={{ height: chartH, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)', gap: 8 }}>
+                  <svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.4 }}>
+                    <path d="M3 3v18h18" />
+                    <path d="m19 9-5 5-4-4-3 3" />
+                  </svg>
+                  <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 500 }}>No monthly installation timeline data returned by server.</span>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className="ax-card ax-col--4" role="region" aria-label="Workflow Milestones">
           <div className="ax-card__header">
@@ -1523,6 +3239,1913 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           </div>
         </section>
 
+        {/* 9B. Maharashtra SWP: Firm, Phase & Volume Wise Analytics Charts */}
+        {isMaharashtraSwp && (
+          <>
+            <section className="ax-card ax-card--chart ax-col--4" role="region" aria-label="Firm wise billing and 90% payment chart">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Firm Comparison</span>
+                  <h2 className="ax-card__title">Firm Wise Billing &amp; 90% Pay</h2>
+                  <p className="ax-card__subtitle">{vendorswise.length} firms · Total vs Invoiced vs 90% Paid</p>
+                </div>
+              </div>
+              <div className="ax-card__body" style={{ paddingTop: 0 }}>
+                {vendorswise.length > 0 ? (
+                  <Suspense fallback={<div className="ax-skeleton" style={{ height: donutH }} />}>
+                    <ApexChart
+                      key={`mh-firm-${donutH}-${vendorswise.map((v) => `${v.name}-${v.site_count}-${v.invoice_done ?? 0}-${v.inst_pay80_complete}`).join('-')}`}
+                      type="bar"
+                      height={donutH}
+                      legend="top"
+                      ariaLabel="Firm wise scope, invoice and 90% payment chart"
+                      series={[
+                        { name: 'Total Sites', data: vendorswise.map((v) => v.site_count || 0) },
+                        { name: 'Invoiced', data: vendorswise.map((v) => v.invoice_done || 0) },
+                        { name: '90% Paid', data: vendorswise.map((v) => v.inst_pay80_complete || 0) },
+                      ]}
+                      apex={{
+                        colors: [LIGHT_BLUE, LIGHT_VIOLET, LIGHT_GREEN],
+                        plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '48%' } },
+                        xaxis: { categories: vendorswise.map((v) => v.name), labels: { style: { fontSize: '11px' } } },
+                        yaxis: { title: { text: 'Sites', style: { color: 'var(--ax-text-muted)' } } },
+                        chart: {
+                          events: {
+                            dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
+                              const firm = vendorswise[opts?.dataPointIndex]?.name;
+                              if (!firm) return;
+                              const sIdx = opts?.seriesIndex ?? 0;
+                              const st = sIdx === 1 ? 'invoice-done' : sIdx === 2 ? 'payment-90-done' : 'total';
+                              openDrillDown(st, `${firm} Sites`, undefined, 'vendor', firm);
+                            },
+                          },
+                        },
+                      }}
+                    />
+                  </Suspense>
+                ) : (
+                  <div style={{ height: donutH, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-sm)' }}>
+                    No firm summary available.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="ax-card ax-card--chart ax-col--4" role="region" aria-label="Phase wise billing and 90% payment chart">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Phase Comparison</span>
+                  <h2 className="ax-card__title">Phase Wise Billing &amp; 90% Pay</h2>
+                  <p className="ax-card__subtitle">{phasewise.length} phases · Total vs Invoiced vs 90% Paid</p>
+                </div>
+              </div>
+              <div className="ax-card__body" style={{ paddingTop: 0 }}>
+                {phasewise.length > 0 ? (
+                  <Suspense fallback={<div className="ax-skeleton" style={{ height: donutH }} />}>
+                    <ApexChart
+                      key={`mh-phase-${donutH}-${phasewise.map((p) => `${p.phase}-${p.site_count}-${p.invoice_done ?? 0}-${p.inst_pay80_complete}`).join('-')}`}
+                      type="bar"
+                      height={donutH}
+                      legend="top"
+                      ariaLabel="Phase wise scope, invoice and 90% payment chart"
+                      series={[
+                        { name: 'Total Sites', data: phasewise.map((p) => p.site_count || 0) },
+                        { name: 'Invoiced', data: phasewise.map((p) => p.invoice_done || 0) },
+                        { name: '90% Paid', data: phasewise.map((p) => p.inst_pay80_complete || 0) },
+                      ]}
+                      apex={{
+                        colors: [LIGHT_BLUE, LIGHT_VIOLET, LIGHT_GREEN],
+                        plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '52%' } },
+                        xaxis: { categories: phasewise.map((p) => p.phase), labels: { style: { fontSize: '11px' } } },
+                        yaxis: { title: { text: 'Sites', style: { color: 'var(--ax-text-muted)' } } },
+                        chart: {
+                          events: {
+                            dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
+                              const ph = phasewise[opts?.dataPointIndex]?.phase;
+                              if (!ph) return;
+                              const sIdx = opts?.seriesIndex ?? 0;
+                              const st = sIdx === 1 ? 'invoice-done' : sIdx === 2 ? 'payment-90-done' : 'total';
+                              openDrillDown(st, `Phase ${ph}`, undefined, 'phase', ph);
+                            },
+                          },
+                        },
+                      }}
+                    />
+                  </Suspense>
+                ) : (
+                  <div style={{ height: donutH, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-sm)' }}>
+                    No phase summary available.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="ax-card ax-card--chart ax-col--4" role="region" aria-label="Volume wise billing and 90% payment chart">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Volume Comparison</span>
+                  <h2 className="ax-card__title">Volume Wise Billing &amp; 90% Pay</h2>
+                  <p className="ax-card__subtitle">{volumewise.length} volumes · Total vs Invoiced vs 90% Paid</p>
+                </div>
+              </div>
+              <div className="ax-card__body" style={{ paddingTop: 0 }}>
+                {volumewise.length > 0 ? (
+                  <Suspense fallback={<div className="ax-skeleton" style={{ height: donutH }} />}>
+                    <ApexChart
+                      key={`mh-vol-${donutH}-${volumewise.map((v) => `${v.volume}-${v.site_count}-${v.invoice_done ?? 0}-${v.inst_pay80_complete}`).join('-')}`}
+                      type="bar"
+                      height={donutH}
+                      legend="top"
+                      ariaLabel="Volume wise scope, invoice and 90% payment chart"
+                      series={[
+                        { name: 'Total Sites', data: volumewise.map((v) => v.site_count || 0) },
+                        { name: 'Invoiced', data: volumewise.map((v) => v.invoice_done || 0) },
+                        { name: '90% Paid', data: volumewise.map((v) => v.inst_pay80_complete || 0) },
+                      ]}
+                      apex={{
+                        colors: [LIGHT_BLUE, LIGHT_VIOLET, LIGHT_GREEN],
+                        plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '52%' } },
+                        xaxis: { categories: volumewise.map((v) => `Vol ${v.volume}`), labels: { style: { fontSize: '11px' } } },
+                        yaxis: { title: { text: 'Sites', style: { color: 'var(--ax-text-muted)' } } },
+                        chart: {
+                          events: {
+                            dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
+                              const volVal = volumewise[opts?.dataPointIndex]?.volume;
+                              if (!volVal) return;
+                              const sIdx = opts?.seriesIndex ?? 0;
+                              const st = sIdx === 1 ? 'invoice-done' : sIdx === 2 ? 'payment-90-done' : 'total';
+                              openDrillDown(st, `Volume ${volVal}`, undefined, 'volume', String(volVal));
+                            },
+                          },
+                        },
+                      }}
+                    />
+                  </Suspense>
+                ) : (
+                  <div style={{ height: donutH, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-sm)' }}>
+                    No volume summary available.
+                  </div>
+                )}
+              </div>
+            </section>
+          </>
+        )}
+
+        {/* 10. Assam SWP: 23-Column Phase-Wise, District-Wise & Vendor-Wise Tables */}
+        {isAssamSwp ? (
+          <>
+            {/* 10A. Phase-Wise Summary Table */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Assam SWP Phase wise summary table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Phase Breakdown</span>
+                  <h2 className="ax-card__title">Phase Wise Summary ({phasewise.length} Phases)</h2>
+                  <p className="ax-card__subtitle">Survey, WO, Feasibility, Installation, Material, DOC, JCR, Payment &amp; SCADA counts per phase</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={phaseTableQuery} onChange={setPhaseTableQuery} placeholder="Search phase…" ariaLabel="Search phases" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tablePhases, assamPhaseCols); }}
+                      onExportCSV={() => exportToCSV(tablePhases, assamPhaseCols, `${safeBase}_Phases_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tablePhases, assamPhaseCols, `${safeBase}_Phases_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tablePhases, assamPhaseCols, `${config.title} — Phase Summary`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 2200 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">Phase</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Survey Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Survey Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Feasible Yes</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Feasible No</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Not Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">DOC Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">DOC Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">JCR Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">JCR Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment90% Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment90% Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment10% Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment10% Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Scada Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Scada Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tablePhases.map((p, idx) => (
+                      <tr
+                        key={p.phase}
+                        className="ax-table__row"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openDrillDown('installed', `Phase ${p.phase}`, undefined, 'phase', p.phase)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td className="ax-table__td ax-num">{idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{p.phase}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Phase ${p.phase}`, undefined, 'phase', p.phase); }}>{num(p.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('survey-done', `Phase ${p.phase} — Survey Done`, undefined, 'phase', p.phase); }}>{num(p.survey_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('survey-pending', `Phase ${p.phase} — Survey Pending`, undefined, 'phase', p.phase); }}>{num(p.survey_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_BLUE, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-done', `Phase ${p.phase} — WO Done`, undefined, 'phase', p.phase); }}>{num(p.wo_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-pending', `Phase ${p.phase} — WO Pending`, undefined, 'phase', p.phase); }}>{num(p.wo_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('feasible-yes', `Phase ${p.phase} — Feasible Yes`, undefined, 'phase', p.phase); }}>{num(p.feasible_yes)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_RED, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('feasible-no', `Phase ${p.phase} — Feasible No`, undefined, 'phase', p.phase); }}>{num(p.feasible_no)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installed', `Phase ${p.phase} — Installed`, undefined, 'phase', p.phase); }}>{num(p.inst_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-installed', `Phase ${p.phase} — Not Installed`, undefined, 'phase', p.phase); }}>{num(p.inst_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-done', `Phase ${p.phase} — Material Done`, undefined, 'phase', p.phase); }}>{num(p.material_dispatch)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', `Phase ${p.phase} — Material Pending`, undefined, 'phase', p.phase); }}>{num(p.material_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-done', `Phase ${p.phase} — DOC Done`, undefined, 'phase', p.phase); }}>{num(p.doc_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-pending', `Phase ${p.phase} — DOC Pending`, undefined, 'phase', p.phase); }}>{num(p.doc_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('jcr-done', `Phase ${p.phase} — JCR Done`, undefined, 'phase', p.phase); }}>{num(p.jcr_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('jcr-pending', `Phase ${p.phase} — JCR Pending`, undefined, 'phase', p.phase); }}>{num(p.jcr_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-done', `Phase ${p.phase} — Payment90% Done`, undefined, 'phase', p.phase); }}>{num(p.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-pending', `Phase ${p.phase} — Payment90% Pending`, undefined, 'phase', p.phase); }}>{num(p.inst_pay80_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay10-done', `Phase ${p.phase} — Payment10% Done`, undefined, 'phase', p.phase); }}>{num(p.inst_pay20_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay10-pending', `Phase ${p.phase} — Payment10% Pending`, undefined, 'phase', p.phase); }}>{num(p.inst_pay20_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('scada-done', `Phase ${p.phase} — Scada Done`, undefined, 'phase', p.phase); }}>{num(p.scada_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('scada-pending', `Phase ${p.phase} — Scada Pending`, undefined, 'phase', p.phase); }}>{num(p.scada_pending)}</td>
+                      </tr>
+                    ))}
+                    {tablePhases.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={23} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No phase summary rows returned by backend.
+                        </td>
+                      </tr>
+                    )}
+                    {tablePhases.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                        <td className="ax-table__td" colSpan={2} style={{ color: 'var(--ax-text-strong)' }}>Total ({tablePhases.length} Phases)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tablePhases.reduce((a, r) => a + r.site_count, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tablePhases.reduce((a, r) => a + r.survey_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.survey_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_BLUE }}>{num(tablePhases.reduce((a, r) => a + r.wo_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.wo_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tablePhases.reduce((a, r) => a + r.feasible_yes, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_RED }}>{num(tablePhases.reduce((a, r) => a + r.feasible_no, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tablePhases.reduce((a, r) => a + r.inst_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.inst_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tablePhases.reduce((a, r) => a + r.material_dispatch, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.material_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(tablePhases.reduce((a, r) => a + r.doc_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.doc_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tablePhases.reduce((a, r) => a + r.jcr_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.jcr_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tablePhases.reduce((a, r) => a + r.inst_pay80_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.inst_pay80_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(tablePhases.reduce((a, r) => a + r.inst_pay20_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.inst_pay20_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK }}>{num(tablePhases.reduce((a, r) => a + r.scada_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tablePhases.reduce((a, r) => a + r.scada_pending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* 10B. District-Wise Summary Table (Assam 23 Columns) */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Assam SWP District wise summary table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Geographic Breakdown</span>
+                  <h2 className="ax-card__title">District Wise Summary ({filteredDistricts.length} Districts)</h2>
+                  <p className="ax-card__subtitle">Survey, WO, Feasibility, Installation, Material, DOC, JCR, Payment &amp; SCADA counts per district</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district…" ariaLabel="Search districts" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tableDistricts, districtCols); }}
+                      onExportCSV={() => exportToCSV(tableDistricts, districtCols, `${safeBase}_Districts_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableDistricts, districtCols, `${safeBase}_Districts_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableDistricts, districtCols, `${config.title} — District Summary`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 2200 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">District</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Survey Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Survey Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Feasible Yes</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Feasible No</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Not Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">DOC Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">DOC Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">JCR Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">JCR Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment90% Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment90% Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment10% Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment10% Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Scada Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Scada Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedDistricts.map((d, idx) => (
+                      <tr
+                        key={d.district}
+                        className="ax-table__row"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openDrillDown('installed', 'District Installations', d.district)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{d.district}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total Sites', d.district); }}>{num(d.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('survey-done', 'Survey Done', d.district); }}>{num(d.survey_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('survey-pending', 'Survey Pending', d.district); }}>{num(d.survey_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_BLUE, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-done', 'WO Done', d.district); }}>{num(d.wo_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-pending', 'WO Pending', d.district); }}>{num(d.wo_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('feasible-yes', 'Feasible Yes', d.district); }}>{num(d.feasible_yes)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_RED, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('feasible-no', 'Feasible No', d.district); }}>{num(d.feasible_no)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installed', 'Installed Sites', d.district); }}>{num(d.inst_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-installed', 'Not Installed', d.district); }}>{num(d.inst_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-done', 'Material Done', d.district); }}>{num(d.material_dispatch)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', 'Material Pending', d.district); }}>{num(d.material_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-done', 'DOC Done', d.district); }}>{num(d.doc_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-pending', 'DOC Pending', d.district); }}>{num(d.doc_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('jcr-done', 'JCR Done', d.district); }}>{num(d.jcr_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('jcr-pending', 'JCR Pending', d.district); }}>{num(d.jcr_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-done', 'Payment90% Done', d.district); }}>{num(d.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-pending', 'Payment90% Pending', d.district); }}>{num(d.inst_pay80_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay10-done', 'Payment10% Done', d.district); }}>{num(d.inst_pay20_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay10-pending', 'Payment10% Pending', d.district); }}>{num(d.inst_pay20_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('scada-done', 'Scada Done', d.district); }}>{num(d.scada_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('scada-pending', 'Scada Pending', d.district); }}>{num(d.scada_pending)}</td>
+                      </tr>
+                    ))}
+                    {pagedDistricts.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={23} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No districts match the filter criteria.
+                        </td>
+                      </tr>
+                    )}
+                    {pagedDistricts.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                        <td className="ax-table__td" colSpan={2} style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, r) => a + r.site_count, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tableDistricts.reduce((a, r) => a + r.survey_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.survey_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_BLUE }}>{num(tableDistricts.reduce((a, r) => a + r.wo_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.wo_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tableDistricts.reduce((a, r) => a + r.feasible_yes, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_RED }}>{num(tableDistricts.reduce((a, r) => a + r.feasible_no, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tableDistricts.reduce((a, r) => a + r.inst_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.inst_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tableDistricts.reduce((a, r) => a + r.material_dispatch, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.material_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(tableDistricts.reduce((a, r) => a + r.doc_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.doc_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tableDistricts.reduce((a, r) => a + r.jcr_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.jcr_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tableDistricts.reduce((a, r) => a + r.inst_pay80_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.inst_pay80_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(tableDistricts.reduce((a, r) => a + r.inst_pay20_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.inst_pay20_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK }}>{num(tableDistricts.reduce((a, r) => a + r.scada_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableDistricts.reduce((a, r) => a + r.scada_pending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination
+                    currentPage={currentPage}
+                    totalItems={totalItems}
+                    pageSize={pageSize}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                    pageSizeOptions={[10, 25, 50, 100, 200]}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* 10C. Vendor-Wise Summary Table (Assam 23 Columns) */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Assam SWP Vendor wise performance table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Field Partner Analytics</span>
+                  <h2 className="ax-card__title">Vendor Wise Summary ({vendorswise.length} Partners)</h2>
+                  <p className="ax-card__subtitle">Survey, WO, Feasibility, Installation, Material, DOC, JCR, Payment &amp; SCADA counts per vendor</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendor name…" ariaLabel="Search vendors" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tableVendors, vendorCols); }}
+                      onExportCSV={() => exportToCSV(tableVendors, vendorCols, `${safeBase}_Vendors_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableVendors, vendorCols, `${safeBase}_Vendors_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableVendors, vendorCols, `${config.title} — Vendor Breakdown`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 2200 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">Vendor</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Survey Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Survey Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Feasible Yes</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Feasible No</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Not Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">DOC Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">DOC Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">JCR Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">JCR Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment90% Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment90% Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment10% Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Payment10% Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Scada Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Scada Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedVendors.map((v, idx) => {
+                      const vendorVal = String(v.inst_vendor || v.name);
+                      return (
+                        <tr
+                          key={`${vendorVal}-${idx}`}
+                          className="ax-table__row"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => openDrillDown('installed', `Vendor: ${v.name}`, undefined, 'vendor', vendorVal)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <td className="ax-table__td ax-num">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{v.name}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Vendor: ${v.name} — Total`, undefined, 'vendor', vendorVal); }}>{num(v.site_count)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('survey-done', `Vendor: ${v.name} — Survey Done`, undefined, 'vendor', vendorVal); }}>{num(v.survey_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('survey-pending', `Vendor: ${v.name} — Survey Pending`, undefined, 'vendor', vendorVal); }}>{num(v.survey_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_BLUE, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-done', `Vendor: ${v.name} — WO Done`, undefined, 'vendor', vendorVal); }}>{num(v.wo_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-pending', `Vendor: ${v.name} — WO Pending`, undefined, 'vendor', vendorVal); }}>{num(v.wo_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('feasible-yes', `Vendor: ${v.name} — Feasible Yes`, undefined, 'vendor', vendorVal); }}>{num(v.feasible_yes)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_RED, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('feasible-no', `Vendor: ${v.name} — Feasible No`, undefined, 'vendor', vendorVal); }}>{num(v.feasible_no)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installed', `Vendor: ${v.name} — Installed`, undefined, 'vendor', vendorVal); }}>{num(v.inst_complete)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-installed', `Vendor: ${v.name} — Not Installed`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-done', `Vendor: ${v.name} — Material Done`, undefined, 'vendor', vendorVal); }}>{num(v.material_dispatch)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', `Vendor: ${v.name} — Material Pending`, undefined, 'vendor', vendorVal); }}>{num(v.material_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-done', `Vendor: ${v.name} — DOC Done`, undefined, 'vendor', vendorVal); }}>{num(v.doc_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-pending', `Vendor: ${v.name} — DOC Pending`, undefined, 'vendor', vendorVal); }}>{num(v.doc_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('jcr-done', `Vendor: ${v.name} — JCR Done`, undefined, 'vendor', vendorVal); }}>{num(v.jcr_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('jcr-pending', `Vendor: ${v.name} — JCR Pending`, undefined, 'vendor', vendorVal); }}>{num(v.jcr_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-done', `Vendor: ${v.name} — Payment90% Done`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay80_complete)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-pending', `Vendor: ${v.name} — Payment90% Pending`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay80_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay10-done', `Vendor: ${v.name} — Payment10% Done`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay20_complete)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay10-pending', `Vendor: ${v.name} — Payment10% Pending`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay20_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('scada-done', `Vendor: ${v.name} — Scada Done`, undefined, 'vendor', vendorVal); }}>{num(v.scada_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('scada-pending', `Vendor: ${v.name} — Scada Pending`, undefined, 'vendor', vendorVal); }}>{num(v.scada_pending)}</td>
+                        </tr>
+                      );
+                    })}
+                    {pagedVendors.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={23} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No vendors match the search criteria.
+                        </td>
+                      </tr>
+                    )}
+                    {pagedVendors.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                        <td className="ax-table__td" colSpan={2} style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, r) => a + r.site_count, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tableVendors.reduce((a, r) => a + r.survey_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.survey_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_BLUE }}>{num(tableVendors.reduce((a, r) => a + r.wo_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.wo_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tableVendors.reduce((a, r) => a + r.feasible_yes, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_RED }}>{num(tableVendors.reduce((a, r) => a + r.feasible_no, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tableVendors.reduce((a, r) => a + r.inst_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.inst_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tableVendors.reduce((a, r) => a + r.material_dispatch, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.material_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(tableVendors.reduce((a, r) => a + r.doc_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.doc_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(tableVendors.reduce((a, r) => a + r.jcr_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.jcr_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(tableVendors.reduce((a, r) => a + r.inst_pay80_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.inst_pay80_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(tableVendors.reduce((a, r) => a + r.inst_pay20_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.inst_pay20_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK }}>{num(tableVendors.reduce((a, r) => a + r.scada_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(tableVendors.reduce((a, r) => a + r.scada_pending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination
+                    currentPage={vendorCurrentPage}
+                    totalItems={vendorTotalItems}
+                    pageSize={vendorPageSize}
+                    onPageChange={setVendorPage}
+                    onPageSizeChange={setVendorPageSize}
+                    pageSizeOptions={[10, 15, 25, 50, 100]}
+                  />
+                </div>
+              </div>
+            </section>
+          </>
+        ) : isArunachalShl ? (
+          <>
+            {/* 10A. District Wise Table */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Arunachal SHL District summary table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Geographic Breakdown</span>
+                  <h2 className="ax-card__title">District Wise Summary ({filteredDistricts.length} Districts)</h2>
+                  <p className="ax-card__subtitle">Click any Done or Pending count to drill down into site status details</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district…" ariaLabel="Search districts" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tableDistricts, arunachalDistrictCols); }}
+                      onExportCSV={() => exportToCSV(tableDistricts, arunachalDistrictCols, `${safeBase}_Districts_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableDistricts, arunachalDistrictCols, `${safeBase}_Districts_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableDistricts, arunachalDistrictCols, `${config.title} — District Summary`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover">
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">District</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Installation Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Inspection Done/Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedDistricts.map((d, idx) => (
+                      <tr key={d.district} className="ax-table__row" onClick={() => openDrillDown('total', d.district, d.district)} style={{ cursor: 'pointer' }}>
+                        <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{d.district}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `${d.district} — Total Sites`, d.district); }}>{num(d.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('wo-done', `${d.district} — WO Done`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_GREEN, fontWeight: 700, cursor: 'pointer' }}>{num(d.wo_done)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('wo-pending', `${d.district} — WO Pending`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(d.wo_pending)}</button>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('material-done', `${d.district} — Material Done`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_CYAN, fontWeight: 700, cursor: 'pointer' }}>{num(d.material_dispatch)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('material-pending', `${d.district} — Material Pending`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(d.material_pending)}</button>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('installation-done', `${d.district} — Installed`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_GREEN, fontWeight: 700, cursor: 'pointer' }}>{num(d.inst_complete)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('installation-pending', `${d.district} — Install Pending`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(d.inst_pending)}</button>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('inspection-done', `${d.district} — Inspection Done`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_VIOLET, fontWeight: 700, cursor: 'pointer' }}>{num(d.inspection_done)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('inspection-pending', `${d.district} — Inspection Pending`, d.district)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_RED, fontWeight: 700, cursor: 'pointer' }}>{num(d.inspection_pending)}</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {pagedDistricts.length === 0 && (
+                      <tr><td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>No districts found.</td></tr>
+                    )}
+                    {pagedDistricts.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                        <td className="ax-table__td" colSpan={2}>Total ({filteredDistricts.length} Districts)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, r) => a + r.site_count, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, r) => a + r.wo_done, 0))} / {num(tableDistricts.reduce((a, r) => a + r.wo_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, r) => a + r.material_dispatch, 0))} / {num(tableDistricts.reduce((a, r) => a + r.material_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, r) => a + r.inst_complete, 0))} / {num(tableDistricts.reduce((a, r) => a + r.inst_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, r) => a + r.inspection_done, 0))} / {num(tableDistricts.reduce((a, r) => a + r.inspection_pending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination currentPage={currentPage} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                </div>
+              </div>
+            </section>
+
+            {/* 10B. Phase Wise Table */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Arunachal SHL Phase summary table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Phase Breakdown</span>
+                  <h2 className="ax-card__title">Phase Wise Summary ({phasewise.length} Phases)</h2>
+                  <p className="ax-card__subtitle">Click any Done or Pending count to view phase-wise records</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={phaseTableQuery} onChange={setPhaseTableQuery} placeholder="Search phase…" ariaLabel="Search phases" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tablePhases, arunachalPhaseCols); }}
+                      onExportCSV={() => exportToCSV(tablePhases, arunachalPhaseCols, `${safeBase}_Phases_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tablePhases, arunachalPhaseCols, `${safeBase}_Phases_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tablePhases, arunachalPhaseCols, `${config.title} — Phase Summary`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover">
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">Phase</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Installation Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Inspection Done/Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tablePhases.map((p, idx) => (
+                      <tr key={p.phase} className="ax-table__row" onClick={() => openDrillDown('total', `Phase ${p.phase}`, undefined, 'phase', p.phase)} style={{ cursor: 'pointer' }}>
+                        <td className="ax-table__td ax-num">{idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{p.phase}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Phase ${p.phase}`, undefined, 'phase', p.phase); }}>{num(p.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('wo-done', `Phase ${p.phase} — WO Done`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_GREEN, fontWeight: 700, cursor: 'pointer' }}>{num(p.wo_done)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('wo-pending', `Phase ${p.phase} — WO Pending`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(p.wo_pending)}</button>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('material-done', `Phase ${p.phase} — Material Done`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_CYAN, fontWeight: 700, cursor: 'pointer' }}>{num(p.material_dispatch)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('material-pending', `Phase ${p.phase} — Material Pending`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(p.material_pending)}</button>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('installation-done', `Phase ${p.phase} — Installed`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_GREEN, fontWeight: 700, cursor: 'pointer' }}>{num(p.inst_complete)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('installation-pending', `Phase ${p.phase} — Install Pending`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(p.inst_pending)}</button>
+                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" onClick={() => openDrillDown('inspection-done', `Phase ${p.phase} — Inspection Done`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_VIOLET, fontWeight: 700, cursor: 'pointer' }}>{num(p.inspection_done)}</button>
+                          {' / '}
+                          <button type="button" onClick={() => openDrillDown('inspection-pending', `Phase ${p.phase} — Inspection Pending`, undefined, 'phase', p.phase)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_RED, fontWeight: 700, cursor: 'pointer' }}>{num(p.inspection_pending)}</button>
+                        </td>
+                      </tr>
+                    ))}
+                    {tablePhases.length === 0 && (
+                      <tr><td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>No phase summary rows returned by backend.</td></tr>
+                    )}
+                    {tablePhases.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                        <td className="ax-table__td" colSpan={2}>Total ({tablePhases.length} Phases)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tablePhases.reduce((a, r) => a + r.site_count, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tablePhases.reduce((a, r) => a + r.wo_done, 0))} / {num(tablePhases.reduce((a, r) => a + r.wo_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tablePhases.reduce((a, r) => a + r.material_dispatch, 0))} / {num(tablePhases.reduce((a, r) => a + r.material_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tablePhases.reduce((a, r) => a + r.inst_complete, 0))} / {num(tablePhases.reduce((a, r) => a + r.inst_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tablePhases.reduce((a, r) => a + r.inspection_done, 0))} / {num(tablePhases.reduce((a, r) => a + r.inspection_pending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* 10C. Vendor Wise Table */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Arunachal SHL Vendor summary table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Field Partner Analytics</span>
+                  <h2 className="ax-card__title">Vendor Wise Summary ({vendorswise.length} Vendors)</h2>
+                  <p className="ax-card__subtitle">Click any Done or Pending count to view vendor-wise records</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendor…" ariaLabel="Search vendors" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tableVendors, arunachalVendorCols); }}
+                      onExportCSV={() => exportToCSV(tableVendors, arunachalVendorCols, `${safeBase}_Vendors_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableVendors, arunachalVendorCols, `${safeBase}_Vendors_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableVendors, arunachalVendorCols, `${config.title} — Vendor Summary`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover">
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">Vendor</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Material Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Installation Done/Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Inspection Done/Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedVendors.map((v, idx) => {
+                      const vendorVal = String(v.inst_vendor || v.name);
+                      return (
+                        <tr key={String(v.inst_vendor || idx)} className="ax-table__row" onClick={() => openDrillDown('total', `Vendor: ${v.name}`, undefined, 'vendor', vendorVal)} style={{ cursor: 'pointer' }}>
+                          <td className="ax-table__td ax-num">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{v.name}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Vendor: ${v.name} — Total`, undefined, 'vendor', vendorVal); }}>{num(v.site_count)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                            <button type="button" onClick={() => openDrillDown('wo-done', `Vendor: ${v.name} — WO Done`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_GREEN, fontWeight: 700, cursor: 'pointer' }}>{num(v.wo_done)}</button>
+                            {' / '}
+                            <button type="button" onClick={() => openDrillDown('wo-pending', `Vendor: ${v.name} — WO Pending`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(v.wo_pending)}</button>
+                          </td>
+                          <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                            <button type="button" onClick={() => openDrillDown('material-done', `Vendor: ${v.name} — Material Done`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_CYAN, fontWeight: 700, cursor: 'pointer' }}>{num(v.material_dispatch)}</button>
+                            {' / '}
+                            <button type="button" onClick={() => openDrillDown('material-pending', `Vendor: ${v.name} — Material Pending`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(v.material_pending)}</button>
+                          </td>
+                          <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                            <button type="button" onClick={() => openDrillDown('installation-done', `Vendor: ${v.name} — Installed`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_GREEN, fontWeight: 700, cursor: 'pointer' }}>{num(v.inst_complete)}</button>
+                            {' / '}
+                            <button type="button" onClick={() => openDrillDown('installation-pending', `Vendor: ${v.name} — Pending`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_AMBER, fontWeight: 700, cursor: 'pointer' }}>{num(v.inst_pending)}</button>
+                          </td>
+                          <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                            <button type="button" onClick={() => openDrillDown('inspection-done', `Vendor: ${v.name} — Inspection Done`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_VIOLET, fontWeight: 700, cursor: 'pointer' }}>{num(v.inspection_done)}</button>
+                            {' / '}
+                            <button type="button" onClick={() => openDrillDown('inspection-pending', `Vendor: ${v.name} — Inspection Pending`, undefined, 'vendor', vendorVal)} style={{ background: 'none', border: 'none', padding: 0, color: LIGHT_RED, fontWeight: 700, cursor: 'pointer' }}>{num(v.inspection_pending)}</button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {pagedVendors.length === 0 && (
+                      <tr><td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>No vendor summary rows returned by backend.</td></tr>
+                    )}
+                    {pagedVendors.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                        <td className="ax-table__td" colSpan={2}>Total ({vendorswise.length} Vendors)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, r) => a + r.site_count, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, r) => a + r.wo_done, 0))} / {num(tableVendors.reduce((a, r) => a + r.wo_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, r) => a + r.material_dispatch, 0))} / {num(tableVendors.reduce((a, r) => a + r.material_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, r) => a + r.inst_complete, 0))} / {num(tableVendors.reduce((a, r) => a + r.inst_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, r) => a + r.inspection_done, 0))} / {num(tableVendors.reduce((a, r) => a + r.inspection_pending, 0))}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination currentPage={vendorCurrentPage} totalItems={vendorTotalItems} pageSize={vendorPageSize} onPageChange={setVendorPage} onPageSizeChange={setVendorPageSize} pageSizeOptions={[10, 15, 25, 50, 100]} />
+                </div>
+              </div>
+            </section>
+          </>
+        ) : isGoaSrt ? (
+          <>
+            {([
+              {
+                key: 'phase',
+                eyebrow: 'Phase Breakdown',
+                title: `Phase Wise (${tablePhases.length} Phases)`,
+                subtitle: 'Phase-wise Sites, Capacity, Material, Payment, Install, Metering, RMS, Billing & AMC summary',
+                colLabel: 'Phase',
+                searchVal: phaseTableQuery,
+                onSearch: setPhaseTableQuery,
+                searchPlaceholder: 'Search phase…',
+                rows: tablePhases as (DistrictSummaryRow & { phase?: string; name?: string })[],
+                exportCols: goaPhaseCols as ExportColumn<any>[],
+                exportName: `${safeBase}_Phase_Wise_${stamp}`,
+                exportTitle: `${config.title} — Phase Wise`,
+                drillMode: 'phase' as const,
+                getLabel: (r: any) => String(r.phase || 'N/A'),
+                getDrillValue: (r: any) => String(r.phase || 'N/A'),
+                offset: 0,
+              },
+              {
+                key: 'district',
+                eyebrow: 'District Breakdown',
+                title: `District Wise (${filteredDistricts.length} Districts)`,
+                subtitle: 'District-wise Sites, Capacity, Material, Payment, Install, Metering, RMS, Billing & AMC summary',
+                colLabel: 'District',
+                searchVal: tableQuery,
+                onSearch: setTableQuery,
+                searchPlaceholder: 'Search district…',
+                rows: pagedDistricts as (DistrictSummaryRow & { phase?: string; name?: string })[],
+                exportCols: goaDistrictCols as ExportColumn<any>[],
+                exportName: `${safeBase}_District_Wise_${stamp}`,
+                exportTitle: `${config.title} — District Wise`,
+                drillMode: 'district' as const,
+                getLabel: (r: any) => String(r.district || 'Unknown'),
+                getDrillValue: (r: any) => String(r.district || 'Unknown'),
+                offset: (currentPage - 1) * pageSize,
+              },
+              {
+                key: 'vendor',
+                eyebrow: 'Vendor Breakdown',
+                title: `Vendor Wise (${vendorswise.length} Vendors)`,
+                subtitle: 'Vendor-wise Sites, Capacity, Material, Payment, Install, Metering, RMS, Billing & AMC summary',
+                colLabel: 'Vendor',
+                searchVal: vendorTableQuery,
+                onSearch: setVendorTableQuery,
+                searchPlaceholder: 'Search vendor…',
+                rows: pagedVendors as (DistrictSummaryRow & { phase?: string; name?: string; inst_vendor?: string })[],
+                exportCols: goaVendorCols as ExportColumn<any>[],
+                exportName: `${safeBase}_Vendor_Wise_${stamp}`,
+                exportTitle: `${config.title} — Vendor Wise`,
+                drillMode: 'vendor' as const,
+                getLabel: (r: any) => String(r.name || 'NA'),
+                getDrillValue: (r: any) => String(r.inst_vendor || r.name || 'NA'),
+                offset: (vendorCurrentPage - 1) * vendorPageSize,
+              },
+            ]).map((tbl) => (
+              <section key={tbl.key} className="ax-card ax-col--12" role="region" aria-label={`Goa SRT ${tbl.colLabel} wise summary`}>
+                <div className="ax-card__header">
+                  <div className="ax-card__titles">
+                    <span className="ax-card__eyebrow">{tbl.eyebrow}</span>
+                    <h2 className="ax-card__title">{tbl.title}</h2>
+                    <p className="ax-card__subtitle">{tbl.subtitle}</p>
+                  </div>
+                  <div className="ax-card__actions">
+                    <div className="ax-cluster" style={actionsRowStyle}>
+                      <SearchInput value={tbl.searchVal} onChange={tbl.onSearch} placeholder={tbl.searchPlaceholder} ariaLabel={tbl.searchPlaceholder} />
+                      <TableExportToolbar
+                        onCopy={() => { void copyToClipboard(tbl.rows, tbl.exportCols); }}
+                        onExportCSV={() => exportToCSV(tbl.rows, tbl.exportCols, tbl.exportName)}
+                        onExportExcel={() => exportToExcel(tbl.rows, tbl.exportCols, tbl.exportName)}
+                        onExportPDF={() => exportToPDF(tbl.rows, tbl.exportCols, tbl.exportTitle)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="ax-table-wrap">
+                  <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1850 }}>
+                    <thead className="ax-table__head">
+                      <tr>
+                        <th className="ax-table__th" scope="col">Sr. No.</th>
+                        <th className="ax-table__th" scope="col">{tbl.colLabel}</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Sites</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Total Capacity</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Material</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Payment</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Install</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Metter</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">RMS</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">ABC</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Photo</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Insurance</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">I &amp; C Bill Submitted</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Bill Invoice</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Bill Payment</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">AMC 1st Done</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">AMC 2nd Done</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">AMC 3rd Done</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">AMC 4th Done</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">AMC 5th Done</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tbl.rows.map((r, idx) => {
+                        const rowLabel = tbl.getLabel(r);
+                        const dVal = tbl.getDrillValue(r);
+                        const drillCell = (stKey: string, desc: string, val: ReactNode, color?: string) => (
+                          <td
+                            className="ax-table__td ax-table__td--num ax-num"
+                            style={{ color: color || 'var(--ax-text-strong)', fontWeight: 600 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDrillDown(stKey, `${rowLabel} — ${desc}`, undefined, tbl.drillMode, dVal);
+                            }}
+                          >
+                            {val}
+                          </td>
+                        );
+                        return (
+                          <tr
+                            key={`${tbl.key}-${dVal}-${idx}`}
+                            className="ax-table__row"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => openDrillDown('total', `${tbl.colLabel}: ${rowLabel}`, undefined, tbl.drillMode, dVal)}
+                          >
+                            <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
+                            <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
+                            {drillCell('total', 'Sites', num(r.site_count), 'var(--asw-primary)')}
+                            {drillCell('total', 'Total Capacity', `${num(r.sanction_load)} kW`)}
+                            {drillCell('dispatched', 'Material', num(r.material_dispatch), LIGHT_CYAN)}
+                            {drillCell('material-payment', 'Material Payment', num(r.goa_material_payment), LIGHT_GREEN)}
+                            {drillCell('install', 'Install', num(r.inst_complete), LIGHT_GREEN)}
+                            {drillCell('meter-install', 'Meter Installed', num(r.metering_status), LIGHT_VIOLET)}
+                            {drillCell('rms-working', 'RMS Working', num(r.rms_status), LIGHT_CYAN)}
+                            {drillCell('total', 'ABC Format', num(r.abc_format))}
+                            {drillCell('total', 'Geo Tag Photo', num(r.geo_image_status))}
+                            {drillCell('total', 'Insurance', num(r.insurance))}
+                            {drillCell('ic-bill-submit', 'I & C Bill Submitted', num(r.ic_bill_submit), LIGHT_PINK)}
+                            {drillCell('total', 'Bill Invoice', num(r.bill_i_no))}
+                            {drillCell('ic-payment', 'Bill Payment', num(r.ic_payment), LIGHT_GREEN)}
+                            {drillCell('amc-1st-done', 'AMC 1st Done', num(r.amc_1st_2_done), LIGHT_GREEN)}
+                            {drillCell('amc-2nd-done', 'AMC 2nd Done', num(r.amc_2nd_2_done), LIGHT_CYAN)}
+                            {drillCell('amc-3rd-done', 'AMC 3rd Done', num(r.amc_3rd_2_done), LIGHT_VIOLET)}
+                            {drillCell('amc-4th-done', 'AMC 4th Done', num(r.amc_4th_2_done), LIGHT_AMBER)}
+                            {drillCell('amc-5th-done', 'AMC 5th Done', num(r.amc_5th_2_done), LIGHT_GREEN)}
+                          </tr>
+                        );
+                      })}
+                      {tbl.rows.length === 0 && (
+                        <tr>
+                          <td className="ax-table__td" colSpan={20} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                            No {tbl.colLabel.toLowerCase()} records returned by server.
+                          </td>
+                        </tr>
+                      )}
+                      {tbl.rows.length > 0 && (
+                        <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                          <td className="ax-table__td" colSpan={2}>Total ({tbl.rows.length})</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.site_count || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.sanction_load || 0), 0))} kW</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.material_dispatch || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.goa_material_payment || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.inst_complete || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.metering_status || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.rms_status || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.abc_format || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.geo_image_status || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.insurance || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.ic_bill_submit || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.bill_i_no || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.ic_payment || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.amc_1st_2_done || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.amc_2nd_2_done || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.amc_3rd_2_done || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.amc_4th_2_done || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(tbl.rows.reduce((a, x) => a + (x.amc_5th_2_done || 0), 0))}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                {tbl.key === 'district' && (
+                  <div className="ax-card__footer" style={footerStyle}>
+                    <div className="ula-pagination-left">
+                      <Pagination currentPage={currentPage} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                    </div>
+                  </div>
+                )}
+                {tbl.key === 'vendor' && (
+                  <div className="ax-card__footer" style={footerStyle}>
+                    <div className="ula-pagination-left">
+                      <Pagination currentPage={vendorCurrentPage} totalItems={vendorTotalItems} pageSize={vendorPageSize} onPageChange={setVendorPage} onPageSizeChange={setVendorPageSize} pageSizeOptions={[10, 15, 25, 50, 100]} />
+                    </div>
+                  </div>
+                )}
+              </section>
+            ))}
+          </>
+        ) : isHimachal ? (
+          <>
+            {/* Himachal District-Wise Table */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Himachal district wise summary table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Geographic Breakdown</span>
+                  <h2 className="ax-card__title">District Wise Summary ({filteredDistricts.length} Districts)</h2>
+                  <p className="ax-card__subtitle">Click any district row or metric count to open filtered Himachal {isHimachalSsl ? 'SSL' : 'SHL'} records</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district…" ariaLabel="Search districts" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tableDistricts, districtCols); }}
+                      onExportCSV={() => exportToCSV(tableDistricts, districtCols, `${safeBase}_Districts_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableDistricts, districtCols, `${safeBase}_Districts_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableDistricts, districtCols, `${config.title} — District Summary`)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover">
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">District</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Sites</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Supply Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Supply Pending</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Not Installed</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Inspected</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Not Inspected</th>
+                      {isHimachalSsl && (
+                        <>
+                          <th className="ax-table__th ax-table__th--num" scope="col">Supply Pay Done</th>
+                          <th className="ax-table__th ax-table__th--num" scope="col">Supply Pay Pend</th>
+                        </>
+                      )}
+                      <th className="ax-table__th ax-table__th--num" scope="col">Inst Pay Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Inst Pay Pend</th>
+                      {isHimachalSsl && (
+                        <>
+                          <th className="ax-table__th ax-table__th--num" scope="col">Perf Equity Done</th>
+                          <th className="ax-table__th ax-table__th--num" scope="col">Perf Equity Pend</th>
+                        </>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedDistricts.map((d, idx) => (
+                      <tr
+                        key={d.district}
+                        className="ax-table__row"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openDrillDown('total', `District: ${d.district}`, d.district, 'district', d.district)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openDrillDown('total', `District: ${d.district}`, d.district, 'district', d.district);
+                          }
+                        }}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td className="ax-table__td">{(currentPage - 1) * pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{d.district}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `${d.district} — Total`, d.district, 'district', d.district); }}>{num(d.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('supplied', `${d.district} — Supplied`, d.district, 'district', d.district); }}>{num(d.supply_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-supplied', `${d.district} — Not Supplied`, d.district, 'district', d.district); }}>{num(d.supply_not_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-done', `${d.district} — Installed`, d.district, 'district', d.district); }}>{num(d.inst_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-not-done', `${d.district} — Not Installed`, d.district, 'district', d.district); }}>{num(d.inst_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inspection-done', `${d.district} — Inspection Done`, d.district, 'district', d.district); }}>{num(d.inspection_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inspection-not-done', `${d.district} — Inspection Pending`, d.district, 'district', d.district); }}>{num(d.inspection_pending)}</td>
+                        {isHimachalSsl && (
+                          <>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('on-supply-payment-done', `${d.district} — Supply Payment Done`, d.district, 'district', d.district); }}>{num(d.supply_payment_done)}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('on-supply-payment-pending', `${d.district} — Supply Payment Pending`, d.district, 'district', d.district); }}>{num(d.supply_payment_not_done)}</td>
+                          </>
+                        )}
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-payment-done', `${d.district} — Inst Payment Done`, d.district, 'district', d.district); }}>{num(d.installation_payment_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-payment-pending', `${d.district} — Inst Payment Pending`, d.district, 'district', d.district); }}>{num(d.installation_payment_not_done)}</td>
+                        {isHimachalSsl && (
+                          <>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('performance-equity-done', `${d.district} — Performance Equity Done`, d.district, 'district', d.district); }}>{num(d.performance_equity_done)}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('performance-equity-pending', `${d.district} — Performance Equity Pending`, d.district, 'district', d.district); }}>{num(d.performance_equity_not_done)}</td>
+                          </>
+                        )}
+                      </tr>
+                    ))}
+                    {pagedDistricts.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={isHimachalSsl ? 15 : 11} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No districts match the filter criteria.
+                        </td>
+                      </tr>
+                    )}
+                    {pagedDistricts.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                        <td className="ax-table__td" colSpan={2}>Total ({filteredDistricts.length} Districts)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(srt.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(srt.supply_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.supply_not_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(srt.inspection_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.inspection_pending)}</td>
+                        {isHimachalSsl && (
+                          <>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.supply_payment_done)}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.supply_payment_not_done)}</td>
+                          </>
+                        )}
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.installation_payment_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.installation_payment_not_done)}</td>
+                        {isHimachalSsl && (
+                          <>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK }}>{num(srt.performance_equity_done)}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.performance_equity_not_done)}</td>
+                          </>
+                        )}
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination currentPage={currentPage} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                </div>
+              </div>
+            </section>
+
+            {/* Himachal SHL Block-Wise Breakdown Table */}
+            {isHimachalShl && (
+              <section className="ax-card ax-col--12" role="region" aria-label="Himachal SHL block wise summary table">
+                <div className="ax-card__header">
+                  <div className="ax-card__titles">
+                    <span className="ax-card__eyebrow">Block Breakdown</span>
+                    <h2 className="ax-card__title">Block Wise Summary ({tableBlocks.length} Blocks)</h2>
+                    <p className="ax-card__subtitle">Click any block row or metric count to open filtered SHL records via blockwise API</p>
+                  </div>
+                  <div className="ax-card__actions">
+                    <div className="ax-cluster" style={actionsRowStyle}>
+                      <SearchInput value={blockTableQuery} onChange={setBlockTableQuery} placeholder="Search block…" ariaLabel="Search blocks" />
+                      <TableExportToolbar
+                        onCopy={() => { void copyToClipboard(tableBlocks, hpBlockCols); }}
+                        onExportCSV={() => exportToCSV(tableBlocks, hpBlockCols, `${safeBase}_Blocks_${stamp}`)}
+                        onExportExcel={() => exportToExcel(tableBlocks, hpBlockCols, `${safeBase}_Blocks_${stamp}`)}
+                        onExportPDF={() => exportToPDF(tableBlocks, hpBlockCols, `${config.title} — Block Summary`)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="ax-table-wrap">
+                  <table className="ax-table ax-table--hover">
+                    <thead className="ax-table__head">
+                      <tr>
+                        <th className="ax-table__th" scope="col">Sr. No.</th>
+                        <th className="ax-table__th" scope="col">Block</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Total Sites</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Supply Done</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Supply Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Not Installed</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Inspected</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Not Inspected</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Inst Pay Done</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Inst Pay Pend</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tableBlocks.map((b, idx) => (
+                        <tr
+                          key={b.block}
+                          className="ax-table__row"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => openDrillDown('total', `Block: ${b.block}`, undefined, 'block', b.block)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openDrillDown('total', `Block: ${b.block}`, undefined, 'block', b.block);
+                            }
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <td className="ax-table__td">{idx + 1}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{b.block}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Block ${b.block} — Total`, undefined, 'block', b.block); }}>{num(b.site_count)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('supplied', `Block ${b.block} — Supplied`, undefined, 'block', b.block); }}>{num(b.supply_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-supplied', `Block ${b.block} — Not Supplied`, undefined, 'block', b.block); }}>{num(b.supply_not_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-done', `Block ${b.block} — Installed`, undefined, 'block', b.block); }}>{num(b.inst_complete)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-not-done', `Block ${b.block} — Not Installed`, undefined, 'block', b.block); }}>{num(b.inst_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inspection-done', `Block ${b.block} — Inspected`, undefined, 'block', b.block); }}>{num(b.inspection_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inspection-not-done', `Block ${b.block} — Inspection Pending`, undefined, 'block', b.block); }}>{num(b.inspection_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-payment-done', `Block ${b.block} — Inst Pay Done`, undefined, 'block', b.block); }}>{num(b.installation_payment_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installation-payment-pending', `Block ${b.block} — Inst Pay Pending`, undefined, 'block', b.block); }}>{num(b.installation_payment_not_done)}</td>
+                        </tr>
+                      ))}
+                      {tableBlocks.length === 0 && (
+                        <tr>
+                          <td className="ax-table__td" colSpan={11} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                            No blocks match the search criteria.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+          </>
+        ) : isKarnatakaSwp ? (
+          <>
+            {(
+              [
+                {
+                  key: 'district',
+                  eyebrow: 'Geographic Breakdown',
+                  title: `District Wise Summary (${filteredDistricts.length} Districts)`,
+                  subtitle: 'Click any count to open live Karnataka SWP district drill-down',
+                  firstColHeader: 'District',
+                  searchVal: tableQuery,
+                  onSearch: setTableQuery,
+                  searchPlaceholder: 'Search district…',
+                  rowsList: pagedDistricts,
+                  allRowsList: tableDistricts,
+                  offset: (currentPage - 1) * pageSize,
+                  cols: kaDistrictCols,
+                  exportName: `${safeBase}_Districts_${stamp}`,
+                  exportTitle: `${config.title} — District Summary`,
+                  mode: 'district' as const,
+                  getKey: (r: DistrictSummaryRow) => r.district,
+                  getName: (r: DistrictSummaryRow) => r.district,
+                  getDrillVal: (r: DistrictSummaryRow) => r.district,
+                  footer: (
+                    <div className="ax-card__footer" style={footerStyle}>
+                      <div className="ula-pagination-left">
+                        <Pagination currentPage={currentPage} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'vendor',
+                  eyebrow: 'Execution Partners',
+                  title: `Vendor Wise Summary (${vendorswise.length} Vendors)`,
+                  subtitle: 'Click any metric to view vendor-wise Karnataka SWP records',
+                  firstColHeader: 'Vendor',
+                  searchVal: vendorTableQuery,
+                  onSearch: setVendorTableQuery,
+                  searchPlaceholder: 'Search vendor…',
+                  rowsList: pagedVendors,
+                  allRowsList: tableVendors,
+                  offset: (vendorCurrentPage - 1) * vendorPageSize,
+                  cols: kaVendorCols,
+                  exportName: `${safeBase}_Vendors_${stamp}`,
+                  exportTitle: `${config.title} — Vendor Summary`,
+                  mode: 'vendor' as const,
+                  getKey: (r: VendorSummaryRow) => r.inst_vendor || r.name,
+                  getName: (r: VendorSummaryRow) => r.name,
+                  getDrillVal: (r: VendorSummaryRow) => r.inst_vendor || r.district,
+                  footer: (
+                    <div className="ax-card__footer" style={footerStyle}>
+                      <div className="ula-pagination-left">
+                        <Pagination currentPage={vendorCurrentPage} totalItems={vendorTotalItems} pageSize={vendorPageSize} onPageChange={setVendorPage} onPageSizeChange={setVendorPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'phase',
+                  eyebrow: 'Phase Breakdown',
+                  title: `Phase Wise Summary (${phasewise.length} Phases)`,
+                  subtitle: 'Click any metric to view phase-wise Karnataka SWP records',
+                  firstColHeader: 'Phase',
+                  searchVal: phaseTableQuery,
+                  onSearch: setPhaseTableQuery,
+                  searchPlaceholder: 'Search phase…',
+                  rowsList: tablePhases,
+                  allRowsList: tablePhases,
+                  offset: 0,
+                  cols: kaPhaseCols,
+                  exportName: `${safeBase}_Phases_${stamp}`,
+                  exportTitle: `${config.title} — Phase Summary`,
+                  mode: 'phase' as const,
+                  getKey: (r: PhaseSummaryRow) => r.phase,
+                  getName: (r: PhaseSummaryRow) => `Phase ${r.phase}`,
+                  getDrillVal: (r: PhaseSummaryRow) => r.phase,
+                  footer: null,
+                },
+                {
+                  key: 'lot',
+                  eyebrow: 'Lot Breakdown',
+                  title: `Lot Wise Summary (${lotwise.length} Lots)`,
+                  subtitle: 'Click any metric to view lot-wise Karnataka SWP records',
+                  firstColHeader: 'Lot',
+                  searchVal: lotTableQuery,
+                  onSearch: setLotTableQuery,
+                  searchPlaceholder: 'Search lot…',
+                  rowsList: tableLots,
+                  allRowsList: tableLots,
+                  offset: 0,
+                  cols: kaLotCols,
+                  exportName: `${safeBase}_Lots_${stamp}`,
+                  exportTitle: `${config.title} — Lot Summary`,
+                  mode: 'lot' as const,
+                  getKey: (r: LotSummaryRow) => r.lot,
+                  getName: (r: LotSummaryRow) => `Lot ${r.lot}`,
+                  getDrillVal: (r: LotSummaryRow) => r.lot,
+                  footer: null,
+                },
+              ] as const
+            ).map((sec) => (
+              <section key={sec.key} className="ax-card ax-col--12" role="region" aria-label={sec.title}>
+                <div className="ax-card__header">
+                  <div className="ax-card__titles">
+                    <span className="ax-card__eyebrow">{sec.eyebrow}</span>
+                    <h2 className="ax-card__title">{sec.title}</h2>
+                    <p className="ax-card__subtitle">{sec.subtitle}</p>
+                  </div>
+                  <div className="ax-card__actions">
+                    <div className="ax-cluster" style={actionsRowStyle}>
+                      <SearchInput value={sec.searchVal} onChange={sec.onSearch} placeholder={sec.searchPlaceholder} ariaLabel={sec.searchPlaceholder} />
+                      <TableExportToolbar
+                        onCopy={() => { void copyToClipboard(sec.allRowsList as any[], sec.cols); }}
+                        onExportCSV={() => exportToCSV(sec.allRowsList as any[], sec.cols, sec.exportName)}
+                        onExportExcel={() => exportToExcel(sec.allRowsList as any[], sec.cols, sec.exportName)}
+                        onExportPDF={() => exportToPDF(sec.allRowsList as any[], sec.cols, sec.exportTitle)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="ax-table-wrap">
+                  <table className="ax-table ax-table--hover">
+                    <thead className="ax-table__head">
+                      <tr>
+                        <th className="ax-table__th" scope="col">Sr. No.</th>
+                        <th className="ax-table__th" scope="col">{sec.firstColHeader}</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Survey Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">NTP Collect/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Site Accept/Pending/Reject</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Material Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Installation Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">DOC Submit/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Invoice Status Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Payment-90% Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Payment-45% Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Payment-10% Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Scada-7Days Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Scada-90Days Done/Pending</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(sec.rowsList as any[]).map((r, idx) => {
+                        const drillVal = (sec.getDrillVal as any)(r);
+                        const rowName = (sec.getName as any)(r);
+                        const btnStyle = (color: string) => ({
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          color,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        });
+                        return (
+                          <tr
+                            key={(sec.getKey as any)(r) + '-' + idx}
+                            className="ax-table__row"
+                            onClick={() => openDrillDown('total', `${rowName} — Total Sites`, undefined, sec.mode, drillVal)}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <td className="ax-table__td ax-num">{sec.offset + idx + 1}</td>
+                            <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowName}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `${rowName} — Total Sites`, undefined, sec.mode, drillVal); }}>{num(r.site_count)}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('survey-done', `${rowName} — Survey Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.survey_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('survey-pending', `${rowName} — Survey Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.survey_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('ntp-collect', `${rowName} — NTP Collect`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.ntp_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('ntp-pending', `${rowName} — NTP Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.ntp_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('site-accept', `${rowName} — Site Accept`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.feasible_yes)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('site-pending', `${rowName} — Site Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.site_pending)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('site-reject', `${rowName} — Site Reject`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_RED)}>{num(r.feasible_no)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('material-done', `${rowName} — Material Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_CYAN)}>{num(r.material_dispatch)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('material-pending', `${rowName} — Material Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.material_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('installation-done', `${rowName} — Installed`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.inst_complete)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('installation-pending', `${rowName} — Install Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.inst_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('doc-submit', `${rowName} — DOC Submit`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_VIOLET)}>{num(r.doc_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('doc-pending', `${rowName} — DOC Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.doc_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('invoice-done', `${rowName} — Invoice Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.invoice_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('invoice-pending', `${rowName} — Invoice Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.invoice_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('payment90-done', `${rowName} — Payment 90% Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.inst_pay80_complete)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('payment90-pending', `${rowName} — Payment 90% Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.inst_pay80_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('payment45-done', `${rowName} — Payment 45% Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_VIOLET)}>{num(r.payment45_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('payment45-pending', `${rowName} — Payment 45% Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.payment45_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('payment10-done', `${rowName} — Payment 10% Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_CYAN)}>{num(r.inst_pay20_complete)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('payment10-pending', `${rowName} — Payment 10% Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.inst_pay20_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('scada7days-done', `${rowName} — SCADA 7D Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_BLUE)}>{num(r.scada_7days_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('scada7days-pending', `${rowName} — SCADA 7D Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.scada_7days_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('scada90days-done', `${rowName} — SCADA 90D Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_PINK)}>{num(r.scada_90days_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('scada90days-pending', `${rowName} — SCADA 90D Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.scada_90days_pending)}</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {sec.rowsList.length === 0 && (
+                        <tr>
+                          <td className="ax-table__td" colSpan={15} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                            No {sec.firstColHeader.toLowerCase()} records match the search criteria.
+                          </td>
+                        </tr>
+                      )}
+                      {sec.rowsList.length > 0 && (
+                        <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                          <td className="ax-table__td" colSpan={2}>Total ({sec.allRowsList.length})</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.site_count || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.survey_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.survey_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.ntp_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.ntp_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.feasible_yes || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.site_pending || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.feasible_no || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.material_dispatch || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.material_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_complete || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.doc_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.doc_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.invoice_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.invoice_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay80_complete || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay80_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.payment45_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.payment45_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay20_complete || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay20_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.scada_7days_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.scada_7days_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.scada_90days_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.scada_90days_pending || 0), 0))}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                {sec.footer}
+              </section>
+            ))}
+          </>
+        ) : isMaharashtraSwp ? (
+          <>
+            {(
+              [
+                {
+                  key: 'division',
+                  eyebrow: 'Division Breakdown',
+                  title: `Division Wise Summary (${filteredDistricts.length} Divisions)`,
+                  subtitle: 'Click any count to open live Maharashtra SWP divisionwise drill-down',
+                  firstColHeader: 'Division',
+                  searchVal: tableQuery,
+                  onSearch: setTableQuery,
+                  searchPlaceholder: 'Search division…',
+                  rowsList: pagedDistricts,
+                  allRowsList: tableDistricts,
+                  offset: (currentPage - 1) * pageSize,
+                  cols: mhDivisionCols,
+                  exportName: `${safeBase}_Divisions_${stamp}`,
+                  exportTitle: `${config.title} — Division Summary`,
+                  mode: 'division' as const,
+                  getKey: (r: DistrictSummaryRow) => r.district,
+                  getName: (r: DistrictSummaryRow) => r.district,
+                  getDrillVal: (r: DistrictSummaryRow) => r.district,
+                  footer: (
+                    <div className="ax-card__footer" style={footerStyle}>
+                      <div className="ula-pagination-left">
+                        <Pagination currentPage={currentPage} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'firm',
+                  eyebrow: 'Execution Firms',
+                  title: `Firm Wise Summary (${vendorswise.length} Firms)`,
+                  subtitle: 'Click any metric to view firm-wise Maharashtra SWP records',
+                  firstColHeader: 'Firm',
+                  searchVal: vendorTableQuery,
+                  onSearch: setVendorTableQuery,
+                  searchPlaceholder: 'Search firm…',
+                  rowsList: pagedVendors,
+                  allRowsList: tableVendors,
+                  offset: (vendorCurrentPage - 1) * vendorPageSize,
+                  cols: mhFirmCols,
+                  exportName: `${safeBase}_Firms_${stamp}`,
+                  exportTitle: `${config.title} — Firm Summary`,
+                  mode: 'vendor' as const,
+                  getKey: (r: VendorSummaryRow) => r.inst_vendor || r.name,
+                  getName: (r: VendorSummaryRow) => r.name,
+                  getDrillVal: (r: VendorSummaryRow) => r.inst_vendor || r.name,
+                  footer: (
+                    <div className="ax-card__footer" style={footerStyle}>
+                      <div className="ula-pagination-left">
+                        <Pagination currentPage={vendorCurrentPage} totalItems={vendorTotalItems} pageSize={vendorPageSize} onPageChange={setVendorPage} onPageSizeChange={setVendorPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'phase',
+                  eyebrow: 'Phase Breakdown',
+                  title: `Phase Wise Summary (${phasewise.length} Phases)`,
+                  subtitle: 'Click any metric to view phase-wise Maharashtra SWP records',
+                  firstColHeader: 'Phase',
+                  searchVal: phaseTableQuery,
+                  onSearch: setPhaseTableQuery,
+                  searchPlaceholder: 'Search phase…',
+                  rowsList: tablePhases,
+                  allRowsList: tablePhases,
+                  offset: 0,
+                  cols: mhPhaseCols,
+                  exportName: `${safeBase}_Phases_${stamp}`,
+                  exportTitle: `${config.title} — Phase Summary`,
+                  mode: 'phase' as const,
+                  getKey: (r: PhaseSummaryRow) => r.phase,
+                  getName: (r: PhaseSummaryRow) => `Phase ${r.phase}`,
+                  getDrillVal: (r: PhaseSummaryRow) => r.phase,
+                  footer: null,
+                },
+                {
+                  key: 'volume',
+                  eyebrow: 'Volume Breakdown',
+                  title: `Volume Wise Summary (${volumewise.length} Volumes)`,
+                  subtitle: 'Click any metric to view volume-wise Maharashtra SWP records',
+                  firstColHeader: 'Volume',
+                  searchVal: volumeTableQuery,
+                  onSearch: setVolumeTableQuery,
+                  searchPlaceholder: 'Search volume…',
+                  rowsList: tableVolumes,
+                  allRowsList: tableVolumes,
+                  offset: 0,
+                  cols: mhVolumeCols,
+                  exportName: `${safeBase}_Volumes_${stamp}`,
+                  exportTitle: `${config.title} — Volume Summary`,
+                  mode: 'volume' as const,
+                  getKey: (r: VolumeSummaryRow) => r.volume,
+                  getName: (r: VolumeSummaryRow) => `Volume ${r.volume}`,
+                  getDrillVal: (r: VolumeSummaryRow) => r.volume,
+                  footer: null,
+                },
+              ] as const
+            ).map((sec) => (
+              <section key={sec.key} className="ax-card ax-col--12" role="region" aria-label={sec.title}>
+                <div className="ax-card__header">
+                  <div className="ax-card__titles">
+                    <span className="ax-card__eyebrow">{sec.eyebrow}</span>
+                    <h2 className="ax-card__title">{sec.title}</h2>
+                    <p className="ax-card__subtitle">{sec.subtitle}</p>
+                  </div>
+                  <div className="ax-card__actions">
+                    <div className="ax-cluster" style={actionsRowStyle}>
+                      <SearchInput value={sec.searchVal} onChange={sec.onSearch} placeholder={sec.searchPlaceholder} ariaLabel={sec.searchPlaceholder} />
+                      <TableExportToolbar
+                        onCopy={() => { void copyToClipboard(sec.allRowsList as any[], sec.cols); }}
+                        onExportCSV={() => exportToCSV(sec.allRowsList as any[], sec.cols, sec.exportName)}
+                        onExportExcel={() => exportToExcel(sec.allRowsList as any[], sec.cols, sec.exportName)}
+                        onExportPDF={() => exportToPDF(sec.allRowsList as any[], sec.cols, sec.exportTitle)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="ax-table-wrap">
+                  <table className="ax-table ax-table--hover">
+                    <thead className="ax-table__head">
+                      <tr>
+                        <th className="ax-table__th" scope="col">Sr. No.</th>
+                        <th className="ax-table__th" scope="col">{sec.firstColHeader}</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Total Site</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">WO Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Material Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Installation Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Inspection Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">Invoice Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">90% Pay Done/Pending</th>
+                        <th className="ax-table__th ax-table__th--num" scope="col">10% Pay Done/Pending</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(sec.rowsList as any[]).map((r, idx) => {
+                        const drillVal = (sec.getDrillVal as any)(r);
+                        const rowName = (sec.getName as any)(r);
+                        const btnStyle = (color: string) => ({
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          color,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        });
+                        return (
+                          <tr
+                            key={(sec.getKey as any)(r) + '-' + idx}
+                            className="ax-table__row"
+                            onClick={() => openDrillDown('total', `${rowName} — Total Sites`, undefined, sec.mode, drillVal)}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <td className="ax-table__td ax-num">{sec.offset + idx + 1}</td>
+                            <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowName}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `${rowName} — Total Sites`, undefined, sec.mode, drillVal); }}>{num(r.site_count)}</td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('wo-done', `${rowName} — WO Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.wo_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('wo-pending', `${rowName} — WO Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.wo_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('material-done', `${rowName} — Material Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_CYAN)}>{num(r.material_dispatch)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('material-pending', `${rowName} — Material Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.material_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('installation-done', `${rowName} — Installed`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.inst_complete)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('installation-pending', `${rowName} — Install Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.inst_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('inspection-done', `${rowName} — Inspection Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_VIOLET)}>{num(r.inspection_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('inspection-pending', `${rowName} — Inspection Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.inspection_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('invoice-done', `${rowName} — Invoice Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.invoice_done)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('invoice-pending', `${rowName} — Invoice Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.invoice_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('payment-90-done', `${rowName} — 90% Payment Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_GREEN)}>{num(r.inst_pay80_complete)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('payment-90-pending', `${rowName} — 90% Payment Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.inst_pay80_pending)}</button>
+                            </td>
+                            <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => e.stopPropagation()}>
+                              <button type="button" onClick={() => openDrillDown('payment-10-done', `${rowName} — 10% Payment Done`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_CYAN)}>{num(r.inst_pay20_complete)}</button>
+                              {' / '}
+                              <button type="button" onClick={() => openDrillDown('payment-10-pending', `${rowName} — 10% Payment Pending`, undefined, sec.mode, drillVal)} style={btnStyle(LIGHT_AMBER)}>{num(r.inst_pay20_pending)}</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {sec.rowsList.length === 0 && (
+                        <tr>
+                          <td className="ax-table__td" colSpan={10} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                            No {sec.firstColHeader.toLowerCase()} records match the search criteria.
+                          </td>
+                        </tr>
+                      )}
+                      {sec.rowsList.length > 0 && (
+                        <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                          <td className="ax-table__td" colSpan={2}>Total ({sec.allRowsList.length})</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.site_count || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.wo_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.wo_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.material_dispatch || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.material_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_complete || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inspection_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inspection_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.invoice_done || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.invoice_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay80_complete || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay80_pending || 0), 0))}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay20_complete || 0), 0))} / {num((sec.allRowsList as any[]).reduce((a, r) => a + Number(r.inst_pay20_pending || 0), 0))}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                {sec.footer}
+              </section>
+            ))}
+          </>
+        ) : isTripuraShl ? (
+          <>
+            {/* 10A. Tripura District Wise Summary */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Tripura district wise summary table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Geographic Breakdown</span>
+                  <h2 className="ax-card__title">District Wise Summary ({filteredDistricts.length} Districts)</h2>
+                  <p className="ax-card__subtitle">Status YES/NO, Equipment Mapped, 1st Year Q1 CMC &amp; 90% Payment summary from live TREDA records</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district…" ariaLabel="Search districts" />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover">
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">District</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Total Sites</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Status YES</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Status NO</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Equipment Mapped</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Y1 Q1 CMC Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Y1 Q1 CMC Pend</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pay 90% Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pay 90% Pend</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedDistricts.map((d) => (
+                      <tr
+                        key={d.district}
+                        className="ax-table__row"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openDrillDown('total', `District: ${d.district}`, d.district)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('total', `District: ${d.district}`, d.district); } }}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total Sites', d.district); }}>{num(d.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('status-yes', 'Status YES', d.district); }}>{num(d.inst_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('status-no', 'Status NO', d.district); }}>{num(d.inst_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }}>{num(d.material_dispatch)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('y1-cmc-done', 'Y1 Q1 CMC Done', d.district); }}>{num(d.verify_approved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('y1-cmc-pending', 'Y1 Q1 CMC Pending', d.district); }}>{num(d.verify_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-done', '90% Payment Done', d.district); }}>{num(d.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay90-pending', '90% Payment Pending', d.district); }}>{num(d.inst_pay80_pending)}</td>
+                      </tr>
+                    ))}
+                    {pagedDistricts.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={9} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No districts match the filter criteria.
+                        </td>
+                      </tr>
+                    )}
+                    {pagedDistricts.length > 0 && (
+                      <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                        <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistricts.length} Districts)</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(srt.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(srt.material_dispatch)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(srt.verify_approved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.verify_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.inst_pay80_pending)}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination currentPage={currentPage} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                </div>
+              </div>
+            </section>
+
+            {/* 10B. District Capacity Wise — Project Details & 5-Year CMC Table */}
+            <section className="ax-card ax-col--12" role="region" aria-label="Tripura District Capacity Wise table">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">District Capacity Wise</span>
+                  <h2 className="ax-card__title">District Capacity Wise ({tableTripuraRows.length} Records)</h2>
+                  <p className="ax-card__subtitle">Project Details &amp; 1st to 5th Year CMC Period records from /tripura/treda/view</p>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    <SearchInput value={tripuraTableQuery} onChange={setTripuraTableQuery} placeholder="Search project, district, luminary…" ariaLabel="Search Tripura records" />
+                    <TableExportToolbar
+                      onCopy={() => { void copyToClipboard(tableTripuraRows, trCapacityCols); }}
+                      onExportCSV={() => exportToCSV(tableTripuraRows, trCapacityCols, `${safeBase}_District_Capacity_Wise_${stamp}`)}
+                      onExportExcel={() => exportToExcel(tableTripuraRows, trCapacityCols, `${safeBase}_District_Capacity_Wise_${stamp}`)}
+                      onExportPDF={() => exportToPDF(tableTripuraRows, trCapacityCols, `${config.title} — District Capacity Wise`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 4600 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" colSpan={17} style={{ textAlign: 'center', borderBottom: '1px solid var(--ax-border-subtle, #e2e8f0)', background: 'rgba(37, 99, 235, 0.06)' }}>
+                        Project Details
+                      </th>
+                      {['1st Year CMC Period', '2nd Year CMC Period', '3rd Year CMC Period', '4th Year CMC Period', '5th Year CMC Period'].map((yrTitle) => (
+                        <th key={yrTitle} className="ax-table__th" colSpan={6} style={{ textAlign: 'center', borderBottom: '1px solid var(--ax-border-subtle, #e2e8f0)', borderLeft: '1px solid var(--ax-border-subtle, #e2e8f0)', background: 'rgba(16, 185, 129, 0.06)' }}>
+                          {yrTitle}
+                        </th>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th className="ax-table__th">Sr. No.</th>
+                      <th className="ax-table__th">Department</th>
+                      <th className="ax-table__th">Project</th>
+                      <th className="ax-table__th">State</th>
+                      <th className="ax-table__th">District</th>
+                      <th className="ax-table__th">Block</th>
+                      <th className="ax-table__th">Latitude</th>
+                      <th className="ax-table__th">Longitude</th>
+                      <th className="ax-table__th">Location</th>
+                      <th className="ax-table__th ax-table__th--num">Quantity</th>
+                      <th className="ax-table__th">Status</th>
+                      <th className="ax-table__th">Luminary No.</th>
+                      <th className="ax-table__th">Panel No.</th>
+                      <th className="ax-table__th">Battery No.</th>
+                      <th className="ax-table__th">Date of Installation</th>
+                      <th className="ax-table__th">Date of Completion</th>
+                      <th className="ax-table__th">Project Officer Name</th>
+                      {[1, 2, 3, 4, 5].flatMap((yr) => [
+                        <th key={`${yr}-q1`} className="ax-table__th">1st Quarter</th>,
+                        <th key={`${yr}-q2`} className="ax-table__th">2nd Quarter</th>,
+                        <th key={`${yr}-q3`} className="ax-table__th">3rd Quarter</th>,
+                        <th key={`${yr}-q4`} className="ax-table__th">4th Quarter</th>,
+                        <th key={`${yr}-dv`} className="ax-table__th">Date of Visit</th>,
+                        <th key={`${yr}-sd`} className="ax-table__th">CMC Submission Date</th>,
+                      ])}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedTripuraRows.map((r, i) => {
+                      const ynBadge = (v: unknown) => {
+                        const up = String(v ?? '').trim().toUpperCase();
+                        if (up === 'YES') return <span className="ax-badge ax-badge--soft ax-badge--success">YES</span>;
+                        if (up === 'NO') return <span className="ax-badge ax-badge--soft ax-badge--warning">NO</span>;
+                        return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
+                      };
+                      return (
+                        <tr
+                          key={r.id ?? i}
+                          className="ax-table__row"
+                          onClick={() => navigate(`/main-portal/tripura/shl/add?edit=${encodeURIComponent(String(r.id))}`)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <td className="ax-table__td" style={{ fontWeight: 600 }}>{(tripuraCurrentPage - 1) * tripuraPageSize + i + 1}</td>
+                          <td className="ax-table__td">{r.department || '—'}</td>
+                          <td className="ax-table__td">{r.project || '—'}</td>
+                          <td className="ax-table__td">{String(r.state || 'TRIPURA').toUpperCase()}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 600 }}>{r.district || '—'}</td>
+                          <td className="ax-table__td">{r.block || '—'}</td>
+                          <td className="ax-table__td ax-num">{r.latitude ?? '—'}</td>
+                          <td className="ax-table__td ax-num">{r.longitude ?? '—'}</td>
+                          <td className="ax-table__td">{r.location || '—'}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{r.qty ?? '—'}</td>
+                          <td className="ax-table__td">{ynBadge(r.status)}</td>
+                          <td className="ax-table__td ax-num">{r.luminiary_no || '—'}</td>
+                          <td className="ax-table__td ax-num">{r.panel_no || '—'}</td>
+                          <td className="ax-table__td ax-num">{r.battery_no || '—'}</td>
+                          <td className="ax-table__td">{r.installation_date || '—'}</td>
+                          <td className="ax-table__td">{r.completion_date || '—'}</td>
+                          <td className="ax-table__td">{r.project_officer || '—'}</td>
+                          {[1, 2, 3, 4, 5].flatMap((yr) => [
+                            <td key={`${yr}-q1`} className="ax-table__td">{ynBadge(r[`y${yr}_1q_cmc`])}</td>,
+                            <td key={`${yr}-q2`} className="ax-table__td">{ynBadge(r[`y${yr}_2q_cmc`])}</td>,
+                            <td key={`${yr}-q3`} className="ax-table__td">{ynBadge(r[`y${yr}_3q_cmc`])}</td>,
+                            <td key={`${yr}-q4`} className="ax-table__td">{ynBadge(r[`y${yr}_4q_cmc`])}</td>,
+                            <td key={`${yr}-dv`} className="ax-table__td">{r[`y${yr}_date_of_visit`] || '—'}</td>,
+                            <td key={`${yr}-sd`} className="ax-table__td">{r[`y${yr}_cmc_submission_date`] || '—'}</td>,
+                          ])}
+                        </tr>
+                      );
+                    })}
+                    {pagedTripuraRows.length === 0 && (
+                      <tr>
+                        <td className="ax-table__td" colSpan={47} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                          No Tripura TREDA records found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination currentPage={tripuraCurrentPage} totalItems={tripuraTotalItems} pageSize={tripuraPageSize} onPageChange={setTripuraPage} onPageSizeChange={setTripuraPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                </div>
+              </div>
+            </section>
+          </>
+        ) : (
+        <>
         {/* 10. District Wise Detailed Table */}
         <section className="ax-card ax-col--12" role="region" aria-label="District wise summary table">
           <div className="ax-card__header">
@@ -1550,17 +5173,28 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 <tr>
                   <th className="ax-table__th" scope="col">District</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Assigned</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Dispatched</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Mat. Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 80% Done</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 80% Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 20% Done</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 20% Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp ? 'NTP Done' : isArunachalShl || isPunjabSsl || isAssamSwp ? 'WO Done' : 'Assigned'}</th>
+                  {isPunjabSsl && <th className="ax-table__th ax-table__th--num" scope="col">WO Pending</th>}
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isPunjabSsl ? 'Material Done' : 'Dispatched'}</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isPunjabSsl ? 'Material Pending' : 'Mat. Pending'}</th>
+                  {isPunjabSsl && (
+                    <>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pole Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pole Pending</th>
+                    </>
+                  )}
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isTripuraShl ? 'Status YES' : 'Installed'}</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isTripuraShl ? 'Status NO' : isPunjabSsl ? 'Install Pending' : 'Pending'}</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp ? 'Docs Submit' : isArunachalShl || isPunjabSsl ? 'Inspect Done' : isTripuraShl ? 'Y1 CMC Done' : 'Verify Approved'}</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp ? 'Docs Pending' : isArunachalShl || isPunjabSsl ? 'Inspect Pend' : isTripuraShl ? 'Y1 CMC Pend' : 'Verify Pending'}</th>
+                  {!isPunjabSsl && (
+                    <>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp || isTripuraShl ? 'Pay 90% Done' : 'Pay 80% Done'}</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp || isTripuraShl ? 'Pay 90% Pend' : 'Pay 80% Pending'}</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp ? 'Pay 10% Done' : 'Pay 20% Done'}</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp ? 'Pay 10% Pend' : 'Pay 20% Pending'}</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -1577,21 +5211,34 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Allocated Sites', d.district); }}>{num(d.site_count)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(isPunjabSsl || isAssamSwp || isArunachalShl ? 'wo-done' : isKarnatakaSwp ? 'ntp-collect' : 'site-assigned', isKarnatakaSwp ? 'NTP Done' : 'Assigned / WO Done', d.district); }}>{num(d.total_assigned)}</td>
+                    {isPunjabSsl && (
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-pending', 'WO Pending', d.district); }}>{num(d.wo_pending)}</td>
+                    )}
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp ? 'material-done' : 'material-dispatch', 'Material Done', d.district); }}>{num(d.material_dispatch)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', 'Material Pending', d.district); }}>{num(d.material_pending)}</td>
+                    {isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pole-done', 'Pole Done', d.district); }}>{num(d.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pole-pending', 'Pole Pending', d.district); }}>{num(d.inst_pay80_pending)}</td>
+                      </>
+                    )}
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(completeStatusKey, 'Installed Sites', d.district); }}>{num(d.inst_complete)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pendingStatusKey, 'Pending Sites', d.district); }}>{num(d.inst_pending)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(verifyApprovedKey, 'Verify / Inspection Done', d.district); }}>{num(d.verify_approved)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(verifyPendingKey, 'Verify / Inspection Pending', d.district); }}>{num(d.verify_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay80DoneKey, isPunjabSsl ? 'Pole Done' : 'Pay Settled', d.district); }}>{num(d.inst_pay80_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay80PendKey, isPunjabSsl ? 'Pole Pending' : 'Pay Pending', d.district); }}>{num(d.inst_pay80_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay20DoneKey, 'Pay 20% / SCADA Done', d.district); }}>{num(d.inst_pay20_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay20PendKey, 'Pay 20% / SCADA Pending', d.district); }}>{num(d.inst_pay20_pending)}</td>
+                    {!isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay80DoneKey, 'Pay Settled', d.district); }}>{num(d.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay80PendKey, 'Pay Pending', d.district); }}>{num(d.inst_pay80_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay20DoneKey, 'Pay 20% / SCADA Done', d.district); }}>{num(d.inst_pay20_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay20PendKey, 'Pay 20% / SCADA Pending', d.district); }}>{num(d.inst_pay20_pending)}</td>
+                      </>
+                    )}
                   </tr>
                 ))}
                 {pagedDistricts.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={13} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={isPunjabSsl ? 12 : 13} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No districts match the filter criteria.
                     </td>
                   </tr>
@@ -1600,17 +5247,28 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistricts.length} Districts)</td>
                     <td className="ax-table__td ax-table__td--num ax-num">{num(srt.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)' }}>{num(srt.site_assigned)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)' }}>{num(isPunjabSsl ? srt.wo_status_done : srt.site_assigned)}</td>
+                    {isPunjabSsl && <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.wo_status_pending)}</td>}
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(srt.material_dispatch)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.material_pending)}</td>
+                    {isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(srt.pole_status_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.pole_status_pending)}</td>
+                      </>
+                    )}
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.complete)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(srt.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.verify_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.inst_pay80_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.inst_pay80_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(srt.inst_pay20_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.inst_pay20_pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(isPunjabSsl ? srt.inspection_done : srt.verify_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(isPunjabSsl ? srt.inspection_pending : srt.verify_pending)}</td>
+                    {!isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(srt.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.inst_pay80_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(srt.inst_pay20_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(srt.inst_pay20_pending)}</td>
+                      </>
+                    )}
                   </tr>
                 )}
               </tbody>
@@ -1657,54 +5315,90 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               <thead className="ax-table__head">
                 <tr>
                   <th className="ax-table__th" scope="col">Vendor Name</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Today Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Dispatched</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Mat. Pending</th>
+                  {!isPunjabSsl && <th className="ax-table__th ax-table__th--num" scope="col">Today Installed</th>}
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isPunjabSsl ? 'Total Sites' : 'Allocated Sites'}</th>
+                  {isPunjabSsl && (
+                    <>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">WO Pending</th>
+                    </>
+                  )}
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isPunjabSsl ? 'Material Done' : 'Dispatched'}</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isPunjabSsl ? 'Material Pending' : 'Mat. Pending'}</th>
+                  {isPunjabSsl && (
+                    <>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pole Done</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">Pole Pending</th>
+                    </>
+                  )}
                   <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 80% Done</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 80% Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 20% Done</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pay 20% Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isPunjabSsl ? 'Install Pending' : 'Pending'}</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp ? 'Docs Submit' : isArunachalShl || isPunjabSsl ? 'Inspect Done' : 'Verify Approved'}</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp ? 'Docs Pending' : isArunachalShl || isPunjabSsl ? 'Inspect Pend' : 'Verify Pending'}</th>
+                  {!isPunjabSsl && (
+                    <>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp ? 'Pay 90% Done' : 'Pay 80% Done'}</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp ? 'Pay 90% Pend' : 'Pay 80% Pending'}</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp ? 'Pay 10% Done' : 'Pay 20% Done'}</th>
+                      <th className="ax-table__th ax-table__th--num" scope="col">{isKarnatakaSwp || isAssamSwp ? 'Pay 10% Pend' : 'Pay 20% Pending'}</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
-                {pagedVendors.map((v) => (
+                {pagedVendors.map((v) => {
+                  const vendorVal = String(v.inst_vendor || v.name);
+                  const matDoneKey = isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp ? 'material-done' : 'material-dispatch';
+                  return (
                   <tr
                     key={String(v.inst_vendor)}
                     className="ax-table__row"
                     role="button"
                     tabIndex={0}
-                    onClick={() => openDrillDown(completeStatusKey, `Vendor: ${v.name}`, undefined, 'vendor', String(v.inst_vendor || v.name))}
+                    onClick={() => openDrillDown(completeStatusKey, `Vendor: ${v.name}`, undefined, 'vendor', vendorVal)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        openDrillDown(completeStatusKey, `Vendor: ${v.name}`, undefined, 'vendor', String(v.inst_vendor || v.name));
+                        openDrillDown(completeStatusKey, `Vendor: ${v.name}`, undefined, 'vendor', vendorVal);
                       }
                     }}
                     style={{ cursor: 'pointer' }}
                   >
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.name}</b></td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK, fontWeight: 600 }}>{num(v.today_install)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(v.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }}>{num(v.material_dispatch)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }}>{num(v.material_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }}>{num(v.inst_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }}>{num(v.inst_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }}>{num(v.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }}>{num(v.verify_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }}>{num(v.inst_pay80_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }}>{num(v.inst_pay80_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }}>{num(v.inst_pay20_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }}>{num(v.inst_pay20_pending)}</td>
+                    {!isPunjabSsl && <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK, fontWeight: 600 }}>{num(v.today_install)}</td>}
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Vendor: ${v.name} — Total`, undefined, 'vendor', vendorVal); }}>{num(v.site_count)}</td>
+                    {isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-done', `Vendor: ${v.name} — WO Done`, undefined, 'vendor', vendorVal); }}>{num(v.wo_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-pending', `Vendor: ${v.name} — WO Pending`, undefined, 'vendor', vendorVal); }}>{num(v.wo_pending)}</td>
+                      </>
+                    )}
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(matDoneKey, `Vendor: ${v.name} — Material Done`, undefined, 'vendor', vendorVal); }}>{num(v.material_dispatch)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', `Vendor: ${v.name} — Material Pending`, undefined, 'vendor', vendorVal); }}>{num(v.material_pending)}</td>
+                    {isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pole-done', `Vendor: ${v.name} — Pole Done`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pole-pending', `Vendor: ${v.name} — Pole Pending`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay80_pending)}</td>
+                      </>
+                    )}
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(completeStatusKey, `Vendor: ${v.name} — Installed`, undefined, 'vendor', vendorVal); }}>{num(v.inst_complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pendingStatusKey, `Vendor: ${v.name} — Pending`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(verifyApprovedKey, `Vendor: ${v.name} — Verified`, undefined, 'vendor', vendorVal); }}>{num(v.verify_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(verifyPendingKey, `Vendor: ${v.name} — Verify Pending`, undefined, 'vendor', vendorVal); }}>{num(v.verify_pending)}</td>
+                    {!isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay80DoneKey, `Vendor: ${v.name} — Pay Done`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay80_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay80PendKey, `Vendor: ${v.name} — Pay Pending`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay80_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay20DoneKey, `Vendor: ${v.name} — Final Pay Done`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay20_complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay20PendKey, `Vendor: ${v.name} — Final Pay Pending`, undefined, 'vendor', vendorVal); }}>{num(v.inst_pay20_pending)}</td>
+                      </>
+                    )}
                   </tr>
-                ))}
+                  );
+                })}
                 {pagedVendors.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={13} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={isPunjabSsl ? 12 : 13} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No vendors match the search criteria.
                     </td>
                   </tr>
@@ -1712,18 +5406,34 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 {pagedVendors.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({vendorswise.length} Vendors)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK }}>{num(totalTodayInstall)}</td>
+                    {!isPunjabSsl && <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_PINK }}>{num(totalTodayInstall)}</td>}
                     <td className="ax-table__td ax-table__td--num ax-num">{num(vendorswise.reduce((a, v) => a + v.site_count, 0))}</td>
+                    {isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)' }}>{num(vendorswise.reduce((a, v) => a + v.wo_done, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.wo_pending, 0))}</td>
+                      </>
+                    )}
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(vendorswise.reduce((a, v) => a + v.material_dispatch, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.material_pending, 0))}</td>
+                    {isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay80_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay80_pending, 0))}</td>
+                      </>
+                    )}
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(vendorswise.reduce((a, v) => a + v.inst_complete, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.inst_pending, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN }}>{num(vendorswise.reduce((a, v) => a + v.verify_approved, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.verify_pending, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay80_complete, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay80_pending, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay20_complete, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay20_pending, 0))}</td>
+                    {!isPunjabSsl && (
+                      <>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay80_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay80_pending, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay20_complete, 0))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER }}>{num(vendorswise.reduce((a, v) => a + v.inst_pay20_pending, 0))}</td>
+                      </>
+                    )}
                   </tr>
                 )}
               </tbody>
@@ -1760,11 +5470,24 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                   <tr>
                     <th className="ax-table__th">Phase</th>
                     <th className="ax-table__th ax-table__th--num">Total Sites</th>
+                    {isPunjabSsl && (
+                      <>
+                        <th className="ax-table__th ax-table__th--num">WO Done</th>
+                        <th className="ax-table__th ax-table__th--num">WO Pending</th>
+                      </>
+                    )}
                     <th className="ax-table__th ax-table__th--num">Material Done</th>
                     <th className="ax-table__th ax-table__th--num">Material Pending</th>
+                    {isPunjabSsl && (
+                      <>
+                        <th className="ax-table__th ax-table__th--num">Pole Done</th>
+                        <th className="ax-table__th ax-table__th--num">Pole Pending</th>
+                      </>
+                    )}
                     <th className="ax-table__th ax-table__th--num">Installed</th>
-                    <th className="ax-table__th ax-table__th--num">Pending</th>
-                    <th className="ax-table__th ax-table__th--num">Verified / JCR</th>
+                    <th className="ax-table__th ax-table__th--num">{isPunjabSsl ? 'Install Pending' : 'Pending'}</th>
+                    <th className="ax-table__th ax-table__th--num">{isPunjabSsl ? 'Inspect Done' : 'Verified / JCR'}</th>
+                    {isPunjabSsl && <th className="ax-table__th ax-table__th--num">Inspect Pending</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -1779,11 +5502,78 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     >
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{p.phase}</td>
                       <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Phase ${p.phase}`, undefined, 'phase', p.phase); }}>{num(p.site_count)}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }}>{num(p.material_dispatch)}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }}>{num(p.material_pending)}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }}>{num(p.inst_complete)}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }}>{num(p.inst_pending)}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }}>{num(p.verify_approved)}</td>
+                      {isPunjabSsl && (
+                        <>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-done', `Phase ${p.phase} — WO Done`, undefined, 'phase', p.phase); }}>{num(p.wo_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('wo-pending', `Phase ${p.phase} — WO Pending`, undefined, 'phase', p.phase); }}>{num(p.wo_pending)}</td>
+                        </>
+                      )}
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp ? 'material-done' : 'material-dispatch', `Phase ${p.phase} — Material Done`, undefined, 'phase', p.phase); }}>{num(p.material_dispatch)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', `Phase ${p.phase} — Material Pending`, undefined, 'phase', p.phase); }}>{num(p.material_pending)}</td>
+                      {isPunjabSsl && (
+                        <>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pole-done', `Phase ${p.phase} — Pole Done`, undefined, 'phase', p.phase); }}>{num(p.inst_pay80_complete)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pole-pending', `Phase ${p.phase} — Pole Pending`, undefined, 'phase', p.phase); }}>{num(p.inst_pay80_pending)}</td>
+                        </>
+                      )}
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(completeStatusKey, `Phase ${p.phase} — Installed`, undefined, 'phase', p.phase); }}>{num(p.inst_complete)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pendingStatusKey, `Phase ${p.phase} — Pending`, undefined, 'phase', p.phase); }}>{num(p.inst_pending)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(verifyApprovedKey, `Phase ${p.phase} — Verified`, undefined, 'phase', p.phase); }}>{num(p.verify_approved)}</td>
+                      {isPunjabSsl && (
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(verifyPendingKey, `Phase ${p.phase} — Inspect Pending`, undefined, 'phase', p.phase); }}>{num(p.verify_pending)}</td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+        </>
+        )}
+
+        {/* 13. Lot-Wise Breakdown Table (for non-Karnataka portals returning lotwise) */}
+        {!isKarnatakaSwp && lotwise.length > 0 && (
+          <section className="ax-card ax-col--12" role="region" aria-label="Lot wise summary table">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">Lot Analytics</span>
+                <h2 className="ax-card__title">Lot-Wise Breakdown ({lotwise.length} Lots)</h2>
+                <p className="ax-card__subtitle">Click any lot row or count to view lotwise SWP records</p>
+              </div>
+            </div>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover">
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th">Lot</th>
+                    <th className="ax-table__th ax-table__th--num">Total Sites</th>
+                    <th className="ax-table__th ax-table__th--num">Material Done</th>
+                    <th className="ax-table__th ax-table__th--num">Material Pending</th>
+                    <th className="ax-table__th ax-table__th--num">Installed</th>
+                    <th className="ax-table__th ax-table__th--num">Pending</th>
+                    <th className="ax-table__th ax-table__th--num">Docs Submitted</th>
+                    <th className="ax-table__th ax-table__th--num">Pay 90% Done</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lotwise.map((l) => (
+                    <tr
+                      key={l.lot}
+                      className="ax-table__row"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openDrillDown(completeStatusKey, `Lot ${l.lot}`, undefined, 'lot', l.lot)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>Lot {l.lot}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" onClick={(e) => { e.stopPropagation(); openDrillDown('total', `Lot ${l.lot}`, undefined, 'lot', l.lot); }}>{num(l.site_count)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_CYAN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-done', `Lot ${l.lot} — Material Done`, undefined, 'lot', l.lot); }}>{num(l.material_dispatch)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('material-pending', `Lot ${l.lot} — Material Pending`, undefined, 'lot', l.lot); }}>{num(l.material_pending)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(completeStatusKey, `Lot ${l.lot} — Installed`, undefined, 'lot', l.lot); }}>{num(l.inst_complete)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_AMBER, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pendingStatusKey, `Lot ${l.lot} — Pending`, undefined, 'lot', l.lot); }}>{num(l.inst_pending)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_VIOLET, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(verifyApprovedKey, `Lot ${l.lot} — Docs Submitted`, undefined, 'lot', l.lot); }}>{num(l.verify_approved)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: LIGHT_GREEN, fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown(pay80DoneKey, `Lot ${l.lot} — Pay 90% Done`, undefined, 'lot', l.lot); }}>{num(l.inst_pay80_complete)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1792,10 +5582,6 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           </section>
         )}
       </div>
-
-      <footer style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--ax-border, #e2e8f0)', textAlign: 'center', color: 'var(--ax-text-muted)', fontSize: 13 }}>
-        Copyright © ETS NETWORKS. All rights reserved.
-      </footer>
     </div>
   );
 }

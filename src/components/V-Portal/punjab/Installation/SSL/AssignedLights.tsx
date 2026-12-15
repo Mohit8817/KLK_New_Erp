@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -283,6 +284,7 @@ export function Punjab_Installation_SSL_AssignedLights() {
 
   // Direct Accept loading tracking
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
+  const [detailBatch, setDetailBatch] = useState<PunjabAssignedLightItem | null>(null);
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
 
   useEffect(() => {
@@ -566,6 +568,11 @@ export function Punjab_Installation_SSL_AssignedLights() {
                 <th className="ax-table__th" scope="col">District</th>
                 <th className="ax-table__th" scope="col">Block</th>
                 <th className="ax-table__th" scope="col">Panchayat</th>
+                <th className="ax-table__th" scope="col">Start Date</th>
+                <th className="ax-table__th" scope="col">End Date</th>
+                <th className="ax-table__th ax-table__th--num" scope="col">Site Count</th>
+                <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Light Details</th>
+                <th className="ax-table__th" scope="col">Remarks</th>
                 <th className="ax-table__th" scope="col">Status</th>
                 <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
               </tr>
@@ -573,14 +580,14 @@ export function Punjab_Installation_SSL_AssignedLights() {
             <tbody aria-busy={loading}>
               {loading && (
                 <tr>
-                  <td colSpan={8} style={centerCell}>
+                  <td colSpan={13} style={centerCell}>
                     <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading assigned light sites from server…
                   </td>
                 </tr>
               )}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} style={{ padding: 0 }}>
+                  <td colSpan={13} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No assigned light batches found"
                       message={hasFilters ? 'No records match your filters. Try clearing your query.' : 'No assigned lights currently allocated.'}
@@ -592,6 +599,18 @@ export function Punjab_Installation_SSL_AssignedLights() {
               {!loading &&
                 paginatedData.map((row, idx) => {
                   const isAccepted = row.status === 2;
+                  const rAny = row as Record<string, any>;
+                  const startDate = rAny.start_date || rAny.sdate || '—';
+                  const endDate = rAny.end_date || rAny.ldate || '—';
+                  const nestedLights =
+                    (Array.isArray(rAny.lights) && rAny.lights) ||
+                    (Array.isArray(rAny.light_details) && rAny.light_details) ||
+                    (Array.isArray(rAny.ssls) && rAny.ssls) ||
+                    (Array.isArray(rAny.assigned_lights) && rAny.assigned_lights) ||
+                    (Array.isArray(rAny.sites) && rAny.sites) ||
+                    null;
+                  const siteCount = rAny.site_count ?? rAny.sitecount ?? (nestedLights ? nestedLights.length : 1);
+                  const remarksVal = rAny.remarks || rAny.remark || '—';
                   return (
                     <tr key={row.id || idx} className="ax-table__row">
                       <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + idx + 1}</td>
@@ -603,6 +622,22 @@ export function Punjab_Installation_SSL_AssignedLights() {
                       <td className="ax-table__td">{row.block || '—'}</td>
                       <td className="ax-table__td" style={{ maxWidth: 280, whiteSpace: 'normal', fontSize: '12px' }}>
                         {row.panchayat || '—'}
+                      </td>
+                      <td className="ax-table__td">{startDate}</td>
+                      <td className="ax-table__td">{endDate}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{siteCount}</td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          className="ax-btn ax-btn--secondary ax-btn--xs"
+                          style={{ padding: '3px 10px', fontSize: 11, fontWeight: 600 }}
+                          onClick={() => setDetailBatch(row)}
+                        >
+                          View
+                        </button>
+                      </td>
+                      <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: '12px' }}>
+                        {remarksVal}
                       </td>
                       <td className="ax-table__td">
                         {isAccepted ? (
@@ -660,6 +695,113 @@ export function Punjab_Installation_SSL_AssignedLights() {
           </div>
         </div>
       </section>
+
+      {detailBatch &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Assigned Light Details"
+            onClick={() => setDetailBatch(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              background: 'rgba(15, 23, 42, 0.55)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 16,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: 'min(1100px, 100%)',
+                maxHeight: '85vh',
+                display: 'flex',
+                flexDirection: 'column',
+                background: 'var(--ax-surface-solid, #ffffff)',
+                borderRadius: 14,
+                border: '1px solid var(--ax-border, #e2e8f0)',
+                boxShadow: '0 24px 48px rgba(15, 23, 42, 0.25)',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  padding: '14px 20px',
+                  borderBottom: '1px solid var(--ax-border, #e2e8f0)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ax-text-strong)' }}>
+                    Light Details — {detailBatch.district || 'Punjab'} ({detailBatch.block || '—'})
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
+                    Vendor: {detailBatch.vendor || '—'} · Panchayat: {detailBatch.panchayat || '—'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary ax-btn--sm"
+                  onClick={() => setDetailBatch(null)}
+                >
+                  Close
+                </button>
+              </div>
+              <div style={{ overflow: 'auto', padding: 16 }}>
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">UID</th>
+                      <th className="ax-table__th" scope="col">State</th>
+                      <th className="ax-table__th" scope="col">District</th>
+                      <th className="ax-table__th" scope="col">Block</th>
+                      <th className="ax-table__th" scope="col">Panchayat</th>
+                      <th className="ax-table__th" scope="col">Sarpanch Name</th>
+                      <th className="ax-table__th" scope="col">Sarpanch Contact</th>
+                      <th className="ax-table__th" scope="col">Beneficiary Name</th>
+                      <th className="ax-table__th" scope="col">Beneficiary Contact</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(() => {
+                      const bAny = detailBatch as Record<string, any>;
+                      const rows =
+                        (Array.isArray(bAny.lights) && bAny.lights) ||
+                        (Array.isArray(bAny.light_details) && bAny.light_details) ||
+                        (Array.isArray(bAny.ssls) && bAny.ssls) ||
+                        (Array.isArray(bAny.assigned_lights) && bAny.assigned_lights) ||
+                        (Array.isArray(bAny.sites) && bAny.sites) ||
+                        [bAny];
+                      return rows.map((item: Record<string, any>, i: number) => (
+                        <tr key={item.id || item.unique_id || i} className="ax-table__row">
+                          <td className="ax-table__td ax-num">{i + 1}</td>
+                          <td className="ax-table__td">{item.unique_id || item.uid || item.id || '—'}</td>
+                          <td className="ax-table__td">{item.state || detailBatch.state || 'Punjab'}</td>
+                          <td className="ax-table__td">{item.district || detailBatch.district || '—'}</td>
+                          <td className="ax-table__td">{item.block || detailBatch.block || '—'}</td>
+                          <td className="ax-table__td">{parsePanchayat(item.panchayat) || detailBatch.panchayat || '—'}</td>
+                          <td className="ax-table__td">{item.sarpanch_name || '—'}</td>
+                          <td className="ax-table__td">{item.sarpanch_contact || '—'}</td>
+                          <td className="ax-table__td">{item.beneficiary_name || '—'}</td>
+                          <td className="ax-table__td">{item.contact_no || item.beneficiary_contact || '—'}</td>
+                        </tr>
+                      ));
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

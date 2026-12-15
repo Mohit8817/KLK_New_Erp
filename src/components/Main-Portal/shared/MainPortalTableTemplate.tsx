@@ -12,6 +12,7 @@ import {
   type ExportColumn,
 } from '../../../common';
 import { StatusFeedbackBanners } from '../../Vendor-Management/up/Installation/upInstallationShared';
+import { ACTION_ICONS, ActionBadgeIcon } from './MainPortalActionIcons';
 import { mainPortalService, resolveMainPortalMediaUrl } from './mainPortalService';
 import type {
   MainPortalColumnConfig,
@@ -527,9 +528,15 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
   const [summary, setSummary] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [apiConnected, setApiConnected] = useState(true);
+  const [errorStatus, setErrorStatus] = useState<number | undefined>(undefined);
   const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [downloadingImages, setDownloadingImages] = useState(false);
+  const [billingBusyId, setBillingBusyId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
 
@@ -543,6 +550,8 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
   const [viewRow, setViewRow] = useState<MainPortalRecord | null>(null);
   const [viewRowLoading, setViewRowLoading] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string } | null>(null);
+  const [serialModal, setSerialModal] = useState<{ title: string; subtitle: string; serials: string[] } | null>(null);
+  const [serialSearch, setSerialSearch] = useState('');
 
   const handleOpenViewRow = async (row: MainPortalRecord) => {
     setViewRow(row);
@@ -552,7 +561,11 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
       try {
         const full = await mainPortalService.fetchRecord(config.apis.viewFullData(String(rowId)));
         if (full && typeof full === 'object') {
-          setViewRow({ ...row, ...full });
+          const flat =
+            full.srt && typeof full.srt === 'object'
+              ? { ...full.srt, _amcs: Array.isArray(full.amcs) ? full.amcs : [] }
+              : full;
+          setViewRow({ ...row, ...flat });
         }
       } catch {
         // Keep initial row if full-data fetch fails
@@ -564,13 +577,82 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setErrorMsg('');
     const res = await mainPortalService.fetchList(config.apis.list);
     setRows(res.rows);
     setSummary(res.summary);
     setApiConnected(res.apiConnected);
+    setErrorStatus(res.errorStatus);
     setNotice(res.notice || '');
     setLoading(false);
   }, [config.apis.list]);
+
+  const handleInlineUpload = async () => {
+    if (!config.apis.upload) return;
+    if (!importFile) {
+      setErrorMsg('Please choose a CSV or Excel file to upload.');
+      return;
+    }
+    setImporting(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const fd = new FormData();
+      fd.append('state', config.state);
+      fd.append('import_file', importFile);
+      fd.append('file', importFile);
+      const res = await mainPortalService.submitForm(config.apis.upload, fd, 'POST');
+      if (res && res.success === false && !res.status) {
+        setErrorMsg(res.message || 'Unable to import file.');
+      } else {
+        setSuccessMsg(res?.message || 'Data imported successfully.');
+        setImportFile(null);
+        if (importInputRef.current) importInputRef.current.value = '';
+        void loadData();
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to import file.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleDownloadAllImages = async () => {
+    const endpoint = config.apis.actions?.downloadAllImages;
+    if (typeof endpoint !== 'string' || !endpoint) return;
+    setDownloadingImages(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await mainPortalService.downloadFile(endpoint, `${config.state}_Images.zip`);
+      setSuccessMsg('Images ZIP download started.');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to download images ZIP.');
+    } finally {
+      setDownloadingImages(false);
+    }
+  };
+
+  const handleBillingDocument = async (row: MainPortalRecord, download = false) => {
+    const billingFn = config.apis.actions?.billingDocument;
+    const id = row[config.table?.rowIdKey || 'id'] ?? row.id;
+    if (typeof billingFn !== 'function' || !id) return;
+    const idStr = String(id);
+    setBillingBusyId(idStr);
+    setErrorMsg('');
+    try {
+      const url = download ? `${billingFn(idStr)}&download=1` : billingFn(idStr);
+      if (download) {
+        await mainPortalService.downloadFile(url, `billing_document_${idStr}.pdf`);
+      } else {
+        await mainPortalService.openPdfInNewTab(url);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to fetch billing document.');
+    } finally {
+      setBillingBusyId(null);
+    }
+  };
 
   useEffect(() => {
     void loadData();
@@ -612,16 +694,60 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
     return list;
   }, [activeTab, config.table?.filters, deferredSearch, filters, rows, tabs]);
 
+  const parseSerialItems = (rawVal: unknown): string[] => {
+    if (Array.isArray(rawVal)) {
+      return rawVal.map((x) => String(x ?? '').trim()).filter(Boolean);
+    }
+    const rawStr = String(rawVal ?? '').trim();
+    if (!rawStr || rawStr === '—' || rawStr.toLowerCase() === 'null' || rawStr.toLowerCase() === 'undefined') {
+      return [];
+    }
+    if (rawStr.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(rawStr);
+        if (Array.isArray(parsed)) {
+          return parsed.map((x) => String(x ?? '').trim()).filter(Boolean);
+        }
+      } catch {
+        // Fallback below
+      }
+    }
+    if (rawStr.includes(',')) {
+      return rawStr.split(',').map((x) => x.trim()).filter(Boolean);
+    }
+    return [rawStr];
+  };
+
+  const formatSerialList = (rawVal: unknown): string => {
+    const items = parseSerialItems(rawVal);
+    return items.length ? items.join(', ') : '—';
+  };
+
   const columns: MainPortalColumnConfig[] = config.table?.columns || [];
+  const hasBillingDocColumn = columns.some((c) => c.kind === 'billing_doc');
   const exportColumns: ExportColumn<MainPortalRecord>[] = useMemo(
     () =>
       [
         { header: 'Sr. No.', accessor: (_r: MainPortalRecord, idx?: number) => String((idx ?? 0) + 1) },
-        ...columns.map((c) => ({
-          header: c.header,
-          accessor: (row: MainPortalRecord) =>
-            c.exportAccessor ? c.exportAccessor(row) : pickRowValue(row, c.keys || [c.key], ''),
-        })),
+        ...columns
+          .filter((c) => c.kind !== 'billing_doc')
+          .map((c) => ({
+            header: c.header,
+            accessor: (row: MainPortalRecord) => {
+              if (c.exportAccessor) return c.exportAccessor(row);
+              const raw = pickRowValue(row, c.keys || [c.key], '');
+              if (c.kind === 'badge' && c.badgeMap && raw) {
+                return c.badgeMap[raw.toLowerCase()]?.label || raw;
+              }
+              if (c.kind === 'serial_list') {
+                return formatSerialList(raw);
+              }
+              if (c.kind === 'date' && /^\d{4}-\d{2}-\d{2}/.test(raw)) {
+                return raw.slice(0, 10);
+              }
+              return raw;
+            },
+          })),
       ],
     [columns]
   );
@@ -726,7 +852,15 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
   const mediaEntries = useMemo(() => {
     if (!viewRow) return [];
     return Object.entries(viewRow)
-      .filter(([k, v]) => typeof v === 'string' && v.trim() !== '' && /(image|photo|file|doc|img)/i.test(k))
+      .filter(
+        ([k, v]) =>
+          typeof v === 'string' &&
+          v.trim() !== '' &&
+          !/_status$/i.test(k) &&
+          !/^(0|1|2|yes|no|na)$/i.test(v.trim()) &&
+          !(`${k}_url` in viewRow && viewRow[`${k}_url`]) &&
+          /(image|photo|file|doc|img|copy)/i.test(k)
+      )
       .map(([k, v]) => ({ label: k.replace(/_/g, ' '), url: resolveMainPortalMediaUrl(String(v)) }))
       .filter((x) => Boolean(x.url));
   }, [viewRow]);
@@ -743,6 +877,16 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
         breadcrumbs={config.breadcrumbs}
         actions={
           <div style={{ display: 'inline-flex', gap: 'var(--ax-space-2, 8px)', flexWrap: 'wrap' }}>
+            {typeof config.apis.actions?.downloadAllImages === 'string' && (
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary ax-btn--sm"
+                onClick={() => void handleDownloadAllImages()}
+                disabled={downloadingImages}
+              >
+                {downloadingImages ? 'Preparing ZIP...' : 'Download All Images (ZIP)'}
+              </button>
+            )}
             {config.dashboardRoute && (
               <Link to={config.dashboardRoute} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
                 Dashboard
@@ -775,13 +919,67 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
             marginBottom: 14,
             padding: '10px 14px',
             borderRadius: 10,
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            color: '#1e40af',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#991b1b',
             fontSize: 12.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
           }}
         >
-          <strong>API Ready Mode:</strong> Waiting for live data from <code>{config.apis.list || 'N/A'}</code> ({notice || 'not connected yet'}).
+          <span>
+            <strong>{errorStatus === 401 ? 'Session Expired:' : 'Unable to load records:'}</strong>{' '}
+            {notice || 'Backend request failed.'}
+          </span>
+          <div style={{ display: 'inline-flex', gap: 8 }}>
+            {errorStatus === 401 && (
+              <button type="button" className="ax-btn ax-btn--primary ax-btn--xs" onClick={() => navigate('/login')}>
+                Log In
+              </button>
+            )}
+            <button type="button" className="ax-btn ax-btn--secondary ax-btn--xs" onClick={() => void loadData()}>
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Optional Inline Bulk Upload (when upload API configured without dedicated upload page) ── */}
+      {config.apis.upload && !config.uploadRoute && config.state !== 'arunachal' && (
+        <div
+          className="ax-card"
+          style={{
+            marginBottom: 14,
+            padding: '10px 14px',
+            borderRadius: 12,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ax-text-strong)' }}>Import Data (CSV / Excel):</span>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".csv,.xlsx,.xls"
+              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+              style={{ fontSize: 12.5 }}
+            />
+          </div>
+          <button
+            type="button"
+            className="ax-btn ax-btn--primary ax-btn--sm"
+            onClick={() => void handleInlineUpload()}
+            disabled={importing}
+          >
+            {importing ? 'Uploading...' : 'Upload File'}
+          </button>
         </div>
       )}
 
@@ -893,6 +1091,10 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
         </div>
 
         {/* ── Horizontally Scrollable Table ── */}
+        {(() => {
+          const showActions = config.table?.allowActions !== false;
+          const totalCols = columns.length + 1 + (showActions ? 1 : 0);
+          return (
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: Math.max(1050, columns.length * 140) }}>
             <thead className="ax-table__head">
@@ -903,13 +1105,13 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
                     {c.header}
                   </th>
                 ))}
-                <th className="ax-table__th" style={{ width: 140, textAlign: 'center' }}>Action</th>
+                {showActions && <th className="ax-table__th" style={{ width: 140, textAlign: 'center' }}>Action</th>}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={columns.length + 2} style={centerCell}>
+                  <td colSpan={totalCols} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading {config.title} records...</span>
@@ -918,7 +1120,7 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length + 2} style={centerCell}>
+                  <td colSpan={totalCols} style={centerCell}>
                     <TableEmptyState
                       title={config.table?.emptyTitle || 'No Records Found'}
                       message={config.table?.emptyMessage || `No records found matching your filter criteria.`}
@@ -967,7 +1169,7 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
                           return (
                             <td key={c.key} className="ax-table__td" style={{ textAlign: 'center' }}>
                               {mediaUrl ? (
-                                /\.(jpe?g|png|webp|gif|svg)($|\?)/i.test(mediaUrl) ? (
+                                /\.(jpe?g|png|webp|gif|svg|avif)($|\?)/i.test(mediaUrl) ? (
                                   <button
                                     type="button"
                                     onClick={() => setLightboxUrl({ url: mediaUrl, title: `${c.header} - #${rowId}` })}
@@ -991,6 +1193,72 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
                             </td>
                           );
                         }
+                        if (c.kind === 'billing_doc') {
+                          return (
+                            <td key={c.key} className="ax-table__td" style={{ textAlign: 'center' }}>
+                              {typeof config.apis.actions?.billingDocument === 'function' ? (
+                                <ActionBadgeIcon
+                                  icon={ACTION_ICONS.pdf}
+                                  tone="info"
+                                  title={billingBusyId === String(rowId) ? 'Opening Billing Document PDF...' : 'Billing Document PDF'}
+                                  disabled={billingBusyId === String(rowId)}
+                                  onClick={() => void handleBillingDocument(row, false)}
+                                />
+                              ) : (
+                                <span style={{ color: '#94a3b8' }}>—</span>
+                              )}
+                            </td>
+                          );
+                        }
+                        if (c.kind === 'serial_list') {
+                          const rawSerialSource = getValueByPath(row, (c.keys || [c.key])[0]);
+                          const serials = parseSerialItems(rawSerialSource ?? val);
+                          return (
+                            <td key={c.key} className="ax-table__td">
+                              {serials.length === 0 ? (
+                                <span style={{ color: '#94a3b8' }}>—</span>
+                              ) : serials.length === 1 ? (
+                                <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#0f172a' }}>{serials[0]}</span>
+                              ) : (
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                  <span style={{ fontFamily: 'monospace', fontSize: 12, color: '#334155' }}>
+                                    {serials[0]}
+                                  </span>
+                                  <span
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => {
+                                      setSerialSearch('');
+                                      setSerialModal({
+                                        title: c.header,
+                                        subtitle: `UID / ID: ${row.uid ?? row.id ?? rowId} • ${row.f_farmer_name || row.beneficiary_name || row.site_name || row.district || ''}`,
+                                        serials,
+                                      });
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setSerialSearch('');
+                                        setSerialModal({
+                                          title: c.header,
+                                          subtitle: `UID / ID: ${row.uid ?? row.id ?? rowId} • ${row.f_farmer_name || row.beneficiary_name || row.site_name || row.district || ''}`,
+                                          serials,
+                                        });
+                                      }
+                                    }}
+                                    style={{ color: '#2559bf', fontWeight: 600, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                  >
+                                    View More ({serials.length})
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                          );
+                        }
+                        const displayVal =
+                          c.kind === 'date' && /^\d{4}-\d{2}-\d{2}/.test(val)
+                            ? val.slice(0, 10)
+                            : val;
                         return (
                           <td
                             key={c.key}
@@ -1002,49 +1270,63 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
                               fontSize: c.kind === 'monospace' ? 12 : undefined,
                             }}
                           >
-                            {val}
+                            {displayVal}
                           </td>
                         );
                       })}
+                      {showActions && (
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                          <button
-                            type="button"
+                          <ActionBadgeIcon
+                            icon={ACTION_ICONS.view}
+                            tone="accent"
+                            title="View Details"
                             onClick={() => void handleOpenViewRow(row)}
-                            style={{
-                              padding: '5px 12px',
-                              borderRadius: 6,
-                              background: '#2559bf',
-                              color: '#ffffff',
-                              border: 'none',
-                              fontSize: 11.5,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            View
-                          </button>
+                          />
                           {config.table?.allowEdit !== false && config.addRoute && (
-                            <button
-                              type="button"
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.edit}
+                              tone="warning"
+                              title="Edit"
                               onClick={() => navigate(`${config.addRoute}?edit=${encodeURIComponent(String(rowId))}`)}
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                            >
-                              Edit
-                            </button>
+                            />
+                          )}
+                          {typeof config.apis.actions?.installLight === 'function' && (
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.install}
+                              tone="success"
+                              title="Installation"
+                              onClick={() => navigate(`/main-portal/${config.state}/shl/install?id=${encodeURIComponent(String(rowId))}`)}
+                            />
+                          )}
+                          {typeof config.apis.actions?.amcCreate === 'function' && (
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.amc}
+                              tone="success"
+                              title="AMC"
+                              onClick={() => navigate(`/main-portal/${config.state}/srt/amc?id=${encodeURIComponent(String(rowId))}`)}
+                            />
+                          )}
+                          {typeof config.apis.actions?.billingDocument === 'function' && !hasBillingDocColumn && (
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.pdf}
+                              tone="info"
+                              title={billingBusyId === String(rowId) ? 'Opening Billing PDF...' : 'Billing PDF'}
+                              disabled={billingBusyId === String(rowId)}
+                              onClick={() => void handleBillingDocument(row, false)}
+                            />
                           )}
                           {config.table?.allowDelete && (
-                            <button
-                              type="button"
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.delete}
+                              tone="danger"
+                              title="Delete"
                               onClick={() => void handleDelete(row)}
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              style={{ color: '#dc2626' }}
-                            >
-                              Delete
-                            </button>
+                            />
                           )}
                         </div>
                       </td>
+                      )}
                     </tr>
                   );
                 })
@@ -1052,6 +1334,8 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
             </tbody>
           </table>
         </div>
+          );
+        })()}
 
         {/* ── Left Aligned Pagination in Footer ── */}
         <div className="ax-card__footer" style={footerStyle}>
@@ -1076,9 +1360,31 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
         subtitle={`${config.stateLabel} • ${config.category}`}
         maxWidth={840}
         footer={
-          <button type="button" className="ax-btn ax-btn--secondary" onClick={() => setViewRow(null)}>
-            Close
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {typeof config.apis.actions?.billingDocument === 'function' && viewRow?.id && (
+              <>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary"
+                  disabled={billingBusyId === String(viewRow.id)}
+                  onClick={() => void handleBillingDocument(viewRow, false)}
+                >
+                  {billingBusyId === String(viewRow.id) ? 'Opening PDF...' : 'View Billing PDF'}
+                </button>
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary"
+                  disabled={billingBusyId === String(viewRow.id)}
+                  onClick={() => void handleBillingDocument(viewRow, true)}
+                >
+                  Download PDF
+                </button>
+              </>
+            )}
+            <button type="button" className="ax-btn ax-btn--secondary" onClick={() => setViewRow(null)}>
+              Close
+            </button>
+          </div>
         }
       >
         {viewRow && (
@@ -1091,16 +1397,32 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12, background: 'var(--ax-surface-subtle, #f8fafc)', padding: 14, borderRadius: 8 }}>
               {Object.entries(viewRow).map(([k, v]) => {
                 if (v !== null && typeof v === 'object') return null;
-                if (/(image|photo|file|doc|img)/i.test(k)) return null;
+                if (/_url$/i.test(k) || /^(image[1-4]|photo|file)$/i.test(k)) return null;
                 return (
                   <div key={k}>
                     <span style={{ fontSize: 11.5, color: '#64748b', textTransform: 'capitalize' }}>{k.replace(/_/g, ' ')}</span>
                     <div style={{ fontWeight: 600, color: '#0f172a', wordBreak: 'break-word' }}>
-                      {v === null || v === undefined || v === '' ? '—' : String(v)}
+                      {v === null || v === undefined || v === ''
+                        ? '—'
+                        : k === 'module_serial_no' || k === 'panel_no'
+                        ? formatSerialList(v)
+                        : String(v)}
                     </div>
                   </div>
                 );
               })}
+              {viewRow.vendors?.name && (
+                <div>
+                  <span style={{ fontSize: 11.5, color: '#64748b', textTransform: 'capitalize' }}>Vendor</span>
+                  <div style={{ fontWeight: 600, color: '#0f172a' }}>{String(viewRow.vendors.name)}</div>
+                </div>
+              )}
+              {viewRow.user?.name && (
+                <div>
+                  <span style={{ fontSize: 11.5, color: '#64748b', textTransform: 'capitalize' }}>Created By</span>
+                  <div style={{ fontWeight: 600, color: '#0f172a' }}>{String(viewRow.user.name)}</div>
+                </div>
+              )}
             </div>
 
             {mediaEntries.length > 0 && (
@@ -1125,8 +1447,143 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
                 </div>
               </div>
             )}
+
+            {Array.isArray(viewRow._amcs) && viewRow._amcs.length > 0 && (
+              <div>
+                <h4 style={{ margin: '0 0 10px 0', fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
+                  AMC History ({viewRow._amcs.length})
+                </h4>
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {viewRow._amcs.map((amc: any) => (
+                    <div
+                      key={amc.id}
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: 8,
+                        padding: '10px 12px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                      }}
+                    >
+                      <div>
+                        <strong style={{ fontSize: 13, color: '#0f172a' }}>AMC #{amc.amc}</strong>
+                        <span style={{ fontSize: 12, color: '#64748b', marginLeft: 8 }}>{amc.amc_date || '—'}</span>
+                        {amc.amc_remark && (
+                          <div style={{ fontSize: 12, color: '#334155', marginTop: 2 }}>{amc.amc_remark}</div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="ax-btn ax-btn--secondary ax-btn--xs"
+                        onClick={() => {
+                          setViewRow(null);
+                          navigate(`/main-portal/${config.state}/srt/amc?id=${encodeURIComponent(String(viewRow.id))}&amcId=${encodeURIComponent(String(amc.id))}`);
+                        }}
+                      >
+                        Edit AMC
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
+      </Modal>
+
+      {/* ── Serial Numbers Search Modal (View More) ── */}
+      <Modal
+        open={Boolean(serialModal)}
+        onClose={() => {
+          setSerialModal(null);
+          setSerialSearch('');
+        }}
+        title={serialModal?.title || 'Module Serial Numbers'}
+        subtitle={serialModal?.subtitle}
+        maxWidth={640}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--primary"
+            onClick={() => {
+              setSerialModal(null);
+              setSerialSearch('');
+            }}
+          >
+            Close
+          </button>
+        }
+      >
+        {serialModal && (() => {
+          const q = serialSearch.trim().toLowerCase();
+          const allItems = serialModal.serials.map((serial, idx) => ({ serial, index: idx + 1 }));
+          const filteredItems = q
+            ? allItems.filter((item) => item.serial.toLowerCase().includes(q) || String(item.index) === q)
+            : allItems;
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontSize: 11 }}>
+                  {q ? `Showing ${filteredItems.length} of ${allItems.length}` : `${allItems.length} Serial Number(s)`}
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 220px', maxWidth: 320 }}>
+                  <input
+                    type="text"
+                    className="ax-input ax-input--sm"
+                    value={serialSearch}
+                    onChange={(e) => setSerialSearch(e.target.value)}
+                    placeholder="Search serial no..."
+                    aria-label="Search module serial number"
+                    style={{ width: '100%', height: 32, fontSize: 12 }}
+                  />
+                  {serialSearch && (
+                    <button
+                      type="button"
+                      className="ax-btn ax-btn--ghost ax-btn--xs"
+                      onClick={() => setSerialSearch('')}
+                      style={{ height: 32, padding: '0 8px' }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {filteredItems.length === 0 ? (
+                <div style={{ fontSize: 12, color: '#64748b', padding: '12px 0' }}>
+                  No serial matches <b>"{serialSearch}"</b>.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 300, overflowY: 'auto' }}>
+                  {filteredItems.map(({ serial, index }) => (
+                    <span
+                      key={`${index}-${serial}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontFamily: 'monospace',
+                        fontSize: 12,
+                        background: '#f8fafc',
+                        padding: '4px 10px',
+                        borderRadius: 6,
+                        border: '1px solid #cbd5e1',
+                        color: '#0f172a',
+                      }}
+                    >
+                      <span style={{ fontSize: 10, fontWeight: 700, color: '#2563eb' }}>#{index}</span>
+                      <span>{serial}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </Modal>
 
       {/* ── Lightbox Modal ── */}

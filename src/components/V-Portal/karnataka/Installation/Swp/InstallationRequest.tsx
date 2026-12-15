@@ -1579,37 +1579,6 @@ export function InstallationRequest() {
                             item.company_id || '—'
                           )}
                         </div>
-                        <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: 4, lineHeight: 1.4 }}>
-                          <div>Assign ID: {getAssignId(item) || item.id}</div>
-                          {siteIds.length > 0 && (
-                            <div style={{ marginTop: 2, display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
-                              <span style={{ fontWeight: 500, color: 'var(--ax-text-default)' }}>
-                                Sites ({siteIds.length}):
-                              </span>
-                              <span style={{ wordBreak: 'break-word' }}>
-                                [{siteIds.slice(0, 4).join(', ')}{siteIds.length > 4 ? `, +${siteIds.length - 4} more` : ''}]
-                              </span>
-                              {siteIds.length > 4 && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleViewDetail(item)}
-                                  style={{
-                                    border: 'none',
-                                    background: 'none',
-                                    padding: 0,
-                                    fontSize: '11px',
-                                    color: 'var(--asw-primary)',
-                                    cursor: 'pointer',
-                                    textDecoration: 'underline',
-                                    fontWeight: 500,
-                                  }}
-                                >
-                                  View all
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
                       </td>
 
                       {/* 3. Assign Date */}

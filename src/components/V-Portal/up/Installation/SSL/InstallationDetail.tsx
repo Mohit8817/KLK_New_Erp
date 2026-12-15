@@ -69,8 +69,8 @@ export const getClaimStatus = (r: Row): number => {
     const s = raw.trim().toLowerCase();
     if (s === '2' || s === 'approved' || s === 'claim approved' || s === 'claim-approved') return 2;
     if (s === '3' || s === 'reject' || s === 'rejected' || s === 'claim rejected' || s === 'claim-rejected') return 3;
-    if (s === '1' || s === 'claim applicable' || s === 'claim-applicable' || s === 'applicable') return 1;
-    if (s === '0' || s === 'not applicable' || s === 'not-applicable' || s === 'not_applicable' || s === 'na' || s === 'n/a') return 0;
+    if (s === '1' || s === 'claim raised' || s === 'claim-raised' || s === 'raised' || s === 'claim applicable' || s === 'claim-applicable' || s === 'applicable') return 1;
+    if (s === '0' || s === 'pending' || s === 'not applicable' || s === 'not-applicable' || s === 'not_applicable' || s === 'na' || s === 'n/a') return 0;
     const n = Number(raw);
     return Number.isNaN(n) ? 0 : n;
   }
@@ -82,8 +82,8 @@ export const getClaimStatusInfo = (r: Row): { status: number; label: string; ton
   const c = getClaimStatus(r);
   if (c === 2) return { status: 2, label: 'Approved', tone: 'success' };
   if (c === 3) return { status: 3, label: 'Reject', tone: 'danger' };
-  if (c === 1) return { status: 1, label: 'Claim Applicable', tone: 'info' };
-  return { status: 0, label: 'Not Applicable', tone: 'neutral' };
+  if (c === 1) return { status: 1, label: 'Claim Raised', tone: 'info' };
+  return { status: 0, label: 'Pending', tone: 'warning' };
 };
 
 export const getClaimStatusText = (r: Row): string => {
@@ -1319,8 +1319,8 @@ export function UP_Installation_SSL_InstallationDetail() {
                     aria-label="Filter by claim status"
                   >
                     <option value="all">All Claim Status</option>
-                    <option value="not_applicable">Not Applicable (0)</option>
-                    <option value="applicable">Claim Applicable (1)</option>
+                    <option value="not_applicable">Pending (0)</option>
+                    <option value="applicable">Claim Raised (1)</option>
                     <option value="approved">Approved (2)</option>
                     <option value="reject">Reject (3)</option>
                   </select>

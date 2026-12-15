@@ -489,19 +489,20 @@ export function SWPDashboard() {
   const districtCols: ExportColumn<DistrictRow>[] = useMemo(
     () => [
       { header: 'District', accessor: (r: DistrictRow) => r.district || '' },
-      { header: 'Total Sites', accessor: (r: DistrictRow) => n(r.site_count) },
-      { header: 'Install Done', accessor: (r: DistrictRow) => n(r.complete) },
-      { header: 'Install Pending', accessor: (r: DistrictRow) => n(r.pending) },
-      { header: 'HOC Submitted', accessor: (r: DistrictRow) => n(r.doc_submitted) },
-      { header: 'HOC Pending', accessor: (r: DistrictRow) => n(r.doc_pending) },
-      { header: 'Approved', accessor: (r: DistrictRow) => n(r.verify_approved) },
+      { header: 'Total allocation', accessor: (r: DistrictRow) => n(r.site_count) },
+      { header: 'Total Installed', accessor: (r: DistrictRow) => n(r.complete) },
+      { header: 'Pending Installation', accessor: (r: DistrictRow) => n(r.pending) },
+      { header: 'Verify Approved', accessor: (r: DistrictRow) => n(r.verify_approved) },
       { header: 'Verify Pending', accessor: (r: DistrictRow) => n(r.verify_pending) },
-      { header: 'Verify Rejected', accessor: (r: DistrictRow) => n(r.verify_reject) },
+      { header: 'Verify Reject', accessor: (r: DistrictRow) => n(r.verify_reject) },
       { header: 'Claim Applicable', accessor: (r: DistrictRow) => n(r.claim_applicable) },
       { header: 'Claim Raised', accessor: (r: DistrictRow) => n(r.claim_raised) },
-      { header: 'Payment Done', accessor: (r: DistrictRow) => n(r.pay_done) },
-      { header: 'Payment Pending', accessor: (r: DistrictRow) => n(r.pay_pending) },
-      { header: 'Completion %', accessor: (r: DistrictRow) => `${pctOf(n(r.complete), n(r.site_count))}%` },
+      { header: 'Claim Approved', accessor: (r: DistrictRow) => n(r.claim_approved) },
+      { header: 'Document Submitted', accessor: (r: DistrictRow) => n(r.doc_submitted) },
+      { header: 'Document Pending', accessor: (r: DistrictRow) => n(r.doc_pending) },
+      { header: 'Pay Done', accessor: (r: DistrictRow) => n(r.pay_done) },
+      { header: 'Pay Partially', accessor: (r: DistrictRow) => n(r.pay_partially) },
+      { header: 'Pay Pending', accessor: (r: DistrictRow) => n(r.pay_pending) },
     ],
     []
   );
@@ -1081,26 +1082,32 @@ export function SWPDashboard() {
             <table className="ax-table ax-table--hover ula-table--md">
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Install (Done / Pend)</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">HOC Document (Sub / Pend)</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verification (App / Pend / Rej)</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claim (Appl / Raised)</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payments (Done / Pend)</th>
-                  <th className="ax-table__th" scope="col">Progress</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Applicable</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Submitted</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay Done</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay Pending</th>
                 </tr>
               </thead>
               <tbody>
                 {loading && !data ? (
-                  <tr><td className="ax-table__td" colSpan={9} style={emptyCellStyle}><span className="ax-spinner" /> Loading district records…</td></tr>
+                  <tr><td className="ax-table__td" colSpan={16} style={emptyCellStyle}><span className="ax-spinner" /> Loading district records…</td></tr>
                 ) : pD.paginatedData.length === 0 ? (
-                  <tr><td className="ax-table__td" colSpan={9} style={emptyCellStyle}>No districts match the filters.</td></tr>
+                  <tr><td className="ax-table__td" colSpan={16} style={emptyCellStyle}>No districts match the filters.</td></tr>
                 ) : (
-                  pD.paginatedData.map((d) => {
+                  pD.paginatedData.map((d, idx) => {
                     const total = n(d.site_count);
-                    const rowPct = pctOf(n(d.complete), total);
                     const isSelected = selectedDistrict.toLowerCase() === d.district.toLowerCase();
                     const go = (key: string) => (e: React.MouseEvent) => { e.stopPropagation(); goStatus(key, d.district); };
                     return (
@@ -1113,6 +1120,9 @@ export function SWPDashboard() {
                         onKeyDown={onActivate(() => goStatus('total', d.district))}
                         style={{ cursor: 'pointer', background: isSelected ? 'rgba(var(--ax-accent-rgb), 0.05)' : undefined }}
                       >
+                        <td className="ax-table__td ax-num" style={{ color: 'var(--ax-text-muted)' }}>
+                          {(pD.currentPage - 1) * pD.pageSize + idx + 1}
+                        </td>
                         <td className="ax-table__td">
                           <div className="ax-cluster" style={{ gap: '6px', alignItems: 'center' }}>
                             <span style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>{d.district}</span>
@@ -1121,95 +1131,41 @@ export function SWPDashboard() {
                             )}
                           </div>
                         </td>
-                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ fontWeight: 600 }} onClick={go('total')} title={`View all sites in ${d.district}`}>{num(total)}</td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                            <span className="ax-badge ax-badge--soft ax-badge--success click-cell" style={{ fontWeight: 600, padding: '2px 7px' }} onClick={go('inst-complete')} title={`View installed sites in ${d.district}`}>{num(d.complete)}</span>
-                            <span style={{ color: 'var(--ax-text-muted)', fontSize: '11px' }}>/</span>
-                            <span className="ax-badge ax-badge--soft ax-badge--neutral click-cell" style={{ fontWeight: 600, padding: '2px 7px' }} onClick={go('inst-pending')} title={`View pending sites in ${d.district}`}>{num(d.pending)}</span>
-                          </div>
-                        </td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                            <span className="ax-badge ax-badge--soft ax-badge--info click-cell" style={{ fontWeight: 600, padding: '2px 7px' }} onClick={go('doc-submitted')} title={`View HOC submitted in ${d.district}`}>{num(d.doc_submitted)}</span>
-                            <span style={{ color: 'var(--ax-text-muted)', fontSize: '11px' }}>/</span>
-                            <span className="ax-badge ax-badge--soft ax-badge--warning click-cell" style={{ fontWeight: 600, padding: '2px 7px' }} onClick={go('doc-pending')} title={`View HOC pending in ${d.district}`}>{num(d.doc_pending)}</span>
-                          </div>
-                        </td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                            <span className="ax-badge ax-badge--soft ax-badge--success click-cell" style={{ padding: '2px 6px', fontSize: '11px' }} onClick={go('verify-approved')} title="Approved">
-                              <span className="ax-badge__dot" />{num(d.verify_approved)}
-                            </span>
-                            <span className="ax-badge ax-badge--soft ax-badge--warning click-cell" style={{ padding: '2px 6px', fontSize: '11px' }} onClick={go('verify-pending')} title="Pending Verify">{num(d.verify_pending)}</span>
-                            <span className="ax-badge ax-badge--soft ax-badge--danger click-cell" style={{ padding: '2px 6px', fontSize: '11px' }} onClick={go('verify-reject')} title="Rejected">{num(d.verify_reject)}</span>
-                          </div>
-                        </td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <span className="click-cell" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }} onClick={go('claim-applicable')} title="View claim applicable">{num(d.claim_applicable)}</span>
-                          <span style={{ color: 'var(--ax-text-muted)' }}> / </span>
-                          <span className="click-cell" style={{ color: 'var(--ax-text-muted)' }} onClick={go('claim-raised')} title="View claim raised">{num(d.claim_raised)}</span>
-                        </td>
-                        <td className="ax-table__td ax-table__td--num ax-num">
-                          <span className="click-cell" onClick={go('pay-done')} title="View payment done">{num(d.pay_done)}</span>
-                          {' / '}
-                          <span className="click-cell" onClick={go('pay-pending')} title="View payment pending">{num(d.pay_pending)}</span>
-                        </td>
-                        <td className="ax-table__td"><Bar pct={rowPct} /></td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            style={{ height: 26, padding: '0 8px', fontSize: '11px' }}
-                            onClick={go('total')}
-                            title={`View status breakdown in ${d.district}`}
-                          >
-                            Status ↗
-                          </button>
-                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ fontWeight: 600 }} onClick={go('total')}>{num(total)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }} onClick={go('inst-complete')}>{num(d.complete)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)', fontWeight: 600 }} onClick={go('inst-pending')}>{num(d.pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }} onClick={go('verify-approved')}>{num(d.verify_approved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)', fontWeight: 600 }} onClick={go('verify-pending')}>{num(d.verify_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-red)', fontWeight: 600 }} onClick={go('verify-reject')}>{num(d.verify_reject)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-accent)', fontWeight: 600 }} onClick={go('claim-applicable')}>{num(d.claim_applicable)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: '#db2777', fontWeight: 600 }} onClick={go('claim-raised')}>{num(d.claim_raised)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }} onClick={go('claim-approved')}>{num(d.claim_approved)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={go('doc-submitted')}>{num(d.doc_submitted)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)', fontWeight: 600 }} onClick={go('doc-pending')}>{num(d.doc_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)', fontWeight: 600 }} onClick={go('pay-done')}>{num(d.pay_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-accent)', fontWeight: 600 }} onClick={go('pay-partially')}>{num(d.pay_partially)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)', fontWeight: 600 }} onClick={go('pay-pending')}>{num(d.pay_pending)}</td>
                       </tr>
                     );
                   })
                 )}
                 {tableDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistrictRows.length} Districts)</td>
+                    <td className="ax-table__td" colSpan={2} style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistrictRows.length} Districts)</td>
                     <td className="ax-table__td ax-table__td--num ax-num click-cell" onClick={() => goStatus('total')}>{num(districtTotals.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--success click-cell" style={{ fontWeight: 700 }} onClick={() => goStatus('inst-complete')}>{num(districtTotals.complete)}</span>
-                        <span>/</span>
-                        <span className="ax-badge ax-badge--soft ax-badge--neutral click-cell" style={{ fontWeight: 700 }} onClick={() => goStatus('inst-pending')}>{num(districtTotals.pending)}</span>
-                      </div>
-                    </td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--info click-cell" style={{ fontWeight: 700 }} onClick={() => goStatus('doc-submitted')}>{num(districtTotals.doc_submitted)}</span>
-                        <span>/</span>
-                        <span className="ax-badge ax-badge--soft ax-badge--warning click-cell" style={{ fontWeight: 700 }} onClick={() => goStatus('doc-pending')}>{num(districtTotals.doc_pending)}</span>
-                      </div>
-                    </td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--success click-cell" onClick={() => goStatus('verify-approved')}>{num(districtTotals.verify_approved)}</span>
-                        <span className="ax-badge ax-badge--soft ax-badge--warning click-cell" onClick={() => goStatus('verify-pending')}>{num(districtTotals.verify_pending)}</span>
-                        <span className="ax-badge ax-badge--soft ax-badge--danger click-cell" onClick={() => goStatus('verify-reject')}>{num(districtTotals.verify_reject)}</span>
-                      </div>
-                    </td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <span className="click-cell" style={{ fontWeight: 700 }} onClick={() => goStatus('claim-applicable')}>{num(districtTotals.claim_applicable)}</span>
-                      <span> / </span>
-                      <span className="click-cell" onClick={() => goStatus('claim-raised')}>{num(districtTotals.claim_raised)}</span>
-                    </td>
-                    <td className="ax-table__td ax-table__td--num ax-num">
-                      <span className="click-cell" onClick={() => goStatus('pay-done')}>{num(districtTotals.pay_done)}</span>
-                      {' / '}
-                      <span className="click-cell" onClick={() => goStatus('pay-pending')}>{num(districtTotals.pay_pending)}</span>
-                    </td>
-                    <td className="ax-table__td">
-                      <Bar pct={Math.round(pctOf(districtTotals.complete, districtTotals.site_count))} />
-                    </td>
-                    <td />
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)' }} onClick={() => goStatus('inst-complete')}>{num(districtTotals.complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)' }} onClick={() => goStatus('inst-pending')}>{num(districtTotals.pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)' }} onClick={() => goStatus('verify-approved')}>{num(districtTotals.verify_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)' }} onClick={() => goStatus('verify-pending')}>{num(districtTotals.verify_pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-red)' }} onClick={() => goStatus('verify-reject')}>{num(districtTotals.verify_reject)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-accent)' }} onClick={() => goStatus('claim-applicable')}>{num(districtTotals.claim_applicable)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: '#db2777' }} onClick={() => goStatus('claim-raised')}>{num(districtTotals.claim_raised)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)' }} onClick={() => goStatus('claim-approved')}>{num(districtTotals.claim_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }} onClick={() => goStatus('doc-submitted')}>{num(districtTotals.doc_submitted)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)' }} onClick={() => goStatus('doc-pending')}>{num(districtTotals.doc_pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-emerald)' }} onClick={() => goStatus('pay-done')}>{num(districtTotals.pay_done)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-accent)' }} onClick={() => goStatus('pay-partially')}>{num(districtTotals.pay_partially)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num click-cell" style={{ color: 'var(--ax-viz-amber)' }} onClick={() => goStatus('pay-pending')}>{num(districtTotals.pay_pending)}</td>
                   </tr>
                 )}
               </tbody>

@@ -30,13 +30,13 @@ const inr = (v: unknown) => `₹${Number(v || 0).toLocaleString('en-IN')}`;
 
 /* ───────── API status codes (from real response) ─────────
  * claim_status : 0/1 = submitted (pending) | 2 = approved | 3 = rejected
- * pay_status   : 0 = pending | 1 = partial | 2 = paid
+ * pay_status   : 0 = pending | 1 = paid | 2 = partially paid
  * Change these constants if your backend uses different codes.
  */
 const CLAIM_APPROVED = 2;
 const CLAIM_REJECTED = 3;
-const PAY_PARTIAL = 1;
-const PAY_PAID = 2;
+const PAY_PAID = 1;
+const PAY_PARTIAL = 2;
 
 const isApproved = (c: any) => Number(c.claim_status) === CLAIM_APPROVED;
 const isRejected = (c: any) => Number(c.claim_status) === CLAIM_REJECTED;
@@ -263,6 +263,26 @@ export function Bihar_Installation_ULA_Payment() {
 
   // Modal State
   const [, setSelectedClaim] = useState<PaymentClaimItem | null>(null);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+
+  const handleDownloadPdf = async (claimId: number) => {
+    try {
+      setDownloadingId(claimId);
+      const blob = await biharUlaInstallationService.downloadClaimPdf(claimId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Bihar_ULA_Claim_${claimId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to download claim PDF:', err);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -338,7 +358,7 @@ export function Bihar_Installation_ULA_Payment() {
 
   const claimLabel = (r: PaymentClaimItem) => (isApproved(r) ? 'Approved' : isRejected(r) ? 'Rejected' : 'Pending');
   const payLabel = (r: PaymentClaimItem) =>
-    isPaid(r) ? 'Paid' : Number(r.payment_status) === PAY_PARTIAL ? 'Partial' : 'Pending';
+    isPaid(r) ? 'Paid' : Number(r.payment_status) === PAY_PARTIAL ? 'Partially Paid' : 'Pending';
 
   const exportCols: ExportColumn<PaymentClaimItem>[] = useMemo(
     () => [
@@ -618,18 +638,19 @@ export function Bihar_Installation_ULA_Payment() {
                         {payDone ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success">Paid</span>
                         ) : Number(c.payment_status) === PAY_PARTIAL ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--warning">Partial</span>
+                          <span className="ax-badge ax-badge--soft ax-badge--info">Partially Paid</span>
                         ) : (
-                          <span className="ax-badge ax-badge--soft ax-badge--neutral">Pending</span>
+                          <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <button
                           type="button"
                           className="ax-btn ax-btn--secondary ax-btn--sm"
-                          onClick={() => setSelectedClaim(c)}
+                          disabled={downloadingId === c.id}
+                          onClick={() => handleDownloadPdf(c.id)}
                         >
-                          <span className="ax-btn__label">Download</span>
+                          <span className="ax-btn__label">{downloadingId === c.id ? 'Downloading...' : 'Download'}</span>
                         </button>
                       </td>
                     </tr>

@@ -57,6 +57,14 @@ const cleanText = (v: unknown): string => {
   return s;
 };
 
+const yesNoLabel = (v: unknown): string => {
+  const s = cleanText(v).toLowerCase();
+  if (!s) return DASH;
+  if (s === '1' || s === 'yes' || s === 'true') return 'Yes';
+  if (s === '0' || s === 'no' || s === 'false') return 'No';
+  return cleanText(v) || DASH;
+};
+
 /* ───────── Modal Shell Component ───────── */
 const X_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 16, height: 16 }}>
@@ -733,36 +741,53 @@ export function ViewData() {
                     .map((r, i) =>
                       [
                         i + 1,
-                        r.uid ? `SRT-${r.uid}` : `SRT-${r.id}`,
-                        cleanText(r.site_name) || DASH,
+                        cleanText(r.uid) || String(r.id),
+                        cleanText(r.state) || 'kashmir',
                         cleanText(r.district) || DASH,
                         cleanText(r.dept_name || r.department) || DASH,
-                        cleanText(r.survey_site_address || r.address) || DASH,
-                        cleanText(r.near_landmark) || DASH,
-                        r.proposed_capacity ? `${r.proposed_capacity} kW` : DASH,
-                        r.sanction_load ? `${r.sanction_load} kW` : DASH,
-                        r.instantaneous_load ? `${r.instantaneous_load} kW` : DASH,
+                        cleanText(r.site_name) || DASH,
+                        cleanText(r.address) || DASH,
                         cleanText(r.ca_no) || DASH,
-                        cleanText(r.meter_no) || DASH,
-                        cleanText(r.meter_connection_type) || DASH,
-                        cleanText(r.load_type) || DASH,
-                        cleanText(r.connection_type) || DASH,
-                        cleanText(r.grid_availability) || DASH,
-                        cleanText(r.three_phase_available) || DASH,
-                        cleanText(r.existing_dg_set) || DASH,
-                        cleanText(r.roof_type) || DASH,
-                        cleanText(r.structure_type) || DASH,
-                        cleanText(r.roof_condition) || DASH,
-                        r.roof_area ? `${r.roof_area} sq.ft` : DASH,
-                        r.solar_free_space ? `${r.solar_free_space} sq.ft` : DASH,
-                        cleanText(r.number_of_floors) || DASH,
+                        cleanText(r.survey_site_address) || DASH,
+                        cleanText(r.near_landmark) || DASH,
+                        cleanText(r.contact_person || r.contact_person_name) || DASH,
+                        cleanText(r.contact_no || r.contact_person_mobile) || DASH,
+                        cleanText(r.proposed_capacity) || DASH,
                         cleanText(r.latitude) || DASH,
                         cleanText(r.longitude) || DASH,
-                        cleanText(r.contact_person_name || r.contact_person) || DASH,
-                        cleanText(r.contact_person_mobile || r.contact_no) || DASH,
-                        formatDate(r.survey_date || r.created_at),
-                        Number(r.survey_verify_status) === 1 ? 'Verified' : 'Verify Pending',
-                        cleanText(r.created_by) || DASH,
+                        cleanText(r.load_type) || DASH,
+                        cleanText(r.connection_type) || DASH,
+                        cleanText(r.meter_connection_type) || DASH,
+                        cleanText(r.meter_no) || DASH,
+                        cleanText(r.sanction_load) || DASH,
+                        cleanText(r.instantaneous_load) || DASH,
+                        yesNoLabel(r.grid_availability),
+                        yesNoLabel(r.three_phase_available),
+                        cleanText(r.missing_phase) || DASH,
+                        yesNoLabel(r.ltdb_status),
+                        yesNoLabel(r.existing_dg_set),
+                        cleanText(r.dg_set_capacity) || DASH,
+                        cleanText(r.dg_set_make) || DASH,
+                        yesNoLabel(r.roof_condition),
+                        cleanText(r.roof_area) || DASH,
+                        cleanText(r.solar_free_space) || DASH,
+                        cleanText(r.control_room_free_space) || DASH,
+                        yesNoLabel(r.earth_pit ?? r.earth_pit_position),
+                        cleanText(r.ac_cable_routing) || DASH,
+                        cleanText(r.roof_type) || DASH,
+                        cleanText(r.structure_type) || DASH,
+                        cleanText(r.building_age) || DASH,
+                        yesNoLabel(r.roof_access),
+                        cleanText(r.rooftop_height) || DASH,
+                        cleanText(r.parapet_height) || DASH,
+                        cleanText(r.number_of_floors) || DASH,
+                        cleanText(r.site_access) || DASH,
+                        cleanText(r.site_distance) || DASH,
+                        cleanText(r.image1 || r.building_image) || DASH,
+                        cleanText(r.image2 || r.roof_image) || DASH,
+                        cleanText(r.image3 || r.control_room_image) || DASH,
+                        cleanText(r.image4) || DASH,
+                        cleanText(r.pdf_file || r.pdf) || DASH,
                       ].join('\t')
                     )
                     .join('\n');
@@ -770,11 +795,62 @@ export function ViewData() {
                   setToastMsg({ type: 'success', text: 'Copied to clipboard!' });
                 }}
                 onExportCSV={() => {
+                  const header = 'Sr. No.,Unique ID,State,District,Department,Site Name,Site Address,CA No.,Survey Address,Nearest Landmark,Name Of Current Contact Person,Contact No,Proposed Capacity (In KW),Latitude,Longitude,Load Type,Connection Phase,Meter Connection Type,Meter Number,Sanction Load (KW/KVA),Instantaneous/Corrected Load (KW),Grid Availability,Is All Three Phase Available In LTDB,Missing Phase,LTDB Present,Is Existing DG SET,Dg SET Capacity,Dg SET Make,Roof Condition,Total Roof Area (Sq.Feet),Free Space for Solar Installation (in Sq.Feet),Free Space for Control Room/Inverter (in Sq.Feet),Earth Pit Position,Routing of AC Cable from System Area (mtr),Type of Roof,Type of Structure Required,Age Of Building,Access To The Roof,Rooftop Height (mtr),Parapet Height (mtr),No. of Floors (G+...),Access To Site,Distance Of Site From Main Road(km),Building Image,Roof Image,Control Room,Other Image,PDF';
                   const out = [
-                    'Sr. No.,UID,Site Name,District,Department,Address,Landmark,Proposed Capacity,Sanction Load,Instant Load,CA No,Meter No,Meter Conn Type,Load Type,Conn Type,Grid Available,Three Phase,DG Set,Roof Type,Structure Type,Roof Condition,Roof Area,Solar Free Space,Floors,Latitude,Longitude,Contact Person,Contact Mobile,Survey Date,Verify Status,Created By',
-                    ...filtered.map(
-                      (r, i) =>
-                        `"${i + 1}","${r.uid ? `SRT-${r.uid}` : `SRT-${r.id}`}","${cleanText(r.site_name)}","${cleanText(r.district)}","${cleanText(r.dept_name || r.department)}","${cleanText(r.survey_site_address || r.address)}","${cleanText(r.near_landmark)}","${r.proposed_capacity || ''}","${r.sanction_load || ''}","${r.instantaneous_load || ''}","${cleanText(r.ca_no)}","${cleanText(r.meter_no)}","${cleanText(r.meter_connection_type)}","${cleanText(r.load_type)}","${cleanText(r.connection_type)}","${cleanText(r.grid_availability)}","${cleanText(r.three_phase_available)}","${cleanText(r.existing_dg_set)}","${cleanText(r.roof_type)}","${cleanText(r.structure_type)}","${cleanText(r.roof_condition)}","${r.roof_area || ''}","${r.solar_free_space || ''}","${cleanText(r.number_of_floors)}","${cleanText(r.latitude)}","${cleanText(r.longitude)}","${cleanText(r.contact_person_name || r.contact_person)}","${cleanText(r.contact_person_mobile || r.contact_no)}","${formatDate(r.survey_date || r.created_at)}","${Number(r.survey_verify_status) === 1 ? 'Verified' : 'Verify Pending'}","${cleanText(r.created_by)}"`
+                    header,
+                    ...filtered.map((r, i) =>
+                      [
+                        i + 1,
+                        cleanText(r.uid) || String(r.id),
+                        cleanText(r.state) || 'kashmir',
+                        cleanText(r.district),
+                        cleanText(r.dept_name || r.department),
+                        cleanText(r.site_name),
+                        cleanText(r.address),
+                        cleanText(r.ca_no),
+                        cleanText(r.survey_site_address),
+                        cleanText(r.near_landmark),
+                        cleanText(r.contact_person || r.contact_person_name),
+                        cleanText(r.contact_no || r.contact_person_mobile),
+                        cleanText(r.proposed_capacity),
+                        cleanText(r.latitude),
+                        cleanText(r.longitude),
+                        cleanText(r.load_type),
+                        cleanText(r.connection_type),
+                        cleanText(r.meter_connection_type),
+                        cleanText(r.meter_no),
+                        cleanText(r.sanction_load),
+                        cleanText(r.instantaneous_load),
+                        yesNoLabel(r.grid_availability),
+                        yesNoLabel(r.three_phase_available),
+                        cleanText(r.missing_phase),
+                        yesNoLabel(r.ltdb_status),
+                        yesNoLabel(r.existing_dg_set),
+                        cleanText(r.dg_set_capacity),
+                        cleanText(r.dg_set_make),
+                        yesNoLabel(r.roof_condition),
+                        cleanText(r.roof_area),
+                        cleanText(r.solar_free_space),
+                        cleanText(r.control_room_free_space),
+                        yesNoLabel(r.earth_pit ?? r.earth_pit_position),
+                        cleanText(r.ac_cable_routing),
+                        cleanText(r.roof_type),
+                        cleanText(r.structure_type),
+                        cleanText(r.building_age),
+                        yesNoLabel(r.roof_access),
+                        cleanText(r.rooftop_height),
+                        cleanText(r.parapet_height),
+                        cleanText(r.number_of_floors),
+                        cleanText(r.site_access),
+                        cleanText(r.site_distance),
+                        cleanText(r.image1 || r.building_image),
+                        cleanText(r.image2 || r.roof_image),
+                        cleanText(r.image3 || r.control_room_image),
+                        cleanText(r.image4),
+                        cleanText(r.pdf_file || r.pdf),
+                      ]
+                        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+                        .join(',')
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -785,11 +861,62 @@ export function ViewData() {
                   a.click();
                 }}
                 onExportExcel={() => {
+                  const header = 'Sr. No.,Unique ID,State,District,Department,Site Name,Site Address,CA No.,Survey Address,Nearest Landmark,Name Of Current Contact Person,Contact No,Proposed Capacity (In KW),Latitude,Longitude,Load Type,Connection Phase,Meter Connection Type,Meter Number,Sanction Load (KW/KVA),Instantaneous/Corrected Load (KW),Grid Availability,Is All Three Phase Available In LTDB,Missing Phase,LTDB Present,Is Existing DG SET,Dg SET Capacity,Dg SET Make,Roof Condition,Total Roof Area (Sq.Feet),Free Space for Solar Installation (in Sq.Feet),Free Space for Control Room/Inverter (in Sq.Feet),Earth Pit Position,Routing of AC Cable from System Area (mtr),Type of Roof,Type of Structure Required,Age Of Building,Access To The Roof,Rooftop Height (mtr),Parapet Height (mtr),No. of Floors (G+...),Access To Site,Distance Of Site From Main Road(km),Building Image,Roof Image,Control Room,Other Image,PDF';
                   const out = [
-                    'Sr. No.,UID,Site Name,District,Department,Address,Landmark,Proposed Capacity,Sanction Load,Instant Load,CA No,Meter No,Meter Conn Type,Load Type,Conn Type,Grid Available,Three Phase,DG Set,Roof Type,Structure Type,Roof Condition,Roof Area,Solar Free Space,Floors,Latitude,Longitude,Contact Person,Contact Mobile,Survey Date,Verify Status,Created By',
-                    ...filtered.map(
-                      (r, i) =>
-                        `"${i + 1}","${r.uid ? `SRT-${r.uid}` : `SRT-${r.id}`}","${cleanText(r.site_name)}","${cleanText(r.district)}","${cleanText(r.dept_name || r.department)}","${cleanText(r.survey_site_address || r.address)}","${cleanText(r.near_landmark)}","${r.proposed_capacity || ''}","${r.sanction_load || ''}","${r.instantaneous_load || ''}","${cleanText(r.ca_no)}","${cleanText(r.meter_no)}","${cleanText(r.meter_connection_type)}","${cleanText(r.load_type)}","${cleanText(r.connection_type)}","${cleanText(r.grid_availability)}","${cleanText(r.three_phase_available)}","${cleanText(r.existing_dg_set)}","${cleanText(r.roof_type)}","${cleanText(r.structure_type)}","${cleanText(r.roof_condition)}","${r.roof_area || ''}","${r.solar_free_space || ''}","${cleanText(r.number_of_floors)}","${cleanText(r.latitude)}","${cleanText(r.longitude)}","${cleanText(r.contact_person_name || r.contact_person)}","${cleanText(r.contact_person_mobile || r.contact_no)}","${formatDate(r.survey_date || r.created_at)}","${Number(r.survey_verify_status) === 1 ? 'Verified' : 'Verify Pending'}","${cleanText(r.created_by)}"`
+                    header,
+                    ...filtered.map((r, i) =>
+                      [
+                        i + 1,
+                        cleanText(r.uid) || String(r.id),
+                        cleanText(r.state) || 'kashmir',
+                        cleanText(r.district),
+                        cleanText(r.dept_name || r.department),
+                        cleanText(r.site_name),
+                        cleanText(r.address),
+                        cleanText(r.ca_no),
+                        cleanText(r.survey_site_address),
+                        cleanText(r.near_landmark),
+                        cleanText(r.contact_person || r.contact_person_name),
+                        cleanText(r.contact_no || r.contact_person_mobile),
+                        cleanText(r.proposed_capacity),
+                        cleanText(r.latitude),
+                        cleanText(r.longitude),
+                        cleanText(r.load_type),
+                        cleanText(r.connection_type),
+                        cleanText(r.meter_connection_type),
+                        cleanText(r.meter_no),
+                        cleanText(r.sanction_load),
+                        cleanText(r.instantaneous_load),
+                        yesNoLabel(r.grid_availability),
+                        yesNoLabel(r.three_phase_available),
+                        cleanText(r.missing_phase),
+                        yesNoLabel(r.ltdb_status),
+                        yesNoLabel(r.existing_dg_set),
+                        cleanText(r.dg_set_capacity),
+                        cleanText(r.dg_set_make),
+                        yesNoLabel(r.roof_condition),
+                        cleanText(r.roof_area),
+                        cleanText(r.solar_free_space),
+                        cleanText(r.control_room_free_space),
+                        yesNoLabel(r.earth_pit ?? r.earth_pit_position),
+                        cleanText(r.ac_cable_routing),
+                        cleanText(r.roof_type),
+                        cleanText(r.structure_type),
+                        cleanText(r.building_age),
+                        yesNoLabel(r.roof_access),
+                        cleanText(r.rooftop_height),
+                        cleanText(r.parapet_height),
+                        cleanText(r.number_of_floors),
+                        cleanText(r.site_access),
+                        cleanText(r.site_distance),
+                        cleanText(r.image1 || r.building_image),
+                        cleanText(r.image2 || r.roof_image),
+                        cleanText(r.image3 || r.control_room_image),
+                        cleanText(r.image4),
+                        cleanText(r.pdf_file || r.pdf),
+                      ]
+                        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+                        .join(',')
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -805,51 +932,73 @@ export function ViewData() {
           </div>
         </div>
 
-        {/* ── Table with all 27 comprehensive response fields ── */}
+        {/* ── Table with all 49 exact response fields ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 3600 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 4800 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th" scope="col">Sr. No.</th>
-                <th className="ax-table__th" scope="col">UID</th>
-                <th className="ax-table__th" scope="col">Site Name</th>
+                <th className="ax-table__th" scope="col">Unique ID</th>
+                <th className="ax-table__th" scope="col">State</th>
                 <th className="ax-table__th" scope="col">District</th>
                 <th className="ax-table__th" scope="col">Department</th>
-                <th className="ax-table__th" scope="col" style={{ minWidth: 220 }}>Address & Landmark</th>
-                <th className="ax-table__th" scope="col">Proposed Cap.</th>
-                <th className="ax-table__th" scope="col">Sanction Load</th>
-                <th className="ax-table__th" scope="col">Instant Load</th>
-                <th className="ax-table__th" scope="col">CA Number</th>
-                <th className="ax-table__th" scope="col">Meter No & Type</th>
-                <th className="ax-table__th" scope="col">Load & Connection</th>
-                <th className="ax-table__th" scope="col">Grid & Phase</th>
-                <th className="ax-table__th" scope="col">DG Set Backup</th>
-                <th className="ax-table__th" scope="col">Roof & Structure</th>
-                <th className="ax-table__th" scope="col">Roof Area & Free Space</th>
-                <th className="ax-table__th" scope="col">Building Specs & Heights</th>
-                <th className="ax-table__th" scope="col">Earth Pit & Routing</th>
-                <th className="ax-table__th" scope="col">Site Access & Distance</th>
-                <th className="ax-table__th" scope="col">GPS Coordinates</th>
-                <th className="ax-table__th" scope="col">Contact Person & Mobile</th>
-                <th className="ax-table__th" scope="col">Survey Date</th>
-                <th className="ax-table__th" scope="col">Photos (1-4)</th>
-                <th className="ax-table__th" scope="col">Report (PDF)</th>
-                <th className="ax-table__th" scope="col">Verify Status</th>
-                <th className="ax-table__th" scope="col">Created By</th>
-                <th className="ax-table__th" scope="col" style={{ textAlign: 'center', width: 130 }}>Actions</th>
+                <th className="ax-table__th" scope="col">Site Name</th>
+                <th className="ax-table__th" scope="col">Site Address</th>
+                <th className="ax-table__th" scope="col">CA No.</th>
+                <th className="ax-table__th" scope="col">Survey Address</th>
+                <th className="ax-table__th" scope="col">Nearest Landmark</th>
+                <th className="ax-table__th" scope="col">Name Of Current Contact Person</th>
+                <th className="ax-table__th" scope="col">Contact No</th>
+                <th className="ax-table__th" scope="col">Proposed Capacity (In KW)</th>
+                <th className="ax-table__th" scope="col">Latitude</th>
+                <th className="ax-table__th" scope="col">Longitude</th>
+                <th className="ax-table__th" scope="col">Load Type</th>
+                <th className="ax-table__th" scope="col">Connection Phase</th>
+                <th className="ax-table__th" scope="col">Meter Connection Type</th>
+                <th className="ax-table__th" scope="col">Meter Number</th>
+                <th className="ax-table__th" scope="col">Sanction Load (KW/KVA)</th>
+                <th className="ax-table__th" scope="col">Instantaneous/Corrected Load (KW)</th>
+                <th className="ax-table__th" scope="col">Grid Availability</th>
+                <th className="ax-table__th" scope="col">Is All Three Phase Available In LTDB</th>
+                <th className="ax-table__th" scope="col">Missing Phase</th>
+                <th className="ax-table__th" scope="col">LTDB Present</th>
+                <th className="ax-table__th" scope="col">Is Existing DG SET</th>
+                <th className="ax-table__th" scope="col">Dg SET Capacity</th>
+                <th className="ax-table__th" scope="col">Dg SET Make</th>
+                <th className="ax-table__th" scope="col">Roof Condition</th>
+                <th className="ax-table__th" scope="col">Total Roof Area (Sq.Feet)</th>
+                <th className="ax-table__th" scope="col">Free Space for Solar Installation (in Sq.Feet)</th>
+                <th className="ax-table__th" scope="col">Free Space for Control Room/Inverter (in Sq.Feet)</th>
+                <th className="ax-table__th" scope="col">Earth Pit Position</th>
+                <th className="ax-table__th" scope="col">Routing of AC Cable from System Area (mtr)</th>
+                <th className="ax-table__th" scope="col">Type of Roof</th>
+                <th className="ax-table__th" scope="col">Type of Structure Required</th>
+                <th className="ax-table__th" scope="col">Age Of Building</th>
+                <th className="ax-table__th" scope="col">Access To The Roof</th>
+                <th className="ax-table__th" scope="col">Rooftop Height (mtr)</th>
+                <th className="ax-table__th" scope="col">Parapet Height (mtr)</th>
+                <th className="ax-table__th" scope="col">No. of Floors (G+...)</th>
+                <th className="ax-table__th" scope="col">Access To Site</th>
+                <th className="ax-table__th" scope="col">Distance Of Site From Main Road(km)</th>
+                <th className="ax-table__th" scope="col">Building Image</th>
+                <th className="ax-table__th" scope="col">Roof Image</th>
+                <th className="ax-table__th" scope="col">Control Room</th>
+                <th className="ax-table__th" scope="col">Other Image</th>
+                <th className="ax-table__th" scope="col">PDF</th>
+                <th className="ax-table__th" scope="col" style={{ textAlign: 'center', width: 130 }}>Action</th>
               </tr>
             </thead>
             <tbody aria-busy={loading}>
               {loading && (
                 <tr>
-                  <td colSpan={27} style={centerCell}>
+                  <td colSpan={49} style={centerCell}>
                     <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading 70MW SRT surveys from server…
                   </td>
                 </tr>
               )}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={27} style={{ padding: 0 }}>
+                  <td colSpan={49} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No Jammu 70MW SRT surveys found"
                       message={hasFilters ? 'No records match your filters. Try clearing your search.' : 'No SRT survey records found. Click "+ Add 70MW SRT" to create one.'}
@@ -860,8 +1009,7 @@ export function ViewData() {
               )}
               {!loading &&
                 paginatedData.map((row, idx) => {
-                  const uidDisplay = row.uid ? `SRT-${row.uid}` : `SRT-${row.id}`;
-                  const surveyDate = formatDate(row.survey_date || row.created_at);
+                  const uidDisplay = cleanText(row.uid) || String(row.id);
                   const photo1 = row.image1 || row.building_image;
                   const photo2 = row.image2 || row.roof_image;
                   const photo3 = row.image3 || row.control_room_image;
@@ -874,6 +1022,9 @@ export function ViewData() {
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600, color: '#2563eb' }}>
                         {uidDisplay}
                       </td>
+                      <td className="ax-table__td">{cleanText(row.state) || 'kashmir'}</td>
+                      <td className="ax-table__td"><b>{cleanText(row.district) || DASH}</b></td>
+                      <td className="ax-table__td">{cleanText(row.dept_name || row.department) || DASH}</td>
                       <td className="ax-table__td">
                         <button
                           type="button"
@@ -893,103 +1044,24 @@ export function ViewData() {
                           {row.site_name || DASH}
                         </button>
                       </td>
-                      <td className="ax-table__td"><b>{cleanText(row.district) || DASH}</b></td>
-                      <td className="ax-table__td">{cleanText(row.dept_name || row.department) || DASH}</td>
-
-                      {/* Address & Landmark */}
-                      <td className="ax-table__td" style={{ minWidth: 220, maxWidth: 300, whiteSpace: 'normal', fontSize: 12 }}>
-                        <div>{cleanText(row.survey_site_address || row.address) || DASH}</div>
-                        {row.near_landmark && (
-                          <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', marginTop: 2 }}>
-                            Near: <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{cleanText(row.near_landmark)}</span>
-                          </div>
-                        )}
+                      <td className="ax-table__td" style={{ maxWidth: 260, whiteSpace: 'normal', fontSize: 12 }}>
+                        {cleanText(row.address) || DASH}
                       </td>
-
-                      {/* Capacity & Loads */}
-                      <td className="ax-table__td ax-num" style={{ fontWeight: 700, color: '#16a34a' }}>
-                        {row.proposed_capacity ? `${row.proposed_capacity} kW` : DASH}
-                      </td>
-                      <td className="ax-table__td" style={{ fontWeight: 600, color: '#2563eb' }}>
-                        {row.sanction_load ? `${row.sanction_load} kW` : DASH}
-                      </td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.instantaneous_load ? `${row.instantaneous_load} kW` : DASH}
-                      </td>
-
-                      {/* CA & Meter */}
                       <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
                         {cleanText(row.ca_no) || DASH}
                       </td>
+                      <td className="ax-table__td" style={{ maxWidth: 260, whiteSpace: 'normal', fontSize: 12 }}>
+                        {cleanText(row.survey_site_address) || DASH}
+                      </td>
+                      <td className="ax-table__td">{cleanText(row.near_landmark) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.contact_person || row.contact_person_name) || DASH}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
+                        {cleanText(row.contact_no || row.contact_person_mobile) || DASH}
+                      </td>
+                      <td className="ax-table__td ax-num" style={{ fontWeight: 700, color: '#16a34a' }}>
+                        {cleanText(row.proposed_capacity) || DASH}
+                      </td>
                       <td className="ax-table__td">
-                        <div style={{ fontFamily: 'monospace', fontWeight: 600 }}>{cleanText(row.meter_no) || DASH}</div>
-                        {row.meter_connection_type && (
-                          <span className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontSize: 10, marginTop: 2 }}>
-                            {cleanText(row.meter_connection_type)}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Load & Connection */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div><span style={{ color: '#64748b' }}>Load:</span> {cleanText(row.load_type) || DASH}</div>
-                        <div><span style={{ color: '#64748b' }}>Conn:</span> {cleanText(row.connection_type) || DASH}</div>
-                      </td>
-
-                      {/* Grid & Phase */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div><span style={{ color: '#64748b' }}>Grid:</span> {cleanText(row.grid_availability) || DASH} · <span style={{ color: '#64748b' }}>3-Ph:</span> {cleanText(row.three_phase_available) || DASH}</div>
-                        <div><span style={{ color: '#64748b' }}>Missing:</span> {cleanText(row.missing_phase) || 'None'} · <span style={{ color: '#64748b' }}>LTDB:</span> {cleanText(row.ltdb_status) || DASH}</div>
-                      </td>
-
-                      {/* DG Set Backup */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        {row.existing_dg_set || row.dg_set_capacity || row.dg_set_make ? (
-                          <div>
-                            <div style={{ fontWeight: 600 }}>{cleanText(row.existing_dg_set)}</div>
-                            <div style={{ fontSize: 11, color: '#64748b' }}>
-                              {cleanText(row.dg_set_capacity)} {cleanText(row.dg_set_make) ? `(${cleanText(row.dg_set_make)})` : ''}
-                            </div>
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                        )}
-                      </td>
-
-                      {/* Roof & Structure */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div><b>{cleanText(row.roof_type) || DASH}</b> ({cleanText(row.structure_type) || DASH})</div>
-                        <div style={{ fontSize: 11, color: '#64748b' }}>Cond: {cleanText(row.roof_condition) || DASH}</div>
-                      </td>
-
-                      {/* Roof Area & Free Space */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div><span style={{ color: '#64748b' }}>Roof:</span> {row.roof_area ? `${row.roof_area} sq.ft` : DASH}</div>
-                        <div><span style={{ color: '#64748b' }}>Solar:</span> {row.solar_free_space ? `${row.solar_free_space} sq.ft` : DASH} · <span style={{ color: '#64748b' }}>CR:</span> {cleanText(row.control_room_free_space) || DASH}</div>
-                      </td>
-
-                      {/* Building Specs & Heights */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div><span style={{ color: '#64748b' }}>Floors:</span> {cleanText(row.number_of_floors) || DASH} · <span style={{ color: '#64748b' }}>Age:</span> {row.building_age ? `${row.building_age} yrs` : DASH}</div>
-                        <div><span style={{ color: '#64748b' }}>Height:</span> {row.rooftop_height ? `${row.rooftop_height} ft` : DASH} · <span style={{ color: '#64748b' }}>Parapet:</span> {row.parapet_height ? `${row.parapet_height} ft` : DASH}</div>
-                      </td>
-
-                      {/* Earth Pit & Routing */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div><span style={{ color: '#64748b' }}>Pit:</span> {cleanText(row.earth_pit || row.earth_pit_position) || DASH}</div>
-                        <div><span style={{ color: '#64748b' }}>Cable:</span> {cleanText(row.ac_cable_routing) || DASH}</div>
-                      </td>
-
-                      {/* Site Access & Distance */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div>{cleanText(row.site_access) || DASH}</div>
-                        {row.site_distance && (
-                          <div style={{ fontSize: 11, color: '#64748b' }}>Dist: {row.site_distance} km</div>
-                        )}
-                      </td>
-
-                      {/* GPS Coordinates */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
                         {row.latitude && row.longitude ? (
                           <a
                             href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}
@@ -998,64 +1070,86 @@ export function ViewData() {
                             style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
                             title="Open in Google Maps"
                           >
-                            {row.latitude}, {row.longitude} ↗
+                            {row.latitude}
                           </a>
+                        ) : (
+                          cleanText(row.latitude) || DASH
+                        )}
+                      </td>
+                      <td className="ax-table__td">{cleanText(row.longitude) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.load_type) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.connection_type) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.meter_connection_type) || DASH}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{cleanText(row.meter_no) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.sanction_load) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.instantaneous_load) || DASH}</td>
+                      <td className="ax-table__td">{yesNoLabel(row.grid_availability)}</td>
+                      <td className="ax-table__td">{yesNoLabel(row.three_phase_available)}</td>
+                      <td className="ax-table__td">{cleanText(row.missing_phase) || DASH}</td>
+                      <td className="ax-table__td">{yesNoLabel(row.ltdb_status)}</td>
+                      <td className="ax-table__td">{yesNoLabel(row.existing_dg_set)}</td>
+                      <td className="ax-table__td">{cleanText(row.dg_set_capacity) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.dg_set_make) || DASH}</td>
+                      <td className="ax-table__td">{yesNoLabel(row.roof_condition)}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.roof_area) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.solar_free_space) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.control_room_free_space) || DASH}</td>
+                      <td className="ax-table__td">{yesNoLabel(row.earth_pit ?? row.earth_pit_position)}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.ac_cable_routing) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.roof_type) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.structure_type) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.building_age) || DASH}</td>
+                      <td className="ax-table__td">{yesNoLabel(row.roof_access)}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.rooftop_height) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.parapet_height) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.number_of_floors) || DASH}</td>
+                      <td className="ax-table__td">{cleanText(row.site_access) || DASH}</td>
+                      <td className="ax-table__td ax-num">{cleanText(row.site_distance) || DASH}</td>
+
+                      {/* 4 Individual Image Columns */}
+                      <td className="ax-table__td">
+                        {photo1 ? (
+                          <SrtThumbnail
+                            src={photo1}
+                            alt={`Building ${row.site_name}`}
+                            onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
+                          />
                         ) : (
                           <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
                         )}
                       </td>
-
-                      {/* Contact Person & Mobile */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        <div style={{ fontWeight: 600 }}>{cleanText(row.contact_person_name || row.contact_person) || DASH}</div>
-                        {row.contact_person_designation && (
-                          <div style={{ fontSize: 11, color: '#64748b' }}>{cleanText(row.contact_person_designation)}</div>
-                        )}
-                        {(row.contact_person_mobile || row.contact_no) && (
-                          <div style={{ fontFamily: 'monospace', fontSize: 11, color: '#2563eb' }}>
-                            {cleanText(row.contact_person_mobile || row.contact_no)}
-                          </div>
+                      <td className="ax-table__td">
+                        {photo2 ? (
+                          <SrtThumbnail
+                            src={photo2}
+                            alt={`Roof ${row.site_name}`}
+                            onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
+                          />
+                        ) : (
+                          <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
                         )}
                       </td>
-
-                      {/* Survey Date */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>{surveyDate}</td>
-
-                      {/* Photos Thumbnails (All 4 supported) */}
                       <td className="ax-table__td">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          {photo1 && (
-                            <SrtThumbnail
-                              src={photo1}
-                              alt={`Building ${row.site_name}`}
-                              onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
-                            />
-                          )}
-                          {photo2 && (
-                            <SrtThumbnail
-                              src={photo2}
-                              alt={`Roof ${row.site_name}`}
-                              onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
-                            />
-                          )}
-                          {photo3 && (
-                            <SrtThumbnail
-                              src={photo3}
-                              alt={`Control Room ${row.site_name}`}
-                              onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
-                            />
-                          )}
-                          {photo4 && (
-                            <SrtThumbnail
-                              src={photo4}
-                              alt={`Additional ${row.site_name}`}
-                              onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
-                            />
-                          )}
-                          {!photo1 && !photo2 && !photo3 && !photo4 && (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                          )}
-                        </div>
+                        {photo3 ? (
+                          <SrtThumbnail
+                            src={photo3}
+                            alt={`Control Room ${row.site_name}`}
+                            onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
+                          />
+                        ) : (
+                          <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
+                        )}
+                      </td>
+                      <td className="ax-table__td">
+                        {photo4 ? (
+                          <SrtThumbnail
+                            src={photo4}
+                            alt={`Other ${row.site_name}`}
+                            onPreview={(u, t) => setLightboxPreview({ url: u, title: t })}
+                          />
+                        ) : (
+                          <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
+                        )}
                       </td>
 
                       {/* PDF Report */}
@@ -1074,29 +1168,6 @@ export function ViewData() {
                         ) : (
                           <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
                         )}
-                      </td>
-
-                      {/* Verify Status */}
-                      <td className="ax-table__td">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                          {Number(row.survey_verify_status) === 1 ? (
-                            <Badge tone="success">Verified</Badge>
-                          ) : Number(row.survey_verify_status) === 2 ? (
-                            <Badge tone="danger">Rejected</Badge>
-                          ) : (
-                            <Badge tone="warning">Verify Pending</Badge>
-                          )}
-                          {row.survey_verify_date && (
-                            <span style={{ fontSize: 10, color: 'var(--ax-text-muted)' }}>
-                              {formatDate(row.survey_verify_date)}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Created By */}
-                      <td className="ax-table__td" style={{ fontSize: 12 }}>
-                        {cleanText(row.created_by) || DASH}
                       </td>
 
                       {/* Actions */}

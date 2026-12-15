@@ -1055,9 +1055,6 @@ export function Bihar_Installation_ULA_RequestAccept() {
                           <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                             {getVendor(item) || `Vendor #${item.vendor || item.id}`}
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: 2 }}>
-                            Assign ID: #{item.id}
-                          </div>
                         </td>
 
                         {/* 3. Assign Date */}

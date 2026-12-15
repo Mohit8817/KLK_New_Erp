@@ -1624,27 +1624,40 @@ export function SWPViewPayment() {
                       {/* 4. Invoice */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {invoiceUrl ? (
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--ghost ax-btn--xs"
-                              style={{ color: '#2563eb', fontWeight: 600, padding: '2px 6px' }}
-                              onClick={() => openPreview(invoiceUrl, `Invoice Claim #${row.id}`)}
-                              title="Preview Invoice"
-                            >
-                              View
-                            </button>
+                          /\.pdf(\?|$)/i.test(invoiceUrl) ? (
                             <a
                               href={invoiceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="ax-btn ax-btn--ghost ax-btn--xs"
-                              style={{ color: '#0284c7', fontSize: 11, padding: '2px 4px' }}
-                              title="Open Invoice in new tab"
+                              style={{ color: '#0284c7', fontSize: 11, padding: '2px 6px', fontWeight: 600 }}
+                              title="Open Invoice PDF"
                             >
-                              ↗
+                              📄 PDF
                             </a>
-                          </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openPreview(invoiceUrl, `Invoice Claim #${row.id}`)}
+                              title="Click to preview invoice image"
+                              style={{
+                                background: 'none',
+                                border: '1px solid var(--ax-border, #e2e8f0)',
+                                borderRadius: 4,
+                                padding: 0,
+                                cursor: 'pointer',
+                                display: 'inline-block',
+                                lineHeight: 0,
+                                overflow: 'hidden',
+                              }}
+                            >
+                              <img
+                                src={invoiceUrl}
+                                alt={`Invoice Claim #${row.id}`}
+                                style={{ width: 40, height: 40, objectFit: 'cover', display: 'block' }}
+                              />
+                            </button>
+                          )
                         ) : (
                           <span style={{ color: 'var(--ax-text-muted)', fontSize: '12px' }}>—</span>
                         )}
@@ -1709,12 +1722,48 @@ export function SWPViewPayment() {
 
                       {/* 13. Action */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown
-                          canEdit={!isApproved}
-                          invoiceUrl={invoiceUrl}
-                          onViewDetails={() => setViewingPaymentClaim(row)}
-                          onEditClaim={() => handleOpenEdit(row.id)}
-                        />
+                        {isApproved ? (
+                          <span
+                            className="ax-badge ax-badge--soft"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              padding: '5px 11px',
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              color: 'var(--ax-text-muted, #64748b)',
+                              background: 'var(--ax-surface-subtle, #f1f5f9)',
+                              border: '1px solid var(--ax-border, #cbd5e1)',
+                              borderRadius: 6,
+                              cursor: 'not-allowed',
+                              userSelect: 'none',
+                            }}
+                            title="Claim has been approved. Action is locked."
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              style={{ width: 13, height: 13, color: '#64748b' }}
+                              aria-hidden="true"
+                            >
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            <span>Locked</span>
+                          </span>
+                        ) : (
+                          <RowActionDropdown
+                            canEdit={true}
+                            invoiceUrl={invoiceUrl}
+                            onViewDetails={() => setViewingPaymentClaim(row)}
+                            onEditClaim={() => handleOpenEdit(row.id)}
+                          />
+                        )}
                       </td>
                     </tr>
                   );

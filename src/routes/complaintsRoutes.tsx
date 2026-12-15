@@ -115,6 +115,13 @@ const TripuraSHLDashboard = lazy(() => import('../components/Complaints/tripura/
 const TripuraSHLAdd = lazy(() => import('../components/Complaints/tripura/SHL/AddComplaint'));
 const TripuraSHLView = lazy(() => import('../components/Complaints/tripura/SHL/ViewComplaint'));
 
+// ═══════════════════════════════════════════════════════════════════════════
+// COMPLAINTS PORTAL: GOA
+// ═══════════════════════════════════════════════════════════════════════════
+const GoaSRTDashboard = lazy(() => import('../components/Complaints/goa/SRT/Dashboard'));
+const GoaSRTAdd = lazy(() => import('../components/Complaints/goa/SRT/AddComplaint'));
+const GoaSRTView = lazy(() => import('../components/Complaints/goa/SRT/ViewComplaint'));
+
 const complaintsRoutesMap: Record<string, PageComponent> = {
   // Dashboard
   'complaint-dashboard': ComplaintsDashboard,
@@ -210,6 +217,11 @@ const complaintsRoutesMap: Record<string, PageComponent> = {
   'shl-complaint-dashboard/tripura': TripuraSHLDashboard,
   'tripura-shl-complaint': TripuraSHLAdd,
   'view-tripura-shl-complaint': TripuraSHLView,
+
+  // Goa
+  'srt-complaint-dashboard/goa': GoaSRTDashboard,
+  'goa-srt-complaint': GoaSRTAdd,
+  'view-goa-srt-complaint': GoaSRTView,
 };
 
 export const complaintsRoutes: ReactElement[] = [

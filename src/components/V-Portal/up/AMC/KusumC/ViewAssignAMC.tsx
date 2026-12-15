@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import {
   UpAmcTablePage,
   DocThumb,
   resolveUpMediaUrl,
   amcStatusCol,
+  ApplicantSitesCell,
+  AssignedSitesModal,
+  getApplicantNames,
   type AmcColumn,
   type CellCtx,
   type DetailField,
@@ -10,10 +14,19 @@ import {
 import { upKusumCAmcApi } from '../../up-services';
 
 export function UP_AMC_KusumC_ViewAssignAMC() {
+  const [sitesModal, setSitesModal] = useState<{ row: any; site?: any } | null>(null);
+
   const fetchAssigned = async () => {
-    const res = await upKusumCAmcApi.fetchViewAssignSite();
-    if (!res || !res.status || !Array.isArray(res.data)) return [];
-    return res.data;
+    const res: any = await upKusumCAmcApi.fetchViewAssignSite();
+    if (!res || !res.status) return [];
+    const list = Array.isArray(res.assigns)
+      ? res.assigns
+      : Array.isArray(res.data)
+      ? res.data
+      : res.data && typeof res.data === 'object'
+      ? [res.data]
+      : [];
+    return list;
   };
 
   const columns: AmcColumn<any>[] = [
@@ -75,11 +88,8 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
     },
     {
       header: 'Applicant Name',
-      cell: (r: any) => {
-        const name = r.applicant_name || r.farmer_name || r.beneficiary_name || r.f_farmer_name || r.site_name || '—';
-        return <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{name}</span>;
-      },
-      exportValue: (r: any) => r.applicant_name || r.farmer_name || r.beneficiary_name || r.f_farmer_name || r.site_name || '—',
+      cell: (r: any) => <ApplicantSitesCell row={r} variant="kusum" onOpen={(row, site) => setSitesModal({ row, site })} />,
+      exportValue: (r: any) => getApplicantNames(r),
     },
     {
       header: 'Site Count',
@@ -169,10 +179,10 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
       header: 'Assigned Vendor',
       cell: (r: any) => (
         <span style={{ fontWeight: 500 }}>
-          {r.vendor_name || r.assigned_vendor || r.vendor || '—'}
+          {r.vendors?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—'}
         </span>
       ),
-      exportValue: (r: any) => String(r.vendor_name || r.assigned_vendor || r.vendor || '—'),
+      exportValue: (r: any) => String(r.vendors?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—'),
     },
     {
       header: 'Created By',
@@ -199,6 +209,7 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
     r.assign_date,
     r.vendor,
     r.vendor_name,
+    r.vendors?.name,
     r.created_by,
     r.site_id,
   ];
@@ -228,7 +239,7 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
     },
     { label: 'Remarks', value: r.remarks || '—' },
     { label: 'Assigned Date', value: r.assign_date ? String(r.assign_date).split('T')[0] : (r.assigned_date ? String(r.assigned_date).split('T')[0] : '—') },
-    { label: 'Assigned Vendor', value: String(r.vendor_name || r.assigned_vendor || r.vendor || '—') },
+    { label: 'Assigned Vendor', value: String(r.vendors?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—') },
     { label: 'Created By', value: String(r.created_by || '—') },
     { label: 'Volume', value: r.volume || '—' },
     { label: 'Company ID', value: r.company_id || '—' },
@@ -236,31 +247,40 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
   ];
 
   return (
-    <UpAmcTablePage
-      title="UP Kusum C — View Assign AMC"
-      subtitle="View all assigned AMC sites, schedules, documents and vendor allocations for PM Kusum Component-C"
-      breadcrumbs={[
-        { label: 'Home', href: '/v' },
-        { label: 'UP AMC' },
-        { label: 'Kusum C' },
-        { label: 'View Assign AMC' },
-      ]}
-      addLink="/v/up/kusumc/amc/assign-site"
-      addLabel="Pending AMC"
-      cardTitle="Assigned Kusum C AMC Sites"
-      searchPlaceholder="Search type, project, state, district, vendor, remarks…"
-      loadingText="Loading assigned Kusum C AMC sites…"
-      emptyMessage="No Kusum C AMC assignments found."
-      fetchData={fetchAssigned}
-      columns={columns}
-      searchFields={searchFields}
-      detailEyebrow="Assigned Kusum C AMC Details"
-      detailTitle={(r: any) => `Assignment #${r.id} — ${r.applicant_name || r.farmer_name || r.project || 'Kusum C'}`}
-      detailFields={detailFields}
-      exportName="up_kusumc_view_assign_amc"
-      exportTitle="UP Kusum C View Assign AMC"
-      hideActionColumn
-    />
+    <>
+      <UpAmcTablePage
+        title="UP Kusum C — View Assign AMC"
+        subtitle="View all assigned AMC sites, schedules, documents and vendor allocations for PM Kusum Component-C"
+        breadcrumbs={[
+          { label: 'Home', href: '/v' },
+          { label: 'UP AMC' },
+          { label: 'Kusum C' },
+          { label: 'View Assign AMC' },
+        ]}
+        addLink="/v/up/kusumc/amc/assign-site"
+        addLabel="Pending AMC"
+        cardTitle="Assigned Kusum C AMC Sites"
+        searchPlaceholder="Search type, project, state, district, vendor, remarks…"
+        loadingText="Loading assigned Kusum C AMC sites…"
+        emptyMessage="No Kusum C AMC assignments found."
+        fetchData={fetchAssigned}
+        columns={columns}
+        searchFields={searchFields}
+        detailEyebrow="Assigned Kusum C AMC Details"
+        detailTitle={(r: any) => `Assignment #${r.id} — ${getApplicantNames(r) !== '—' ? getApplicantNames(r) : r.project || 'Kusum C'}`}
+        detailFields={detailFields}
+        exportName="up_kusumc_view_assign_amc"
+        exportTitle="UP Kusum C View Assign AMC"
+        hideActionColumn
+      />
+      <AssignedSitesModal
+        row={sitesModal?.row ?? null}
+        initialSite={sitesModal?.site ?? null}
+        onClose={() => setSitesModal(null)}
+        variant="kusum"
+        fetchSiteDetails={upKusumCAmcApi.fetchViewDetails}
+      />
+    </>
   );
 }
 

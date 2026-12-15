@@ -917,8 +917,14 @@ export function VPortalSidebar({
         </Link>
       </div>
 
-      {/* ── State Navigation Sections ── */}
-      {V_PORTAL_NAVIGATION.map((sec) => {
+      {/* ── State Navigation Sections (Sorted Alphabetically, Vendor Services at bottom) ── */}
+      {[...V_PORTAL_NAVIGATION]
+        .sort((a, b) => {
+          if (!a.state && b.state) return 1;
+          if (a.state && !b.state) return -1;
+          return a.section.localeCompare(b.section);
+        })
+        .map((sec) => {
         // Enforce permissions: if state has no permitted operations (all 0s), do not show
         if (sec.state && (!isStatePermitted(sec.state) || !canAccessState(sec.state))) {
           return null;

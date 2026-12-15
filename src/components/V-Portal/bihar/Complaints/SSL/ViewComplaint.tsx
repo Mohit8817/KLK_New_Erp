@@ -28,16 +28,17 @@ const DASH = '—';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
 /* ── Status helpers ──
-   Pending = not yet resolved / close_status !== 1
-   Closed  = resolved (close_status === 1) */
+   0 = Pending | 1 = Closed | 2 = Reject */
 const isAssigned = (r: Row) => {
   const a = String((r as any).assigned_to ?? '').trim();
   return a !== '' && a !== '0' && a.toLowerCase() !== 'null';
 };
-const isResolved = (r: Row) => Number(r.close_status) === 1 || Number(r.status) === 1;
+const getStatusCode = (r: Row) => Number(r.close_status ?? r.status ?? 0);
+const isResolved = (r: Row) => getStatusCode(r) === 1;
 const isClosed = (r: Row) => isResolved(r);
-const isLocked = (r: Row) => isAssigned(r) || isResolved(r);
-const statusLabel = (r: Row) => (isClosed(r) ? 'Closed' : isAssigned(r) ? 'Assigned' : 'Pending');
+const isRejected = (r: Row) => getStatusCode(r) === 2;
+const isLocked = (r: Row) => isAssigned(r) || isResolved(r) || isRejected(r);
+const statusLabel = (r: Row) => (isClosed(r) ? 'Closed' : isRejected(r) ? 'Reject' : isAssigned(r) ? 'Assigned' : 'Pending');
 
 /* ───────── Responsive page CSS (Exact matching Bihar SSL AMC Reference) ───────── */
 const PAGE_CSS = `
@@ -1126,19 +1127,44 @@ export function Bihar_Complaint_SSL_ViewComplaint() {
                           {/* 26. Document */}
                           <td className="ax-table__td">
                             {docUrl ? (
-                              <button
-                                type="button"
-                                className="ax-btn ax-btn--ghost ax-btn--xs"
-                                onClick={() => setPreviewImage({ src: docUrl, title: `Complaint ${item.complaint_id} Document` })}
-                                title="Click to view photograph / document"
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', color: 'var(--ax-accent)' }}
-                              >
-                                <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2}>
-                                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                  <polyline points="14 2 14 8 20 8" />
-                                </svg>
-                                <span>View</span>
-                              </button>
+                              /\.pdf(\?|$)/i.test(String(docPath)) ? (
+                                <a
+                                  href={docUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="ax-btn ax-btn--ghost ax-btn--xs"
+                                  style={{ color: 'var(--ax-accent)', fontWeight: 600 }}
+                                >
+                                  View PDF ↗
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewImage({ src: docUrl, title: `Complaint ${item.complaint_id} Document` })}
+                                  title="Click to view photograph / document"
+                                  style={{
+                                    border: 0,
+                                    background: 'transparent',
+                                    padding: 0,
+                                    cursor: 'zoom-in',
+                                    display: 'inline-block',
+                                  }}
+                                >
+                                  <img
+                                    src={docUrl}
+                                    alt="Document"
+                                    style={{
+                                      width: 34,
+                                      height: 34,
+                                      objectFit: 'cover',
+                                      borderRadius: 0,
+                                      border: '1px solid var(--ax-border, #e2e8f0)',
+                                      background: 'var(--ax-surface-subtle, #f8fafc)',
+                                      display: 'block',
+                                    }}
+                                  />
+                                </button>
+                              )
                             ) : (
                               DASH
                             )}
@@ -1146,7 +1172,7 @@ export function Bihar_Complaint_SSL_ViewComplaint() {
 
                           {/* 27. Complaint Status */}
                           <td className="ax-table__td">
-                            <span className={`ax-badge ax-badge--soft ax-badge--pill ${closed ? 'ax-badge--success' : assigned ? 'ax-badge--info' : 'ax-badge--warning'}`}>
+                            <span className={`ax-badge ax-badge--soft ax-badge--pill ${closed ? 'ax-badge--success' : isRejected(item) ? 'ax-badge--danger' : assigned ? 'ax-badge--info' : 'ax-badge--warning'}`}>
                               <span className="ax-badge__dot" />
                               {statusLabel(item)}
                             </span>

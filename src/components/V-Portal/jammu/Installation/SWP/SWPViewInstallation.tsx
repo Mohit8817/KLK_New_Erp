@@ -40,45 +40,49 @@ const VerifyBadge = ({ value, raw }: { value?: number; raw?: any }) => {
 
 const DocStatusBadge = ({ status, docUrl }: { status?: number; docUrl?: string }) => {
   const s = Number(status ?? 0);
+  const linkNode = docUrl ? (
+    <a
+      href={docUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="ax-btn ax-btn--ghost ax-btn--xs"
+      style={{ padding: '2px 4px', fontSize: 11, color: '#2563eb' }}
+      title="View HOC document"
+    >
+      ↗
+    </a>
+  ) : null;
+
   if (s === 2) {
     return (
       <span className="ax-cluster" style={{ gap: 4, justifyContent: 'center' }}>
         <Badge tone="success">Approved</Badge>
-        {docUrl && (
-          <a
-            href={docUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="ax-btn ax-btn--ghost ax-btn--xs"
-            style={{ padding: '2px 4px', fontSize: 11, color: '#2563eb' }}
-            title="View HOC document"
-          >
-            ↗
-          </a>
-        )}
+        {linkNode}
       </span>
     );
   }
-  if (s === 1 || docUrl) {
+  if (s === 3) {
+    return (
+      <span className="ax-cluster" style={{ gap: 4, justifyContent: 'center' }}>
+        <Badge tone="danger">Rejected</Badge>
+        {linkNode}
+      </span>
+    );
+  }
+  if (s === 1) {
     return (
       <span className="ax-cluster" style={{ gap: 4, justifyContent: 'center' }}>
         <Badge tone="info">Submitted</Badge>
-        {docUrl && (
-          <a
-            href={docUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="ax-btn ax-btn--ghost ax-btn--xs"
-            style={{ padding: '2px 4px', fontSize: 11, color: '#2563eb' }}
-            title="View HOC document"
-          >
-            ↗
-          </a>
-        )}
+        {linkNode}
       </span>
     );
   }
-  return <Badge tone="neutral">Not Submitted</Badge>;
+  return (
+    <span className="ax-cluster" style={{ gap: 4, justifyContent: 'center' }}>
+      <Badge tone="warning">Pending</Badge>
+      {linkNode}
+    </span>
+  );
 };
 
 const ClaimBadge = ({ status }: { status?: number }) => {
@@ -1316,7 +1320,7 @@ export function SWPViewInstallation() {
       { header: 'Remarks', accessor: (r: any) => r.inst_remarks || r.remarks || DASH },
       { header: 'Verify Status', accessor: (r: any) => (Number(r.inst_verify_status) === 1 ? 'Approved' : Number(r.inst_verify_status) === 2 ? 'Rejected' : 'Pending') },
       { header: 'Verify Remarks', accessor: (r: any) => r.inst_verify_remarks || DASH },
-      { header: 'Document Status', accessor: (r: any) => (Number(r.inst_doc_status) === 2 ? 'Approved' : Number(r.inst_doc_status) === 1 || r.inst_doc ? 'Submitted' : 'Not Submitted') },
+      { header: 'Document Status', accessor: (r: any) => (Number(r.inst_doc_status) === 2 ? 'Approved' : Number(r.inst_doc_status) === 3 ? 'Rejected' : Number(r.inst_doc_status) === 1 ? 'Submitted' : 'Pending') },
       { header: 'Document Remarks', accessor: (r: any) => r.inst_doc_remarks || DASH },
       { header: 'Doc Verify Remarks', accessor: (r: any) => r.inst_doc_verify_remarks || DASH },
       { header: 'Claim Status', accessor: (r: any) => (Number(r.inst_claim_status) === 2 ? 'Approved' : Number(r.inst_claim_status) === 3 ? 'Rejected' : Number(r.inst_claim_status) === 1 ? 'Raised' : 'Not Raised') },

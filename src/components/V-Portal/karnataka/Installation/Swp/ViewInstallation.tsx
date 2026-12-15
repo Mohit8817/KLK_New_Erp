@@ -988,29 +988,27 @@ function KpiCard({
 // Columns for Karnataka SWP Completed Installation Register
 const COMMON_HEADERS = [
   'Sr. No.',
+  'Pdf',
   'State',
   'District',
-  'Block / Village',
-  'Farmer Name',
-  'Contact Number',
-  'Pump Capacity',
-  'Pump Type',
-  'Controller No.',
-  'Pump No.',
-  'Motor No.',
+  'Block',
+  'Village',
+  'Applicant Name',
   'IMEI No.',
-  'Module Serials',
-  'Module Photo',
-  'Controller Photo',
-  'Structure Photo',
-  'Running Water Photo',
-  'Foundation Photo',
-  'Latitude',
-  'Longitude',
-  'Remark',
+  'Controller No.',
+  'Module Serial No.',
+  'Foundation Image',
+  'Module With Farmer Image',
+  'Controller with Farmer Image',
+  'Structure with Farmer Image',
+  'Running Water With Farmer Image',
+  'Remarks',
   'Verify Status',
+  'Verify Remarks',
   'Document Status',
+  'Doc Verify Remarks',
   'Claim Status',
+  'Payment Status',
   'Action',
 ];
 
@@ -1055,6 +1053,53 @@ export function KarnatakaViewInstallation() {
 
   // Toast / feedback message
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
+  const [pdfLoadingId, setPdfLoadingId] = useState<number | string | null>(null);
+
+  const handleOpenBillingPdf = useCallback(async (siteId: number | string) => {
+    setPdfLoadingId(siteId);
+    try {
+      const res = await karnatakaSwpService.getBillingDocument(siteId);
+      const filename = res.filename || `Karnataka_SWP_Billing_${siteId}.pdf`;
+
+      const triggerDownload = (href: string, revokeAfter = false) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (revokeAfter) {
+          window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+        }
+      };
+
+      if (res.blob) {
+        const blobUrl = URL.createObjectURL(res.blob);
+        triggerDownload(blobUrl, true);
+        setToastMsg({ type: 'success', text: `Billing PDF downloaded for site #${siteId}.` });
+      } else if (res.pdf_url) {
+        triggerDownload(res.pdf_url);
+        setToastMsg({ type: 'success', text: `Billing PDF downloaded for site #${siteId}.` });
+      } else if (res.pdf_base64) {
+        const base64Clean = res.pdf_base64.replace(/^data:application\/pdf;base64,/, '');
+        const byteChars = atob(base64Clean);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+        const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
+        triggerDownload(blobUrl, true);
+        setToastMsg({ type: 'success', text: `Billing PDF downloaded for site #${siteId}.` });
+      } else {
+        setToastMsg({ type: 'danger', text: `No billing PDF returned for site #${siteId}.` });
+      }
+    } catch (err: any) {
+      setToastMsg({ type: 'danger', text: err?.message || `Failed to download billing PDF for site #${siteId}.` });
+    } finally {
+      setPdfLoadingId(null);
+    }
+  }, []);
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -1637,9 +1682,6 @@ export function KarnatakaViewInstallation() {
               )}
               {!loading &&
                 paginatedData.map((row, index) => {
-                  const lat = txt(row, 'latitude') || txt(row, 'inst_latitude');
-                  const lng = txt(row, 'longitude') || txt(row, 'inst_longitude');
-                  const hasGeo = lat !== '' && lng !== '' && !Number.isNaN(Number(lat)) && !Number.isNaN(Number(lng));
                   const farmerLabel = row.f_farmer_name || row.farmer_name || `Site ${row.id}`;
                   const docUrl = resolveKarnatakaMediaUrl(row.inst_doc || row.document || row.doc_file);
                   const moduleImg = row.module_image || row.module_photo;
@@ -1657,30 +1699,46 @@ export function KarnatakaViewInstallation() {
                   const dStatus = Number(row.inst_doc_status ?? row.document_status ?? 0);
                   const cStatus = Number(row.inst_claim_status ?? row.claim_status ?? 0);
 
+                  const pStatus = Number(row.inst_pay_status ?? row.pay_status ?? 0);
+                  const verifyRemarks = txt(row, 'inst_verify_remarks') || txt(row, 'verify_remarks');
+                  const docVerifyRemarks = txt(row, 'inst_doc_verify_remarks') || txt(row, 'doc_verify_remarks');
+
                   return (
                     <tr key={row.id} className="ax-table__row">
                       <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + index + 1}</td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          className="ax-btn ax-btn--secondary ax-btn--xs"
+                          onClick={() => handleOpenBillingPdf(row.id)}
+                          disabled={pdfLoadingId === row.id}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            color: '#dc2626',
+                            borderColor: '#fecaca',
+                            background: '#fef2f2',
+                            fontWeight: 600,
+                            fontSize: 11,
+                            padding: '4px 8px',
+                          }}
+                          title="View / Download Billing Document PDF"
+                        >
+                          {pdfLoadingId === row.id ? 'Loading…' : 'PDF'}
+                        </button>
+                      </td>
                       <td className="ax-table__td">{txt(row, 'state') || 'Karnataka'}</td>
                       <td className="ax-table__td"><b>{txt(row, 'district') || DASH}</b></td>
-                      <td className="ax-table__td">
-                        {blockText ? `${blockText}, ` : ''}{txt(row, 'f_village') || txt(row, 'village') || DASH}
-                      </td>
+                      <td className="ax-table__td">{blockText || DASH}</td>
+                      <td className="ax-table__td">{txt(row, 'f_village') || txt(row, 'village') || DASH}</td>
                       <td className="ax-table__td">
                         <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                           {row.f_farmer_name || row.farmer_name || DASH}
                         </span>
                       </td>
-                      <td className="ax-table__td" style={monoCell}>{row.f_contact || row.f_contact_no || row.contact_no || row.contact || DASH}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--asw-primary)' }}>
-                        {row.pump_capacity || (row.hp ? `${row.hp} HP` : DASH)}
-                      </td>
-                      <td className="ax-table__td">
-                        {row.pump_type ? `${row.pump_type}${row.pump_sub_type ? ` - ${row.pump_sub_type}` : ''}` : DASH}
-                      </td>
-                      <td className="ax-table__td" style={monoCell}>{row.controller_no || DASH}</td>
-                      <td className="ax-table__td" style={monoCell}>{row.pump_no || DASH}</td>
-                      <td className="ax-table__td" style={monoCell}>{row.motor_no || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.imei_no || DASH}</td>
+                      <td className="ax-table__td" style={monoCell}>{row.controller_no || DASH}</td>
                       <td
                         className="ax-table__td"
                         style={{
@@ -1794,75 +1852,76 @@ export function KarnatakaViewInstallation() {
                         </div>
                       </td>
 
-                      {/* Photo Thumbnails: NO BORDER RADIUS, Real Candidates, Click-to-Zoom */}
+                      {/* Photo Thumbnails in exact requested order */}
+                      <td className="ax-table__td">
+                        <InstallationThumbnail
+                          src={foundationImg}
+                          alt={`${farmerLabel} - Foundation Image`}
+                          onPreview={openPreview}
+                        />
+                      </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={moduleImg}
-                          alt={`${farmerLabel} - Module Photo`}
+                          alt={`${farmerLabel} - Module With Farmer Image`}
                           onPreview={openPreview}
                         />
                       </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={controllerImg}
-                          alt={`${farmerLabel} - Controller Photo`}
+                          alt={`${farmerLabel} - Controller with Farmer Image`}
                           onPreview={openPreview}
                         />
                       </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={structureImg}
-                          alt={`${farmerLabel} - Structure Photo`}
+                          alt={`${farmerLabel} - Structure with Farmer Image`}
                           onPreview={openPreview}
                         />
                       </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={waterImg}
-                          alt={`${farmerLabel} - Running Water Photo`}
+                          alt={`${farmerLabel} - Running Water With Farmer Image`}
                           onPreview={openPreview}
                         />
                       </td>
-                      <td className="ax-table__td">
-                        <InstallationThumbnail
-                          src={foundationImg}
-                          alt={`${farmerLabel} - Foundation Photo`}
-                          onPreview={openPreview}
-                        />
-                      </td>
-
-                      {/* Geolocation */}
-                      <td className="ax-table__td">
-                        {hasGeo ? (
-                          <a
-                            href={`https://www.google.com/maps?q=${lat},${lng}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{ color: 'var(--ax-primary-default, #2563eb)', textDecoration: 'none', fontWeight: 600 }}
-                            title="Open location in Google Maps"
-                          >
-                            {lat}
-                          </a>
-                        ) : (
-                          lat || DASH
-                        )}
-                      </td>
-                      <td className="ax-table__td">{lng || DASH}</td>
 
                       {/* Remarks */}
                       <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: '12px' }}>
                         {row.inst_remarks || row.remarks || DASH}
                       </td>
 
-                      {/* Status Badges */}
+                      {/* Verify Status & Verify Remarks */}
                       <td className="ax-table__td">
                         <VerifyBadge value={vStatus} raw={row.inst_verify_status ?? row.verify_status} />
                       </td>
+                      <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: '12px' }}>
+                        {verifyRemarks || DASH}
+                      </td>
+
+                      {/* Document Status & Doc Verify Remarks */}
                       <td className="ax-table__td">
                         <DocBadge status={dStatus} docUrl={docUrl} />
                       </td>
+                      <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: '12px' }}>
+                        {docVerifyRemarks || DASH}
+                      </td>
+
+                      {/* Claim Status & Payment Status */}
                       <td className="ax-table__td">
                         <ClaimBadge status={cStatus} />
+                      </td>
+                      <td className="ax-table__td">
+                        {pStatus === 2 ? (
+                          <Badge tone="success">Done</Badge>
+                        ) : pStatus === 1 ? (
+                          <Badge tone="info">Partially</Badge>
+                        ) : (
+                          <Badge tone="warning">Pending</Badge>
+                        )}
                       </td>
 
                       {/* Action: Locked if Verify Status is Approved or Rejected, otherwise RowActionDropdown */}

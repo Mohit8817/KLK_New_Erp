@@ -125,7 +125,7 @@ const DocStatusBadge = ({ value }: { value?: number | string }) => {
   if (n === 2) return <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>;
   if (n === 3) return <span className="ax-badge ax-badge--soft ax-badge--danger">Reject</span>;
   if (n === 1) return <span className="ax-badge ax-badge--soft ax-badge--info">Submitted</span>;
-  return <span className="ax-badge ax-badge--soft ax-badge--neutral">Pending</span>;
+  return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
 };
 
 const getVerifyLabel = (v?: number | string) => {

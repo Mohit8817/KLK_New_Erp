@@ -301,7 +301,7 @@ export function Kashmir_Installation_ClaimRequest() {
       { header: 'Payment 80% Date', accessor: (r) => r.inst_pay80_date || DASH },
       { header: 'Payment 80% Amount', accessor: (r) => String(r.inst_pay80 || DASH) },
       { header: 'Payment 80% Status', accessor: (r) => payStatusLabel(r.inst_pay80_status) },
-      { header: 'Document Submit', accessor: (r) => (Number(r.inst_doc_submit) >= 1 ? 'Submitted' : 'Pending') },
+      { header: 'Document Submit', accessor: (r) => (Number(r.inst_doc_submit) >= 1 ? 'Approved' : 'Pending') },
       { header: 'Payment 20% Date', accessor: (r) => r.inst_pay20_date || DASH },
       { header: 'Payment 20% Amount', accessor: (r) => String(r.inst_pay20 || DASH) },
       { header: 'Payment 20% Status', accessor: (r) => payStatusLabel(r.inst_pay20_status) },
@@ -530,7 +530,7 @@ export function Kashmir_Installation_ClaimRequest() {
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>{payStatusBadge(r.inst_pay80_status)}</td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           {Number(r.inst_doc_submit) >= 1 ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontWeight: 600 }}>Submitted</span>
+                            <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontWeight: 600 }}>Approved</span>
                           ) : (
                             <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ fontWeight: 600 }}>Pending</span>
                           )}

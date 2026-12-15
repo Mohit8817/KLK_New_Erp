@@ -47,10 +47,10 @@ const DocBadge = ({ status }: { status?: number | string; docUrl?: string | null
 
 const ClaimBadge = ({ status }: { status?: number | string }) => {
   const s = Number(status ?? 0);
-  if (s === 1) return <Badge tone="info">Claim Applicable</Badge>;
+  if (s === 1) return <Badge tone="info">Claim Raised</Badge>;
   if (s === 2) return <Badge tone="success">Approved</Badge>;
   if (s === 3) return <Badge tone="danger">Reject</Badge>;
-  return <Badge tone="neutral">Not Applicable</Badge>;
+  return <Badge tone="warning">Pending</Badge>;
 };
 
 const txt = (row: UpKusumCInstalledSiteItem, key: string): string => {
@@ -1444,10 +1444,10 @@ export function UP_Installation_KusumC_StatusView() {
       header: 'Claim Status',
       accessor: (r) => {
         const c = Number(r.inst_claim_status ?? (r as any).claim_status ?? 0);
-        if (c === 1) return 'Claim Applicable';
+        if (c === 1) return 'Claim Raised';
         if (c === 2) return 'Approved';
         if (c === 3) return 'Reject';
-        return 'Not Applicable';
+        return 'Pending';
       },
     },
   ], []);
@@ -1913,50 +1913,6 @@ export function UP_Installation_KusumC_StatusView() {
                       <td className="ax-table__td">
                         <ClaimBadge status={cStatus} />
                       </td>
-
-                      {/* Action: Locked if Verify Status is Approved or Rejected, otherwise RowActionDropdown */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isActionLocked ? (
-                          <span
-                            className="ax-badge ax-badge--soft"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '5px 11px',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              color: 'var(--ax-text-muted, #64748b)',
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              borderRadius: 6,
-                              cursor: 'not-allowed',
-                              userSelect: 'none',
-                            }}
-                            title={`Installation has been ${isVerifyApproved ? 'Approved' : 'Rejected'}. Actions are locked.`}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              style={{ width: 13, height: 13, color: '#64748b' }}
-                              aria-hidden="true"
-                            >
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            <span>Locked</span>
-                          </span>
-                        ) : (
-                          <RowActionDropdown
-                            onEdit={() => navigate(`/v/up/install-kusum-c-site?edit_id=${row.id}`)}
-                            onView={() => setDetailModalItem(row)}
-                          />
-                        )}
-                      </td>
                     </tr>
                   );
                 })}
@@ -2015,7 +1971,7 @@ export function UP_Installation_KusumC_StatusView() {
                 <div className="ula-m-info"><span>Longitude:</span> <b>{detailModalItem.longitude || (detailModalItem as any).inst_longitude || DASH}</b></div>
                 <div className="ula-m-info"><span>Verify Status:</span> <b>{getVerifyVal(detailModalItem) === 1 ? 'Approved' : getVerifyVal(detailModalItem) === 2 ? 'Rejected' : 'Pending'}</b></div>
                 <div className="ula-m-info"><span>Document Status:</span> <b>{Number(detailModalItem.inst_doc_status) === 2 ? 'Approved' : Number(detailModalItem.inst_doc_status) === 3 ? 'Reject' : Number(detailModalItem.inst_doc_status) === 1 ? 'Submitted' : 'Pending'}</b></div>
-                <div className="ula-m-info"><span>Claim Status:</span> <b>{Number(detailModalItem.inst_claim_status) === 1 ? 'Claim Applicable' : Number(detailModalItem.inst_claim_status) === 2 ? 'Approved' : Number(detailModalItem.inst_claim_status) === 3 ? 'Reject' : 'Not Applicable'}</b></div>
+                <div className="ula-m-info"><span>Claim Status:</span> <b>{Number(detailModalItem.inst_claim_status) === 1 ? 'Claim Raised' : Number(detailModalItem.inst_claim_status) === 2 ? 'Approved' : Number(detailModalItem.inst_claim_status) === 3 ? 'Reject' : 'Pending'}</b></div>
               </div>
 
               {/* Module Serials */}

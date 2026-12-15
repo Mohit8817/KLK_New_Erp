@@ -1,8 +1,7 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+﻿import { CommonViewTaskAssign } from '../../../shared';
 
 export function ViewTaskAssign() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['karnataka.other.task-assign.view']} />;
+  return <CommonViewTaskAssign state="karnataka" />;
 }
 
 export default ViewTaskAssign;
-

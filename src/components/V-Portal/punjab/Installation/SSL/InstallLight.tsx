@@ -602,22 +602,31 @@ export function Punjab_Installation_SSL_InstallLight() {
   // Camera Barcode Scanner Modal State
   const [scannerTarget, setScannerTarget] = useState<'uuid' | 'panel' | 'battery' | 'light' | null>(null);
 
-  // Photo Files & Previews (2 photos for Punjab SSL)
+  // Photo Files & Previews (4 required photos for Punjab SSL)
   const [files, setFiles] = useState<{
     light_file: File | null;
+    panel_image: File | null;
+    battery_serial_image: File | null;
     light_file2: File | null;
   }>({
     light_file: null,
+    panel_image: null,
+    battery_serial_image: null,
     light_file2: null,
   });
 
   const [previews, setPreviews] = useState<{
     light_file: string;
+    panel_image: string;
+    battery_serial_image: string;
     light_file2: string;
   }>({
     light_file: '',
+    panel_image: '',
+    battery_serial_image: '',
     light_file2: '',
   });
+  const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
 
   // UI State
   const [submitting, setSubmitting] = useState(false);
@@ -692,8 +701,8 @@ export function Punjab_Installation_SSL_InstallLight() {
         setLatitude('');
         setLongitude('');
         setRemarks('');
-        setFiles({ light_file: null, light_file2: null });
-        setPreviews({ light_file: '', light_file2: '' });
+        setFiles({ light_file: null, panel_image: null, battery_serial_image: null, light_file2: null });
+        setPreviews({ light_file: '', panel_image: '', battery_serial_image: '', light_file2: '' });
       }
     } catch (err: any) {
       console.error('[Punjab SSL Installation] fetchLightDetail error:', err);
@@ -735,6 +744,12 @@ export function Punjab_Installation_SSL_InstallLight() {
           if (detail.light_file) {
             setPreviews((p) => ({ ...p, light_file: resolvePunjabMediaUrl(detail.light_file) }));
           }
+          if (detail.panel_image) {
+            setPreviews((p) => ({ ...p, panel_image: resolvePunjabMediaUrl(detail.panel_image) }));
+          }
+          if (detail.battery_serial_image) {
+            setPreviews((p) => ({ ...p, battery_serial_image: resolvePunjabMediaUrl(detail.battery_serial_image) }));
+          }
           if (detail.light_file2) {
             setPreviews((p) => ({ ...p, light_file2: resolvePunjabMediaUrl(detail.light_file2) }));
           }
@@ -769,6 +784,7 @@ export function Punjab_Installation_SSL_InstallLight() {
       (pos) => {
         setLatitude(String(pos.coords.latitude.toFixed(6)));
         setLongitude(String(pos.coords.longitude.toFixed(6)));
+        setLocationAccuracy(pos.coords.accuracy ? Math.round(pos.coords.accuracy) : null);
         setGettingLocation(false);
       },
       (err) => {
@@ -847,12 +863,22 @@ export function Punjab_Installation_SSL_InstallLight() {
 
     if (!isEditMode) {
       if (!files.light_file) {
-        setFeedback({ type: 'danger', text: 'Light Installation Photo 1 is required.' });
+        setFeedback({ type: 'danger', text: 'Light File is required.' });
+        scrollTo(sec3);
+        return;
+      }
+      if (!files.panel_image) {
+        setFeedback({ type: 'danger', text: 'Panel Image is required.' });
+        scrollTo(sec3);
+        return;
+      }
+      if (!files.battery_serial_image) {
+        setFeedback({ type: 'danger', text: 'Battery Serial Image is required.' });
         scrollTo(sec3);
         return;
       }
       if (!files.light_file2) {
-        setFeedback({ type: 'danger', text: 'Light Installation Photo 2 is required.' });
+        setFeedback({ type: 'danger', text: 'Pole with Light photo (Light File 2) is required.' });
         scrollTo(sec3);
         return;
       }
@@ -896,6 +922,12 @@ export function Punjab_Installation_SSL_InstallLight() {
 
       if (files.light_file) {
         fd.append('light_file', files.light_file);
+      }
+      if (files.panel_image) {
+        fd.append('panel_image', files.panel_image);
+      }
+      if (files.battery_serial_image) {
+        fd.append('battery_serial_image', files.battery_serial_image);
       }
       if (files.light_file2) {
         fd.append('light_file2', files.light_file2);
@@ -1136,6 +1168,27 @@ export function Punjab_Installation_SSL_InstallLight() {
                 onChange={() => {}}
                 disabled
               />
+              <FloatingInput
+                label="Phase"
+                name="phase_display"
+                value={siteDetail?.phase || ''}
+                onChange={() => {}}
+                disabled
+              />
+              <FloatingInput
+                label="Work Order No."
+                name="wo_no_display"
+                value={siteDetail?.wo_no || ''}
+                onChange={() => {}}
+                disabled
+              />
+              <FloatingInput
+                label="Ward No."
+                name="ward_no_display"
+                value={siteDetail?.ward_no ? String(siteDetail.ward_no) : ''}
+                onChange={() => {}}
+                disabled
+              />
               {siteDetail?.address && (
                 <FloatingInput
                   label="Address"
@@ -1253,9 +1306,24 @@ export function Punjab_Installation_SSL_InstallLight() {
             </div>
 
             {/* Grid 3: GPS Coordinates & Remarks */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--ax-text-muted)' }}>
+                {locationAccuracy !== null
+                  ? `Location captured (accuracy about ${locationAccuracy} m)`
+                  : 'Captured from your device. Stand next to the pole before refreshing.'}
+              </span>
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary ax-btn--xs"
+                onClick={() => detectLocation()}
+                disabled={gettingLocation}
+              >
+                {gettingLocation ? 'Refreshing...' : 'Refresh location'}
+              </button>
+            </div>
             <div className="ax-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '16px' }}>
               <FloatingInput
-                label="Installation Latitude"
+                label="Latitude"
                 name="latitude"
                 value={latitude}
                 onChange={() => {}}
@@ -1265,7 +1333,7 @@ export function Punjab_Installation_SSL_InstallLight() {
               />
 
               <FloatingInput
-                label="Installation Longitude"
+                label="Longitude"
                 name="longitude"
                 value={longitude}
                 onChange={() => {}}
@@ -1275,19 +1343,19 @@ export function Punjab_Installation_SSL_InstallLight() {
               />
 
               <FloatingInput
-                label="Installation Remarks"
+                label="Remarks"
                 name="remarks"
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
-                placeholder="Enter Remarks"
+                placeholder="Enter remarks"
               />
             </div>
 
-            {/* Grid 4: Light Installation Photos (2 photos for Punjab SSL) */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginTop: '8px' }}>
+            {/* Grid 4: Light Installation Photos (4 required photos for Punjab SSL) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginTop: '8px' }}>
               <UploadDropzone
                 id="light_file"
-                label="Light Installation Photo 1"
+                label="Light image"
                 required={!isEditMode}
                 file={files.light_file}
                 preview={previews.light_file}
@@ -1299,8 +1367,34 @@ export function Punjab_Installation_SSL_InstallLight() {
               />
 
               <UploadDropzone
+                id="panel_image"
+                label="Panel image"
+                required={!isEditMode}
+                file={files.panel_image}
+                preview={previews.panel_image}
+                onSelect={(f) => {
+                  setFiles((prev) => ({ ...prev, panel_image: f }));
+                  setPreviews((prev) => ({ ...prev, panel_image: URL.createObjectURL(f) }));
+                }}
+                onRemove={() => removeFile('panel_image')}
+              />
+
+              <UploadDropzone
+                id="battery_serial_image"
+                label="Battery serial image"
+                required={!isEditMode}
+                file={files.battery_serial_image}
+                preview={previews.battery_serial_image}
+                onSelect={(f) => {
+                  setFiles((prev) => ({ ...prev, battery_serial_image: f }));
+                  setPreviews((prev) => ({ ...prev, battery_serial_image: URL.createObjectURL(f) }));
+                }}
+                onRemove={() => removeFile('battery_serial_image')}
+              />
+
+              <UploadDropzone
                 id="light_file2"
-                label="Light Installation Photo 2"
+                label="Pole with light"
                 required={!isEditMode}
                 file={files.light_file2}
                 preview={previews.light_file2}

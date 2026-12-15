@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import {
   UpAmcTablePage,
   DocThumb,
   resolveUpMediaUrl,
+  ApplicantSitesCell,
+  AssignedSitesModal,
+  getApplicantNames,
   type AmcColumn,
   type CellCtx,
   type DetailField,
@@ -39,6 +43,8 @@ const formatDate = (val?: string) => {
 };
 
 export function UP_AMC_Offgrid_ViewAssignAMC() {
+  const [sitesModal, setSitesModal] = useState<{ row: any; site?: any } | null>(null);
+
   const fetchAssigned = async () => {
     let res: any;
     try {
@@ -47,10 +53,14 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
       console.error('[Offgrid AMC] fetchViewAssignSite error:', e);
     }
 
-    const rawList = Array.isArray(res?.data)
+    const rawList = Array.isArray(res?.assigns)
+      ? res.assigns
+      : Array.isArray(res?.data)
       ? res.data
       : Array.isArray(res?.data?.data)
       ? res.data.data
+      : res?.data && typeof res.data === 'object'
+      ? [res.data]
       : Array.isArray(res)
       ? res
       : [];
@@ -91,6 +101,11 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
         </span>
       ),
       exportValue: (r: any) => r.district || '—',
+    },
+    {
+      header: 'Applicant Name',
+      cell: (r: any) => <ApplicantSitesCell row={r} variant="solar" onOpen={(row, site) => setSitesModal({ row, site })} />,
+      exportValue: (r: any) => getApplicantNames(r),
     },
     {
       header: 'Volume',
@@ -173,6 +188,15 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
       exportValue: (r: any) => (r.file ? resolveUpMediaUrl(r.file) : '—'),
     },
     {
+      header: 'Assigned Vendor',
+      cell: (r: any) => (
+        <span style={{ fontWeight: 500 }}>
+          {r.vendors?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—'}
+        </span>
+      ),
+      exportValue: (r: any) => String(r.vendors?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—'),
+    },
+    {
       header: 'Remarks',
       cell: (r: any) => (
         <span
@@ -218,6 +242,9 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
     r.site_count,
     r.beneficiary_name,
     r.site_name,
+    r.vendors?.name,
+    r.vendor_name,
+    r.vendor,
   ];
 
   const detailFields = (r: any): DetailField[] => [
@@ -231,6 +258,7 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
     { label: 'AMC Frequency', value: formatAmcType(r.amc_type) },
     { label: 'AMC Schedule Date', value: formatDate(r.amc_date) },
     { label: 'Assign Date', value: formatDate(r.assign_date) },
+    { label: 'Assigned Vendor', value: String(r.vendors?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—') },
     {
       label: 'Work Order / File',
       value: r.file ? (
@@ -247,31 +275,40 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
   ];
 
   return (
-    <UpAmcTablePage
-      title="UP Offgrid Solar — Assigned AMC Sites"
-      subtitle="View all standalone off-grid solar power installations assigned to your account for AMC"
-      breadcrumbs={[
-        { label: 'Home', href: '/v' },
-        { label: 'UP AMC' },
-        { label: 'Offgrid' },
-        { label: 'View Assigned AMC' },
-      ]}
-      addLink="/v/up/offgrid/amc/assign-site"
-      addLabel="Pending AMC"
-      cardTitle="Assigned Offgrid Solar Sites"
-      searchPlaceholder="Search assignment ID, district, volume, AMC type, remarks…"
-      loadingText="Loading assigned Offgrid solar sites…"
-      emptyMessage="No Offgrid sites currently assigned for AMC."
-      fetchData={fetchAssigned}
-      columns={columns}
-      searchFields={searchFields}
-      detailEyebrow="Assigned Offgrid Site Details"
-      detailTitle={(r: any) => r.beneficiary_name || `Offgrid AMC Assignment #${r.id} (${r.district || 'UP'})`}
-      detailFields={detailFields}
-      exportName="up_offgrid_assigned_sites"
-      exportTitle="UP Offgrid Solar Assigned AMC Sites"
-      hideActionColumn
-    />
+    <>
+      <UpAmcTablePage
+        title="UP Offgrid Solar — Assigned AMC Sites"
+        subtitle="View all standalone off-grid solar power installations assigned to your account for AMC"
+        breadcrumbs={[
+          { label: 'Home', href: '/v' },
+          { label: 'UP AMC' },
+          { label: 'Offgrid' },
+          { label: 'View Assigned AMC' },
+        ]}
+        addLink="/v/up/offgrid/amc/assign-site"
+        addLabel="Pending AMC"
+        cardTitle="Assigned Offgrid Solar Sites"
+        searchPlaceholder="Search assignment ID, district, volume, AMC type, remarks…"
+        loadingText="Loading assigned Offgrid solar sites…"
+        emptyMessage="No Offgrid sites currently assigned for AMC."
+        fetchData={fetchAssigned}
+        columns={columns}
+        searchFields={searchFields}
+        detailEyebrow="Assigned Offgrid Site Details"
+        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Offgrid AMC Assignment #${r.id} (${r.district || 'UP'})`)}
+        detailFields={detailFields}
+        exportName="up_offgrid_assigned_sites"
+        exportTitle="UP Offgrid Solar Assigned AMC Sites"
+        hideActionColumn
+      />
+      <AssignedSitesModal
+        row={sitesModal?.row ?? null}
+        initialSite={sitesModal?.site ?? null}
+        onClose={() => setSitesModal(null)}
+        variant="solar"
+        fetchSiteDetails={upOffgridAmcApi.fetchViewDetails}
+      />
+    </>
   );
 }
 

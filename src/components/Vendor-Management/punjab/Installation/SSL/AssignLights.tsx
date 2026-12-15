@@ -1331,7 +1331,7 @@ export function AssignLights() {
                           {cleanStr(b.block)}
                         </option>
                       ))}
-                      <option value="__CUSTOM__">+ Enter Block Manually</option>
+                   
                     </select>
                     <label htmlFor="block_select" className="ax-float__label floating">
                       Block <span style={{ color: '#ef4444' }}>*</span>

@@ -519,13 +519,18 @@ export function Arunachal_Installation_SHL_Dashboard() {
   // Export Columns definition for District Table
   const districtCols: ExportColumn<ArunachalDistrictwise>[] = useMemo(() => [
     { header: 'District', accessor: 'district' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Installed Sites', accessor: 'complete' },
-    { header: 'Pending Sites', accessor: 'pending' },
+    { header: 'Total Light', accessor: 'site_count' },
+    { header: 'Total Assigned', accessor: 'site_assigned' },
+    { header: 'Total Installed', accessor: 'complete' },
+    { header: 'Pending Installation', accessor: 'pending' },
     { header: 'Verify Approved', accessor: 'verify_approved' },
     { header: 'Verify Pending', accessor: 'verify_pending' },
-    { header: 'Claim Applicable', accessor: 'claim_applicable' },
-    { header: 'Payment Settled', accessor: 'inst_pay_done' },
+    { header: 'Verify Reject', accessor: 'verify_reject' },
+    { header: 'Claim Raised', accessor: 'claim_raised' },
+    { header: 'Claim Approved', accessor: (r) => Number(r.claim_verify_approved ?? r.claim_approved ?? 0) },
+    { header: 'Claim Reject', accessor: (r) => Number(r.claim_verify_reject ?? r.claim_reject ?? 0) },
+    { header: 'Payment Done', accessor: 'inst_pay_done' },
+    { header: 'Payment Pending', accessor: 'inst_pay_pending' },
   ], []);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -768,90 +773,83 @@ export function Arunachal_Installation_SHL_Dashboard() {
         <KpiCard
           icon={I_PIN}
           tone="accent"
-          label="Total Allocated Sites"
+          label="Total Lights"
           value={num(shl.site_count)}
           unit="Lights"
           sub="Allocated solar home lights"
           spark={siteSpark}
-          onClick={() => openDrillDown('total', 'Total Allocated Lights')}
+          onClick={() => openDrillDown('total', 'Total Lights')}
+        />
+
+        <KpiCard
+          icon={I_BOLT}
+          tone="cyan"
+          label="Lights Assigned"
+          value={`${num(shl.site_assigned)} / ${num(shl.site_not_assigned)}`}
+          sub="Assigned / Pending"
+          badge={`${pctOf(shl.site_assigned, shl.site_count)}%`}
+          onClick={() => openDrillDown('site-assigned', 'Assigned Lights')}
         />
 
         <KpiCard
           icon={I_DONE}
           tone="emerald"
-          label="Installed Sites"
-          value={num(shl.complete)}
-          unit="Lights"
-          sub="Equipment & photo verified"
+          label="Installation Status"
+          value={`${num(shl.complete)} / ${num(shl.pending)}`}
+          sub="Done / Pending"
           badge={`${pctComplete}%`}
           spark={completeSpark}
-          onClick={() => openDrillDown('inst-complete', 'Completed Installations')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Installation"
-          value={num(shl.pending)}
-          unit="Lights"
-          sub="Awaiting field execution"
-          badge={`${pctPending}%`}
-          spark={pendingSpark}
-          onClick={() => openDrillDown('inst-pending', 'Pending Installations')}
+          onClick={() => openDrillDown('inst-complete', 'Installation Status')}
         />
 
         <KpiCard
           icon={I_SHIELD}
           tone="cyan"
-          label="Verify Approved"
-          value={num(shl.verify_approved)}
-          unit="Lights"
-          sub={`${num(shl.verify_pending)} Audit in progress`}
+          label="Verification Status"
+          value={`${num(shl.verify_approved)} / ${num(shl.verify_pending)} / ${num(shl.verify_reject)}`}
+          sub="Approved / Pending / Rejected"
           badge={`${pctVerified}%`}
           spark={verifySpark}
-          onClick={() => openDrillDown('verify-approve', 'Verified Approved Lights')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Verification Pending"
-          value={num(shl.verify_pending)}
-          unit="Lights"
-          sub="Field audit pending review"
-          onClick={() => openDrillDown('verify-pending', 'Verification Pending Lights')}
-        />
-
-        <KpiCard
-          icon={I_X}
-          tone="red"
-          label="Verification Rejected"
-          value={num(shl.verify_reject)}
-          unit="Lights"
-          sub="Requires vendor rework"
-          onClick={() => openDrillDown('verify-reject', 'Verification Rejected Lights')}
+          onClick={() => openDrillDown('verify-approve', 'Verification Status')}
         />
 
         <KpiCard
           icon={I_DOC}
           tone="violet"
-          label="Claim Applicable"
-          value={num(shl.claim_applicable)}
-          unit="Lights"
-          sub={`${num(shl.claim_raised)} Claims submitted`}
+          label="Claim Status"
+          value={`${num(shl.claim_applicable)} / ${num(shl.claim_raised)}`}
+          sub="Applicable / Raised"
           badge={`${pctClaimApplicable}%`}
-          onClick={() => openDrillDown('claim-applicable', 'Claim Applicable Lights')}
+          onClick={() => openDrillDown('claim-applicable', 'Claim Status')}
+        />
+
+        <KpiCard
+          icon={I_CLOCK}
+          tone="amber"
+          label="Claim Verify Status"
+          value={`${num(shl.claim_verify_approved ?? shl.claim_approved ?? 0)} / ${num(shl.claim_verify_pending ?? shl.claim_pending ?? 0)}`}
+          sub="Approved / Pending"
+          onClick={() => openDrillDown('claim-approved', 'Claim Verify Status')}
         />
 
         <KpiCard
           icon={I_CREDIT}
           tone="emerald"
-          label="Payment Done"
-          value={num(shl.inst_pay_done)}
-          unit="Lights"
-          sub={`${num(shl.inst_pay_pending)} Payment pending`}
+          label="Payment Status"
+          value={`${num(shl.inst_pay_done)} / ${num(shl.inst_pay_pending)}`}
+          sub="Payment / Complete"
           badge={`${pctPaid}%`}
-          onClick={() => openDrillDown('pay-done', 'Payment Done Lights')}
+          onClick={() => openDrillDown('pay-done', 'Payment Status')}
+        />
+
+        <KpiCard
+          icon={I_CREDIT}
+          tone="accent"
+          label="Payment Amount"
+          value={num(Number(data?.payment_amount || 0))}
+          unit="₹"
+          sub="Done"
+          onClick={() => openDrillDown('pay-done', 'Payment Amount')}
         />
 
         {/* 5. Operational Highlights & Execution Tracker (matching Assam & DLE Section 5) */}
@@ -1214,17 +1212,24 @@ export function Arunachal_Installation_SHL_Dashboard() {
             <table className="ax-table ax-table--hover">
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Light</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Assigned</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Applicable</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Done</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d) => (
+                {pagedDistricts.map((d, idx) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
@@ -1234,21 +1239,32 @@ export function Arunachal_Installation_SHL_Dashboard() {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('inst-complete', 'District Installations', d.district); } }}
                     style={{ cursor: 'pointer' }}
                   >
+                    <td className="ax-table__td ax-num" style={{ color: 'var(--ax-text-muted)' }}>
+                      {(currentPage - 1) * pageSize + idx + 1}
+                    </td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
                       <b>{d.district}</b>
                     </td>
                     <td
                       className="ax-table__td ax-table__td--num ax-num"
                       style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all allocated lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Allocated Lights', d.district); }}
+                      title={`View all lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total Lights', d.district); }}
                     >
                       {num(d.site_count || 0)}
                     </td>
                     <td
                       className="ax-table__td ax-table__td--num ax-num"
+                      style={{ color: 'var(--asw-primary)', fontWeight: 600, cursor: 'pointer' }}
+                      title={`View assigned lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('site-assigned', 'Assigned Lights', d.district); }}
+                    >
+                      {num(d.site_assigned || 0)}
+                    </td>
+                    <td
+                      className="ax-table__td ax-table__td--num ax-num"
                       style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View completed lights in ${d.district}`}
+                      title={`View installed lights in ${d.district}`}
                       onClick={(e) => { e.stopPropagation(); openDrillDown('inst-complete', 'Installed Lights', d.district); }}
                     >
                       {num(d.complete || 0)}
@@ -1256,8 +1272,8 @@ export function Arunachal_Installation_SHL_Dashboard() {
                     <td
                       className="ax-table__td ax-table__td--num ax-num"
                       style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View pending lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('inst-pending', 'Pending Lights', d.district); }}
+                      title={`View pending installation in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('inst-pending', 'Pending Installation', d.district); }}
                     >
                       {num(d.pending || 0)}
                     </td>
@@ -1271,38 +1287,84 @@ export function Arunachal_Installation_SHL_Dashboard() {
                     </td>
                     <td
                       className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View claim applicable lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('claim-applicable', 'Claim Applicable Lights', d.district); }}
+                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
+                      title={`View verify pending lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending Lights', d.district); }}
                     >
-                      {num(d.claim_applicable || 0)}
+                      {num(d.verify_pending || 0)}
+                    </td>
+                    <td
+                      className="ax-table__td ax-table__td--num ax-num"
+                      style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600, cursor: 'pointer' }}
+                      title={`View verify rejected lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Verify Rejected Lights', d.district); }}
+                    >
+                      {num(d.verify_reject || 0)}
+                    </td>
+                    <td
+                      className="ax-table__td ax-table__td--num ax-num"
+                      style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
+                      title={`View claim raised lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('claim-raised', 'Claim Raised Lights', d.district); }}
+                    >
+                      {num(d.claim_raised || 0)}
                     </td>
                     <td
                       className="ax-table__td ax-table__td--num ax-num"
                       style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View payment settled lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Settled Lights', d.district); }}
+                      title={`View claim approved lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('claim-approved', 'Claim Approved Lights', d.district); }}
+                    >
+                      {num(Number(d.claim_verify_approved ?? d.claim_approved ?? 0))}
+                    </td>
+                    <td
+                      className="ax-table__td ax-table__td--num ax-num"
+                      style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600, cursor: 'pointer' }}
+                      title={`View claim rejected lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('claim-reject', 'Claim Rejected Lights', d.district); }}
+                    >
+                      {num(Number(d.claim_verify_reject ?? d.claim_reject ?? 0))}
+                    </td>
+                    <td
+                      className="ax-table__td ax-table__td--num ax-num"
+                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
+                      title={`View payment done lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Done Lights', d.district); }}
                     >
                       {num(d.inst_pay_done || 0)}
+                    </td>
+                    <td
+                      className="ax-table__td ax-table__td--num ax-num"
+                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
+                      title={`View payment pending lights in ${d.district}`}
+                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-pending', 'Payment Pending Lights', d.district); }}
+                    >
+                      {num(d.inst_pay_pending || 0)}
                     </td>
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={14} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No districts match the filter criteria.
                     </td>
                   </tr>
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all allocated lights" onClick={() => openDrillDown('total', 'Total Allocated Lights')}>{num(shl.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View completed lights" onClick={() => openDrillDown('inst-complete', 'Total Installed Lights')}>{num(shl.complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View pending lights" onClick={() => openDrillDown('inst-pending', 'Total Pending Lights')}>{num(shl.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View verify approved lights" onClick={() => openDrillDown('verify-approve', 'Total Verify Approved Lights')}>{num(shl.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', cursor: 'pointer' }} title="View claim applicable lights" onClick={() => openDrillDown('claim-applicable', 'Total Claim Applicable Lights')}>{num(shl.claim_applicable)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View payment settled lights" onClick={() => openDrillDown('pay-done', 'Total Payment Settled Lights')}>{num(shl.inst_pay_done)}</td>
+                    <td className="ax-table__td" colSpan={2} style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all lights" onClick={() => openDrillDown('total', 'Total Lights')}>{num(shl.site_count)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', cursor: 'pointer' }} title="View assigned lights" onClick={() => openDrillDown('site-assigned', 'Total Assigned Lights')}>{num(shl.site_assigned)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View installed lights" onClick={() => openDrillDown('inst-complete', 'Total Installed Lights')}>{num(shl.complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View pending lights" onClick={() => openDrillDown('inst-pending', 'Total Pending Installation')}>{num(shl.pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View verify approved lights" onClick={() => openDrillDown('verify-approve', 'Total Verify Approved')}>{num(shl.verify_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View verify pending lights" onClick={() => openDrillDown('verify-pending', 'Total Verify Pending')}>{num(shl.verify_pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', cursor: 'pointer' }} title="View verify rejected lights" onClick={() => openDrillDown('verify-reject', 'Total Verify Reject')}>{num(shl.verify_reject)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', cursor: 'pointer' }} title="View claim raised lights" onClick={() => openDrillDown('claim-raised', 'Total Claim Raised')}>{num(shl.claim_raised)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View claim approved lights" onClick={() => openDrillDown('claim-approved', 'Total Claim Approved')}>{num(shl.claim_verify_approved ?? shl.claim_approved ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', cursor: 'pointer' }} title="View claim rejected lights" onClick={() => openDrillDown('claim-reject', 'Total Claim Reject')}>{num(shl.claim_verify_reject ?? shl.claim_reject ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View payment done lights" onClick={() => openDrillDown('pay-done', 'Total Payment Done')}>{num(shl.inst_pay_done)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View payment pending lights" onClick={() => openDrillDown('pay-pending', 'Total Payment Pending')}>{num(shl.inst_pay_pending)}</td>
                   </tr>
                 )}
               </tbody>

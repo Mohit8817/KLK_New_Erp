@@ -696,11 +696,20 @@ function KpiCard({
 }
 
 // Columns for Punjab SSL Installation
-const COMMON_HEADERS = [
-  'Sr. No.', 'State', 'District', 'Block', 'Panchayat', 'Ward No.', 'Pole No.',
-  'Beneficiary Name', 'Contact Number', 'UUID No.', 'Light No.', 'Panel No.', 'Battery No.',
-  'Light Photo 1', 'Light Photo 2',
-  'Latitude', 'Longitude', 'Remark', 'Verify Status', 'Claim Status', 'Payment Status', 'Action',
+const COMPLETED_HEADERS = [
+  'Sr. No.', 'UID', 'State', 'Phase', 'District', 'Block', 'Panchayat', 'Ward No.', 'Pole No.',
+  'Beneficiary Name', 'Beneficiary Contact', 'Latitude', 'Longitude',
+  'Light No.', 'UUID No.', 'Battery No.', 'Panel No.',
+  'Light Image', 'Pole With Light Image', 'Panel Image', 'Battery Image',
+  'Remark', 'Verify Status', 'Claim Status', 'Payment Status', 'Action',
+];
+
+const PAYMENT_HEADERS = [
+  'Sr. No.', 'UID', 'State', 'Phase', 'District', 'Block', 'Panchayat', 'Ward No.', 'Pole No.',
+  'Beneficiary Name', 'Beneficiary Contact', 'Latitude', 'Longitude',
+  'Battery No.', 'Panel No.',
+  'Light Image', 'Pole With Light Image', 'Panel Image', 'Battery Serial Image',
+  'Remark', 'Payment Status',
 ];
 
 export function Punjab_Installation_SSL_InstallationDetail() {
@@ -713,7 +722,10 @@ export function Punjab_Installation_SSL_InstallationDetail() {
   const [districtFilter, setDistrictFilter] = useState('all');
   const [claimFilter, setClaimFilter] = useState('all');
   const [paymentFilter, setPaymentFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState<'all' | 'completed' | 'payment'>('all');
+  const [activeTab, setActiveTab] = useState<'completed' | 'payment'>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#Payment' ? 'payment' : 'completed'
+  );
+  const isCompletedTab = activeTab === 'completed';
 
   // Photo preview modal (interactive lightbox)
   const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
@@ -947,24 +959,28 @@ export function Punjab_Installation_SSL_InstallationDetail() {
   );
 
   // Export columns
-  const exportCols: ExportColumn<PunjabInstalledLightItem>[] = useMemo(() => [
+  const completedExportCols: ExportColumn<PunjabInstalledLightItem>[] = useMemo(() => [
     { header: 'Sr. No.', accessor: (_r: PunjabInstalledLightItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
+    { header: 'UID', accessor: (r) => txt(r, 'unique_id') || txt(r, 'uid') || String(r.id || '') },
     { header: 'State', accessor: (r) => txt(r, 'state') || 'Punjab' },
+    { header: 'Phase', accessor: (r) => txt(r, 'phase') },
     { header: 'District', accessor: (r) => txt(r, 'district') },
     { header: 'Block', accessor: (r) => txt(r, 'block') },
     { header: 'Panchayat', accessor: (r) => txt(r, 'panchayat') },
     { header: 'Ward No.', accessor: (r) => txt(r, 'ward_no') },
     { header: 'Pole No.', accessor: (r) => txt(r, 'pole_no') },
     { header: 'Beneficiary Name', accessor: (r) => txt(r, 'beneficiary_name') },
-    { header: 'Contact Number', accessor: (r) => txt(r, 'contact_no') },
-    { header: 'UUID No.', accessor: (r) => txt(r, 'uuid_no') },
-    { header: 'Light No.', accessor: (r) => txt(r, 'light_no') },
-    { header: 'Panel No.', accessor: (r) => txt(r, 'panel_no') },
-    { header: 'Battery No.', accessor: (r) => txt(r, 'battery_serial_no') || txt(r, 'battery_no') },
-    { header: 'Light Photo 1', accessor: (r) => r.light_file || '' },
-    { header: 'Light Photo 2', accessor: (r) => r.light_file2 || '' },
+    { header: 'Beneficiary Contact', accessor: (r) => txt(r, 'contact_no') },
     { header: 'Latitude', accessor: (r) => txt(r, 'latitude') },
     { header: 'Longitude', accessor: (r) => txt(r, 'longitude') },
+    { header: 'Light No.', accessor: (r) => txt(r, 'light_no') },
+    { header: 'UUID No.', accessor: (r) => txt(r, 'uuid_no') },
+    { header: 'Battery No.', accessor: (r) => txt(r, 'battery_serial_no') || txt(r, 'battery_no') },
+    { header: 'Panel No.', accessor: (r) => txt(r, 'panel_no') },
+    { header: 'Light Image', accessor: (r) => r.light_file || '' },
+    { header: 'Pole With Light Image', accessor: (r) => r.light_file2 || '' },
+    { header: 'Panel Image', accessor: (r) => r.panel_image || '' },
+    { header: 'Battery Image', accessor: (r) => r.battery_serial_image || '' },
     { header: 'Remark', accessor: (r) => r.remark || r.inst_remark || '' },
     {
       header: 'Verify Status',
@@ -988,6 +1004,35 @@ export function Punjab_Installation_SSL_InstallationDetail() {
       accessor: (r) => (Number(r.inst_pay_status ?? r.payment_status) === 1 ? 'Paid' : 'Pending'),
     },
   ], []);
+
+  const paymentExportCols: ExportColumn<PunjabInstalledLightItem>[] = useMemo(() => [
+    { header: 'Sr. No.', accessor: (_r: PunjabInstalledLightItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
+    { header: 'UID', accessor: (r) => txt(r, 'unique_id') || txt(r, 'uid') || String(r.id || '') },
+    { header: 'State', accessor: (r) => txt(r, 'state') || 'Punjab' },
+    { header: 'Phase', accessor: (r) => txt(r, 'phase') },
+    { header: 'District', accessor: (r) => txt(r, 'district') },
+    { header: 'Block', accessor: (r) => txt(r, 'block') },
+    { header: 'Panchayat', accessor: (r) => txt(r, 'panchayat') },
+    { header: 'Ward No.', accessor: (r) => txt(r, 'ward_no') },
+    { header: 'Pole No.', accessor: (r) => txt(r, 'pole_no') },
+    { header: 'Beneficiary Name', accessor: (r) => txt(r, 'beneficiary_name') },
+    { header: 'Beneficiary Contact', accessor: (r) => txt(r, 'contact_no') },
+    { header: 'Latitude', accessor: (r) => txt(r, 'latitude') },
+    { header: 'Longitude', accessor: (r) => txt(r, 'longitude') },
+    { header: 'Battery No.', accessor: (r) => txt(r, 'battery_serial_no') || txt(r, 'battery_no') },
+    { header: 'Panel No.', accessor: (r) => txt(r, 'panel_no') },
+    { header: 'Light Image', accessor: (r) => r.light_file || '' },
+    { header: 'Pole With Light Image', accessor: (r) => r.light_file2 || '' },
+    { header: 'Panel Image', accessor: (r) => r.panel_image || '' },
+    { header: 'Battery Serial Image', accessor: (r) => r.battery_serial_image || '' },
+    { header: 'Remark', accessor: (r) => r.remark || r.inst_remark || '' },
+    {
+      header: 'Payment Status',
+      accessor: (r) => (Number(r.inst_pay_status ?? r.payment_status) === 1 ? 'Paid' : 'Pending'),
+    },
+  ], []);
+
+  const exportCols = isCompletedTab ? completedExportCols : paymentExportCols;
 
   const stamp = new Date().toISOString().slice(0, 10);
   const fileBase = 'Punjab_SSL_Completed_Installations';
@@ -1065,7 +1110,7 @@ export function Punjab_Installation_SSL_InstallationDetail() {
     w.focus();
   };
 
-  const headers = COMMON_HEADERS;
+  const headers = isCompletedTab ? COMPLETED_HEADERS : PAYMENT_HEADERS;
   const TOTAL_COLUMNS = headers.length;
 
   return (
@@ -1345,31 +1390,62 @@ export function Punjab_Installation_SSL_InstallationDetail() {
         />
       </div>
 
+      {/* ── Tabs ABOVE Table (Bihar SRT ViewInstallation pattern) ── */}
+      <div style={{ marginBottom: 'var(--ax-space-3, 12px)' }}>
+        <div className="ax-cluster" role="tablist" aria-label="Punjab SSL Installation tabs" style={{ gap: 'var(--ax-space-2)' }}>
+          <button
+            type="button"
+            role="tab"
+            id="punjab-ssl-tab-completed"
+            aria-selected={isCompletedTab}
+            aria-controls="punjab-ssl-tabpanel"
+            className={`ax-btn ax-btn--sm ${isCompletedTab ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+            onClick={() => {
+              setActiveTab('completed');
+              setPage(1);
+            }}
+          >
+            <span className="ax-btn__label">Lights Completed ({loading ? '…' : (data?.completelights?.length || 0)})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="punjab-ssl-tab-payment"
+            aria-selected={!isCompletedTab}
+            aria-controls="punjab-ssl-tabpanel"
+            className={`ax-btn ax-btn--sm ${!isCompletedTab ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+            onClick={() => {
+              setActiveTab('payment');
+              setPage(1);
+            }}
+          >
+            <span className="ax-btn__label">Payment Lights ({loading ? '…' : (data?.paymentlights?.length || 0)})</span>
+          </button>
+        </div>
+      </div>
+
       {/* ── Main Table Card ── */}
-      <section className="ax-card ax-col--12" id="punjab-ssl-tabpanel" role="tabpanel" aria-label="Punjab SSL Installations">
+      <section className="ax-card ax-col--12" id="punjab-ssl-tabpanel" role="tabpanel" aria-labelledby={isCompletedTab ? 'punjab-ssl-tab-completed' : 'punjab-ssl-tab-payment'}>
         <div className="ax-card__header">
           <div className="ax-card__titles">
-            <h2 className="ax-card__title">Completed Punjab SSL Installation Data</h2>
+            <h2 className="ax-card__title">
+              {isCompletedTab ? 'Completed Punjab SSL Installation Data' : 'Payment Punjab SSL Installation Data'}
+            </h2>
             <p className="ax-card__subtitle">
               <span className="ax-num">{filteredLights.length}</span> of <span className="ax-num">{allLights.length}</span> installations
-              {' '}· Approved <b className="ax-num">{approvedCount}</b> · Pending <b className="ax-num">{pendingCount}</b> · Rejected <b className="ax-num">{rejectedCount}</b>
+              {isCompletedTab ? (
+                <>
+                  {' '}· Approved <b className="ax-num">{approvedCount}</b> · Pending <b className="ax-num">{pendingCount}</b> · Rejected <b className="ax-num">{rejectedCount}</b>
+                </>
+              ) : (
+                <>
+                  {' '}· Paid <b className="ax-num">{paymentCompleteCount}</b> · Pending <b className="ax-num">{paymentPendingCount}</b>
+                </>
+              )}
             </p>
           </div>
           <div className="ax-card__actions">
             <div className="ax-cluster" style={actionsRowStyle}>
-              {/* Category Segment Tabs */}
-              <select
-                id="punjab_category_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
-                value={activeTab}
-                onChange={(e) => setActiveTab(e.target.value as any)}
-                aria-label="Category view"
-              >
-                <option value="all">All Lights ({allLights.length})</option>
-                <option value="completed">Completed ({data?.completelights?.length || 0})</option>
-                <option value="payment">Payment Stage ({data?.paymentlights?.length || 0})</option>
-              </select>
 
               {/* District Filter */}
               {districts.length > 0 && (
@@ -1522,7 +1598,9 @@ export function Punjab_Installation_SSL_InstallationDetail() {
                   return (
                     <tr key={row.id || index} className="ax-table__row">
                       <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + index + 1}</td>
+                      <td className="ax-table__td" style={monoCell}>{row.unique_id || row.uid || row.id || DASH}</td>
                       <td className="ax-table__td">{txt(row, 'state') || 'Punjab'}</td>
+                      <td className="ax-table__td">{txt(row, 'phase') || DASH}</td>
                       <td className="ax-table__td"><b>{txt(row, 'district') || DASH}</b></td>
                       <td className="ax-table__td">{txt(row, 'block') || DASH}</td>
                       <td className="ax-table__td">{txt(row, 'panchayat') || DASH}</td>
@@ -1532,26 +1610,6 @@ export function Punjab_Installation_SSL_InstallationDetail() {
                         <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.beneficiary_name || DASH}</span>
                       </td>
                       <td className="ax-table__td" style={monoCell}>{row.contact_no || DASH}</td>
-                      <td className="ax-table__td" style={monoCell}>{row.uuid_no || DASH}</td>
-                      <td className="ax-table__td" style={monoCell}>{row.light_no || DASH}</td>
-                      <td className="ax-table__td" style={monoCell}>{row.panel_no || DASH}</td>
-                      <td className="ax-table__td" style={monoCell}>{row.battery_serial_no || row.battery_no || DASH}</td>
-
-                      {/* Photo Thumbnails: NO BORDER RADIUS, Real Candidates, Click-to-Zoom */}
-                      <td className="ax-table__td">
-                        <InstallationThumbnail
-                          src={row.light_file}
-                          alt={`${lightLabel} - Light Photo 1`}
-                          onPreview={openPreview}
-                        />
-                      </td>
-                      <td className="ax-table__td">
-                        <InstallationThumbnail
-                          src={row.light_file2}
-                          alt={`${lightLabel} - Light Photo 2`}
-                          onPreview={openPreview}
-                        />
-                      </td>
 
                       {/* Geolocation */}
                       <td className="ax-table__td">
@@ -1571,24 +1629,68 @@ export function Punjab_Installation_SSL_InstallationDetail() {
                       </td>
                       <td className="ax-table__td">{lng || DASH}</td>
 
+                      {isCompletedTab && (
+                        <>
+                          <td className="ax-table__td" style={monoCell}>{row.light_no || DASH}</td>
+                          <td className="ax-table__td" style={monoCell}>{row.uuid_no || DASH}</td>
+                        </>
+                      )}
+                      <td className="ax-table__td" style={monoCell}>{row.battery_serial_no || row.battery_no || DASH}</td>
+                      <td className="ax-table__td" style={monoCell}>{row.panel_no || DASH}</td>
+
+                      {/* Photo Thumbnails: NO BORDER RADIUS, Real Candidates, Click-to-Zoom */}
+                      <td className="ax-table__td">
+                        <InstallationThumbnail
+                          src={row.light_file}
+                          alt={`${lightLabel} - Light Image`}
+                          onPreview={openPreview}
+                        />
+                      </td>
+                      <td className="ax-table__td">
+                        <InstallationThumbnail
+                          src={row.light_file2}
+                          alt={`${lightLabel} - Pole With Light Image`}
+                          onPreview={openPreview}
+                        />
+                      </td>
+                      <td className="ax-table__td">
+                        <InstallationThumbnail
+                          src={row.panel_image}
+                          alt={`${lightLabel} - Panel Image`}
+                          onPreview={openPreview}
+                        />
+                      </td>
+                      <td className="ax-table__td">
+                        <InstallationThumbnail
+                          src={row.battery_serial_image}
+                          alt={`${lightLabel} - ${isCompletedTab ? 'Battery Image' : 'Battery Serial Image'}`}
+                          onPreview={openPreview}
+                        />
+                      </td>
+
                       {/* Remarks */}
                       <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: '12px' }}>
                         {row.remark || row.inst_remark || DASH}
                       </td>
 
                       {/* Status Badges */}
-                      <td className="ax-table__td">
-                        <VerifyBadge value={vStatus} raw={row.inst_verify_status ?? row.verify_status} />
-                      </td>
-                      <td className="ax-table__td">
-                        <ClaimBadge status={cStatus} />
-                      </td>
+                      {isCompletedTab && (
+                        <>
+                          <td className="ax-table__td">
+                            <VerifyBadge value={vStatus} raw={row.inst_verify_status ?? row.verify_status} />
+                          </td>
+                          <td className="ax-table__td">
+                            <ClaimBadge status={cStatus} />
+                          </td>
+                        </>
+                      )}
                       <td className="ax-table__td">
                         <PaymentBadge status={pStatus} />
                       </td>
 
                       {/* Action: Locked if Verify Status is Approved, otherwise RowActionDropdown */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                      {isCompletedTab && (
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isVerifyApproved ? (
                           <span
                             className="ax-badge ax-badge--soft"
@@ -1629,7 +1731,8 @@ export function Punjab_Installation_SSL_InstallationDetail() {
                             onView={() => setDetailModalItem(row)}
                           />
                         )}
-                      </td>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

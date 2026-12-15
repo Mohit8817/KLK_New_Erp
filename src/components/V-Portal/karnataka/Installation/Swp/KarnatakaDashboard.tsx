@@ -548,14 +548,20 @@ export function KarnatakaDashboard() {
 
   // Export Columns definition for District Table
   const districtCols: ExportColumn<DistrictWiseDetail>[] = useMemo(() => [
+    { header: 'Sr. No.', accessor: ((_r: DistrictWiseDetail, idx?: number) => (idx !== undefined ? idx + 1 : 1)) as any },
     { header: 'District', accessor: 'district' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Installed Sites', accessor: 'complete' },
-    { header: 'Pending Sites', accessor: 'pending' },
-    { header: 'Verify Approved', accessor: 'verify_approved' },
-    { header: 'Verify Pending', accessor: 'verify_pending' },
-    { header: 'Doc Approved', accessor: 'doc_approved' },
-    { header: 'Payment Settled', accessor: 'inst_pay_complete' },
+    { header: 'Total Assigned', accessor: 'site_count' },
+    { header: 'Installation Complete', accessor: 'complete' },
+    { header: 'Installation Pending', accessor: 'pending' },
+    { header: 'Verification Approved', accessor: 'verify_approved' },
+    { header: 'Verification Pending', accessor: 'verify_pending' },
+    { header: 'Verification Rejected', accessor: ((r: DistrictWiseDetail) => r.verify_reject ?? 0) as any },
+    { header: 'Claim Raised', accessor: ((r: DistrictWiseDetail) => r.inst_claim_raised ?? 0) as any },
+    { header: 'Claim Approved', accessor: ((r: DistrictWiseDetail) => r.inst_claim_approved ?? 0) as any },
+    { header: 'Claim Rejected', accessor: ((r: DistrictWiseDetail) => r.inst_claim_reject ?? 0) as any },
+    { header: 'Payment Done', accessor: 'inst_pay_complete' },
+    { header: 'Payment Partially', accessor: ((r: DistrictWiseDetail) => r.inst_pay_partially ?? 0) as any },
+    { header: 'Payment Pending', accessor: ((r: DistrictWiseDetail) => r.inst_pay_pending ?? 0) as any },
   ], []);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -794,95 +800,123 @@ export function KarnatakaDashboard() {
           </div>
         </section>
 
-        {/* 4. Core KPI Cards (interactive with sparklines matching reference) */}
-        <KpiCard
-          icon={I_PIN}
-          tone="accent"
-          label="Total Allocated Sites"
-          value={num(swp.site_count)}
-          unit="Sites"
-          sub="Allocated solar pump sites"
-          spark={siteSpark}
-          onClick={() => openDrillDown('total', 'Total Allocated Sites')}
-        />
-
-        <KpiCard
-          icon={I_DONE}
-          tone="emerald"
-          label="Installed Sites"
-          value={num(swp.complete)}
-          unit="Sites"
-          sub="Equipment & photos uploaded"
-          badge={`${pctComplete}%`}
-          spark={completeSpark}
-          onClick={() => openDrillDown('complete', 'Completed Installations')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Installation"
-          value={num(swp.pending)}
-          unit="Sites"
-          sub="Awaiting field execution"
-          badge={`${pctPending}%`}
-          spark={pendingSpark}
-          onClick={() => openDrillDown('pending', 'Pending Installations')}
-        />
-
-        <KpiCard
-          icon={I_SHIELD}
-          tone="cyan"
-          label="Verify Approved"
-          value={num(swp.verify_approved)}
-          unit="Sites"
-          sub={`${num(swp.verify_pending)} Audit in progress`}
-          badge={`${pctVerified}%`}
-          spark={verifySpark}
-          onClick={() => openDrillDown('verify-approved', 'Verified Approved Sites')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Verification Pending"
-          value={num(swp.verify_pending)}
-          unit="Sites"
-          sub="Field audit pending review"
-          onClick={() => openDrillDown('verify-pending', 'Verification Pending Sites')}
-        />
-
-        <KpiCard
-          icon={I_X}
-          tone="red"
-          label="Verification Rejected"
-          value={num(swp.verify_reject)}
-          unit="Sites"
-          sub="Requires vendor rework"
-          onClick={() => openDrillDown('verify-reject', 'Verification Rejected Sites')}
-        />
-
-        <KpiCard
-          icon={I_DOC}
-          tone="violet"
-          label="Document Approved"
-          value={num(swp.doc_approved)}
-          unit="Sites"
-          sub={`${num(swp.doc_pending)} Document pending`}
-          badge={`${pctDocApproved}%`}
-          onClick={() => openDrillDown('doc-approved', 'Document Approved Sites')}
-        />
-
-        <KpiCard
-          icon={I_CREDIT}
-          tone="emerald"
-          label="Payment Settled"
-          value={num(swp.inst_pay_complete)}
-          unit="Sites"
-          sub={`${num(swp.inst_pay_partially)} Partially paid`}
-          badge={`${pctPaid}%`}
-          onClick={() => openDrillDown('pay-complete', 'Payment Settled Sites')}
-        />
+        {/* 4. Core KPI Cards (8 multi-status cards matching exact backend drill-down links) */}
+        {[
+          {
+            label: 'Total Sites Assigned',
+            icon: I_PIN,
+            tone: 'accent' as KpiTone,
+            items: [{ count: swp.site_count, label: 'Total Sites', status: 'total', title: 'Total Sites Assigned', color: '#2563eb' }],
+          },
+          {
+            label: 'Site Status',
+            icon: I_BOLT,
+            tone: 'cyan' as KpiTone,
+            items: [
+              { count: swp.site_accept ?? 0, label: 'Accept', status: 'site-accept', title: 'Site Accepted', color: '#10b981' },
+              { count: swp.site_not_accept ?? 0, label: 'Pending', status: 'site-not-accept', title: 'Site Pending', color: '#f59e0b' },
+            ],
+          },
+          {
+            label: 'Installation Status',
+            icon: I_DONE,
+            tone: 'emerald' as KpiTone,
+            items: [
+              { count: swp.complete, label: 'Installed', status: 'install', title: 'Installed Sites', color: '#10b981' },
+              { count: swp.pending, label: 'Pending', status: 'not-install', title: 'Pending Installation', color: '#f59e0b' },
+            ],
+          },
+          {
+            label: 'Verification Status',
+            icon: I_SHIELD,
+            tone: 'cyan' as KpiTone,
+            items: [
+              { count: swp.verify_approved, label: 'Approved', status: 'verify-approved', title: 'Verification Approved', color: '#10b981' },
+              { count: swp.verify_pending, label: 'Pending', status: 'verify-pending', title: 'Verification Pending', color: '#f59e0b' },
+              { count: swp.verify_reject, label: 'Rejected', status: 'verify-reject', title: 'Verification Rejected', color: '#ef4444' },
+            ],
+          },
+          {
+            label: 'Document Status',
+            icon: I_DOC,
+            tone: 'violet' as KpiTone,
+            items: [
+              { count: swp.doc_approved, label: 'Complete', status: 'inst-doc-complete', title: 'Document Complete', color: '#10b981' },
+              { count: swp.doc_pending, label: 'Pending', status: 'inst-doc-pending', title: 'Document Pending', color: '#f59e0b' },
+            ],
+          },
+          {
+            label: 'Document Verify Status',
+            icon: I_SHIELD,
+            tone: 'violet' as KpiTone,
+            items: [
+              { count: swp.doc_approved, label: 'Complete', status: 'doc-approve', title: 'Document Verify Complete', color: '#10b981' },
+              { count: swp.doc_pending, label: 'Pending', status: 'doc-pending', title: 'Document Verify Pending', color: '#f59e0b' },
+              { count: swp.doc_reject, label: 'Reject', status: 'inst-doc-reject', title: 'Document Verify Rejected', color: '#ef4444' },
+            ],
+          },
+          {
+            label: 'Claim Status',
+            icon: I_CREDIT,
+            tone: 'amber' as KpiTone,
+            items: [
+              { count: swp.inst_claim_applicable ?? swp.claim_applicable ?? 0, label: 'Applicable', status: 'claim-applicable', title: 'Claim Applicable', color: '#2563eb' },
+              { count: swp.inst_claim_raised, label: 'Raised', status: 'claim-raised', title: 'Claim Raised', color: '#f59e0b' },
+              { count: swp.inst_claim_approved, label: 'Approved', status: 'claim-approved', title: 'Claim Approved', color: '#10b981' },
+            ],
+          },
+          {
+            label: 'Payment Status',
+            icon: I_CREDIT,
+            tone: 'emerald' as KpiTone,
+            items: [
+              { count: swp.inst_pay_complete, label: 'Done', status: 'inst-pay-done', title: 'Payment Done', color: '#10b981' },
+              { count: swp.inst_pay_partially, label: 'Partially', status: 'inst-pay-partially', title: 'Payment Partially', color: '#0891b2' },
+              { count: swp.inst_pay_pending, label: 'Pending', status: 'inst-pay-pending', title: 'Payment Pending', color: '#f59e0b' },
+            ],
+          },
+        ].map((card) => {
+          const t = TONE[card.tone];
+          return (
+            <div key={card.label} className="ax-card ax-kpi ax-col--3">
+              <div className="ax-kpi__head">
+                <span className="ax-kpi__icon" style={{ background: t.bg, color: t.fg }}>
+                  <span style={{ width: 16, height: 16, display: 'inline-flex' }}>{card.icon}</span>
+                </span>
+                <span className="ax-kpi__label">{card.label}</span>
+              </div>
+              <div className="ax-kpi__value" style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
+                {card.items.map((it, idx) => (
+                  <span key={it.status} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
+                    {idx > 0 && <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500, fontSize: 18 }}>/</span>}
+                    <button
+                      type="button"
+                      onClick={() => openDrillDown(it.status, it.title)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        margin: 0,
+                        cursor: 'pointer',
+                        fontSize: 'inherit',
+                        fontWeight: 'inherit',
+                        color: it.color,
+                        textDecoration: 'underline',
+                        textDecorationColor: 'transparent',
+                      }}
+                      title={`View ${it.title}`}
+                    >
+                      <span className="ax-num">{num(it.count)}</span>
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <p className="ax-kpi__sub">
+                {card.items.map((it) => it.label).join(' / ')}
+              </p>
+            </div>
+          );
+        })}
 
         {/* 5. Operational Highlights & Execution Tracker (matching reference) */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -1224,12 +1258,12 @@ export function KarnatakaDashboard() {
         </section>
 
         {/* 8. District Wise Detailed Table (matching reference, ALL COLUMNS SCROLLABLE, NO COLUMNS TOGGLE BUTTON) */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District wise summary table">
+        <section className="ax-card ax-col--12" role="region" aria-label="District wise summary table">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
               <h2 className="ax-card__title">District Wise SWP Summary</h2>
-              <p className="ax-card__subtitle">Allocated, installed, verification & payment metrics per district</p>
+              <p className="ax-card__subtitle">Allocated, installed, verification, claim &amp; payment metrics per district</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1251,98 +1285,101 @@ export function KarnatakaDashboard() {
 
           {/* Table container: all columns scrollable, NO sticky/fixed column */}
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Assigned</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Installation Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Installation Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verification Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verification Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verification Rejected</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Rejected</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Done</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d) => (
+                {pagedDistricts.map((d, idx) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
                     role="button"
                     tabIndex={0}
-                    onClick={() => openDrillDown('complete', 'District Installations', d.district)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'District Installations', d.district); } }}
+                    onClick={() => openDrillDown('install', 'District Installations', d.district)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('install', 'District Installations', d.district); } }}
                     style={{ cursor: 'pointer' }}
                   >
+                    <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + idx + 1}</td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
                       <b>{d.district}</b>
                     </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all allocated sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Allocated Sites', d.district); }}
-                    >
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total Assigned', d.district); }}>
                       {num(d.site_count || 0)}
                     </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View completed sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Installed Sites', d.district); }}
-                    >
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('install', 'Installation Complete', d.district); }}>
                       {num(d.complete || 0)}
                     </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View pending sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Sites', d.district); }}
-                    >
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-install', 'Installation Pending', d.district); }}>
                       {num(d.pending || 0)}
                     </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify approved sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved Sites', d.district); }}
-                    >
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verification Approved', d.district); }}>
                       {num(d.verify_approved || 0)}
                     </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View doc approved sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('doc-approved', 'Doc Approved Sites', d.district); }}
-                    >
-                      {num(d.doc_approved || 0)}
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verification Pending', d.district); }}>
+                      {num(d.verify_pending || 0)}
                     </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View payment settled sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-complete', 'Payment Settled Sites', d.district); }}
-                    >
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#ef4444', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Verification Rejected', d.district); }}>
+                      {num(d.verify_reject || 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-raised', 'Claim Raised', d.district); }}>
+                      {num(d.inst_claim_raised || 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-approved', 'Claim Approved', d.district); }}>
+                      {num(d.inst_claim_approved || 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#ef4444', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-reject', 'Claim Rejected', d.district); }}>
+                      {num(d.inst_claim_reject || 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inst-pay-done', 'Payment Done', d.district); }}>
                       {num(d.inst_pay_complete || 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#0891b2', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inst-pay-partially', 'Payment Partially', d.district); }}>
+                      {num(d.inst_pay_partially || 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inst-pay-pending', 'Payment Pending', d.district); }}>
+                      {num(d.inst_pay_pending || 0)}
                     </td>
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={14} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       {apiError ? 'Could not load districts from server.' : 'No districts match the filter criteria.'}
                     </td>
                   </tr>
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                    <td className="ax-table__td" />
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all allocated sites" onClick={() => openDrillDown('total', 'Total Allocated Sites')}>{num(swp.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View completed sites" onClick={() => openDrillDown('complete', 'Total Installed Sites')}>{num(swp.complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View pending sites" onClick={() => openDrillDown('pending', 'Total Pending Sites')}>{num(swp.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View verify approved sites" onClick={() => openDrillDown('verify-approved', 'Total Verify Approved Sites')}>{num(swp.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', cursor: 'pointer' }} title="View doc approved sites" onClick={() => openDrillDown('doc-approved', 'Total Doc Approved Sites')}>{num(swp.doc_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View payment settled sites" onClick={() => openDrillDown('pay-complete', 'Total Payment Settled Sites')}>{num(swp.inst_pay_complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('total', 'Total Assigned')}>{num(swp.site_count)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', cursor: 'pointer' }} onClick={() => openDrillDown('install', 'Installation Complete')}>{num(swp.complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', cursor: 'pointer' }} onClick={() => openDrillDown('not-install', 'Installation Pending')}>{num(swp.pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', cursor: 'pointer' }} onClick={() => openDrillDown('verify-approved', 'Verification Approved')}>{num(swp.verify_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', cursor: 'pointer' }} onClick={() => openDrillDown('verify-pending', 'Verification Pending')}>{num(swp.verify_pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#ef4444', cursor: 'pointer' }} onClick={() => openDrillDown('verify-reject', 'Verification Rejected')}>{num(swp.verify_reject)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', cursor: 'pointer' }} onClick={() => openDrillDown('claim-raised', 'Claim Raised')}>{num(swp.inst_claim_raised)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', cursor: 'pointer' }} onClick={() => openDrillDown('claim-approved', 'Claim Approved')}>{num(swp.inst_claim_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#ef4444', cursor: 'pointer' }} onClick={() => openDrillDown('claim-reject', 'Claim Rejected')}>{num(swp.inst_claim_reject)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#10b981', cursor: 'pointer' }} onClick={() => openDrillDown('inst-pay-done', 'Payment Done')}>{num(swp.inst_pay_complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#0891b2', cursor: 'pointer' }} onClick={() => openDrillDown('inst-pay-partially', 'Payment Partially')}>{num(swp.inst_pay_partially)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#f59e0b', cursor: 'pointer' }} onClick={() => openDrillDown('inst-pay-pending', 'Payment Pending')}>{num(swp.inst_pay_pending)}</td>
                   </tr>
                 )}
               </tbody>

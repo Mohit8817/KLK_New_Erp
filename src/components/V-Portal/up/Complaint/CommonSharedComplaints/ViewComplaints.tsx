@@ -74,29 +74,27 @@ export function getLoggedInUserName(): string {
   return '';
 }
 
-type StatusKey = 'open' | 'pending' | 'resolved';
+type StatusKey = 'pending' | 'closed' | 'reject';
 
 export const statusKey = (row: unknown): StatusKey => {
   const r = asRec(row);
-  if (!r) return 'open';
-  const s = String(r.complaint_status || r.status || '').toLowerCase().trim();
-  const cs = String(r.close_status || '').toLowerCase().trim();
-  const hasCloseDate = !!(
-    (r.close_date && String(r.close_date).trim() !== '' && String(r.close_date).trim() !== 'null') ||
-    (r.manual_close_date && String(r.manual_close_date).trim() !== '' && String(r.manual_close_date).trim() !== 'null') ||
-    (r.close_complaint_date && String(r.close_complaint_date).trim() !== '' && String(r.close_complaint_date).trim() !== 'null')
-  );
-  if (s === '2' || s === 'closed' || s === 'resolved' || cs === '1' || cs === '2' || cs === 'closed' || hasCloseDate) {
-    return 'resolved';
+  if (!r) return 'pending';
+  const s = String(r.complaint_status ?? r.status ?? '').toLowerCase().trim();
+  const cs = String(r.close_status ?? '').toLowerCase().trim();
+  if (cs !== '') {
+    if (cs === '2' || cs === 'reject' || cs === 'rejected') return 'reject';
+    if (cs === '1' || cs === 'closed' || cs === 'resolved') return 'closed';
+    return 'pending';
   }
-  if (s === '1' || s === 'approved' || s === 'pending approval') return 'pending';
-  return 'open';
+  if (s === '2' || s === 'reject' || s === 'rejected') return 'reject';
+  if (s === '1' || s === 'closed' || s === 'resolved') return 'closed';
+  return 'pending';
 };
 
-const STATUS_META: Record<StatusKey, { label: string; tone: 'warning' | 'info' | 'success' }> = {
-  open: { label: 'Open', tone: 'warning' },
-  pending: { label: 'Pending Approval', tone: 'info' },
-  resolved: { label: 'Resolved', tone: 'success' },
+const STATUS_META: Record<StatusKey, { label: string; tone: 'warning' | 'success' | 'danger' }> = {
+  pending: { label: 'Pending', tone: 'warning' },
+  closed: { label: 'Closed', tone: 'success' },
+  reject: { label: 'Reject', tone: 'danger' },
 };
 
 export const statusLabel = (row: unknown) => STATUS_META[statusKey(row)].label;
@@ -134,7 +132,7 @@ export const isComplaintAssigned = (row: unknown): boolean => {
     return true;
   }
   const sk = statusKey(r);
-  return sk === 'resolved' || sk === 'pending';
+  return sk === 'closed' || sk === 'reject';
 };
 
 export const StatusBadge = ({ row }: { row: unknown }) => {
@@ -261,15 +259,10 @@ export function documentCol<T>(header = 'Document'): ComplaintColumn<T> {
         return <span style={{ color: 'var(--ax-text-subtle)' }}>{DASH}</span>;
       }
       return (
-        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          {docs.slice(0, 2).map((d, i) => (
+        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'nowrap' }}>
+          {docs.map((d, i) => (
             <DocThumb key={i} url={d.url} candidates={d.candidates} alt={d.label} onPreview={ctx.openPreview} />
           ))}
-          {docs.length > 2 && (
-            <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 600 }}>
-              +{docs.length - 2}
-            </span>
-          )}
         </div>
       );
     },
@@ -955,7 +948,7 @@ export function ComplaintViewPage<T extends object>(props: ComplaintViewProps<T>
       }
       if (selectedStatus !== 'All') {
         const s = selectedStatus.toLowerCase().trim();
-        const want = (s === 'open' || s === '0') ? 'open' : (s === 'pending' || s === '1') ? 'pending' : 'resolved';
+        const want: StatusKey = (s === 'pending' || s === '0') ? 'pending' : (s === 'closed' || s === '1') ? 'closed' : 'reject';
         if (statusKey(r) !== want) return false;
       }
       if (!q) return true;
@@ -1119,9 +1112,9 @@ export function ComplaintViewPage<T extends object>(props: ComplaintViewProps<T>
                   aria-label="Filter by complaint status"
                 >
                   <option value="All">All Status</option>
-                  <option value="Open">Open</option>
-                  <option value="Pending">Pending Approval</option>
-                  <option value="Resolved">Resolved</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Closed">Closed</option>
+                  <option value="Reject">Reject</option>
                 </select>
 
                 {hasFilters && (

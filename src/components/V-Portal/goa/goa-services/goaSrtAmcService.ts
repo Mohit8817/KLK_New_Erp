@@ -252,8 +252,14 @@ class GoaSrtAmcService {
         body: formData,
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        const errorMsg = json?.message || 'Failed to update AMC site.';
+      if (!res.ok || json?.success === false || json?.status === false) {
+        const errLines = json?.errors && typeof json.errors === 'object'
+          ? Object.values(json.errors).flat().map(String).filter(Boolean)
+          : [];
+        const baseMsg = json?.message || 'Failed to update AMC site.';
+        const errorMsg = errLines.length > 0 && !baseMsg.includes(errLines[0])
+          ? `${baseMsg} (${errLines.join(' ')})`
+          : baseMsg;
         const lower = String(errorMsg).toLowerCase();
         // If the backend threw MySQL vendor column truncation on complaint insertion, the AMC update itself was already committed
         if (

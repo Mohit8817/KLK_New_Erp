@@ -228,14 +228,28 @@ function KpiCard({
 /* ── Status Badge Helper ── */
 function ClaimStatusBadge({ status }: { status: unknown }) {
   const val = String(status ?? '').trim().toLowerCase();
-  if (val === '1' || val === 'approved' || val === 'paid' || val === 'disbursed') {
-    return <span className="ax-badge ax-badge--soft ax-badge--success">Paid / Approved</span>;
+  if (val === '2' || val === 'approved') {
+    return <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>;
   }
-  if (val === '2' || val === 'rejected') {
-    return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
+  if (val === '3' || val === 'rejected' || val === 'reject') {
+    return <span className="ax-badge ax-badge--soft ax-badge--danger">Reject</span>;
   }
-  if (val === 'partially' || val === 'partial') {
-    return <span className="ax-badge ax-badge--soft ax-badge--info">Partial</span>;
+  if (val === '1' || val === 'raised' || val === 'claim raised') {
+    return <span className="ax-badge ax-badge--soft ax-badge--info">Claim Raised</span>;
+  }
+  return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
+}
+
+function DocStatusBadge({ status }: { status: unknown }) {
+  const val = String(status ?? '').trim().toLowerCase();
+  if (val === '2' || val === 'approved') {
+    return <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>;
+  }
+  if (val === '3' || val === 'rejected' || val === 'reject') {
+    return <span className="ax-badge ax-badge--soft ax-badge--danger">Reject</span>;
+  }
+  if (val === '1' || val === 'submitted' || val === 'complete' || val === 'yes') {
+    return <span className="ax-badge ax-badge--soft ax-badge--info">Submitted</span>;
   }
   return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
 }
@@ -245,8 +259,11 @@ function PaymentStatusBadge({ status }: { status: unknown }) {
   if (val === '1' || val === 'paid' || val === 'approved' || val === 'disbursed') {
     return <span className="ax-badge ax-badge--soft ax-badge--success">Paid</span>;
   }
-  if (val === '2' || val === 'rejected') {
-    return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
+  if (val === '2' || val === 'partially' || val === 'partial' || val === 'partially paid') {
+    return <span className="ax-badge ax-badge--soft ax-badge--info">Partially Paid</span>;
+  }
+  if (val === '3' || val === 'rejected' || val === 'reject') {
+    return <span className="ax-badge ax-badge--soft ax-badge--danger">Reject</span>;
   }
   return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
 }
@@ -690,8 +707,9 @@ export function Bihar_Installation_SRT_ClaimRequest() {
     if (statusFilter !== 'all') {
       list = list.filter((c) => {
         const st = String(c.inst_claim_status ?? c.claim_status ?? '').toLowerCase().trim();
-        if (statusFilter === 'approved') return st === '1' || st === 'approved' || st === 'paid';
-        if (statusFilter === 'rejected') return st === '2' || st === 'rejected';
+        if (statusFilter === 'approved') return st === '2' || st === 'approved';
+        if (statusFilter === 'rejected') return st === '3' || st === 'rejected' || st === 'reject';
+        if (statusFilter === 'raised') return st === '1' || st === 'raised' || st === 'claim raised';
         if (statusFilter === 'pending') return st === '0' || st === 'pending' || st === '';
         return true;
       });
@@ -1050,14 +1068,9 @@ export function Bihar_Installation_SRT_ClaimRequest() {
 
                     const isInspectionComplete =
                       String(row.inst_inspection ?? '').trim().toLowerCase() === '1' ||
+                      String(row.inst_inspection ?? '').trim().toLowerCase() === 'approved' ||
                       String(row.inst_inspection ?? '').trim().toLowerCase() === 'complete' ||
                       String(row.inst_inspection ?? '').trim().toLowerCase() === 'yes';
-
-                    const isDocSubmitted =
-                      String(row.inst_doc_submit ?? row.doc_submit ?? '').trim().toLowerCase() === '1' ||
-                      String(row.inst_doc_submit ?? row.doc_submit ?? '').trim().toLowerCase() === 'submitted' ||
-                      String(row.inst_doc_submit ?? row.doc_submit ?? '').trim().toLowerCase() === 'complete' ||
-                      String(row.inst_doc_submit ?? row.doc_submit ?? '').trim().toLowerCase() === 'yes';
 
                     return (
                       <tr key={row.id} className="ax-table__row">
@@ -1071,18 +1084,31 @@ export function Bihar_Installation_SRT_ClaimRequest() {
                           {row.inst_claim_date || row.claim_raised_date || row.claim_date || DASH}
                         </td>
 
-                        {/* Claim Invoice Link */}
+                        {/* Claim Invoice Thumbnail / PDF */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           {invoicePath ? (
-                            <a
-                              href={mediaUrl(invoicePath)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="ax-btn ax-btn--ghost ax-btn--sm"
-                              style={{ padding: '2px 8px', fontSize: 11 }}
-                            >
-                              View Invoice ↗
-                            </a>
+                            /\.pdf(\?|$)/i.test(String(invoicePath)) ? (
+                              <a
+                                href={mediaUrl(invoicePath)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="ax-btn ax-btn--ghost ax-btn--sm"
+                                style={{ padding: '2px 8px', fontSize: 11 }}
+                              >
+                                View PDF ↗
+                              </a>
+                            ) : (
+                              <RobustClaimImage
+                                path={invoicePath}
+                                alt="Claim Invoice"
+                                onClick={() =>
+                                  setPreviewImage({
+                                    url: mediaUrl(invoicePath),
+                                    title: `${row.site_name || 'Site'} - Claim Invoice`,
+                                  })
+                                }
+                              />
+                            )
                           ) : (
                             <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
                           )}
@@ -1115,17 +1141,13 @@ export function Bihar_Installation_SRT_ClaimRequest() {
                         {/* Inspection & Document */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           {isInspectionComplete ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success">Complete</span>
+                            <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>
                           ) : (
                             <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                           )}
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {isDocSubmitted ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success">Submitted</span>
-                          ) : (
-                            <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
-                          )}
+                          <DocStatusBadge status={row.inst_doc_submit ?? row.doc_submit} />
                         </td>
 
                         {/* 2nd 15% Payment */}

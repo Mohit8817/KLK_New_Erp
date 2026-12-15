@@ -1441,50 +1441,6 @@ export function KarnatakaStatusView() {
                       <td className="ax-table__td">
                         <PaymentBadge status={pStatus} />
                       </td>
-
-                      {/* Action: Locked if Verify Status is Approved or Rejected, otherwise RowActionDropdown */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isActionLocked ? (
-                          <span
-                            className="ax-badge ax-badge--soft"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '5px 11px',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              color: 'var(--ax-text-muted, #64748b)',
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              borderRadius: 6,
-                              cursor: 'not-allowed',
-                              userSelect: 'none',
-                            }}
-                            title={`Installation has been ${isVerifyApproved ? 'Approved' : 'Rejected'}. Actions are locked.`}
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              style={{ width: 13, height: 13, color: '#64748b' }}
-                              aria-hidden="true"
-                            >
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            <span>Locked</span>
-                          </span>
-                        ) : (
-                          <RowActionDropdown
-                            onEdit={() => navigate(`/v/karnataka/installation/swp/site?edit_id=${row.id}`)}
-                            onView={() => setDetailModalItem(row)}
-                          />
-                        )}
-                      </td>
                     </tr>
                   );
                 })}

@@ -1,16 +1,15 @@
 import { API_BASE_URL, authService } from '../../../../services/authService';
 import {
   PUNJAB_ADMIN_SSL_API,
+  BASE_URL,
+  ADMIN_BASE_URL,
+  ROOT_URL,
 } from '../../Vendor_Management_APIS/Punjab_Vendor_API';
 
-/* ── Backend & Media Base URLs ── */
+/* ── Media Base URLs ── */
 const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
-const API_ROOT = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
-
-export const BASE_URL = API_ROOT;
-export const ADMIN_BASE_URL = `${API_ROOT}/admin`;
-export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 export const BACKEND_BASE = RAW_BASE.replace(/\/api\/?$/, '');
+export { BASE_URL, ADMIN_BASE_URL, ROOT_URL };
 
 export const R2_BASE = (((import.meta as any).env?.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');
 
@@ -556,7 +555,7 @@ class PunjabAdminService {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.ASSIGN_FORM_DATA,
-        [PUNJAB_ADMIN_SSL_API.ASSIGN_FORM_DATA_ROOT],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -651,16 +650,10 @@ class PunjabAdminService {
 
   // ── 2. GET /fetch-district/{volume} ──
   async fetchDistricts(volume: string | number): Promise<DistrictItem[]> {
-    const cleanVol = encodeURIComponent(String(volume).trim());
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.FETCH_DISTRICT(volume),
-        [
-          PUNJAB_ADMIN_SSL_API.FETCH_DISTRICT_PATH_ONLY(volume),
-          PUNJAB_ADMIN_SSL_API.FETCH_DISTRICT_ROOT(volume),
-          PUNJAB_ADMIN_SSL_API.FETCH_DISTRICT_QUERY(volume),
-          `${ADMIN_BASE_URL}/punjab/ssl/installation/fetch-district?volume=${cleanVol}&state=punjab`,
-        ],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -719,11 +712,7 @@ class PunjabAdminService {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.FETCH_BLOCK(district, volume),
-        [
-          PUNJAB_ADMIN_SSL_API.FETCH_BLOCK_PATH_ONLY(district),
-          PUNJAB_ADMIN_SSL_API.FETCH_BLOCK_TWO_PARAMS(volume, district),
-          PUNJAB_ADMIN_SSL_API.FETCH_BLOCK_ROOT(district, volume),
-        ],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -788,12 +777,8 @@ class PunjabAdminService {
   async fetchPanchayats(volume: string | number, district: string, block: string): Promise<PanchayatItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
-        PUNJAB_ADMIN_SSL_API.FETCH_PANCHAYAT(block, volume, district),
-        [
-          PUNJAB_ADMIN_SSL_API.FETCH_PANCHAYAT_PATH_ONLY(block),
-          PUNJAB_ADMIN_SSL_API.FETCH_PANCHAYAT_TWO_PARAMS(district, block),
-          PUNJAB_ADMIN_SSL_API.FETCH_PANCHAYAT_ROOT(block, volume, district),
-        ],
+        PUNJAB_ADMIN_SSL_API.FETCH_PANCHAYAT(block, district, volume),
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -895,24 +880,8 @@ class PunjabAdminService {
       }
     }
 
-    const candidateUrls = (PUNJAB_ADMIN_SSL_API as any).STORE_ASSIGN_CANDIDATES
-      ? (PUNJAB_ADMIN_SSL_API as any).STORE_ASSIGN_CANDIDATES()
-      : [
-          PUNJAB_ADMIN_SSL_API.STORE_ASSIGN,
-          `${ADMIN_BASE_URL}/punjab/ssl/installation/assign`,
-          `${ADMIN_BASE_URL}/punjab/ssl/installation/store`,
-          `${BASE_URL}/punjab/ssl/installation/store-assign`,
-          `${BASE_URL}/punjab/ssl/installation/assign`,
-          `${BASE_URL}/punjab/ssl/installation/store`,
-          `${ADMIN_BASE_URL}/punjab/ssl/installation/assign-lights`,
-          `${ADMIN_BASE_URL}/punjab/ssl/installation/store-assign-lights`,
-          `${BASE_URL}/punjab/ssl/installation/assign`,
-          `${BASE_URL}/punjab/ssl/installation/store`,
-          `${BASE_URL}/punjab/ssl/installation/store-assign`,
-        ];
-
-    const primaryUrl = candidateUrls[0];
-    const fallbacks = candidateUrls.slice(1);
+    const primaryUrl = PUNJAB_ADMIN_SSL_API.STORE_ASSIGN;
+    const fallbacks: string[] = [];
 
     let res = await this.safeFetchJson<AdminApiResponse>(
       primaryUrl,
@@ -1033,7 +1002,7 @@ class PunjabAdminService {
   async getEditAssign(id: string | number): Promise<EditAssignData> {
     const res = await this.safeFetchJson<any>(
       PUNJAB_ADMIN_SSL_API.EDIT_ASSIGN(id),
-      [PUNJAB_ADMIN_SSL_API.EDIT_ASSIGN_ROOT(id)],
+      [],
       { method: 'GET' }
     );
     if (!res.ok || !res.data) throw new Error(`Failed to load assignment details (${res.status})`);
@@ -1120,25 +1089,10 @@ class PunjabAdminService {
       assignId = assignId || p.id || p.assign_id || p.update_id;
     }
 
-    // Try endpoints in priority order:
-    // 1. UPDATE_ASSIGN_BASE (/admin/punjab/ssl/installation/update-assign) -> updates full record (all fields)
-    // 2. STORE_ASSIGN (/admin/punjab/ssl/installation/store-assign) -> updates full record if id is present
-    // 3. UPDATE_ASSIGN with ID (/admin/punjab/ssl/installation/update-assign/{id})
-    // 4. Root & alternative variants
-    const candidateUrls = [
-      PUNJAB_ADMIN_SSL_API.UPDATE_ASSIGN_BASE,
-      PUNJAB_ADMIN_SSL_API.STORE_ASSIGN,
-      assignId ? PUNJAB_ADMIN_SSL_API.UPDATE_ASSIGN(assignId) : '',
-      `${ADMIN_BASE_URL}/punjab/ssl/installation/update-assign`,
-      assignId ? `${ADMIN_BASE_URL}/punjab/ssl/installation/update-assign/${encodeURIComponent(assignId)}` : '',
-      `${BASE_URL}/punjab/ssl/installation/update-assign`,
-      `${BASE_URL}/punjab/ssl/installation/store-assign`,
-      assignId ? `${BASE_URL}/punjab/ssl/installation/update-assign/${encodeURIComponent(assignId)}` : '',
-      assignId ? PUNJAB_ADMIN_SSL_API.UPDATE_ASSIGN_ROOT(assignId) : '',
-    ].filter(Boolean);
-
-    const primaryUrl = candidateUrls[0];
-    const fallbacks = candidateUrls.slice(1);
+    const primaryUrl = assignId
+      ? PUNJAB_ADMIN_SSL_API.UPDATE_ASSIGN(assignId)
+      : PUNJAB_ADMIN_SSL_API.STORE_ASSIGN;
+    const fallbacks: string[] = [];
 
     let res = await this.safeFetchJson<AdminApiResponse>(
       primaryUrl,
@@ -1230,7 +1184,7 @@ class PunjabAdminService {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.VIEW_ASSIGN,
-        [PUNJAB_ADMIN_SSL_API.VIEW_ASSIGN_ROOT],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -1284,12 +1238,8 @@ class PunjabAdminService {
   // ── 9. POST /approval-assign/{id} ──
   async approveAssign(id: string | number): Promise<AdminApiResponse> {
     const res = await this.safeFetchJson<AdminApiResponse>(
-      PUNJAB_ADMIN_SSL_API.APPROVE_ASSIGN(id),
-      [
-        PUNJAB_ADMIN_SSL_API.APPROVE_ASSIGN_ROOT(id),
-        PUNJAB_ADMIN_SSL_API.APPROVE_ASSIGN_LEGACY(id),
-        PUNJAB_ADMIN_SSL_API.APPROVE_ASSIGN_LEGACY_ROOT(id),
-      ],
+      PUNJAB_ADMIN_SSL_API.APPROVAL_ASSIGN(id),
+      [],
       { method: 'POST' }
     );
     const json = res.data || {};
@@ -1303,7 +1253,7 @@ class PunjabAdminService {
   async getVendorWiseDetails(id: string | number): Promise<AdminApiResponse> {
     const res = await this.safeFetchJson<any>(
       PUNJAB_ADMIN_SSL_API.VENDOR_WISE_DETAILS(id),
-      [PUNJAB_ADMIN_SSL_API.VENDOR_WISE_DETAILS_ROOT(id)],
+      [],
       { method: 'GET' }
     );
     if (!res.ok || !res.data) throw new Error(`Failed to load vendor details (${res.status})`);
@@ -1315,7 +1265,7 @@ class PunjabAdminService {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.VIEW_INSTALLATION(page),
-        [PUNJAB_ADMIN_SSL_API.VIEW_INSTALLATION_ROOT(page)],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -1406,7 +1356,7 @@ class PunjabAdminService {
     }
     const res = await this.safeFetchJson<AdminApiResponse>(
       PUNJAB_ADMIN_SSL_API.VERIFY_INSTALLATION_STATUS,
-      [PUNJAB_ADMIN_SSL_API.VERIFY_INSTALLATION_STATUS_ROOT],
+      [],
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -1424,7 +1374,7 @@ class PunjabAdminService {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.DASHBOARD,
-        [PUNJAB_ADMIN_SSL_API.DASHBOARD_ROOT],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -1586,16 +1536,12 @@ class PunjabAdminService {
     };
   }
 
-  // ── 14. GET /view-dashboard/{status?}/{volume?} ──
+  // ── 14. GET /view-dashboard/{status}/{volume} ──
   async getViewDashboard(status?: string, volume?: string | number): Promise<LightVerificationItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.VIEW_DASHBOARD(status, volume),
-        [
-          PUNJAB_ADMIN_SSL_API.VIEW_DASHBOARD_ROOT(status, volume),
-          status ? PUNJAB_ADMIN_SSL_API.DASHBOARD_BY_STATUS(status, volume) : '',
-          status ? PUNJAB_ADMIN_SSL_API.DASHBOARD_BY_STATUS_ROOT(status, volume) : '',
-        ].filter(Boolean),
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -1622,17 +1568,12 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── 15. GET /vendorwise-view-data/{status}/{volume?}/{vendor} ──
+  // ── 15. GET /vendorwise-view-data/{status}/{volume}/{vendor} ──
   async getVendorWiseData(status: string, vendor: string | number, volume?: string | number): Promise<LightVerificationItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.VENDORWISE_VIEW_DATA(status, vendor, volume),
-        [
-          PUNJAB_ADMIN_SSL_API.VENDORWISE_VIEW_DATA_ROOT(status, vendor, volume),
-          // Fallback without volume param
-          `${ADMIN_BASE_URL}/punjab/ssl/installation/vendorwise-view-data/${encodeURIComponent(status)}/${encodeURIComponent(String(vendor))}`,
-          `${BASE_URL}/punjab/ssl/installation/vendorwise-view-data/${encodeURIComponent(status)}/${encodeURIComponent(String(vendor))}`,
-        ],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
@@ -1659,16 +1600,12 @@ class PunjabAdminService {
     return [];
   }
 
-  // ── 16. GET /districtwise-view-data/{status}/{volume?}/{district} ──
+  // ── 16. GET /districtwise-view-data/{status}/{volume}/{district} ──
   async getDistrictWiseData(status: string, district: string, volume?: string | number): Promise<LightVerificationItem[]> {
     try {
       const res = await this.safeFetchJson<any>(
         PUNJAB_ADMIN_SSL_API.DISTRICTWISE_VIEW_DATA(status, district, volume),
-        [
-          PUNJAB_ADMIN_SSL_API.DISTRICTWISE_VIEW_DATA_ROOT(status, district, volume),
-          PUNJAB_ADMIN_SSL_API.DISTRICTWISE_BY_STATUS(status, district),
-          PUNJAB_ADMIN_SSL_API.DISTRICTWISE_BY_STATUS_ROOT(status, district),
-        ],
+        [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {

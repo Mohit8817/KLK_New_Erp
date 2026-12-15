@@ -576,35 +576,19 @@ export function ViewPayment() {
   const [editSuccess, setEditSuccess] = useState<string | null>(null);
   const editFileRef = useRef<HTMLInputElement>(null);
 
-  // Load Claims Data (API 11) & Eligible Completed Sites
+  // Load Claims Data & Eligible Completed Sites exclusively from the Claims API (res.sites)
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [res, sitesList] = await Promise.all([
-        assamSwpService.getViewClaims().catch((err) => {
-          console.error('Failed to load installation claims:', err);
-          return { data: [], sites: [] };
-        }),
-        assamSwpService.getClaimEligibleSites().catch((err) => {
-          console.error('Failed to load eligible completed sites:', err);
-          return [];
-        }),
-      ]);
-
+      const res = await assamSwpService.getViewClaims();
       setClaims(res.data || []);
-
-      let allSites: ClaimEligibleSite[] = [];
-      if (Array.isArray(sitesList) && sitesList.length > 0) {
-        allSites = sitesList;
-      } else if (Array.isArray(res.sites) && res.sites.length > 0) {
-        allSites = res.sites;
-      }
-
-      setEligibleSites(allSites);
+      setEligibleSites(Array.isArray(res.sites) ? res.sites : []);
     } catch (err: any) {
       console.error('Failed to load installation claims:', err);
       setError(err?.message || 'Failed to load installation claims');
+      setClaims([]);
+      setEligibleSites([]);
     } finally {
       setLoading(false);
     }

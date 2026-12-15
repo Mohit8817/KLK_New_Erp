@@ -327,7 +327,14 @@ export function Kashmir_Survey_AddData() {
       setTimeout(() => navigate('/v/kashmir/srt70mw/survey-view'), 1500);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      setErrorMsg(err.message || 'Error occurred while saving survey.');
+      setErrorMsg(err?.message || 'Error occurred while saving survey.');
+      if (err?.errors && typeof err.errors === 'object') {
+        const apiErrors: Record<string, string[]> = {};
+        Object.entries(err.errors).forEach(([k, v]) => {
+          apiErrors[k] = Array.isArray(v) ? v.map(String) : [String(v)];
+        });
+        setValidationErrors(apiErrors);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmitting(false);

@@ -1,7 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PageHead } from '../../components/shell/PageHead';
 import { ApexChart } from '../../components/charts/ApexChart';
+import { ARUNACHAL_MAIN_APIS } from '../../components/Main-Portal/Main_Portal_APIS/Arunachal_Main_API';
+import { KARNATAKA_MAIN_APIS } from '../../components/Main-Portal/Main_Portal_APIS/Karnataka_Main_API';
+import { TRIPURA_MAIN_APIS } from '../../components/Main-Portal/Main_Portal_APIS/Tripura_Main_API';
+import { mainPortalService } from '../../components/Main-Portal/shared/mainPortalService';
 
 const cv = (n: string) =>
   typeof window !== 'undefined'
@@ -158,8 +162,8 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     name: 'Karnataka',
     code: 'KA',
     region: 'South',
-    dles: 9,
-    vendors: 16,
+    dles: 0,
+    vendors: 0,
     projects: [
       P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/main-portal/karnataka/dashboard/swp'),
       P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/main-portal/karnataka/dashboard/swp'),
@@ -168,10 +172,10 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
       P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/karnataka/dashboard/swp'),
       P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/karnataka/dashboard/swp'),
       P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/main-portal/karnataka/dashboard/swp'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 44, 'c4', '/main-portal/karnataka/dashboard/swp'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/karnataka/dashboard/swp'),
     ],
     complaints: [
-      { label: 'SWP Complaints', resolved: 12, pending: 5, viewTo: '/view-karnataka-swp-complaint', addTo: '/karnataka-swp-complaint' },
+      { label: 'SWP Complaints', resolved: 0, pending: 0, viewTo: '/view-karnataka-swp-complaint', addTo: '/karnataka-swp-complaint' },
     ],
   },
   himachal: {
@@ -204,14 +208,14 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     dles: 7,
     vendors: 12,
     projects: [
-      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/dle/dashboard'),
-      P('shl', 'SHL', 'Solar Home Lighting', 19, 'c2', '/shl-complaint-dashboard/jharkhand'),
-      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/dle/dashboard'),
-      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/dle/dashboard'),
-      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/dle/dashboard'),
-      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/dle/dashboard'),
-      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/dle/dashboard'),
-      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/dle/dashboard'),
+      P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/main-portal/jharkhand/dashboard/ssl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 19, 'c2', '/main-portal/jharkhand/dashboard/shl'),
+      P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/main-portal/jharkhand/dashboard/shl'),
+      P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/jharkhand/dashboard/shl'),
+      P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/jharkhand/dashboard/shl'),
+      P('powerpack', 'Power Pack', 'Solar Power Pack', 0, 'c2', '/main-portal/jharkhand/dashboard/shl'),
+      P('srt', 'SRT', 'Solar RoofTop', 0, 'c3', '/main-portal/jharkhand/dashboard/shl'),
+      P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/jharkhand/dashboard/shl'),
     ],
     complaints: [
       { label: 'SHL Complaints', resolved: 9, pending: 2, viewTo: '/view-jharkhand-shl-complaint', addTo: '/jharkhand-shl-complaint' },
@@ -222,11 +226,11 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     name: 'Tripura',
     code: 'TR',
     region: 'North-East',
-    dles: 4,
-    vendors: 6,
+    dles: 0,
+    vendors: 0,
     projects: [
       P('ssl', 'SSL', 'Solar Street Light', 0, 'c1', '/main-portal/tripura/dashboard/shl'),
-      P('shl', 'SHL', 'Solar Home Lighting', 14, 'c2', '/main-portal/tripura/dashboard/shl'),
+      P('shl', 'SHL', 'Solar Home Lighting', 0, 'c2', '/main-portal/tripura/dashboard/shl'),
       P('srt70', '70MW SRT', '70 MW Solar RoofTop', 0, 'c3', '/main-portal/tripura/dashboard/shl'),
       P('resco', 'Resco', 'RESCO Rooftop', 0, 'c4', '/main-portal/tripura/dashboard/shl'),
       P('ongrid', 'On Grid', 'On-Grid Solar', 0, 'c1', '/main-portal/tripura/dashboard/shl'),
@@ -235,7 +239,7 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
       P('swp', 'SWP', 'Solar Irrigation Pump', 0, 'c4', '/main-portal/tripura/dashboard/shl'),
     ],
     complaints: [
-      { label: 'SHL Complaints', resolved: 5, pending: 2, viewTo: '/view-tripura-shl-complaint', addTo: '/tripura-shl-complaint' },
+      { label: 'SHL Complaints', resolved: 0, pending: 0, viewTo: '/view-tripura-shl-complaint', addTo: '/tripura-shl-complaint' },
     ],
   },
   assam: {
@@ -281,8 +285,8 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     name: 'Arunachal Pradesh',
     code: 'AR',
     region: 'North-East',
-    dles: 5,
-    vendors: 8,
+    dles: 0,
+    vendors: 0,
     projects: [
       P('shl', 'SHL', 'Solar Home Lighting', 0, 'c1', '/main-portal/arunachal/dashboard/shl'),
       P('ssl', 'SSL', 'Solar Street Light', 0, 'c2', '/main-portal/arunachal/dashboard/shl'),
@@ -619,29 +623,94 @@ export function StateOverview() {
   const navigate = useNavigate();
   const key = stateId.toLowerCase();
   const [schemeFilter, setSchemeFilter] = useState<'all' | 'active' | 'idle' | 'locked'>('all');
+  const [liveStateStats, setLiveStateStats] = useState<{
+    stateKey: string;
+    counts: Record<string, number>;
+    dles: number;
+    vendors: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLiveStateStats(null);
+    if (key === 'arunachal') {
+      void mainPortalService.fetchDashboard(ARUNACHAL_MAIN_APIS.DASHBOARDS.SHL.dashboard).then((res) => {
+        if (!active || !res.apiConnected) return;
+        const s = res.summary || {};
+        const total = Number(s.site_count ?? s.shl?.site_count ?? s.total_sites ?? 0);
+        setLiveStateStats({
+          stateKey: 'arunachal',
+          counts: { shl: total },
+          dles: Array.isArray(s.districtwise) ? s.districtwise.length : 0,
+          vendors: Array.isArray(s.vendorswise) ? s.vendorswise.length : 0,
+        });
+      });
+    } else if (key === 'karnataka') {
+      void mainPortalService.fetchDashboard(KARNATAKA_MAIN_APIS.DASHBOARDS.SWP.dashboard).then((res) => {
+        if (!active || !res.apiConnected) return;
+        const s = res.summary || {};
+        const total = Number(s.swp?.site_count ?? s.site_count ?? 0);
+        setLiveStateStats({
+          stateKey: 'karnataka',
+          counts: { swp: total },
+          dles: Array.isArray(s.districtwise) ? s.districtwise.length : 0,
+          vendors: Array.isArray(s.vendorswise) ? s.vendorswise.length : 0,
+        });
+      });
+    } else if (key === 'tripura') {
+      void mainPortalService.fetchList(TRIPURA_MAIN_APIS.DASHBOARDS.SHL.list).then((res) => {
+        if (!active || !res.apiConnected) return;
+        const districts = new Set(res.rows.map((r) => String(r.district || '').trim()).filter(Boolean));
+        setLiveStateStats({
+          stateKey: 'tripura',
+          counts: { shl: res.rows.length },
+          dles: districts.size,
+          vendors: 0,
+        });
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [key]);
 
   const config: StateConfig = useMemo(() => {
-    if (STATE_CONFIGS[key]) return STATE_CONFIGS[key];
-    const meta = EXTRA_STATE_META[key] ?? {
-      name: stateId.charAt(0).toUpperCase() + stateId.slice(1),
-      code: stateId.slice(0, 2).toUpperCase(),
-      region: 'India',
-      dles: 0,
-      vendors: 0,
-    };
-    return {
-      id: key,
-      name: meta.name,
-      code: meta.code,
-      region: meta.region,
-      dles: meta.dles,
-      vendors: meta.vendors,
-      projects: DEFAULT_PROJECTS(key),
-      complaints: [
-        { label: 'General Complaints', resolved: 0, pending: 0, viewTo: '/complaint-dashboard', addTo: '/complaint-dashboard' },
-      ],
-    };
-  }, [key, stateId]);
+    const base: StateConfig = STATE_CONFIGS[key]
+      ? STATE_CONFIGS[key]
+      : (() => {
+          const meta = EXTRA_STATE_META[key] ?? {
+            name: stateId.charAt(0).toUpperCase() + stateId.slice(1),
+            code: stateId.slice(0, 2).toUpperCase(),
+            region: 'India',
+            dles: 0,
+            vendors: 0,
+          };
+          return {
+            id: key,
+            name: meta.name,
+            code: meta.code,
+            region: meta.region,
+            dles: meta.dles,
+            vendors: meta.vendors,
+            projects: DEFAULT_PROJECTS(key),
+            complaints: [
+              { label: 'General Complaints', resolved: 0, pending: 0, viewTo: '/complaint-dashboard', addTo: '/complaint-dashboard' },
+            ],
+          };
+        })();
+
+    if (liveStateStats && liveStateStats.stateKey === key) {
+      return {
+        ...base,
+        dles: liveStateStats.dles,
+        vendors: liveStateStats.vendors,
+        projects: base.projects.map((p) =>
+          p.key in liveStateStats.counts ? { ...p, count: liveStateStats.counts[p.key] } : p
+        ),
+      };
+    }
+    return base;
+  }, [key, stateId, liveStateStats]);
 
   const lockedKeys = LOCKED_SCHEMES[key] ?? [];
   const isLocked = (p: ProjectKpi) => lockedKeys.includes(p.key);
@@ -716,7 +785,7 @@ export function StateOverview() {
               </svg>
               <span className="ax-btn__label">Documents</span>
             </Link>
-            {(config.id === 'kashmir' || config.id === 'jammu' || config.id === 'up' || config.id === 'himachal' || config.id === 'bihar' || config.id === 'assam' || config.id === 'punjab' || config.id === 'karnataka' || config.id === 'arunachal' || config.id === 'goa' || config.id === 'tripura' || config.id === 'maharashtra') && (
+            {(config.id === 'kashmir' || config.id === 'jammu' || config.id === 'up' || config.id === 'himachal' || config.id === 'bihar' || config.id === 'assam' || config.id === 'punjab' || config.id === 'karnataka' || config.id === 'arunachal' || config.id === 'goa' || config.id === 'tripura' || config.id === 'maharashtra' || config.id === 'jharkhand') && (
               <Link to={`/main-portal/${config.id}`} className="ax-btn ax-btn--primary">
                 <span className="ax-btn__label">Open {config.name} Portal</span>
               </Link>
@@ -791,7 +860,6 @@ export function StateOverview() {
           <div className="ax-so-section">
             <div>
               <h3 className="ax-so-section__title">Project Under {config.name} Government</h3>
-              <p className="ax-so-section__sub">Kisi bhi scheme card par click karke seedha uske portal me jaayein</p>
             </div>
             <div className="ax-btn-group ax-btn-group--segmented" role="radiogroup" aria-label="Filter schemes">
               {filterOptions.map((f) => (

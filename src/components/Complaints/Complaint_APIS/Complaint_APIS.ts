@@ -8,6 +8,8 @@ export const COMPLAINT_API_BASE_URL = RAW_BASE.endsWith('/api')
 
 export const COMPLAINT_MAIN_DASHBOARD_API = `${COMPLAINT_API_BASE_URL}/dashboard`;
 
+const GOA_SRT_API_BASE = `${COMPLAINT_API_BASE_URL}/goa/srt`;
+
 /**
  * Central Complaint Portal API Route Registry
  * ---------------------------------------------------------------------------
@@ -533,6 +535,31 @@ export const TRIPURA_COMPLAINT_APIS = {
   } satisfies ComplaintApiEndpoints,
 };
 
+export const GOA_COMPLAINT_APIS = {
+  SRT: {
+    formInit: `${GOA_SRT_API_BASE}/add-complaint`,
+    create: `${GOA_SRT_API_BASE}/store-complaint`,
+    editFetch: (id: string) =>
+      `${GOA_SRT_API_BASE}/edit?id=${encodeURIComponent(id)}`,
+    update: `${GOA_SRT_API_BASE}/update-complaint`,
+    list: `${GOA_SRT_API_BASE}/view`,
+    dashboard: `${GOA_SRT_API_BASE}/complaint/dashboard`,
+    closeFetch: (id: string) =>
+      `${GOA_SRT_API_BASE}/edit?id=${encodeURIComponent(id)}`,
+    closeSubmit: `${GOA_SRT_API_BASE}/store-complaint-closure`,
+    assignVendor: `${GOA_SRT_API_BASE}/complaint/assign`,
+    closeStatus: `${GOA_SRT_API_BASE}/complaint/update-close-status`,
+    deleteRecord: (id: string) =>
+      `${GOA_SRT_API_BASE}/complaint/delete?id=${encodeURIComponent(id)}`,
+    lookups: {
+      siteNames: (params: Record<string, any>) =>
+        `${GOA_SRT_API_BASE}/get-sitename?district=${encodeURIComponent(params.district || '')}`,
+      siteDetails: (params: Record<string, any>) =>
+        `${GOA_SRT_API_BASE}/get-details?district=${encodeURIComponent(params.district || '')}&sid=${encodeURIComponent(params.sid || '')}`,
+    },
+  } satisfies ComplaintApiEndpoints,
+};
+
 export const COMPLAINT_APIS = {
   KASHMIR: KASHMIR_COMPLAINT_APIS,
   JAMMU: JAMMU_COMPLAINT_APIS,
@@ -542,6 +569,7 @@ export const COMPLAINT_APIS = {
   HIMACHAL: HIMACHAL_COMPLAINT_APIS,
   JHARKHAND: JHARKHAND_COMPLAINT_APIS,
   TRIPURA: TRIPURA_COMPLAINT_APIS,
+  GOA: GOA_COMPLAINT_APIS,
 } as const;
 
 export default COMPLAINT_APIS;

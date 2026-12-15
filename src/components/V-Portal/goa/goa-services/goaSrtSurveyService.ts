@@ -246,10 +246,17 @@ class GoaSrtSurveyService {
         body: formData,
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok) {
+      if (!res.ok || json?.success === false || json?.status === false) {
+        const errLines = json?.errors && typeof json.errors === 'object'
+          ? Object.values(json.errors).flat().map(String).filter(Boolean)
+          : [];
+        const baseMsg = json?.message || 'Failed to submit survey form.';
+        const fullMsg = errLines.length > 0 && !baseMsg.includes(errLines[0])
+          ? `${baseMsg} (${errLines.join(' ')})`
+          : baseMsg;
         return {
           success: false,
-          message: json?.message || 'Failed to submit survey form.',
+          message: fullMsg,
           errors: json?.errors,
         };
       }
@@ -292,10 +299,17 @@ class GoaSrtSurveyService {
         body: formData,
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok) {
+      if (!res.ok || json?.success === false || json?.status === false) {
+        const errLines = json?.errors && typeof json.errors === 'object'
+          ? Object.values(json.errors).flat().map(String).filter(Boolean)
+          : [];
+        const baseMsg = json?.message || 'Failed to update survey details.';
+        const fullMsg = errLines.length > 0 && !baseMsg.includes(errLines[0])
+          ? `${baseMsg} (${errLines.join(' ')})`
+          : baseMsg;
         return {
           success: false,
-          message: json?.message || 'Failed to update survey details.',
+          message: fullMsg,
           errors: json?.errors,
         };
       }

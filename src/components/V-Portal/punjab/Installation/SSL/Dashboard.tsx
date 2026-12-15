@@ -446,6 +446,7 @@ export function Punjab_Installation_SSL_Dashboard() {
     return filteredDistrictRows.reduce(
       (acc, d) => ({
         light_count: acc.light_count + n(d.light_count),
+        site_assigned: acc.site_assigned + n(d.site_assigned),
         complete: acc.complete + n(d.complete),
         pending: acc.pending + n(d.pending),
         verify_approved: acc.verify_approved + n(d.verify_approved),
@@ -453,10 +454,11 @@ export function Punjab_Installation_SSL_Dashboard() {
         verify_reject: acc.verify_reject + n(d.verify_reject),
         claim_raised: acc.claim_raised + n(d.claim_raised),
         claim_approved: acc.claim_approved + n(d.claim_approved),
+        claim_reject: acc.claim_reject + n(d.claim_reject),
         inst_pay_done: acc.inst_pay_done + n(d.inst_pay_done),
         inst_pay_pending: acc.inst_pay_pending + n(d.inst_pay_pending),
       }),
-      { light_count: 0, complete: 0, pending: 0, verify_approved: 0, verify_pending: 0, verify_reject: 0, claim_raised: 0, claim_approved: 0, inst_pay_done: 0, inst_pay_pending: 0 }
+      { light_count: 0, site_assigned: 0, complete: 0, pending: 0, verify_approved: 0, verify_pending: 0, verify_reject: 0, claim_raised: 0, claim_approved: 0, claim_reject: 0, inst_pay_done: 0, inst_pay_pending: 0 }
     );
   }, [filteredDistrictRows]);
 
@@ -498,17 +500,18 @@ export function Punjab_Installation_SSL_Dashboard() {
   const districtCols: ExportColumn<PunjabDistrictwise>[] = useMemo(
     () => [
       { header: 'District', accessor: (r) => r.district || '' },
-      { header: 'Total Lights', accessor: (r) => n(r.light_count) },
-      { header: 'Installed Done', accessor: (r) => n(r.complete) },
-      { header: 'Install Pending', accessor: (r) => n(r.pending) },
-      { header: 'Approved', accessor: (r) => n(r.verify_approved) },
+      { header: 'Total Light', accessor: (r) => n(r.light_count) },
+      { header: 'Total Assigned', accessor: (r) => n(r.site_assigned) },
+      { header: 'Total Installed', accessor: (r) => n(r.complete) },
+      { header: 'Pending Installation', accessor: (r) => n(r.pending) },
+      { header: 'Verify Approved', accessor: (r) => n(r.verify_approved) },
       { header: 'Verify Pending', accessor: (r) => n(r.verify_pending) },
-      { header: 'Verify Rejected', accessor: (r) => n(r.verify_reject) },
+      { header: 'Verify Reject', accessor: (r) => n(r.verify_reject) },
       { header: 'Claim Raised', accessor: (r) => n(r.claim_raised) },
       { header: 'Claim Approved', accessor: (r) => n(r.claim_approved) },
+      { header: 'Claim Reject', accessor: (r) => n(r.claim_reject) },
       { header: 'Payment Done', accessor: (r) => n(r.inst_pay_done) },
       { header: 'Payment Pending', accessor: (r) => n(r.inst_pay_pending) },
-      { header: 'Completion %', accessor: (r) => `${pctOf(n(r.complete), n(r.light_count))}%` },
     ],
     []
   );
@@ -1049,25 +1052,30 @@ export function Punjab_Installation_SSL_Dashboard() {
             <table className="ax-table ax-table--hover ssl-table--md ssl-sticky-first">
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Total Lights</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Install (Done / Pend)</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verification (App / Pend / Rej)</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claims (Raised / Appr)</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment (Done / Pend)</th>
-                  <th className="ax-table__th" scope="col">Progress</th>
-                  <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Light</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Assigned</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Done</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
                 </tr>
               </thead>
               <tbody aria-busy={loading}>
                 {loading && !data ? (
-                  <tr><td className="ax-table__td" colSpan={8} style={emptyCellStyle}><span className="ax-spinner" /> Loading district records…</td></tr>
+                  <tr><td className="ax-table__td" colSpan={14} style={emptyCellStyle}><span className="ax-spinner" /> Loading district records…</td></tr>
                 ) : pD.paginatedData.length === 0 ? (
-                  <tr><td className="ax-table__td" colSpan={8} style={emptyCellStyle}>No districts match the filters.</td></tr>
+                  <tr><td className="ax-table__td" colSpan={14} style={emptyCellStyle}>No districts match the filters.</td></tr>
                 ) : (
-                  pD.paginatedData.map((d) => {
+                  pD.paginatedData.map((d, idx) => {
                     const total = n(d.light_count);
-                    const rowPct = pctOf(n(d.complete), total);
                     const isSelected = selectedDistrict.toLowerCase() === d.district.toLowerCase();
                     const open = (status: string) => () => {
                       setSelectedDistrict(d.district);
@@ -1084,6 +1092,9 @@ export function Punjab_Installation_SSL_Dashboard() {
                         onKeyDown={onActivate(open('total-light'))}
                         style={{ cursor: 'pointer', background: isSelected ? 'rgba(var(--ax-accent-rgb), 0.05)' : undefined }}
                       >
+                        <td className="ax-table__td ax-num" style={{ color: 'var(--ax-text-muted)' }}>
+                          {(pD.currentPage - 1) * pD.pageSize + idx + 1}
+                        </td>
                         <td className="ax-table__td">
                           <div className="ax-cluster" style={{ gap: '6px', alignItems: 'center' }}>
                             <span style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>{d.district}</span>
@@ -1092,88 +1103,37 @@ export function Punjab_Installation_SSL_Dashboard() {
                             )}
                           </div>
                         </td>
-                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(total)}</td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                            <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontWeight: 600, padding: '2px 7px' }}>{num(n(d.complete))}</span>
-                            <span style={{ color: 'var(--ax-text-muted)', fontSize: '11px' }}>/</span>
-                            <span className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontWeight: 600, padding: '2px 7px' }}>{num(n(d.pending))}</span>
-                          </div>
-                        </td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                            <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '2px 6px', fontSize: '11px' }} title="Approved">
-                              <span className="ax-badge__dot" />{num(n(d.verify_approved))}
-                            </span>
-                            <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '2px 6px', fontSize: '11px' }} title="Pending Verify">
-                              {num(n(d.verify_pending))}
-                            </span>
-                            <span className="ax-badge ax-badge--soft ax-badge--danger" style={{ padding: '2px 6px', fontSize: '11px' }} title="Rejected">
-                              {num(n(d.verify_reject))}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{num(n(d.claim_raised))}</span>
-                          <span style={{ color: 'var(--ax-text-muted)' }}> / </span>
-                          <span style={{ color: 'var(--ax-text-muted)' }}>{num(n(d.claim_approved))}</span>
-                        </td>
-                        <td className="ax-table__td ax-table__td--num">
-                          <span style={{ fontWeight: 600, color: 'var(--ax-viz-emerald)' }}>{num(n(d.inst_pay_done))}</span>
-                          <span style={{ color: 'var(--ax-text-muted)' }}> / </span>
-                          <span style={{ color: 'var(--ax-text-muted)' }}>{num(n(d.inst_pay_pending))}</span>
-                        </td>
-                        <td className="ax-table__td">
-                          <Bar pct={rowPct} />
-                        </td>
-                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--sm"
-                            style={{ height: 26, padding: '0 8px', fontSize: '11px', gap: '4px' }}
-                            onClick={(e) => { e.stopPropagation(); open('total-light')(); }}
-                            title={`Inspect lights in ${d.district}`}
-                          >
-                            {ICON_EYE}
-                            <span className="ax-btn__label">Lights</span>
-                          </button>
-                        </td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('total-light')(); }}>{num(total)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('site-assigned')(); }}>{num(n(d.site_assigned))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('inst-complete')(); }}>{num(n(d.complete))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('inst-pending')(); }}>{num(n(d.pending))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('verify-approve')(); }}>{num(n(d.verify_approved))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('verify-pending')(); }}>{num(n(d.verify_pending))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('verify-reject')(); }}>{num(n(d.verify_reject))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('claim-raised')(); }}>{num(n(d.claim_raised))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('claim-approved')(); }}>{num(n(d.claim_approved))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('claim-reject')(); }}>{num(n(d.claim_reject))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('pay-done')(); }}>{num(n(d.inst_pay_done))}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); open('pay-pending')(); }}>{num(n(d.inst_pay_pending))}</td>
                       </tr>
                     );
                   })
                 )}
                 {tableDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)', background: 'var(--ax-surface-subtle)' }}>Total ({filteredDistrictRows.length} Districts)</td>
+                    <td className="ax-table__td" colSpan={2} style={{ color: 'var(--ax-text-strong)', background: 'var(--ax-surface-subtle)' }}>Total ({filteredDistrictRows.length} Districts)</td>
                     <td className="ax-table__td ax-table__td--num ax-num">{num(districtTotals.light_count)}</td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--success" style={{ fontWeight: 700 }}>{num(districtTotals.complete)}</span>
-                        <span>/</span>
-                        <span className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontWeight: 700 }}>{num(districtTotals.pending)}</span>
-                      </div>
-                    </td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: '4px' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--success">{num(districtTotals.verify_approved)}</span>
-                        <span className="ax-badge ax-badge--soft ax-badge--warning">{num(districtTotals.verify_pending)}</span>
-                        <span className="ax-badge ax-badge--soft ax-badge--danger">{num(districtTotals.verify_reject)}</span>
-                      </div>
-                    </td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <span style={{ fontWeight: 700 }}>{num(districtTotals.claim_raised)}</span>
-                      <span> / </span>
-                      <span>{num(districtTotals.claim_approved)}</span>
-                    </td>
-                    <td className="ax-table__td ax-table__td--num">
-                      <span style={{ fontWeight: 700 }}>{num(districtTotals.inst_pay_done)}</span>
-                      <span> / </span>
-                      <span>{num(districtTotals.inst_pay_pending)}</span>
-                    </td>
-                    <td className="ax-table__td">
-                      <Bar pct={Math.round(pctOf(districtTotals.complete, districtTotals.light_count))} />
-                    </td>
-                    <td />
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)' }}>{num(districtTotals.site_assigned)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(districtTotals.complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(districtTotals.pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(districtTotals.verify_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(districtTotals.verify_pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(districtTotals.verify_reject)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(districtTotals.claim_raised)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(districtTotals.claim_approved)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(districtTotals.claim_reject)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(districtTotals.inst_pay_done)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(districtTotals.inst_pay_pending)}</td>
                   </tr>
                 )}
               </tbody>

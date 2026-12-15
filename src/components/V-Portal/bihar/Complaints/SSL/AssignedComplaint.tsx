@@ -936,12 +936,32 @@ const COLS: Col[] = [
     key: 'Document', th: 'Document',
     get: (r) => {
       const doc = r.file || r.r_file || (r as any).r_file2;
-      const url = doc ? getBiharComplaintMediaUrl(doc, 'ssl') : '';
-      return url ? (
-        <a href={url} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', textDecoration: 'none', fontWeight: 600 }} title="View Proof">
-          View {r.file ? 'Doc' : 'Proof'}
+      if (!doc) return DASH;
+      const url = getBiharComplaintMediaUrl(doc, 'ssl');
+      if (/\.pdf(\?|$)/i.test(String(doc))) {
+        return (
+          <a href={url} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', textDecoration: 'none', fontWeight: 600 }} title="View PDF">
+            View PDF ↗
+          </a>
+        );
+      }
+      return (
+        <a href={url} target="_blank" rel="noreferrer" title="View Document" style={{ display: 'inline-block' }}>
+          <img
+            src={url}
+            alt="Document"
+            style={{
+              width: 34,
+              height: 34,
+              objectFit: 'cover',
+              borderRadius: 0,
+              border: '1px solid var(--ax-border, #e2e8f0)',
+              background: 'var(--ax-surface-subtle, #f8fafc)',
+              display: 'block',
+            }}
+          />
         </a>
-      ) : DASH;
+      );
     },
     exp: (r) => (r.file ? getBiharComplaintMediaUrl(r.file, 'ssl') : (r.r_file ? getBiharComplaintMediaUrl(r.r_file, 'ssl') : '')),
   },

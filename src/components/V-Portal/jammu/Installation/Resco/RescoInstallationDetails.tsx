@@ -34,16 +34,16 @@ const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
 const VerifyBadge = ({ value, raw }: { value?: number; raw?: any }) => {
   const r = String(raw ?? '').toLowerCase().trim();
   const v = Number(value ?? 0);
-  if (v === 1 || r === '1' || r === 'approved' || r === 'complete') return <Badge tone="success">Complete</Badge>;
+  if (v === 1 || r === '1' || r === 'approved' || r === 'complete') return <Badge tone="success">Approved</Badge>;
   if (v === 2 || r === '2' || r === 'rejected' || r === 'reject') return <Badge tone="danger">Reject</Badge>;
   return <Badge tone="warning">Pending</Badge>;
 };
 
 const DocBadge = ({ status }: { status?: number }) => {
   const s = Number(status ?? 0);
-  if (s === 2) return <Badge tone="success">Complete</Badge>;
+  if (s === 2) return <Badge tone="success">Approved</Badge>;
   if (s === 3) return <Badge tone="danger">Reject</Badge>;
-  if (s === 1) return <Badge tone="info">Pending</Badge>;
+  if (s === 1) return <Badge tone="info">Doc Submitted</Badge>;
   return <Badge tone="neutral">Pending</Badge>;
 };
 
@@ -1637,7 +1637,7 @@ export function RescoInstallationDetails() {
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <RowActionDropdown
                           canEdit={!isApproved}
-                          canSubmitDoc={true}
+                          canSubmitDoc={Number(row.inst_doc_status ?? row.document_status ?? 0) !== 2}
                           onEdit={() => handleOpenEdit(row.id)}
                           onSubmitDoc={() => handleOpenDocModal(row)}
                           onImportPanel={() => handleOpenImportModal(row)}

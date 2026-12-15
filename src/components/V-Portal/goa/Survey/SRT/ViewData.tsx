@@ -504,9 +504,9 @@ export function Goa_Survey_SRT_ViewData() {
 
     if (statusFilter !== 'all') {
       if (statusFilter === 'complete') {
-        list = list.filter((r) => r.survey_status === 1);
+        list = list.filter((r) => Number(r.survey_status) === 1);
       } else if (statusFilter === 'pending') {
-        list = list.filter((r) => r.survey_status !== 1);
+        list = list.filter((r) => Number(r.survey_status) !== 1);
       } else if (statusFilter === 'approved') {
         list = list.filter((r) => r.survey_verify_status === 1);
       } else if (statusFilter === 'rejected') {
@@ -693,7 +693,7 @@ export function Goa_Survey_SRT_ViewData() {
       water_source: r.water_source || DASH,
       site_access: r.site_access || DASH,
       site_distance: r.site_distance || DASH,
-      survey_status_label: r.survey_status === 1 ? 'Done' : 'Pending',
+      survey_status_label: Number(r.survey_status) === 1 ? 'Complete' : 'Pending',
       verify_status_label:
         r.survey_verify_status === 1 ? 'Approved' : r.survey_verify_status === 2 ? 'Rejected' : 'Pending',
       verify_remarks: r.verify_remarks || DASH,
@@ -1084,7 +1084,7 @@ export function Goa_Survey_SRT_ViewData() {
                 aria-label="Filter by status"
               >
                 <option value="all">All Status</option>
-                <option value="complete">Survey Done</option>
+                <option value="complete">Survey Complete</option>
                 <option value="pending">Survey Pending</option>
                 <option value="approved">Verify Approved</option>
                 <option value="verify-pending">Verify Pending</option>
@@ -1293,8 +1293,8 @@ export function Goa_Survey_SRT_ViewData() {
 
                       {/* Survey Status */}
                       <td className="ax-table__td">
-                        <span className={`ax-badge ax-badge--soft ${row.survey_status === 1 ? 'ax-badge--success' : 'ax-badge--warning'}`}>
-                          {row.survey_status === 1 ? 'Done' : 'Pending'}
+                        <span className={`ax-badge ax-badge--soft ${Number(row.survey_status) === 1 ? 'ax-badge--success' : 'ax-badge--warning'}`}>
+                          {Number(row.survey_status) === 1 ? 'Complete' : 'Pending'}
                         </span>
                       </td>
 

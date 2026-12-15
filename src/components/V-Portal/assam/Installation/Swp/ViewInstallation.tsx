@@ -271,8 +271,8 @@ function RowActionDropdown({
   onEdit,
   onSubmitDoc,
 }: {
-  onEdit: () => void;
-  onSubmitDoc: () => void;
+  onEdit?: () => void;
+  onSubmitDoc?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -345,28 +345,32 @@ function RowActionDropdown({
       {open && pos &&
         createPortal(
           <div ref={menuRef} className="ula-menu" role="menu" style={{ top: pos.top, left: pos.left, width: MENU_W }}>
-            <button
-              type="button"
-              className="ula-menu__item"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onEdit();
-              }}
-            >
-             Edit Details
-            </button>
-            <button
-              type="button"
-              className="ula-menu__item"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onSubmitDoc();
-              }}
-            >
-              Submit Document
-            </button>
+            {onEdit && (
+              <button
+                type="button"
+                className="ula-menu__item"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onEdit();
+                }}
+              >
+                Edit Details
+              </button>
+            )}
+            {onSubmitDoc && (
+              <button
+                type="button"
+                className="ula-menu__item"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onSubmitDoc();
+                }}
+              >
+                Submit Document
+              </button>
+            )}
           </div>,
           document.body
         )}
@@ -750,12 +754,48 @@ function KpiCard({
   );
 }
 
+const getPaymentStatusLabel = (status: number): string => {
+  if (status === 1) return 'Approved';
+  if (status === 2) return 'Partially';
+  if (status === 3) return 'Reject';
+  return 'Pending';
+};
+
+function PaymentBadge({ status }: { status: number }) {
+  if (status === 1) {
+    return (
+      <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontSize: '11.5px', fontWeight: 600 }}>
+        Approved
+      </span>
+    );
+  }
+  if (status === 2) {
+    return (
+      <span className="ax-badge ax-badge--soft ax-badge--info ax-badge--pill" style={{ fontSize: '11.5px', fontWeight: 600 }}>
+        Partially
+      </span>
+    );
+  }
+  if (status === 3) {
+    return (
+      <span className="ax-badge ax-badge--soft ax-badge--danger ax-badge--pill" style={{ fontSize: '11.5px', fontWeight: 600 }}>
+        Reject
+      </span>
+    );
+  }
+  return (
+    <span className="ax-badge ax-badge--soft ax-badge--warning ax-badge--pill" style={{ fontSize: '11.5px', fontWeight: 600 }}>
+      Pending
+    </span>
+  );
+}
+
 // Columns for Assam SWP
 const COMMON_HEADERS = [
-  'Sr. No.', 'State', 'District', 'Block / Village', 'Farmer Name', 'Father Name', 'Contact Number',
-  'Pump Capacity', 'Pump Type', 'Inverter No.', 'VFD No.', 'Module Serials',
-  'Module Photo', 'Inverter & VFD Photo', 'Running Water Photo',
-  'Latitude', 'Longitude', 'Remark', 'Verify Status', 'Document Status', 'Claim Status', 'Action',
+  'Sr. No.', 'State', 'District', 'Block', 'Village', 'Applicant Name',
+  'VFD No.', 'Inverter No.', 'Module Serial No.',
+  'Farmer With Module Image', 'Inverter and VFD with Farmer Image', 'Running Water With Farmer Image',
+  'Remarks', 'Verify Status', 'Verify Remarks', 'Document Status', 'Doc Verify Remarks', 'Claim Status', 'Payment Status', 'Action',
 ];
 
 export function ViewInstallation() {
@@ -1035,21 +1075,16 @@ export function ViewInstallation() {
     { header: 'Sr. No.', accessor: (_r: InstalledSiteItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
     { header: 'State', accessor: (r) => txt(r, 'state') || 'Assam' },
     { header: 'District', accessor: (r) => txt(r, 'district') },
-    { header: 'Block / Village', accessor: (r) => `${txt(r, 'block') || txt(r, 'tehsil')} / ${txt(r, 'village')}` },
-    { header: 'Farmer Name', accessor: (r) => txt(r, 'farmer_name') },
-    { header: 'Father Name', accessor: (r) => txt(r, 'father_name') },
-    { header: 'Contact Number', accessor: (r) => txt(r, 'farmer_contact') },
-    { header: 'Pump Capacity', accessor: (r) => txt(r, 'pump_capacity') },
-    { header: 'Pump Type', accessor: (r) => `${txt(r, 'pump_type')} ${txt(r, 'pump_sub_type')}`.trim() },
-    { header: 'Inverter No.', accessor: (r) => txt(r, 'inverter_no') },
+    { header: 'Block', accessor: (r) => txt(r, 'block') || txt(r, 'tehsil') || DASH },
+    { header: 'Village', accessor: (r) => txt(r, 'village') || DASH },
+    { header: 'Applicant Name', accessor: (r) => txt(r, 'farmer_name') },
     { header: 'VFD No.', accessor: (r) => txt(r, 'vfd_no') },
-    { header: 'Module Serials', accessor: (r) => fmtSerials(r.module_serial_no || r.module_serials) },
-    { header: 'Module Photo', accessor: (r) => r.module_photo || r.module_image || '' },
-    { header: 'Inverter & VFD Photo', accessor: (r) => r.inverter_vfd_photo || r.inverter_vfd_image || '' },
-    { header: 'Running Water Photo', accessor: (r) => r.running_water_photo || r.running_water_image || '' },
-    { header: 'Latitude', accessor: (r) => txt(r, 'latitude') || txt(r, 'inst_latitude') },
-    { header: 'Longitude', accessor: (r) => txt(r, 'longitude') || txt(r, 'inst_longitude') },
-    { header: 'Remark', accessor: (r) => r.inst_remarks || r.remarks || '' },
+    { header: 'Inverter No.', accessor: (r) => txt(r, 'inverter_no') },
+    { header: 'Module Serial No.', accessor: (r) => fmtSerials(r.module_serial_no || r.module_serials) },
+    { header: 'Farmer With Module Image', accessor: (r) => resolveAssamMediaUrl(r.module_photo || r.module_image) || DASH },
+    { header: 'Inverter and VFD with Farmer Image', accessor: (r) => resolveAssamMediaUrl(r.inverter_vfd_photo || r.inverter_vfd_image) || DASH },
+    { header: 'Running Water With Farmer Image', accessor: (r) => resolveAssamMediaUrl(r.running_water_photo || r.running_water_image) || DASH },
+    { header: 'Remarks', accessor: (r) => r.inst_remarks || r.remarks || DASH },
     {
       header: 'Verify Status',
       accessor: (r) => {
@@ -1060,6 +1095,7 @@ export function ViewInstallation() {
         return 'Pending';
       },
     },
+    { header: 'Verify Remarks', accessor: (r) => r.inst_verify_remarks || r.verify_remarks || DASH },
     {
       header: 'Document Status',
       accessor: (r) => {
@@ -1071,9 +1107,14 @@ export function ViewInstallation() {
         return 'Not Submitted';
       },
     },
+    { header: 'Doc Verify Remarks', accessor: (r) => r.inst_doc_remarks || r.doc_verify_remarks || DASH },
     {
       header: 'Claim Status',
       accessor: (r) => (Number(r.inst_claim_status ?? r.claim_status) === 2 ? 'Approved' : Number(r.inst_claim_status ?? r.claim_status) === 3 ? 'Rejected' : Number(r.inst_claim_status ?? r.claim_status) === 1 ? 'Raised' : 'Not Raised'),
+    },
+    {
+      header: 'Payment Status',
+      accessor: (r) => getPaymentStatusLabel(Number(r.inst_pay_status ?? r.payment_status ?? 0)),
     },
   ], []);
 
@@ -1347,9 +1388,6 @@ export function ViewInstallation() {
               )}
               {!loading &&
                 paginatedData.map((row, index) => {
-                  const lat = txt(row, 'latitude') || txt(row, 'inst_latitude');
-                  const lng = txt(row, 'longitude') || txt(row, 'inst_longitude');
-                  const hasGeo = lat !== '' && lng !== '' && !Number.isNaN(Number(lat)) && !Number.isNaN(Number(lng));
                   const farmerLabel = row.farmer_name || `Site ${row.id}`;
                   const docUrl = resolveAssamMediaUrl(row.inst_doc || row.document || row.doc_file);
                   const moduleImg = row.module_photo || row.module_image;
@@ -1361,93 +1399,71 @@ export function ViewInstallation() {
                   const rawVerifyStr = String(row.inst_verify_status ?? row.verify_status ?? '').toLowerCase().trim();
                   const isVerifyApproved = vStatus === 1 || rawVerifyStr === '1' || rawVerifyStr === 'approved';
                   const dStatus = Number(row.inst_doc_status ?? row.document_status ?? 0);
+                  const isDocNotSubmitted = dStatus === 0 && !docUrl;
                   const cStatus = Number(row.inst_claim_status ?? row.claim_status ?? 0);
+                  const pStatus = Number(row.inst_pay_status ?? row.payment_status ?? 0);
 
                   return (
                     <tr key={row.id} className="ax-table__row">
                       <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + index + 1}</td>
                       <td className="ax-table__td">{txt(row, 'state') || 'Assam'}</td>
                       <td className="ax-table__td"><b>{txt(row, 'district') || DASH}</b></td>
-                      <td className="ax-table__td">
-                        {blockText ? `${blockText}, ` : ''}{txt(row, 'village') || DASH}
-                      </td>
+                      <td className="ax-table__td">{blockText || DASH}</td>
+                      <td className="ax-table__td">{txt(row, 'village') || DASH}</td>
                       <td className="ax-table__td">
                         <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.farmer_name || DASH}</span>
                       </td>
-                      <td className="ax-table__td">{row.father_name || DASH}</td>
-                      <td className="ax-table__td" style={monoCell}>{row.farmer_contact || DASH}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--asw-primary)' }}>
-                        {row.pump_capacity || DASH}
-                      </td>
-                      <td className="ax-table__td">
-                        {`${txt(row, 'pump_type')} ${txt(row, 'pump_sub_type')}`.trim() || DASH}
-                      </td>
-                      <td className="ax-table__td" style={monoCell}>{row.inverter_no || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.vfd_no || DASH}</td>
+                      <td className="ax-table__td" style={monoCell}>{row.inverter_no || DASH}</td>
                       <td className="ax-table__td" style={{ ...monoCell, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {ser}
                       </td>
-
-                      {/* Photo Thumbnails: NO BORDER RADIUS, Real Candidates, Click-to-Zoom */}
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={moduleImg}
-                          alt={`${farmerLabel} - Module Photo`}
+                          alt={`${farmerLabel} - Farmer With Module Image`}
                           onPreview={openPreview}
                         />
                       </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={invImg}
-                          alt={`${farmerLabel} - Inverter & VFD Photo`}
+                          alt={`${farmerLabel} - Inverter and VFD with Farmer Image`}
                           onPreview={openPreview}
                         />
                       </td>
                       <td className="ax-table__td">
                         <InstallationThumbnail
                           src={waterImg}
-                          alt={`${farmerLabel} - Running Water Photo`}
+                          alt={`${farmerLabel} - Running Water With Farmer Image`}
                           onPreview={openPreview}
                         />
                       </td>
-
-                      {/* Geolocation */}
-                      <td className="ax-table__td">
-                        {hasGeo ? (
-                          <a
-                            href={`https://www.google.com/maps?q=${lat},${lng}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{ color: 'var(--ax-primary-default, #2563eb)', textDecoration: 'none', fontWeight: 600 }}
-                            title="Open location in Google Maps"
-                          >
-                            {lat}
-                          </a>
-                        ) : (
-                          lat || DASH
-                        )}
-                      </td>
-                      <td className="ax-table__td">{lng || DASH}</td>
-
-                      {/* Remarks */}
                       <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: '12px' }}>
                         {row.inst_remarks || row.remarks || DASH}
                       </td>
-
-                      {/* Status Badges */}
                       <td className="ax-table__td">
                         <VerifyBadge value={vStatus} raw={row.inst_verify_status ?? row.verify_status} />
+                      </td>
+                      <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: '12px' }}>
+                        {row.inst_verify_remarks || row.verify_remarks || DASH}
                       </td>
                       <td className="ax-table__td">
                         <DocBadge status={dStatus} docUrl={docUrl} />
                       </td>
+                      <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: '12px' }}>
+                        {row.inst_doc_remarks || row.doc_verify_remarks || DASH}
+                      </td>
                       <td className="ax-table__td">
                         <ClaimBadge status={cStatus} />
                       </td>
+                      <td className="ax-table__td">
+                        <PaymentBadge status={pStatus} />
+                      </td>
 
-                      {/* Action: Locked if Verify Status is Approved, otherwise RowActionDropdown */}
+                      {/* Action: Show document upload dropdown if Not Submitted (even if verify approved); lock only when verify approved & doc already submitted */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isVerifyApproved ? (
+                        {isVerifyApproved && !isDocNotSubmitted ? (
                           <span
                             className="ax-badge ax-badge--soft"
                             style={{
@@ -1483,7 +1499,7 @@ export function ViewInstallation() {
                           </span>
                         ) : (
                           <RowActionDropdown
-                            onEdit={() => navigate(`/v/assam/installation/swp/site?edit_id=${row.id}`)}
+                            onEdit={!isVerifyApproved ? () => navigate(`/v/assam/installation/swp/site?edit_id=${row.id}`) : undefined}
                             onSubmitDoc={() => {
                               setDocModalSite(row);
                               setDocFile(null);

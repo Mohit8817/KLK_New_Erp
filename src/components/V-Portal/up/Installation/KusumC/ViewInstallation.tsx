@@ -151,12 +151,12 @@ function resolveSiteClaimInfo(
       return { key: 'rejected', label: 'Reject', tone: 'danger', amount, claimId, remarks };
     }
     if (cs === 1) {
-      return { key: 'Raised', label: 'Raised', tone: 'info', amount, claimId, remarks };
+      return { key: 'Raised', label: 'Claim Raised', tone: 'info', amount, claimId, remarks };
     }
   }
 
   if (rawClaimStatus === 1) {
-    return { key: 'Raised', label: 'Raised', tone: 'info', amount };
+    return { key: 'Raised', label: 'Claim Raised', tone: 'info', amount };
   }
   if (rawClaimStatus === 2) {
     return { key: 'approved', label: 'Approved', tone: 'success', amount };
@@ -164,7 +164,7 @@ function resolveSiteClaimInfo(
   if (rawClaimStatus === 3) {
     return { key: 'rejected', label: 'Reject', tone: 'danger', amount };
   }
-  return { key: 'not_applicable', label: 'Not Applicable', tone: 'neutral', amount };
+  return { key: 'not_applicable', label: 'Pending', tone: 'warning', amount };
 }
 
 const ClaimStatusBadge = ({ info }: { info: SiteClaimInfo }) => (
@@ -2236,8 +2236,8 @@ export function UP_Installation_KusumC_ViewInstallation() {
                 aria-label="Filter by claim status"
               >
                 <option value="all">All Claim Status</option>
-                <option value="not_applicable">Not Applicable</option>
-                <option value="Raised">Claim Applicable</option>
+                <option value="not_applicable">Pending</option>
+                <option value="Raised">Claim Raised</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Reject</option>
                 <option value="paid">Paid</option>

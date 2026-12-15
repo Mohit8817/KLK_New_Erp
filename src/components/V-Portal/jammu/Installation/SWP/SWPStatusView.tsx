@@ -842,14 +842,6 @@ export function SWPStatusView() {
                     <td className="ax-table__td"><InstallBadge row={row} /></td>
                     <td className="ax-table__td"><VerifyBadge row={row} /></td>
                     <td className="ax-table__td"><ClaimBadge status={claimOf(row)} /></td>
-                    <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                      <RowActionDropdown
-                        items={[
-                          { label: 'View Details', onClick: () => setDetailItem(row) },
-                          { label: isInstalled(row) ? 'Open Installation Form' : 'Install Site', onClick: () => navigate(`/v/jammu/installation/swp/installation-site?site_id=${row.id}`) },
-                        ]}
-                      />
-                    </td>
                   </tr>
                 ))}
             </tbody>

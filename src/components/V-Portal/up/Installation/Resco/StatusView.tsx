@@ -1112,11 +1112,6 @@ export function UP_Installation_Resco_StatusView() {
                       <td className="ax-table__td"><InstallBadge installed={isSiteInstalled(site)} /></td>
                       <td className="ax-table__td"><VerifyBadge value={verifyOf(site)} /></td>
                       <td className="ax-table__td"><DocBadge value={docOf(site)} /></td>
-
-                      {/* Action */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <RowActionDropdown onView={() => setDetailSite(site)} />
-                      </td>
                     </tr>
                   );
                 })}

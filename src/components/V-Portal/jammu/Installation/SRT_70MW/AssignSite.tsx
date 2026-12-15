@@ -891,10 +891,10 @@ export function AssignSite() {
                 }}
                 onExportCSV={() => {
                   const out = [
-                    'Sr. No.,Batch ID,Company ID,Vendor,State,District,Site Count,Assigned Sites,File Attachment,Type/Purpose,Deadline,Assigned On,Assigned By,Remarks,Status',
+                    'Sr. No.,Company ID,Vendor,State,District,Site Count,Assigned Sites,File Attachment,Type/Purpose,Deadline,Assigned On,Assigned By,Remarks,Status',
                     ...filtered.map(
                       (r, i) =>
-                        `"${i + 1}","${r.assign_srt.id}","${r.assign_srt.company_id || ''}","${getVendorDisplay(r.assign_srt.vendor)}","${r.assign_srt.state || 'Jammu'}","${r.assign_srt.district || ''}","${r.assign_srt.sitecount ?? r.jammu_srt70mws?.length ?? 1}","${(r.jammu_srt70mws?.map((s) => s.site_name).join('; ') || '').replace(/"/g, '""')}","${r.assign_srt.file || ''}","${r.assign_srt.type || r.assign_srt.purpose || 'SRT 70MW'}","${r.jammu_srt70mws?.[0]?.inst_deadline ? formatDate(r.jammu_srt70mws[0].inst_deadline) : '—'}","${formatDate(r.assign_srt.assign_date || r.assign_srt.created_at)}","${cleanText(r.assign_srt.created_by)}","${cleanText((r.assign_srt as any).remarks || (r.assign_srt as any).remark)}","${Number(r.assign_srt?.status) === 2 ? 'Accepted' : 'Assigned'}"`
+                        `"${i + 1}","${r.assign_srt.company_id || ''}","${getVendorDisplay(r.assign_srt.vendor)}","${r.assign_srt.state || 'Jammu'}","${r.assign_srt.district || ''}","${r.assign_srt.sitecount ?? r.jammu_srt70mws?.length ?? 1}","${(r.jammu_srt70mws?.map((s) => s.site_name).join('; ') || '').replace(/"/g, '""')}","${r.assign_srt.file || ''}","${r.assign_srt.type || r.assign_srt.purpose || 'SRT 70MW'}","${r.jammu_srt70mws?.[0]?.inst_deadline ? formatDate(r.jammu_srt70mws[0].inst_deadline) : '—'}","${formatDate(r.assign_srt.assign_date || r.assign_srt.created_at)}","${cleanText(r.assign_srt.created_by)}","${cleanText((r.assign_srt as any).remarks || (r.assign_srt as any).remark)}","${Number(r.assign_srt?.status) === 2 ? 'Accepted' : 'Assigned'}"`
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -906,10 +906,10 @@ export function AssignSite() {
                 }}
                 onExportExcel={() => {
                   const out = [
-                    'Sr. No.,Batch ID,Company ID,Vendor,State,District,Site Count,Assigned Sites,File Attachment,Type/Purpose,Deadline,Assigned On,Assigned By,Remarks,Status',
+                    'Sr. No.,Company ID,Vendor,State,District,Site Count,Assigned Sites,File Attachment,Type/Purpose,Deadline,Assigned On,Assigned By,Remarks,Status',
                     ...filtered.map(
                       (r, i) =>
-                        `"${i + 1}","${r.assign_srt.id}","${r.assign_srt.company_id || ''}","${getVendorDisplay(r.assign_srt.vendor)}","${r.assign_srt.state || 'Jammu'}","${r.assign_srt.district || ''}","${r.assign_srt.sitecount ?? r.jammu_srt70mws?.length ?? 1}","${(r.jammu_srt70mws?.map((s) => s.site_name).join('; ') || '').replace(/"/g, '""')}","${r.assign_srt.file || ''}","${r.assign_srt.type || r.assign_srt.purpose || 'SRT 70MW'}","${r.jammu_srt70mws?.[0]?.inst_deadline ? formatDate(r.jammu_srt70mws[0].inst_deadline) : '—'}","${formatDate(r.assign_srt.assign_date || r.assign_srt.created_at)}","${cleanText(r.assign_srt.created_by)}","${cleanText((r.assign_srt as any).remarks || (r.assign_srt as any).remark)}","${Number(r.assign_srt?.status) === 2 ? 'Accepted' : 'Assigned'}"`
+                        `"${i + 1}","${r.assign_srt.company_id || ''}","${getVendorDisplay(r.assign_srt.vendor)}","${r.assign_srt.state || 'Jammu'}","${r.assign_srt.district || ''}","${r.assign_srt.sitecount ?? r.jammu_srt70mws?.length ?? 1}","${(r.jammu_srt70mws?.map((s) => s.site_name).join('; ') || '').replace(/"/g, '""')}","${r.assign_srt.file || ''}","${r.assign_srt.type || r.assign_srt.purpose || 'SRT 70MW'}","${r.jammu_srt70mws?.[0]?.inst_deadline ? formatDate(r.jammu_srt70mws[0].inst_deadline) : '—'}","${formatDate(r.assign_srt.assign_date || r.assign_srt.created_at)}","${cleanText(r.assign_srt.created_by)}","${cleanText((r.assign_srt as any).remarks || (r.assign_srt as any).remark)}","${Number(r.assign_srt?.status) === 2 ? 'Accepted' : 'Assigned'}"`
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -931,7 +931,6 @@ export function AssignSite() {
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th" scope="col">Sr. No.</th>
-                <th className="ax-table__th" scope="col">Batch ID</th>
                 <th className="ax-table__th" scope="col">Vendor</th>
                 <th className="ax-table__th" scope="col">State</th>
                 <th className="ax-table__th" scope="col">District</th>
@@ -950,14 +949,14 @@ export function AssignSite() {
             <tbody aria-busy={loading}>
               {loading && (
                 <tr>
-                  <td colSpan={15} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading assigned sites from server…
                   </td>
                 </tr>
               )}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={15} style={{ padding: 0 }}>
+                  <td colSpan={14} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No assigned SRT 70MW batches found"
                       message={hasFilters ? 'No records match your filters. Try clearing your query.' : 'No site allocations currently assigned.'}
@@ -981,9 +980,6 @@ export function AssignSite() {
                   return (
                     <tr key={row.assign_srt.id || idx} className="ax-table__row">
                       <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + idx + 1}</td>
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600, color: '#2563eb' }}>
-                        #{row.assign_srt.id}
-                      </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {getVendorDisplay(row.assign_srt.vendor)}
                       </td>

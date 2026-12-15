@@ -499,23 +499,14 @@ export function Goa_Installation_SRT_Dashboard() {
 
   /* ───────── Export ───────── */
   const districtCols: ExportColumn<DistrictRow>[] = useMemo(() => [
+    { header: 'Sr. No.', accessor: ((_r: DistrictRow, idx?: number) => (idx !== undefined ? idx + 1 : 1)) as any },
     { header: 'District', accessor: (r) => r.district || '' },
-    { header: 'Total Sites', accessor: (r) => n(r.site_count) },
-    { header: 'Install Done', accessor: (r) => n(r.complete) },
-    { header: 'Install Pending', accessor: (r) => n(r.pending) },
-    { header: 'Inspection Done', accessor: (r) => n(r.inpection_complete) },
-    { header: 'Inspection Pending', accessor: (r) => n(r.inpection_pending) },
-    { header: 'Approved', accessor: (r) => n(r.verify_approved) },
-    { header: 'Verify Pending', accessor: (r) => n(r.verify_pending) },
-    { header: 'Verify Rejected', accessor: (r) => n(r.verify_reject) },
-    { header: 'Doc Complete', accessor: (r) => n(r.inst_doc_complete) },
-    { header: 'Doc Pending', accessor: (r) => n(r.inst_doc_pending) },
-    { header: 'Claim Applicable', accessor: (r) => n(r.claim_applicable) },
-    { header: 'Claim Raised', accessor: (r) => n(r.claim_raised) },
-    { header: 'Pay1', accessor: (r) => n(r.inst_pay1) },
-    { header: 'Pay2', accessor: (r) => n(r.inst_pay2) },
-    { header: 'Pay3', accessor: (r) => n(r.inst_pay3) },
-    { header: 'Completion %', accessor: (r) => `${pctOf(n(r.complete), n(r.site_count))}%` },
+    { header: 'Total allocation', accessor: (r) => n(r.site_count) },
+    { header: 'Total Installed', accessor: (r) => n(r.complete) },
+    { header: 'Pending Installation', accessor: (r) => n(r.pending) },
+    { header: 'Pay1 Complete', accessor: (r) => n(r.inst_pay1) },
+    { header: 'Pay2 Complete', accessor: (r) => n(r.inst_pay2) },
+    { header: 'Pay3 Complete', accessor: (r) => n(r.inst_pay3) },
   ], []);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -763,7 +754,7 @@ export function Goa_Installation_SRT_Dashboard() {
         <KpiCard
           icon={I_PIN}
           tone="accent"
-          label="Total Allocated Sites"
+          label="Total Sites Assigned"
           value={dash(s.site_count)}
           unit="Sites"
           sub="Assigned rooftop sites"
@@ -786,41 +777,14 @@ export function Goa_Installation_SRT_Dashboard() {
         <KpiCard
           icon={I_EYE}
           tone="violet"
-          label="Inspection Status"
+          label="Inpection Status"
           sub="Inspected / Pending"
           badge={s.inpection_complete > 0 ? `${inspPct}%` : undefined}
           spark={spk((d) => n(d.inpection_complete))}
           onClick={() => goStatus('inspection-complete')}
           pills={[
             { label: 'Inspected', count: num(s.inpection_complete), onClick: () => goStatus('inspection-complete') },
-            { label: 'Inspection Pending', count: num(s.inpection_pending), onClick: () => goStatus('inspection-pending') },
-          ]}
-        />
-        <KpiCard
-          icon={I_SHIELD}
-          tone="cyan"
-          label="Verification Status"
-          sub="Approved / Pending / Rejected"
-          badge={`${pctVerified}%`}
-          spark={spk((d) => n(d.verify_approved))}
-          onClick={() => goStatus('verify-approved')}
-          pills={[
-            { label: 'Approved', count: num(s.verify_approved), onClick: () => goStatus('verify-approved') },
-            { label: 'Verify Pending', count: num(s.verify_pending), onClick: () => goStatus('verify-pending') },
-            { label: 'Rejected', count: num(s.verify_reject), onClick: () => goStatus('verify-reject') },
-          ]}
-        />
-        <KpiCard
-          icon={I_DOC}
-          tone="violet"
-          label="Documents Status"
-          sub="Submitted / Pending"
-          badge={s.inst_doc_complete > 0 ? `${pctOf(s.inst_doc_complete, s.site_count)}%` : undefined}
-          spark={spk((d) => n(d.inst_doc_complete))}
-          onClick={() => goStatus('doc-complete')}
-          pills={[
-            { label: 'Submitted', count: num(s.inst_doc_complete), onClick: () => goStatus('doc-complete') },
-            { label: 'Doc Pending', count: num(s.inst_doc_pending), onClick: () => goStatus('doc-pending') },
+            { label: 'Pending', count: num(s.inpection_pending), onClick: () => goStatus('inspection-pending') },
           ]}
         />
         <KpiCard
@@ -830,33 +794,64 @@ export function Goa_Installation_SRT_Dashboard() {
           sub="Applicable / Raised"
           badge={s.claim_raised > 0 ? `${num(s.claim_raised)} Raised` : undefined}
           spark={spk((d) => n(d.claim_raised))}
-          onClick={() => goStatus('claim-raised')}
+          onClick={() => goStatus('claim-applicable')}
           pills={[
             { label: 'Applicable', count: num(s.claim_applicable), onClick: () => goStatus('claim-applicable') },
             { label: 'Raised', count: num(s.claim_raised), onClick: () => goStatus('claim-raised') },
           ]}
         />
         <KpiCard
-          icon={I_COIN}
-          tone="emerald"
-          label="Payment Claimed Status"
-          sub="1st / 2nd / 3rd Stages"
-          badge={payTotal > 0 ? 'Claimed' : undefined}
-          onClick={() => goStatus('inst-pay1')}
+          icon={I_SHIELD}
+          tone="cyan"
+          label="Verification Status"
+          sub="Approved / Pending / Reject"
+          badge={`${pctVerified}%`}
+          spark={spk((d) => n(d.verify_approved))}
+          onClick={() => goStatus('verify-approved')}
           pills={[
-            { label: 'Payment 1', count: num(s.inst_pay1), onClick: () => goStatus('inst-pay1') },
-            { label: 'Payment 2', count: num(s.inst_pay2), onClick: () => goStatus('inst-pay2') },
-            { label: 'Payment 3', count: num(s.inst_pay3), onClick: () => goStatus('inst-pay3') },
+            { label: 'Approved', count: num(s.verify_approved), onClick: () => goStatus('verify-approved') },
+            { label: 'Pending', count: num(s.verify_pending), onClick: () => goStatus('verify-pending') },
+            { label: 'Reject', count: num(s.verify_reject), onClick: () => goStatus('verify-reject') },
+          ]}
+        />
+        <KpiCard
+          icon={I_DOC}
+          tone="violet"
+          label="Document Status"
+          sub="Submitted / Pending"
+          badge={s.inst_doc_complete > 0 ? `${pctOf(s.inst_doc_complete, s.site_count)}%` : undefined}
+          spark={spk((d) => n(d.inst_doc_complete))}
+          onClick={() => goStatus('doc-complete')}
+          pills={[
+            { label: 'Submitted', count: num(s.inst_doc_complete), onClick: () => goStatus('doc-complete') },
+            { label: 'Pending', count: num(s.inst_doc_pending), onClick: () => goStatus('doc-pending') },
           ]}
         />
         <KpiCard
           icon={I_COIN}
           tone="amber"
           label="Payment Amount Claimed"
-          value={loading && !data ? '…' : `₹${num(s.inst_pay1_amount)}`}
-          sub={`2nd: ₹${num(s.inst_pay2_amount)} · 3rd: ₹${num(s.inst_pay3_amount)}`}
+          sub="1st / 2nd / 3rd"
           badge={payAmountTotal > 0 ? 'Invoiced' : undefined}
+          onClick={() => goStatus('pay1')}
+          pills={[
+            { label: '1st', count: num(s.inst_pay1_amount), onClick: () => goStatus('pay1') },
+            { label: '2nd', count: num(s.inst_pay2_amount), onClick: () => goStatus('pay2') },
+            { label: '3rd', count: num(s.inst_pay3_amount), onClick: () => goStatus('pay3') },
+          ]}
+        />
+        <KpiCard
+          icon={I_COIN}
+          tone="emerald"
+          label="Payment Claimed (Numbers)"
+          sub="1st / 2nd / 3rd"
+          badge={payTotal > 0 ? 'Claimed' : undefined}
           onClick={() => goStatus('pay1-amount')}
+          pills={[
+            { label: '1st', count: num(s.inst_pay1), onClick: () => goStatus('pay1-amount') },
+            { label: '2nd', count: num(s.inst_pay2), onClick: () => goStatus('pay2-amount') },
+            { label: '3rd', count: num(s.inst_pay3), onClick: () => goStatus('pay3-amount') },
+          ]}
         />
 
         {/* 5. Operational Highlights */}
@@ -1211,18 +1206,18 @@ export function Goa_Installation_SRT_Dashboard() {
             <table className="ax-table ax-table--hover">
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Inspected</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Submitted</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Complete</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d) => (
+                {pagedDistricts.map((d, idx) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
@@ -1232,16 +1227,16 @@ export function Goa_Installation_SRT_Dashboard() {
                     onKeyDown={onActivate(() => goStatus('complete', d.district))}
                     style={{ cursor: 'pointer' }}
                   >
+                    <td className="ax-table__td ax-num">{(currentPage - 1) * pageSize + idx + 1}</td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
                       <b>{d.district}</b>
                     </td>
-                    {cell(undefined, d.site_count, `View all allocated sites in ${d.district}`, 'total', d.district)}
-                    {cell('var(--ax-viz-emerald, #10b981)', d.complete, `View installed sites in ${d.district}`, 'complete', d.district)}
-                    {cell('var(--ax-viz-amber, #f59e0b)', d.pending, `View pending sites in ${d.district}`, 'pending', d.district)}
-                    {cell('var(--ax-viz-violet, #7c3aed)', d.inpection_complete, `View inspected sites in ${d.district}`, 'inspection-complete', d.district)}
-                    {cell('var(--ax-viz-cyan, #0891b2)', d.verify_approved, `View verify approved sites in ${d.district}`, 'verify-approved', d.district)}
-                    {cell('var(--ax-viz-violet, #7c3aed)', d.inst_doc_complete, `View document submitted sites in ${d.district}`, 'doc-complete', d.district)}
-                    {cell('var(--ax-viz-emerald, #10b981)', d.claim_raised, `View claim raised sites in ${d.district}`, 'claim-raised', d.district)}
+                    {cell(undefined, d.site_count, `View total allocation in ${d.district}`, 'total', d.district)}
+                    {cell('var(--ax-viz-emerald, #10b981)', d.complete, `View total installed in ${d.district}`, 'complete', d.district)}
+                    {cell('var(--ax-viz-amber, #f59e0b)', d.pending, `View pending installation in ${d.district}`, 'pending', d.district)}
+                    {cell('var(--ax-viz-cyan, #0891b2)', d.inst_pay1, `View Pay1 Complete in ${d.district}`, 'pay1', d.district)}
+                    {cell('var(--ax-viz-violet, #7c3aed)', d.inst_pay2, `View Pay2 Complete in ${d.district}`, 'pay2', d.district)}
+                    {cell('var(--ax-viz-emerald, #10b981)', d.inst_pay3, `View Pay3 Complete in ${d.district}`, 'pay3', d.district)}
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
@@ -1253,14 +1248,14 @@ export function Goa_Installation_SRT_Dashboard() {
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                    <td className="ax-table__td" />
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistricts.length} Districts)</td>
                     {cell(undefined, s.site_count, 'View all allocated sites', 'total')}
                     {cell('var(--ax-viz-emerald, #10b981)', s.complete, 'View installed sites', 'complete')}
                     {cell('var(--ax-viz-amber, #f59e0b)', s.pending, 'View pending sites', 'pending')}
-                    {cell('var(--ax-viz-violet, #7c3aed)', s.inpection_complete, 'View inspected sites', 'inspection-complete')}
-                    {cell('var(--ax-viz-cyan, #0891b2)', s.verify_approved, 'View verify approved sites', 'verify-approved')}
-                    {cell('var(--ax-viz-violet, #7c3aed)', s.inst_doc_complete, 'View document submitted sites', 'doc-complete')}
-                    {cell('var(--ax-viz-emerald, #10b981)', s.claim_raised, 'View claim raised sites', 'claim-raised')}
+                    {cell('var(--ax-viz-cyan, #0891b2)', s.inst_pay1, 'View Pay1 Complete', 'pay1')}
+                    {cell('var(--ax-viz-violet, #7c3aed)', s.inst_pay2, 'View Pay2 Complete', 'pay2')}
+                    {cell('var(--ax-viz-emerald, #10b981)', s.inst_pay3, 'View Pay3 Complete', 'pay3')}
                   </tr>
                 )}
               </tbody>

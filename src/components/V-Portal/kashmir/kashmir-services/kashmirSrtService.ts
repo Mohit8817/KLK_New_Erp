@@ -325,6 +325,33 @@ export interface KashmirExpensePaymentData {
 }
 
 class KashmirSrtService {
+  private buildResponseError(json: any, fallback: string, status?: number): Error {
+    let message = json?.message || json?.error || fallback;
+    if (json?.errors && typeof json.errors === 'object') {
+      const errLines: string[] = [];
+      for (const [, messages] of Object.entries(json.errors)) {
+        if (Array.isArray(messages)) {
+          errLines.push(...messages.map(String).filter(Boolean));
+        } else if (messages) {
+          errLines.push(String(messages));
+        }
+      }
+      if (errLines.length > 0) {
+        const joined = errLines.join(' ');
+        if (!message || message === fallback || /validation|given data|error/i.test(message)) {
+          message = joined;
+        } else if (!message.includes(joined)) {
+          message = `${message} (${joined})`;
+        }
+      }
+    }
+    const err: any = new Error(message);
+    err.errors = json?.errors;
+    err.data = json;
+    if (status) err.status = status;
+    return err;
+  }
+
   private getHeaders(isMultipart = false): Record<string, string> {
     const token = authService.getToken();
     const headers: Record<string, string> = {
@@ -830,9 +857,9 @@ class KashmirSrtService {
       headers: this.getHeaders(true),
       body: formData,
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status === false || json.success === false) {
-      throw new Error(json.message || 'Failed to raise claim');
+      throw this.buildResponseError(json, 'Failed to raise claim', res.status);
     }
     return json;
   }
@@ -843,9 +870,9 @@ class KashmirSrtService {
       method: 'GET',
       headers: this.getHeaders(),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status === false || json.success === false) {
-      throw new Error(json.message || 'Failed to submit document');
+      throw this.buildResponseError(json, 'Failed to submit document', res.status);
     }
     return json;
   }
@@ -991,9 +1018,9 @@ class KashmirSrtService {
       headers: this.getHeaders(true),
       body: formData,
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status === false || json.success === false) {
-      throw new Error(json.message || 'Failed to submit survey');
+      throw this.buildResponseError(json, 'Failed to submit survey', res.status);
     }
     return json;
   }
@@ -1017,9 +1044,9 @@ class KashmirSrtService {
       headers: this.getHeaders(true),
       body: formData,
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status === false || json.success === false) {
-      throw new Error(json.message || 'Failed to update survey');
+      throw this.buildResponseError(json, 'Failed to update survey', res.status);
     }
     return json;
   }
@@ -1143,9 +1170,9 @@ class KashmirSrtService {
       headers: this.getHeaders(true),
       body: formData,
     });
-    const json = await res.json();
-    if (!res.ok || json.success === false) {
-      throw new Error(json.message || 'Failed to submit expense claim');
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.success === false || json.status === false) {
+      throw this.buildResponseError(json, 'Failed to submit expense claim', res.status);
     }
     return json;
   }
@@ -1168,9 +1195,9 @@ class KashmirSrtService {
       headers: this.getHeaders(true),
       body: formData,
     });
-    const json = await res.json();
-    if (!res.ok || json.success === false) {
-      throw new Error(json.message || 'Failed to update expense claim');
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.success === false || json.status === false) {
+      throw this.buildResponseError(json, 'Failed to update expense claim', res.status);
     }
     return json;
   }

@@ -658,7 +658,13 @@ class GoaAdminService {
             return json;
           }
           if (response.status === 422) {
-            const err: any = new Error(json.message || 'Validation error');
+            const errLines = json.errors && typeof json.errors === 'object'
+              ? Object.values(json.errors).flat().map(String).filter(Boolean)
+              : [];
+            const msg = errLines.length > 0
+              ? (json.message && !/validation|given data/i.test(json.message) ? `${json.message}: ${errLines.join(' ')}` : errLines.join(' '))
+              : (json.message || 'Validation error');
+            const err: any = new Error(msg);
             err.errors = json.errors;
             err.status = 422;
             throw err;

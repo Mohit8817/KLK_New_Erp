@@ -490,8 +490,8 @@ export function Goa_Installation_SRT_InstallationDetails() {
       if (files.loger_image) fd.append('loger_image', files.loger_image);
 
       if (isEditMode) {
-        await goaSrtInstallationService.updateSiteStore(fd);
-        setSuccessMsg('Installation Details Updated Successfully! Status reset to pending verification.');
+        const res = await goaSrtInstallationService.updateSiteStore(fd);
+        setSuccessMsg(res?.message || 'Installation Details Updated Successfully! Status reset to pending verification.');
       } else {
         const res = await goaSrtInstallationService.storeInstallationData(fd);
         setSuccessMsg(res?.message || 'SRT Site Installed Successfully!');

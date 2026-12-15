@@ -708,20 +708,21 @@ export function RescoAssignedSites() {
                 <th className="ax-table__th" scope="col">File</th>
                 <th className="ax-table__th" scope="col">Remarks</th>
                 <th className="ax-table__th" scope="col">Status</th>
+                <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>View</th>
                 <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody aria-busy={loading}>
               {loading && (
                 <tr>
-                  <td colSpan={11} style={centerCell}>
+                  <td colSpan={12} style={centerCell}>
                     <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading assigned RESCO sites from server…
                   </td>
                 </tr>
               )}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={11} style={{ padding: 0 }}>
+                  <td colSpan={12} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No assigned RESCO sites found"
                       message={hasFilters ? 'No records match your filters. Try clearing your query.' : 'No site allocations currently assigned.'}
@@ -807,16 +808,38 @@ export function RescoAssignedSites() {
                       {/* File */}
                       <td className="ax-table__td">
                         {fileUrl ? (
-                          <a
-                            href={fileUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ax-btn ax-btn--ghost ax-btn--xs"
-                            style={{ color: '#2563eb', padding: '2px 6px', fontSize: 11 }}
-                            title="View Attached Work Order"
-                          >
-                            📄 View
-                          </a>
+                          /\.pdf(\?|$)/i.test(fileUrl) ? (
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="ax-btn ax-btn--ghost ax-btn--xs"
+                              style={{ color: '#2563eb', padding: '2px 6px', fontSize: 11 }}
+                              title="View Attached PDF"
+                            >
+                              📄 PDF
+                            </a>
+                          ) : (
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Click to view full image"
+                              style={{ display: 'inline-block', lineHeight: 0 }}
+                            >
+                              <img
+                                src={fileUrl}
+                                alt="Work order file"
+                                style={{
+                                  width: 40,
+                                  height: 40,
+                                  objectFit: 'cover',
+                                  borderRadius: 4,
+                                  border: '1px solid var(--ax-border, #e2e8f0)',
+                                }}
+                              />
+                            </a>
+                          )
                         ) : (
                           <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
                         )}
@@ -836,19 +859,22 @@ export function RescoAssignedSites() {
                         )}
                       </td>
 
+                      {/* View */}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          className="ax-btn ax-btn--secondary ax-btn--xs"
+                          onClick={() => handleOpenDetailModal(row)}
+                          title="View site assignment details"
+                          style={{ padding: '3px 10px', fontSize: 11, fontWeight: 600 }}
+                        >
+                          View
+                        </button>
+                      </td>
+
                       {/* Action */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--ghost ax-btn--xs"
-                            onClick={() => handleOpenDetailModal(row)}
-                            title="View site assignment details"
-                            style={{ padding: '3px 8px', fontSize: 11 }}
-                          >
-                            View
-                          </button>
-
                           {!isAccepted ? (
                             <button
                               type="button"
@@ -969,41 +995,61 @@ export function RescoAssignedSites() {
                 </div>
               )}
 
-              {detailData?.sites && detailData.sites.length > 0 && (
-                <div style={{ borderTop: '1px solid var(--ax-border, #e2e8f0)', paddingTop: 14 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: 8 }}>
-                    Allocated Sites Details ({detailData.sites.length})
-                  </span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {detailData.sites.map((s, sIdx) => (
-                      <div
-                        key={sIdx}
-                        style={{
-                          padding: '10px 14px',
-                          background: 'var(--ax-surface-subtle, #f8fafc)',
-                          border: '1px solid var(--ax-border, #e2e8f0)',
-                          borderRadius: 8,
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <div>
-                          <b style={{ color: 'var(--ax-text-strong)', display: 'block' }}>{s.site_name}</b>
-                          <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
-                            District: {s.district || detailModalItem.district}
-                          </span>
-                        </div>
-                        {s.inst_deadline && (
-                          <span className="ax-badge ax-badge--soft ax-badge--neutral">
-                            Deadline: {formatDate(s.inst_deadline)}
-                          </span>
-                        )}
-                      </div>
-                    ))}
+              {(() => {
+                const modalSites =
+                  detailData?.sites && detailData.sites.length > 0
+                    ? detailData.sites
+                    : getSiteDetails(detailModalItem);
+                const assignDt = formatDate(detailModalItem.assign_date || detailModalItem.created_at);
+                return (
+                  <div style={{ borderTop: '1px solid var(--ax-border, #e2e8f0)', paddingTop: 14 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: 8 }}>
+                      Allocated Sites Details ({modalSites.length})
+                    </span>
+                    <div className="ax-table-wrap">
+                      <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                        <thead className="ax-table__head">
+                          <tr>
+                            <th className="ax-table__th" scope="col">Sr. No.</th>
+                            <th className="ax-table__th" scope="col">Assign Date</th>
+                            <th className="ax-table__th" scope="col">State</th>
+                            <th className="ax-table__th" scope="col">District</th>
+                            <th className="ax-table__th" scope="col">Site Name</th>
+                            <th className="ax-table__th" scope="col">Deadline Date</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {modalSites.length > 0 ? (
+                            modalSites.map((s: any, sIdx: number) => (
+                              <tr key={sIdx} className="ax-table__row">
+                                <td className="ax-table__td ax-num">{sIdx + 1}</td>
+                                <td className="ax-table__td">{s.assign_date ? formatDate(s.assign_date) : assignDt}</td>
+                                <td className="ax-table__td">{s.state || detailModalItem.state || 'Jammu & Kashmir'}</td>
+                                <td className="ax-table__td">{s.district || detailModalItem.district || '—'}</td>
+                                <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+                                  {s.site_name || getSiteDisplayNames(detailModalItem)}
+                                </td>
+                                <td className="ax-table__td">{s.inst_deadline ? formatDate(s.inst_deadline) : getSiteDeadline(detailModalItem)}</td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr className="ax-table__row">
+                              <td className="ax-table__td ax-num">1</td>
+                              <td className="ax-table__td">{assignDt}</td>
+                              <td className="ax-table__td">{detailModalItem.state || 'Jammu & Kashmir'}</td>
+                              <td className="ax-table__td">{detailModalItem.district || '—'}</td>
+                              <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+                                {getSiteDisplayNames(detailModalItem)}
+                              </td>
+                              <td className="ax-table__td">{getSiteDeadline(detailModalItem)}</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Work Order Document File if available */}
               {detailModalItem.file && (

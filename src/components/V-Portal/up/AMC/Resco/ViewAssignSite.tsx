@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import {
   UpAmcTablePage,
   amcTextCol,
   amcStatusCol,
+  AssignedSitesModal,
   type AmcColumn,
   type DetailField,
 } from '../CommonSharedAMC';
@@ -62,6 +64,37 @@ const resolveAssignedTo = (item: any, session: UserSession | null): string => {
 };
 
 export function UP_AMC_Resco_ViewAssignSite() {
+  const [viewRow, setViewRow] = useState<any | null>(null);
+
+  const fetchRescoModalDetails = async (id: number | string) => {
+    const [siteResult, reportResult] = await Promise.allSettled([
+      upRescoAmcApi.getSiteDetails(id),
+      upRescoAmcApi.getViewSiteDetails(id),
+    ]);
+    const siteRes: any = siteResult.status === 'fulfilled' ? siteResult.value : null;
+    const repRes: any = reportResult.status === 'fulfilled' ? reportResult.value : null;
+    const repList = Array.isArray(repRes?.data?.report)
+      ? repRes.data.report
+      : Array.isArray(repRes?.report)
+      ? repRes.report
+      : Array.isArray(repRes?.reports)
+      ? repRes.reports
+      : Array.isArray(repRes?.data?.reports)
+      ? repRes.data.reports
+      : Array.isArray(repRes?.data)
+      ? repRes.data
+      : Array.isArray(repRes)
+      ? repRes
+      : repRes?.data && typeof repRes.data === 'object'
+      ? [repRes.data]
+      : [];
+    return {
+      ...(siteRes || {}),
+      srtamc: siteRes?.srtamc ?? siteRes?.data?.srtamc ?? siteRes?.data,
+      reports: repList,
+    };
+  };
+
   const fetchAssigned = async () => {
     const res = await upRescoAmcApi.getViewAssignSite();
     if (!res || res.status === false) return [];
@@ -154,6 +187,23 @@ export function UP_AMC_Resco_ViewAssignSite() {
     amcTextCol('Assigned Date', ['assign_date', 'start_date']),
     amcTextCol('Assigned To', ['assigned_to']),
     amcStatusCol('AMC Status'),
+    {
+      header: 'Action',
+      cell: (r: any) => (
+        <button
+          type="button"
+          className="ax-btn ax-btn--primary ax-btn--sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            setViewRow(r);
+          }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', fontSize: 12 }}
+        >
+          <span>View</span>
+        </button>
+      ),
+      exportValue: () => '',
+    },
   ];
 
   const searchFields = (r: any) => [
@@ -199,6 +249,7 @@ export function UP_AMC_Resco_ViewAssignSite() {
   ];
 
   return (
+    <>
     <UpAmcTablePage
       title="UP RESCO — View Assigned AMC Sites"
       subtitle="View all solar rooftop sites assigned to your account for AMC"
@@ -224,6 +275,13 @@ export function UP_AMC_Resco_ViewAssignSite() {
       exportTitle="UP RESCO Assigned AMC Sites"
       hideActionColumn
     />
+    <AssignedSitesModal
+      row={viewRow}
+      onClose={() => setViewRow(null)}
+      variant="resco"
+      fetchSiteDetails={fetchRescoModalDetails}
+    />
+  </>
   );
 }
 

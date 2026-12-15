@@ -574,18 +574,16 @@ export function Bihar_Installation_ULA_Dashboard() {
 
   /* ───────── Export ───────── */
   const districtCols: ExportColumn<DistrictRow>[] = useMemo(() => [
+    { header: 'Sr No', accessor: (_r: DistrictRow, idx?: number) => (idx !== undefined ? idx + 1 : '') },
     { header: 'District', accessor: (r) => r.district || '' },
-    { header: 'Allocated Sites', accessor: (r) => n(r.site_count) },
-    { header: 'Structure Done', accessor: (r) => n(r.structure_complete) },
-    { header: 'Structure Pending', accessor: (r) => n(r.structure_pending) },
-    { header: 'Installed Sites', accessor: (r) => n(r.inst_complete) },
-    { header: 'Install Pending', accessor: (r) => n(r.inst_pending) },
+    { header: 'Total Allocation', accessor: (r) => n(r.site_count) },
+    { header: 'Total Installed', accessor: (r) => n(r.inst_complete) },
+    { header: 'Pending Installation', accessor: (r) => n(r.inst_pending) },
     { header: 'Verify Approved', accessor: (r) => n(r.verify_approved) },
     { header: 'Verify Pending', accessor: (r) => n(r.verify_pending) },
     { header: 'Verify Rejected', accessor: (r) => n(r.verify_reject) },
     { header: 'Doc Submitted', accessor: (r) => n(r.inst_doc_complete) },
     { header: 'Doc Pending', accessor: (r) => n(r.inst_doc_pending) },
-    { header: 'Completion %', accessor: (r) => `${pctOf(n(r.inst_complete), n(r.site_count))}%` },
   ], []);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -985,19 +983,6 @@ export function Bihar_Installation_ULA_Dashboard() {
             { label: 'Pending', count: num(ula.inst_pay50_pending), tone: 'danger', onClick: () => openStatusView('inst-pay50-pending') },
           ]}
         />
-        <KpiCard
-          icon={I_COIN}
-          tone="amber"
-          label="Payment 30% Status"
-          sub="Partially Paid / Paid / Pending"
-          badge={ula.inst_pay30_paid > 0 ? 'Disbursed' : undefined}
-          onClick={() => openStatusView('inst-pay-paid')}
-          pills={[
-            { label: 'Partial', count: num(ula.inst_pay30_partially), tone: 'warning', onClick: () => openStatusView('inst-pay-partially') },
-            { label: 'Paid', count: num(ula.inst_pay30_paid), tone: 'success', onClick: () => openStatusView('inst-pay-paid') },
-            { label: 'Pending', count: num(ula.inst_pay30_pending), tone: 'danger', onClick: () => openStatusView('inst-pay-pending') },
-          ]}
-        />
 
         {/* 5. Operational Highlights */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -1351,17 +1336,20 @@ export function Bihar_Installation_ULA_Dashboard() {
             <table className="ax-table ax-table--hover">
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Sr No</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Done</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Rejected</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Doc Submitted</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d) => (
+                {pagedDistricts.map((d, idx) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
@@ -1371,33 +1359,41 @@ export function Bihar_Installation_ULA_Dashboard() {
                     onKeyDown={onActivate(() => openStatusView('complete', d.district))}
                     style={{ cursor: 'pointer' }}
                   >
+                    <td className="ax-table__td ax-num" style={{ color: 'var(--ax-text-muted)', textAlign: 'right' }}>
+                      {(currentPage - 1) * pageSize + idx + 1}
+                    </td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
                       <b>{d.district}</b>
                     </td>
                     {cell(undefined, n(d.site_count), `View all allocated sites in ${d.district}`, 'total', d.district)}
-                    {cell(LIGHT_CYAN, n(d.structure_complete), `View structure complete sites in ${d.district}`, 'structure-complete', d.district)}
                     {cell('var(--ax-viz-emerald, #10b981)', n(d.inst_complete), `View installed sites in ${d.district}`, 'complete', d.district)}
-                    {cell('var(--ax-viz-amber, #f59e0b)', n(d.inst_pending), `View pending sites in ${d.district}`, 'pending', d.district)}
+                    {cell('var(--ax-viz-amber, #f59e0b)', n(d.inst_pending), `View pending installation sites in ${d.district}`, 'pending', d.district)}
                     {cell('var(--ax-viz-cyan, #0891b2)', n(d.verify_approved), `View verify approved sites in ${d.district}`, 'verify-approved', d.district)}
+                    {cell(LIGHT_BLUE, n(d.verify_pending), `View verify pending sites in ${d.district}`, 'verify-pending', d.district)}
+                    {cell(LIGHT_RED, n(d.verify_reject), `View verify rejected sites in ${d.district}`, 'verify-reject', d.district)}
                     {cell('var(--ax-viz-violet, #7c3aed)', n(d.inst_doc_complete), `View document submitted sites in ${d.district}`, 'doc-complete', d.district)}
+                    {cell('var(--ax-text-muted)', n(d.inst_doc_pending), `View document pending sites in ${d.district}`, 'doc-pending', d.district)}
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={10} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       {apiError ? 'Could not load districts from server.' : 'No districts match the filter criteria.'}
                     </td>
                   </tr>
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                    <td className="ax-table__td" />
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistricts.length} Districts)</td>
                     {cell(undefined, ula.site_count, 'View all allocated sites', 'total')}
-                    {cell(LIGHT_CYAN, ula.structure_complete, 'View structure complete sites', 'structure-complete')}
                     {cell('var(--ax-viz-emerald, #10b981)', ula.complete, 'View installed sites', 'complete')}
                     {cell('var(--ax-viz-amber, #f59e0b)', ula.pending, 'View pending sites', 'pending')}
                     {cell('var(--ax-viz-cyan, #0891b2)', ula.verify_approved, 'View verify approved sites', 'verify-approved')}
+                    {cell(LIGHT_BLUE, ula.verify_pending, 'View verify pending sites', 'verify-pending')}
+                    {cell(LIGHT_RED, ula.verify_reject, 'View verify rejected sites', 'verify-reject')}
                     {cell('var(--ax-viz-violet, #7c3aed)', ula.inst_doc_complete, 'View document submitted sites', 'doc-complete')}
+                    {cell('var(--ax-text-muted)', ula.inst_doc_pending, 'View document pending sites', 'doc-pending')}
                   </tr>
                 )}
               </tbody>

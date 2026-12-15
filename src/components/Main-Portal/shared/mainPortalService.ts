@@ -44,12 +44,21 @@ function buildAuthHeaders(isFormData = false): Record<string, string> {
 }
 
 function extractApiError(payload: any, statusCode: number): string {
+  const details: string[] = [];
   if (payload?.errors && typeof payload.errors === 'object') {
     const msgs = Object.values(payload.errors)
       .flat()
       .map((m) => String(m))
       .filter(Boolean);
-    if (msgs.length > 0) return msgs.join(' | ');
+    if (msgs.length > 0) details.push(...msgs);
+  }
+  if (statusCode === 401 && !payload?.message && !payload?.error) {
+    return 'Session expired or unauthorized (401). Please log in again.';
+  }
+  if (details.length > 0) {
+    return payload?.message && String(payload.message).toLowerCase() !== 'validation error'
+      ? `${payload.message}: ${details.join(' | ')}`
+      : details.join(' | ');
   }
   if (payload?.message) return String(payload.message);
   if (payload?.error) return String(payload.error);
@@ -71,33 +80,88 @@ async function apiRequest<T = any>(endpoint: string, options: RequestInit = {}):
   const payload = await res.json().catch(() => null);
 
   if (!res.ok) {
-    throw new Error(extractApiError(payload, res.status));
+    const err = new Error(extractApiError(payload, res.status)) as Error & {
+      status?: number;
+      errors?: Record<string, string[]>;
+    };
+    err.status = res.status;
+    err.errors = payload?.errors;
+    throw err;
   }
 
   if (payload && (payload.success === false || payload.status === false) && !payload.data) {
-    throw new Error(extractApiError(payload, res.status));
+    const err = new Error(extractApiError(payload, res.status)) as Error & {
+      status?: number;
+      errors?: Record<string, string[]>;
+    };
+    err.status = res.status;
+    err.errors = payload?.errors;
+    throw err;
   }
 
   return (payload ?? {}) as T;
 }
 
+const SUMMARY_ARRAY_KEYS = [
+  'districtwise',
+  'divisionwise',
+  'districts',
+  'vendorswise',
+  'vendorwise',
+  'vendors',
+  'phasewise',
+  'phases',
+  'phase',
+  'lotwise',
+  'volumewise',
+  'volumes',
+  'vol',
+  'vendor_today_installation',
+  'vendor_installation_month',
+  'monthly_installations',
+  'monthly_trend',
+  'matched_tasks',
+  'errors',
+];
+
 export function extractArray(raw: any): MainPortalRecord[] {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw;
   const candidates = [
+    raw.data?.srts?.data,
+    raw.srts?.data,
+    raw.data?.srts,
+    raw.srts,
+    raw.data?.report,
+    raw.report,
+    raw.data?.tasks,
+    raw.tasks,
+    raw.data?.payments,
+    raw.payments,
+    raw.data?.ssl?.data,
+    raw.ssl?.data,
+    raw.data?.shl?.data,
+    raw.shl?.data,
+    raw.data?.swp?.data,
+    raw.swp?.data,
+    raw.data?.treda?.data,
+    raw.treda?.data,
     raw.data?.data,
     raw.data?.ssl,
     raw.data?.shl,
     raw.data?.swp,
+    raw.data?.treda,
     raw.data?.rows,
     raw.data?.records,
     raw.data?.items,
     raw.data?.list,
     raw.data?.sites,
+    raw.data?.districts,
     raw.data,
     raw.ssl,
     raw.shl,
     raw.swp,
+    raw.treda,
     raw.rows,
     raw.records,
     raw.items,
@@ -111,24 +175,16 @@ export function extractArray(raw: any): MainPortalRecord[] {
   for (const c of candidates) {
     if (Array.isArray(c)) return c;
   }
+  if (raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)) {
+    for (const [k, v] of Object.entries(raw.data)) {
+      if (Array.isArray(v) && !SUMMARY_ARRAY_KEYS.includes(k)) {
+        return v as MainPortalRecord[];
+      }
+    }
+  }
   if (typeof raw === 'object') {
     for (const [k, v] of Object.entries(raw)) {
-      if (
-        Array.isArray(v) &&
-        ![
-          'districtwise',
-          'vendorswise',
-          'vendorwise',
-          'phasewise',
-          'volumes',
-          'vendors',
-          'vendor_today_installation',
-          'vendor_installation_month',
-          'monthly_installations',
-          'monthly_trend',
-          'errors',
-        ].includes(k)
-      ) {
+      if (Array.isArray(v) && !SUMMARY_ARRAY_KEYS.includes(k)) {
         return v as MainPortalRecord[];
       }
     }
@@ -150,7 +206,11 @@ export function extractSummary(raw: any): Record<string, any> {
   );
 }
 
-export function normalizeOptions(raw: any): SelectOption[] {
+export function normalizeOptions(
+  raw: any,
+  valueKey?: string,
+  labelKey?: string
+): SelectOption[] {
   const arr = Array.isArray(raw) ? raw : extractArray(raw);
   return arr
     .map((item: any) => {
@@ -161,9 +221,27 @@ export function normalizeOptions(raw: any): SelectOption[] {
       }
       if (typeof item === 'object') {
         const value =
-          item.value ?? item.id ?? item.code ?? item.slug ?? item.name ?? item.label ?? '';
+          (valueKey ? item[valueKey] : undefined) ??
+          item.value ??
+          item.id ??
+          item.code ??
+          item.slug ??
+          item.name ??
+          item.label ??
+          item.volume ??
+          item.district ??
+          item.site_name ??
+          '';
         const label =
-          item.label ?? item.name ?? item.title ?? item.district ?? item.block ?? String(value);
+          (labelKey ? item[labelKey] : undefined) ??
+          item.label ??
+          item.name ??
+          item.title ??
+          item.site_name ??
+          item.district ??
+          item.block ??
+          item.volume ??
+          String(value);
         if (!value && !label) return null;
         return { value: String(value), label: String(label), meta: item };
       }
@@ -178,6 +256,7 @@ export const mainPortalService = {
     rows: MainPortalRecord[];
     apiConnected: boolean;
     notice?: string;
+    errorStatus?: number;
   }> {
     if (!endpoint) {
       return { summary: {}, rows: [], apiConnected: false, notice: 'API endpoint not configured yet.' };
@@ -194,7 +273,8 @@ export const mainPortalService = {
         summary: {},
         rows: [],
         apiConnected: false,
-        notice: err?.message || 'Waiting for backend API response.',
+        notice: err?.message || 'Unable to fetch dashboard data from backend.',
+        errorStatus: err?.status,
       };
     }
   },
@@ -205,6 +285,7 @@ export const mainPortalService = {
     raw: any;
     apiConnected: boolean;
     notice?: string;
+    errorStatus?: number;
   }> {
     if (!endpoint) {
       return {
@@ -229,22 +310,84 @@ export const mainPortalService = {
         rows: [],
         raw: null,
         apiConnected: false,
-        notice: err?.message || 'Waiting for backend API response.',
+        notice: err?.message || 'Unable to fetch records from backend.',
+        errorStatus: err?.status,
       };
     }
   },
 
-  async fetchFormInit(endpoint?: string): Promise<{
+  async fetchFormInit(
+    endpoint?: string,
+    method: 'GET' | 'POST' = 'GET'
+  ): Promise<{
     data: Record<string, any>;
     apiConnected: boolean;
+    notice?: string;
+    errorStatus?: number;
   }> {
     if (!endpoint) return { data: {}, apiConnected: false };
     try {
-      const res = await apiRequest(endpoint, { method: 'GET' });
+      const res = await apiRequest(endpoint, { method });
       return { data: res?.data ?? res ?? {}, apiConnected: true };
-    } catch {
-      return { data: {}, apiConnected: false };
+    } catch (err: any) {
+      return {
+        data: {},
+        apiConnected: false,
+        notice: err?.message || 'Failed to load form record.',
+        errorStatus: err?.status,
+      };
     }
+  },
+
+  async fetchRaw(endpoint: string, options: RequestInit = {}): Promise<any> {
+    return apiRequest(endpoint, options);
+  },
+
+  async fetchBlob(endpoint: string): Promise<{ blob: Blob; filename?: string }> {
+    const url = resolveMainPortalUrl(endpoint);
+    const res = await fetch(url, {
+      method: 'GET',
+      credentials: 'include',
+      headers: buildAuthHeaders(true),
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      const err = new Error(extractApiError(errJson, res.status)) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^";\n]+)"?/i);
+    return { blob, filename: match?.[1] };
+  },
+
+  async downloadFile(endpoint: string, fallbackFilename: string): Promise<void> {
+    const { blob, filename } = await this.fetchBlob(endpoint);
+    const objUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objUrl;
+    link.download = filename || fallbackFilename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(objUrl);
+  },
+
+  async openPdfInNewTab(endpoint: string): Promise<void> {
+    const { blob } = await this.fetchBlob(endpoint);
+    const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+    const objUrl = URL.createObjectURL(pdfBlob);
+    const win = window.open(objUrl, '_blank', 'noopener,noreferrer');
+    if (!win) {
+      const link = document.createElement('a');
+      link.href = objUrl;
+      link.download = 'billing-document.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+    setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
   },
 
   async fetchRecord(endpoint?: string): Promise<MainPortalRecord | null> {
@@ -287,26 +430,33 @@ export const mainPortalService = {
       list?: string;
       statusView?: (status: string) => string;
       districtStatusView?: (status: string, district: string) => string;
+      blockStatusView?: (status: string, block: string) => string;
       phaseStatusView?: (status: string, phase: string) => string;
       vendorStatusView?: (status: string, vendor: string) => string;
+      lookups?: Record<string, (params: Record<string, any>) => string>;
     },
-    params: { status: string; mode?: 'district' | 'vendor' | 'phase' | null; value?: string; volume?: string }
+    params: { status: string; mode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume' | null; value?: string; volume?: string }
   ): Promise<{
     rows: MainPortalRecord[];
     summary?: Record<string, any>;
     apiConnected: boolean;
     notice?: string;
+    errorStatus?: number;
     usedFallbackList?: boolean;
   }> {
-    const backendStatus = (params.status || 'total').replace(/_/g, '-');
+    const rawStatusStr = (params.status || 'total').trim();
+    const backendStatus = rawStatusStr === 'ncheck_received_status' ? rawStatusStr : rawStatusStr.replace(/_/g, '-');
     const derivedBase = apis.list
       ? apis.list.replace(/\/(view-data|view-srt-data|view)\/?$/i, '')
       : apis.dashboard
       ? apis.dashboard.replace(/\/dashboard\/?$/i, '')
       : '';
 
+    const isFlatListOnlyApi = derivedBase.endsWith('/tripura/treda');
     let primaryEndpoint = '';
-    if (params.mode === 'vendor' && params.value) {
+    if (isFlatListOnlyApi) {
+      primaryEndpoint = '';
+    } else if (params.mode === 'vendor' && params.value) {
       primaryEndpoint = apis.vendorStatusView
         ? apis.vendorStatusView(backendStatus, params.value)
         : derivedBase
@@ -318,7 +468,25 @@ export const mainPortalService = {
         : derivedBase
         ? `${derivedBase}/phasewise?status=${encodeURIComponent(backendStatus)}&phase=${encodeURIComponent(params.value)}`
         : '';
-    } else if (params.mode === 'district' && params.value) {
+    } else if (params.mode === 'lot' && params.value) {
+      primaryEndpoint = apis.lookups?.lotwise
+        ? apis.lookups.lotwise({ status: backendStatus, lot: params.value })
+        : derivedBase
+        ? `${derivedBase}/lotwise?status=${encodeURIComponent(backendStatus)}&lot=${encodeURIComponent(params.value)}`
+        : '';
+    } else if (params.mode === 'volume' && params.value) {
+      primaryEndpoint = apis.lookups?.volumewise
+        ? apis.lookups.volumewise({ status: backendStatus, volume: params.value })
+        : derivedBase
+        ? `${derivedBase}/volumewise?status=${encodeURIComponent(backendStatus)}&volume=${encodeURIComponent(params.value)}`
+        : '';
+    } else if (params.mode === 'block' && params.value) {
+      primaryEndpoint = apis.blockStatusView
+        ? apis.blockStatusView(backendStatus, params.value)
+        : derivedBase
+        ? `${derivedBase}/blockwise?status=${encodeURIComponent(backendStatus)}&block=${encodeURIComponent(params.value)}`
+        : '';
+    } else if ((params.mode === 'district' || params.mode === 'division') && params.value) {
       primaryEndpoint = apis.districtStatusView
         ? apis.districtStatusView(backendStatus, params.value)
         : derivedBase
@@ -332,16 +500,26 @@ export const mainPortalService = {
         : '';
     }
 
-    if (primaryEndpoint && params.volume && params.volume !== 'all') {
+    if (primaryEndpoint && params.mode !== 'volume' && params.volume && params.volume !== 'all') {
       primaryEndpoint += `${primaryEndpoint.includes('?') ? '&' : '?'}volume=${encodeURIComponent(params.volume)}`;
     }
 
+    let primaryError: any = null;
     if (primaryEndpoint) {
       try {
         const res = await apiRequest(primaryEndpoint, { method: 'GET' });
         return { rows: extractArray(res), summary: extractSummary(res), apiConnected: true };
-      } catch {
-        // Fallback cleanly to list endpoint with status/mode query params if dedicated drilldown endpoint is not exposed yet
+      } catch (err: any) {
+        primaryError = err;
+        // If authentication failed, do not mask with fallback
+        if (err?.status === 401 || err?.status === 403) {
+          return {
+            rows: [],
+            apiConnected: false,
+            notice: err?.message || 'Unauthorized access.',
+            errorStatus: err?.status,
+          };
+        }
       }
     }
 
@@ -361,11 +539,17 @@ export const mainPortalService = {
         return {
           rows: [],
           apiConnected: false,
-          notice: err?.message || 'Waiting for backend API response.',
+          notice: err?.message || primaryError?.message || 'Unable to fetch status view data from backend.',
+          errorStatus: err?.status ?? primaryError?.status,
         };
       }
     }
 
-    return { rows: [], apiConnected: false, notice: 'Status View API endpoint not configured yet.' };
+    return {
+      rows: [],
+      apiConnected: false,
+      notice: primaryError?.message || 'Status View API endpoint not configured yet.',
+      errorStatus: primaryError?.status,
+    };
   },
 };

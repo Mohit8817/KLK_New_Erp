@@ -9,33 +9,62 @@ import {
 } from './sharedHelpers';
 
 const YES_NO_OPTIONS = [
-  { value: 'YES', label: 'YES' },
   { value: 'NO', label: 'NO' },
+  { value: 'YES', label: 'YES' },
 ];
 
-const TRIPURA_CMC_FIELDS: MainPortalFormFieldConfig[] = [1, 2, 3, 4, 5].flatMap((yr) => [
-  { name: `y${yr}_1q_cmc`, label: `Y${yr} Q1 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-  { name: `y${yr}_2q_cmc`, label: `Y${yr} Q2 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-  { name: `y${yr}_3q_cmc`, label: `Y${yr} Q3 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-  { name: `y${yr}_4q_cmc`, label: `Y${yr} Q4 CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-  { name: `y${yr}_date_of_visit`, label: `Y${yr} Date of Visit`, type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
-  { name: `y${yr}_cmc_submission_date`, label: `Y${yr} CMC Submission Date`, type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
-]);
+const YEAR_ORDINALS = ['1st', '2nd', '3rd', '4th', '5th'] as const;
 
-const TRIPURA_TREDA_COLUMNS: MainPortalModuleConfig['table']['columns'] = [
+const TRIPURA_CMC_FIELDS: MainPortalFormFieldConfig[] = [1, 2, 3, 4, 5].flatMap((yr) => {
+  const ord = YEAR_ORDINALS[yr - 1];
+  return [
+    { name: `y${yr}_1q_cmc`, label: `${ord} Year 1st Quarter CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+    { name: `y${yr}_2q_cmc`, label: `${ord} Year 2nd Quarter CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+    { name: `y${yr}_3q_cmc`, label: `${ord} Year 3rd Quarter CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+    { name: `y${yr}_4q_cmc`, label: `${ord} Year 4th Quarter CMC`, type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+    { name: `y${yr}_date_of_visit`, label: `${ord} Year Date of Visit`, type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
+    { name: `y${yr}_cmc_submission_date`, label: `${ord} Year CMC Submission Date`, type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
+  ];
+});
+
+const TRIPURA_CMC_COLUMNS: NonNullable<MainPortalModuleConfig['table']>['columns'] = [1, 2, 3, 4, 5].flatMap((yr) => {
+  const ord = YEAR_ORDINALS[yr - 1];
+  return [
+    { key: `y${yr}_1q_cmc`, header: `${ord} Year 1st Quarter CMC`, keys: [`y${yr}_1q_cmc`], kind: 'badge' as const, badgeMap: STATUS_BADGE_MAP },
+    { key: `y${yr}_2q_cmc`, header: `${ord} Year 2nd Quarter CMC`, keys: [`y${yr}_2q_cmc`], kind: 'badge' as const, badgeMap: STATUS_BADGE_MAP },
+    { key: `y${yr}_3q_cmc`, header: `${ord} Year 3rd Quarter CMC`, keys: [`y${yr}_3q_cmc`], kind: 'badge' as const, badgeMap: STATUS_BADGE_MAP },
+    { key: `y${yr}_4q_cmc`, header: `${ord} Year 4th Quarter CMC`, keys: [`y${yr}_4q_cmc`], kind: 'badge' as const, badgeMap: STATUS_BADGE_MAP },
+    { key: `y${yr}_date_of_visit`, header: `${ord} Year Date of Visit`, keys: [`y${yr}_date_of_visit`] },
+    { key: `y${yr}_cmc_submission_date`, header: `${ord} Year CMC Submission Date`, keys: [`y${yr}_cmc_submission_date`] },
+  ];
+});
+
+const TRIPURA_TREDA_COLUMNS: NonNullable<MainPortalModuleConfig['table']>['columns'] = [
   { key: 'unique_id', header: 'Unique ID', keys: ['unique_id', 'id'], kind: 'accent' },
   { key: 'department', header: 'Department', keys: ['department'] },
   { key: 'project', header: 'Project', keys: ['project'] },
+  { key: 'state', header: 'State', keys: ['state'] },
   { key: 'district', header: 'District', keys: ['district'], kind: 'strong' },
   { key: 'block', header: 'Block', keys: ['block'] },
   { key: 'location', header: 'Location', keys: ['location'] },
-  { key: 'qty', header: 'Qty', keys: ['qty'] },
-  { key: 'luminiary_no', header: 'Luminary No', keys: ['luminiary_no'], kind: 'monospace' },
+  { key: 'latitude', header: 'Latitude', keys: ['latitude'], kind: 'monospace' },
+  { key: 'longitude', header: 'Longitude', keys: ['longitude'], kind: 'monospace' },
+  { key: 'qty', header: 'Quantity', keys: ['qty'] },
+  { key: 'status', header: 'Status', keys: ['status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'luminiary_no', header: 'Luminiary No', keys: ['luminiary_no'], kind: 'monospace' },
   { key: 'panel_no', header: 'Panel No', keys: ['panel_no'], kind: 'monospace' },
   { key: 'battery_no', header: 'Battery No', keys: ['battery_no'], kind: 'monospace' },
-  { key: 'status', header: 'Status', keys: ['status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
-  { key: 'installation_date', header: 'Install Date', keys: ['installation_date'] },
-  { key: 'pay_90', header: '90% Pay', keys: ['pay_90'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'installation_date', header: 'Installation Date', keys: ['installation_date'] },
+  { key: 'completion_date', header: 'Completion Date', keys: ['completion_date'] },
+  { key: 'project_officer', header: 'Project Officer Name', keys: ['project_officer'] },
+  ...TRIPURA_CMC_COLUMNS,
+  { key: 'pay_90', header: 'Payment 90%', keys: ['pay_90'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'pay1_2', header: '1st Payment 2%', keys: ['pay1_2'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'pay2_2', header: '2nd Payment 2%', keys: ['pay2_2'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'pay3_2', header: '3rd Payment 2%', keys: ['pay3_2'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'pay4_2', header: '4th Payment 2%', keys: ['pay4_2'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'pay5_2', header: '5th Payment 2%', keys: ['pay5_2'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
+  { key: 'created_by', header: 'Created By', keys: ['user.name', 'created_by_user.name', 'created_by_name', 'created_by'] },
 ];
 
 const trCrumb = (category: string, label: string) => [
@@ -58,6 +87,7 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     subtitle: 'Solar Home Lighting (SHL) / TREDA installations, verification and analytics across Tripura',
     mode: 'dashboard',
     route: '/main-portal/tripura/dashboard/shl',
+    viewRoute: '/main-portal/tripura/shl/view',
     apis: TRIPURA_MAIN_APIS.DASHBOARDS.SHL,
     breadcrumbs: trCrumb('Dashboards', 'SHL Dashboard'),
     quickLinks: [
@@ -77,8 +107,8 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     stateLabel: 'Tripura',
     category: 'SHL',
     subCategory: 'SHL Detail',
-    title: 'Add SHL Data',
-    subtitle: 'Add or update Tripura TREDA Solar Lighting installation record',
+    title: 'Add Tripura Treda Form',
+    subtitle: 'Add or update Tripura TREDA Solar Home Lighting record',
     mode: 'form',
     route: '/main-portal/tripura/shl/add',
     viewRoute: '/main-portal/tripura/shl/view',
@@ -92,14 +122,36 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
           pillLabel: 'Project & Location',
           columns: 3,
           fields: [
-            { name: 'department', label: 'Department', type: 'text', required: true, defaultValue: 'TREDA', placeholder: 'e.g. TREDA' },
-            { name: 'project', label: 'Project', type: 'text', required: true, placeholder: 'e.g. Solar Street Light' },
-            { name: 'district', label: 'District', type: 'select', required: true, options: TRIPURA_DISTRICTS },
-            { name: 'block', label: 'Block', type: 'text', required: true },
-            { name: 'location', label: 'Location / Village', type: 'text', required: true },
-            { name: 'latitude', label: 'Latitude', type: 'text', required: true },
-            { name: 'longitude', label: 'Longitude', type: 'text', required: true },
-            { name: 'qty', label: 'Quantity', type: 'number', placeholder: 'e.g. 1' },
+            {
+              name: 'unique_id',
+              label: 'Unique ID',
+              type: 'readonly',
+              readOnly: true,
+              placeholder: 'Auto-generated',
+              visibleWhen: (_v, isEditing) => isEditing,
+            },
+            { name: 'department', label: 'Department', type: 'text', required: true, maxLength: 255, placeholder: 'e.g. TREDA' },
+            { name: 'project', label: 'Project', type: 'text', required: true, maxLength: 255, placeholder: 'e.g. Solar Street Light' },
+            { name: 'district', label: 'District', type: 'text', required: true, maxLength: 255 },
+            { name: 'block', label: 'Block', type: 'text', required: true, maxLength: 255 },
+            { name: 'location', label: 'Location', type: 'text', required: true, maxLength: 255 },
+            {
+              name: 'latitude',
+              label: 'Latitude',
+              type: 'text',
+              required: true,
+              pattern: '^-?\\d+(\\.\\d+)?$',
+              patternMessage: 'Latitude must be a numeric value.',
+            },
+            {
+              name: 'longitude',
+              label: 'Longitude',
+              type: 'text',
+              required: true,
+              pattern: '^-?\\d+(\\.\\d+)?$',
+              patternMessage: 'Longitude must be a numeric value.',
+            },
+            { name: 'qty', label: 'Quantity', type: 'number', min: 0, placeholder: 'e.g. 1' },
             {
               name: 'status',
               label: 'Status',
@@ -112,21 +164,21 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
         },
         {
           id: 'tr-treda-equipment',
-          title: 'Equipment, Officer & Dates',
+          title: 'Equipment, Dates & Officer Details',
           pillLabel: 'Equipment & Dates',
           columns: 3,
           fields: [
-            { name: 'luminiary_no', label: 'Luminary No', type: 'text' },
-            { name: 'panel_no', label: 'Panel No', type: 'text' },
-            { name: 'battery_no', label: 'Battery No', type: 'text' },
-            { name: 'project_officer', label: 'Project Officer', type: 'text' },
+            { name: 'luminiary_no', label: 'Luminiary No', type: 'text', maxLength: 255 },
+            { name: 'panel_no', label: 'Panel No', type: 'text', maxLength: 255 },
+            { name: 'battery_no', label: 'Battery No', type: 'text', maxLength: 255 },
             { name: 'installation_date', label: 'Installation Date', type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
             { name: 'completion_date', label: 'Completion Date', type: 'date', defaultValue: '', dateFormat: 'd-m-Y' },
+            { name: 'project_officer', label: 'Project Officer Name', type: 'text', maxLength: 255 },
           ],
         },
         {
           id: 'tr-treda-cmc',
-          title: '5-Year CMC Quarters & Visits',
+          title: '1st to 5th Year CMC Period',
           pillLabel: 'CMC (Y1-Y5)',
           columns: 3,
           fields: TRIPURA_CMC_FIELDS,
@@ -137,12 +189,12 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
           pillLabel: 'Payments',
           columns: 3,
           fields: [
-            { name: 'pay_90', label: '90% Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-            { name: 'pay1_2', label: 'Year 1 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-            { name: 'pay2_2', label: 'Year 2 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-            { name: 'pay3_2', label: 'Year 3 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-            { name: 'pay4_2', label: 'Year 4 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
-            { name: 'pay5_2', label: 'Year 5 (2%) Payment', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay_90', label: 'Payment 90%', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay1_2', label: '1st Payment 2%', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay2_2', label: '2nd Payment 2%', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay3_2', label: '3rd Payment 2%', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay4_2', label: '4th Payment 2%', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
+            { name: 'pay5_2', label: '5th Payment 2%', type: 'select', defaultValue: '', options: YES_NO_OPTIONS },
           ],
         },
       ],
@@ -154,8 +206,8 @@ export const TRIPURA_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     stateLabel: 'Tripura',
     category: 'SHL',
     subCategory: 'SHL Detail',
-    title: 'View SHL Data',
-    subtitle: 'View Tripura TREDA Solar Lighting installations & status',
+    title: 'View Tripura Treda',
+    subtitle: 'View Tripura TREDA Solar Home Lighting installations & CMC status',
     mode: 'table',
     route: '/main-portal/tripura/shl/view',
     addRoute: '/main-portal/tripura/shl/add',

@@ -43,6 +43,7 @@ import {
   HIMACHAL_SSL_CONFIG,
 } from './configs/himachalConfigs';
 import { JHARKHAND_SHL_CONFIG } from './configs/jharkhandConfig';
+import { GOA_SRT_CONFIG } from './configs/goaConfig';
 
 /* ───────── Shared Status Helpers ───────── */
 const isResolved = (r: ComplaintRecord) => {
@@ -532,6 +533,9 @@ export const COMPLAINT_MODULES = {
 
   /* ─── TRIPURA ─── */
   'tripura.shl': TRIPURA_SHL_CONFIG,
+
+  /* ─── GOA ─── */
+  'goa.srt': GOA_SRT_CONFIG,
 } as const satisfies Record<string, ComplaintModuleConfig>;
 
 export type ComplaintModuleId = keyof typeof COMPLAINT_MODULES;

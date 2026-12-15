@@ -393,6 +393,8 @@ export interface DistrictMonthItem {
 
 export interface KarnatakaSwpDashboardSwp {
   site_count: number;
+  site_accept?: number;
+  site_not_accept?: number;
   complete: number;
   pending: number;
   verify_pending: number;
@@ -840,18 +842,33 @@ class KarnatakaSwpService {
    * 8. Billing Document (PDF)
    * GET /karnataka/swp/billing-document/{id}
    */
-  async getBillingDocument(id: number | string): Promise<{ success: boolean; pdf_base64?: string; filename?: string }> {
+  async getBillingDocument(id: number | string): Promise<{ success: boolean; pdf_base64?: string; pdf_url?: string; blob?: Blob; filename?: string }> {
+    const headers = this.getHeaders(true);
+    headers['Accept'] = 'application/pdf, application/json, */*';
     const res = await this.fetchWithFallback(KARNATAKA_SWP_API.BILLING_DOCUMENT(id), {
       method: 'GET',
-      headers: this.getHeaders(),
+      headers,
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/pdf') || contentType.includes('octet-stream')) {
+      if (!res.ok) {
+        throw new Error(`Failed to fetch billing document (${res.status})`);
+      }
+      const blob = await res.blob();
+      return {
+        success: true,
+        blob,
+        filename: `Karnataka_SWP_Billing_${id}.pdf`,
+      };
+    }
     const json: any = await res.json().catch(() => ({}));
-    if (!res.ok && !json.pdf_base64 && !json.data) {
+    if (!res.ok && !json.pdf_base64 && !json.data && !json.url && !json.pdf_url) {
       throw new Error(json.message || `Failed to fetch billing document (${res.status})`);
     }
     return {
       success: true,
-      pdf_base64: json.pdf_base64 || json.data?.pdf_base64 || json.data,
+      pdf_base64: json.pdf_base64 || json.data?.pdf_base64 || (typeof json.data === 'string' ? json.data : undefined),
+      pdf_url: json.pdf_url || json.url || json.data?.pdf_url || json.data?.url,
       filename: json.filename || `Karnataka_SWP_Billing_${id}.pdf`,
     };
   }
@@ -1141,6 +1158,8 @@ class KarnatakaSwpService {
     if (raw.swp) {
       swpData = {
         site_count: Number(raw.swp.site_count ?? raw.assign ?? installDetail.total ?? 0),
+        site_accept: Number(raw.swp.site_accept ?? raw.site_accept ?? raw.accept ?? 0),
+        site_not_accept: Number(raw.swp.site_not_accept ?? raw.site_not_accept ?? raw.not_accept ?? 0),
         complete: Number(raw.swp.complete ?? installDetail.complete ?? 0),
         pending: Number(raw.swp.pending ?? installDetail.pending ?? 0),
         verify_approved: Number(raw.swp.verify_approved ?? installDetail.verify_approved ?? 0),
@@ -1149,15 +1168,19 @@ class KarnatakaSwpService {
         doc_approved: Number(raw.swp.doc_approved ?? installDetail.doc_approved ?? 0),
         doc_pending: Number(raw.swp.doc_pending ?? installDetail.doc_pending ?? 0),
         doc_reject: Number(raw.swp.doc_reject ?? installDetail.doc_reject ?? 0),
-        inst_claim_raised: Number(raw.swp.inst_claim_raised ?? installDetail.claim_pending ?? 0),
-        inst_claim_approved: Number(raw.swp.inst_claim_approved ?? installDetail.claim_approved ?? 0),
-        inst_claim_reject: Number(raw.swp.inst_claim_reject ?? installDetail.claim_reject ?? 0),
+        inst_claim_applicable: Number(raw.swp.inst_claim_applicable ?? raw.swp.claim_applicable ?? raw.claim_applicable ?? installDetail.claim_applicable ?? 0),
+        claim_applicable: Number(raw.swp.claim_applicable ?? raw.swp.inst_claim_applicable ?? raw.claim_applicable ?? installDetail.claim_applicable ?? 0),
+        inst_claim_raised: Number(raw.swp.inst_claim_raised ?? raw.swp.claim_raised ?? installDetail.claim_pending ?? 0),
+        inst_claim_approved: Number(raw.swp.inst_claim_approved ?? raw.swp.claim_approved ?? installDetail.claim_approved ?? 0),
+        inst_claim_reject: Number(raw.swp.inst_claim_reject ?? raw.swp.claim_reject ?? installDetail.claim_reject ?? 0),
         inst_pay_complete: Number(raw.swp.inst_pay_complete ?? installDetail.paid ?? 0),
         inst_pay_partially: Number(raw.swp.inst_pay_partially ?? installDetail.partially ?? 0),
         inst_pay_pending: Number(raw.swp.inst_pay_pending ?? 0),
       };
     } else if (Array.isArray(raw.sites) && raw.sites.length > 0) {
       const sites: InstalledSiteItem[] = raw.sites;
+      let site_accept = 0;
+      let site_not_accept = 0;
       let complete = 0;
       let verify_approved = 0;
       let verify_pending = 0;
@@ -1169,6 +1192,9 @@ class KarnatakaSwpService {
       let pay_partially = 0;
 
       for (const s of sites) {
+        if (Number(s.inst_accept) === 1) site_accept++;
+        else site_not_accept++;
+
         const isInst = Number(s.inst_status) === 1 || Boolean(s.controller_no) || Boolean(s.pump_no);
         if (isInst) complete++;
 
@@ -1190,6 +1216,8 @@ class KarnatakaSwpService {
       const totalCount = Number(raw.assign ?? installDetail.total ?? sites.length);
       swpData = {
         site_count: totalCount,
+        site_accept: Number(raw.site_accept ?? raw.accept ?? site_accept),
+        site_not_accept: Number(raw.site_not_accept ?? raw.not_accept ?? site_not_accept),
         complete: installDetail.complete !== undefined ? Number(installDetail.complete) : complete,
         pending: installDetail.pending !== undefined ? Number(installDetail.pending) : Math.max(0, totalCount - complete),
         verify_approved: installDetail.verify_approved !== undefined ? Number(installDetail.verify_approved) : verify_approved,
@@ -1198,6 +1226,8 @@ class KarnatakaSwpService {
         doc_approved: installDetail.doc_approved !== undefined ? Number(installDetail.doc_approved) : doc_approved,
         doc_pending: installDetail.doc_pending !== undefined ? Number(installDetail.doc_pending) : doc_pending,
         doc_reject: installDetail.doc_reject !== undefined ? Number(installDetail.doc_reject) : doc_reject,
+        inst_claim_applicable: Number(raw.claim_applicable ?? installDetail.claim_applicable ?? 0),
+        claim_applicable: Number(raw.claim_applicable ?? installDetail.claim_applicable ?? 0),
         inst_claim_raised: Number(installDetail.claim_pending ?? 0),
         inst_claim_approved: Number(installDetail.claim_approved ?? 0),
         inst_claim_reject: Number(installDetail.claim_reject ?? 0),
@@ -1208,6 +1238,8 @@ class KarnatakaSwpService {
     } else {
       swpData = {
         site_count: Number(raw.assign ?? installDetail.total ?? 0),
+        site_accept: Number(raw.site_accept ?? raw.accept ?? 0),
+        site_not_accept: Number(raw.site_not_accept ?? raw.not_accept ?? 0),
         complete: Number(installDetail.complete ?? 0),
         pending: Number(installDetail.pending ?? 0),
         verify_approved: Number(installDetail.verify_approved ?? 0),
@@ -1216,6 +1248,8 @@ class KarnatakaSwpService {
         doc_approved: Number(installDetail.doc_approved ?? 0),
         doc_pending: Number(installDetail.doc_pending ?? 0),
         doc_reject: Number(installDetail.doc_reject ?? 0),
+        inst_claim_applicable: Number(raw.claim_applicable ?? installDetail.claim_applicable ?? 0),
+        claim_applicable: Number(raw.claim_applicable ?? installDetail.claim_applicable ?? 0),
         inst_claim_raised: Number(installDetail.claim_pending ?? 0),
         inst_claim_approved: Number(installDetail.claim_approved ?? 0),
         inst_claim_reject: Number(installDetail.claim_reject ?? 0),

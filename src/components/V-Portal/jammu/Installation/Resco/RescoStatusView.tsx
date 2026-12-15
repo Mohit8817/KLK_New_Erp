@@ -107,10 +107,10 @@ const VerifyBadge = ({ row }: { row: any }) => {
 
 const DocBadge = ({ status }: { status?: number }) => {
   const s = Number(status ?? 0);
-  if (s === 2) return <Badge tone="success">Complete</Badge>;
+  if (s === 2) return <Badge tone="success">Approved</Badge>;
   if (s === 3) return <Badge tone="danger">Rejected</Badge>;
-  if (s === 1) return <Badge tone="info">Pending</Badge>;
-  return <Badge tone="neutral">Not Submitted</Badge>;
+  if (s === 1) return <Badge tone="info">Submitted</Badge>;
+  return <Badge tone="warning">Pending</Badge>;
 };
 
 const ClaimBadge = ({ status }: { status?: number }) => {

@@ -283,7 +283,7 @@ const EXPORT_COLS: ExportColumn<UpSsl18wClaimItem>[] = [
   { header: 'Light Count', accessor: (r) => String(r.light_count ?? r.site_id ?? DASH) },
   { header: 'Amount', accessor: (r) => (r.amount || r.claim_amount ? `₹${Number(r.amount || r.claim_amount).toLocaleString('en-IN')}` : DASH) },
   { header: 'Remarks', accessor: (r) => r.remarks || DASH },
-  { header: 'Claim Status', accessor: (r) => (r.claim_status === 2 ? 'Approved' : r.claim_status === 3 ? 'Rejected' : 'Submitted') },
+  { header: 'Claim Status', accessor: (r) => (r.claim_status === 2 ? 'Approved' : r.claim_status === 3 ? 'Reject' : r.claim_status === 1 ? 'Claim Raised' : 'Pending') },
   { header: 'Payment Amount', accessor: (r) => (r.payment_amount ? `₹${Number(r.payment_amount).toLocaleString('en-IN')}` : DASH) },
   { header: 'Payment Balance', accessor: (r) => (r.payment_balance ? `₹${Number(r.payment_balance).toLocaleString('en-IN')}` : DASH) },
   { header: 'Payment Date', accessor: (r) => r.payment_date || DASH },
@@ -735,7 +735,7 @@ export function UP_Installation_SSL_ClaimRequest() {
                             }`}
                           >
                             <span className="ax-badge__dot" />
-                            {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Submitted'}
+                            {isApproved ? 'Approved' : isRejected ? 'Reject' : Number(c.claim_status) === 1 ? 'Claim Raised' : 'Pending'}
                           </span>
                         </td>
 

@@ -45,6 +45,7 @@ export interface BiharUlaInstallationApi {
   VIEW_PAYMENT: string;
   CLAIM_PAYMENT_DETAILS: string;
   CLAIM_STORE: string;
+  DOWNLOAD_CLAIM_PDF: (id: string | number) => string;
 }
 
 export interface BiharSrtInstallationApi {

@@ -13,6 +13,26 @@ export const MAIN_PORTAL_DOCUMENTS_API = {
   deleteRecord: (id: string) => `${MAIN_PORTAL_API_BASE_URL}/documents/delete/${encodeURIComponent(id)}`,
 };
 
+export const MAIN_PORTAL_NOTIFICATION_API = {
+  // 2. Task Notification APIs
+  add: `${MAIN_API_ROOT}/notification/add`,
+  getUsers: (id: string | number) =>
+    `${MAIN_API_ROOT}/notification/get-users?id=${encodeURIComponent(String(id))}`,
+  create: `${MAIN_API_ROOT}/notification/create`,
+  view: `${MAIN_API_ROOT}/notification/view`,
+  update: `${MAIN_API_ROOT}/notification/update`,
+  viewApprove: `${MAIN_API_ROOT}/notification/view-approve`,
+  approveUpdate: `${MAIN_API_ROOT}/notification/approve-update`,
+  // 3. Task Claim APIs
+  viewTaskClaim: `${MAIN_API_ROOT}/notification/view-task-claim`,
+  taskClaimStore: `${MAIN_API_ROOT}/notification/task-claim-store`,
+  viewTaskClaimApproval: `${MAIN_API_ROOT}/notification/view-task-claim-approval`,
+  updateTaskClaimApproval: `${MAIN_API_ROOT}/notification/update-task-claim-approval`,
+  paymentStatus: `${MAIN_API_ROOT}/notification/payment-status`,
+  claimPdf: (id: string | number) =>
+    `${MAIN_API_ROOT}/notification/claim-pdf?id=${encodeURIComponent(String(id))}`,
+};
+
 export const MAIN_ERP_SETTINGS_API = {
   employees: {
     list: `${MAIN_API_ROOT}/settings/employees`,
@@ -34,10 +54,13 @@ export interface MainPortalApiEndpoints {
   list?: string;
   statusView?: (status: string) => string;
   districtStatusView?: (status: string, district: string) => string;
+  blockStatusView?: (status: string, block: string) => string;
   phaseStatusView?: (status: string, phase: string) => string;
   vendorStatusView?: (status: string, vendor: string) => string;
   formInit?: string;
+  formInitMethod?: 'GET' | 'POST';
   create?: string;
+  submitFormat?: 'formData' | 'json' | 'auto';
   upload?: string;
   editFetch?: (id: string) => string;
   update?: string;

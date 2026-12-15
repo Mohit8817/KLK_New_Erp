@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   biharComplaintService,
+  getBiharComplaintMediaCandidates,
+  getBiharComplaintMediaUrl,
   type BiharComplaintItem,
 } from '../../bihar-services';
 import {
@@ -18,20 +20,89 @@ import {
   type ExportColumn,
 } from '../../../../../common';
 
-type Row = BiharComplaintItem;
-type StatusFilter = 'all' | 'pending' | 'closed';
+type Row = BiharComplaintItem & Record<string, any>;
+type StatusFilter = 'all' | 'pending' | 'closed' | 'rejected';
 
 /* ── Status helpers ──
-   Pending = abhi tak assigned nahi hua
-   Closed  = assigned ho gaya (ya resolve ho chuka hai) → edit/delete locked */
+   0 = Pending | 1 = Closed | 2 = Reject */
 const isAssigned = (r: Row) => {
   const a = String((r as any).assigned_to ?? '').trim();
   return a !== '' && a !== '0' && a.toLowerCase() !== 'null';
 };
-const isResolved = (r: Row) => Number(r.close_status) === 1;
-const isClosed = (r: Row) => isResolved(r);
-const isLocked = (r: Row) => isAssigned(r) || isResolved(r);
-const statusLabel = (r: Row) => (isClosed(r) ? 'Closed' : 'Pending');
+const getStatusCode = (r: Row) => Number(r.close_status ?? r.status ?? 0);
+const isClosed = (r: Row) => getStatusCode(r) === 1;
+const isRejected = (r: Row) => getStatusCode(r) === 2;
+const isPending = (r: Row) => !isClosed(r) && !isRejected(r);
+const isLocked = (r: Row) => isAssigned(r) || isClosed(r) || isRejected(r);
+const statusLabel = (r: Row) => (isClosed(r) ? 'Closed' : isRejected(r) ? 'Reject' : 'Pending');
+
+const pickDocPath = (r: Row): string | null => {
+  const keys = [
+    'file', 'file2', 'file3', 'file4', 'file5', 'file6', 'file7', 'file8', 'file9', 'file10',
+    'r_file', 'r_file2', 'r_file3', 'r_file4', 'r_file5', 'r_file6', 'r_file7', 'r_file8', 'r_file9', 'r_file10', 'r_file510',
+  ];
+  for (const k of keys) {
+    const v = r[k];
+    if (typeof v === 'string' && v.trim() && !/^(null|undefined|na|n\/a)$/i.test(v.trim())) {
+      return v.trim();
+    }
+  }
+  return null;
+};
+
+function SmallComplaintDoc({ path }: { path?: string | null }) {
+  const candidates = useMemo(() => getBiharComplaintMediaCandidates(path, 'srt'), [path]);
+  const [idx, setIdx] = useState(0);
+  const [err, setErr] = useState(false);
+
+  useEffect(() => {
+    setIdx(0);
+    setErr(false);
+  }, [path]);
+
+  if (!path || candidates.length === 0) {
+    return <span style={{ color: 'var(--ax-text-muted)' }}>—</span>;
+  }
+
+  const src = candidates[idx] || getBiharComplaintMediaUrl(path, 'srt');
+  if (/\.pdf(\?|$)/i.test(String(path))) {
+    return (
+      <a href={src} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', textDecoration: 'none', fontWeight: 600, fontSize: 12 }}>
+        View PDF ↗
+      </a>
+    );
+  }
+
+  if (err) {
+    return (
+      <a href={src} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', textDecoration: 'none', fontWeight: 600, fontSize: 12 }}>
+        View Doc ↗
+      </a>
+    );
+  }
+
+  return (
+    <a href={src} target="_blank" rel="noreferrer" title="View Document" style={{ display: 'inline-block' }}>
+      <img
+        src={src}
+        alt="Document"
+        onError={() => {
+          if (idx + 1 < candidates.length) setIdx((p) => p + 1);
+          else setErr(true);
+        }}
+        style={{
+          width: 34,
+          height: 34,
+          objectFit: 'cover',
+          borderRadius: 0,
+          border: '1px solid var(--ax-border, #e2e8f0)',
+          background: 'var(--ax-surface-subtle, #f8fafc)',
+          display: 'block',
+        }}
+      />
+    </a>
+  );
+}
 
 /* ───────── Responsive page CSS (Exact from Installation Details) ───────── */
 const PAGE_CSS = `
@@ -200,24 +271,34 @@ const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : 
 interface Col { key: string; th: string; get: (r: Row) => ReactNode; exp: (r: Row) => string | number; style?: CSSProperties }
 
 const COLS: Col[] = [
-  { key: 'Complaint ID', th: 'Complaint ID', get: (r) => `${r.complaint_id}`, exp: (r) => r.complaint_id ?? '', style: { fontWeight: 'var(--ax-weight-semibold)' as any, color: 'var(--ax-accent)' } },
-  { key: 'Date', th: 'Date', get: (r) => txt(r.start_date), exp: (r) => r.start_date ?? '' },
-  { key: 'Site / Building Name', th: 'Site / Building Name', get: (r) => r.site_name || 'Rooftop Site', exp: (r) => r.site_name ?? '', style: { fontWeight: 'var(--ax-weight-medium)' as any } },
-  { key: 'Department', th: 'Department', get: (r) => txt(r.dept_name), exp: (r) => r.dept_name ?? '' },
-  { key: 'District', th: 'District', get: (r) => txt(r.district), exp: (r) => r.district ?? '' },
-  { key: 'Location', th: 'Location', get: (r) => txt(r.location), exp: (r) => r.location ?? '' },
-  { key: 'Discom', th: 'Discom', get: (r) => r.discom || 'NBPDCL', exp: (r) => r.discom ?? '' },
-  { key: 'CA No', th: 'CA No', get: (r) => txt(r.ca_no), exp: (r) => r.ca_no ?? '' },
-  { key: 'Sanction Load', th: 'Sanction Load', get: (r) => (r.sanction_load ? `${r.sanction_load} kW` : DASH), exp: (r) => r.sanction_load ?? '' },
-  { key: 'Plant SC', th: 'Plant SC', get: (r) => txt(r.plant_sc), exp: (r) => r.plant_sc ?? '' },
-  { key: 'WO No', th: 'WO No', get: (r) => txt(r.wo_no), exp: (r) => r.wo_no ?? '' },
-  { key: 'Phase', th: 'Phase', get: (r) => txt(r.phase), exp: (r) => r.phase ?? '' },
+  { key: 'Complaint ID', th: 'Complaint ID', get: (r) => txt(r.complaint_id), exp: (r) => r.complaint_id ?? '', style: { fontWeight: 'var(--ax-weight-semibold)' as any, color: 'var(--ax-accent)' } },
+  { key: 'Complaint Date', th: 'Complaint Date', get: (r) => txt(r.start_date), exp: (r) => r.start_date ?? '' },
   {
-    key: 'Complaint Description', th: 'Defect Observation',
+    key: 'Complaint', th: 'Complaint',
     get: (r) => (
       <div title={r.complaint} style={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis' }}>{txt(r.complaint)}</div>
     ),
     exp: (r) => r.complaint ?? '',
+  },
+  { key: 'State', th: 'State', get: (r) => (r.state ? String(r.state).toUpperCase() : DASH), exp: (r) => r.state ?? '' },
+  { key: 'Discom', th: 'Discom', get: (r) => txt(r.discom), exp: (r) => r.discom ?? '' },
+  { key: 'District', th: 'District', get: (r) => txt(r.district), exp: (r) => r.district ?? '' },
+  { key: 'Dept Name', th: 'Dept Name', get: (r) => txt(r.dept_name), exp: (r) => r.dept_name ?? '' },
+  { key: 'Site Name', th: 'Site Name', get: (r) => txt(r.site_name), exp: (r) => r.site_name ?? '', style: { fontWeight: 'var(--ax-weight-medium)' as any } },
+  { key: 'Location', th: 'Location', get: (r) => txt(r.location), exp: (r) => r.location ?? '' },
+  { key: 'Firm Name', th: 'Firm Name', get: (r) => txt(r.firm_name), exp: (r) => r.firm_name ?? '' },
+  { key: 'CA No', th: 'CA No', get: (r) => txt(r.ca_no), exp: (r) => r.ca_no ?? '' },
+  { key: 'Sanction Load', th: 'Sanction Load', get: (r) => txt(r.sanction_load), exp: (r) => r.sanction_load ?? '' },
+  { key: 'Plant SC', th: 'Plant SC', get: (r) => txt(r.plant_sc), exp: (r) => r.plant_sc ?? '' },
+  { key: 'WO No', th: 'WO No', get: (r) => txt(r.wo_no), exp: (r) => r.wo_no ?? '' },
+  { key: 'Phase', th: 'Phase', get: (r) => txt(r.phase), exp: (r) => r.phase ?? '' },
+  {
+    key: 'Document', th: 'Document',
+    get: (r) => <SmallComplaintDoc path={pickDocPath(r)} />,
+    exp: (r) => {
+      const p = pickDocPath(r);
+      return p ? getBiharComplaintMediaUrl(p, 'srt') : '';
+    },
   },
 ];
 
@@ -225,6 +306,7 @@ const FILTER_TABS: { key: StatusFilter; label: string }[] = [
   { key: 'all', label: 'All Complaints' },
   { key: 'pending', label: 'Pending Complaints' },
   { key: 'closed', label: 'Closed Complaints' },
+  { key: 'rejected', label: 'Rejected Complaints' },
 ];
 
 export function Bihar_Complaint_SRT_ViewComplaint() {
@@ -271,8 +353,9 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
   const filteredComplaints = useMemo(() => {
     const q = search.trim().toLowerCase();
     return complaints.filter((item) => {
-      if (statusFilter === 'pending' && isClosed(item)) return false;
+      if (statusFilter === 'pending' && !isPending(item)) return false;
       if (statusFilter === 'closed' && !isClosed(item)) return false;
+      if (statusFilter === 'rejected' && !isRejected(item)) return false;
       if (selectedDistrict !== 'all' && item.district !== selectedDistrict) return false;
       if (q) {
         const hay = [
@@ -293,7 +376,9 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
   const kpis = useMemo(() => {
     const total = complaints.length;
     const closed = complaints.filter(isClosed).length;
-    return { total, pending: total - closed, closed };
+    const rejected = complaints.filter(isRejected).length;
+    const pending = complaints.filter(isPending).length;
+    return { total, pending, closed, rejected };
   }, [complaints]);
 
   const closedPct = kpis.total > 0 ? Math.round((kpis.closed / kpis.total) * 100) : 0;
@@ -302,7 +387,8 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
   const exportCols: ExportColumn<Row>[] = useMemo(
     () => [
       ...COLS.map((c) => ({ header: c.key, accessor: c.exp })),
-      { header: 'Status', accessor: (r: Row) => statusLabel(r) },
+      { header: 'Complaint Status', accessor: (r: Row) => statusLabel(r) },
+      { header: 'Created By', accessor: (r: Row) => txt(r.created_by) },
     ],
     []
   );
@@ -405,7 +491,7 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
           <div className="ax-cluster" role="tablist" aria-label="Complaints filter tabs" style={{ gap: 'var(--ax-space-2)' }}>
             {FILTER_TABS.map((t) => {
               const active = t.key === statusFilter;
-              const count = t.key === 'all' ? kpis.total : t.key === 'pending' ? kpis.pending : kpis.closed;
+              const count = t.key === 'all' ? kpis.total : t.key === 'pending' ? kpis.pending : t.key === 'closed' ? kpis.closed : kpis.rejected;
               return (
                 <button
                   key={t.key}
@@ -427,7 +513,7 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <h2 className="ax-card__title">
-                {statusFilter === 'all' ? 'All SRT Complaints' : statusFilter === 'pending' ? 'Pending SRT Complaints' : 'Closed SRT Complaints'}
+                {statusFilter === 'all' ? 'All SRT Complaints' : statusFilter === 'pending' ? 'Pending SRT Complaints' : statusFilter === 'closed' ? 'Closed SRT Complaints' : 'Rejected SRT Complaints'}
               </h2>
               <p className="ax-card__subtitle">
                 <span className="ax-num">{filteredComplaints.length}</span> of <span className="ax-num">{complaints.length}</span> complaints
@@ -500,9 +586,10 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
                   <caption className="ax-visually-hidden">Bihar SRT Complaints</caption>
                   <thead className="ax-table__head">
                     <tr>
-                      <th className="ax-table__th" scope="col">Sr. No.</th>
+                      <th className="ax-table__th" scope="col">Sr. no.</th>
                       {visibleCols.map((c) => <th key={c.key} className="ax-table__th" scope="col">{c.th}</th>)}
-                      {isVisible('Status') && <th className="ax-table__th" scope="col">Status</th>}
+                      {isVisible('Complaint Status') && <th className="ax-table__th" scope="col">Complaint Status</th>}
+                      {isVisible('Created By') && <th className="ax-table__th" scope="col">Created By</th>}
                       <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Action</th>
                     </tr>
                   </thead>
@@ -510,6 +597,7 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
                     {pagedComplaints.map((item, idx) => {
                       const srNo = (currentPage - 1) * pageSize + idx + 1;
                       const closed = isClosed(item);
+                      const rejected = isRejected(item);
                       const locked = isLocked(item);
                       return (
                         <tr key={item.id} className="ax-table__row">
@@ -517,13 +605,16 @@ export function Bihar_Complaint_SRT_ViewComplaint() {
                           {visibleCols.map((c) => (
                             <td key={c.key} className="ax-table__td" style={c.style}>{c.get(item)}</td>
                           ))}
-                          {isVisible('Status') && (
+                          {isVisible('Complaint Status') && (
                             <td className="ax-table__td">
-                              <span className={`ax-badge ax-badge--soft ax-badge--pill ${closed ? 'ax-badge--success' : 'ax-badge--warning'}`}>
+                              <span className={`ax-badge ax-badge--soft ax-badge--pill ${closed ? 'ax-badge--success' : rejected ? 'ax-badge--danger' : 'ax-badge--warning'}`}>
                                 <span className="ax-badge__dot" />
                                 {statusLabel(item)}
                               </span>
                             </td>
+                          )}
+                          {isVisible('Created By') && (
+                            <td className="ax-table__td">{txt(item.created_by)}</td>
                           )}
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
                             {locked ? (

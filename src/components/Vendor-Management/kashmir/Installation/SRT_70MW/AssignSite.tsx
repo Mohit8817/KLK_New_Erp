@@ -627,6 +627,13 @@ export function AssignSite() {
     } catch (err: any) {
       console.error('Assign submit error:', err);
       setErrorMsg(err?.message || 'Something went wrong while saving assignment.');
+      if (err?.errors && typeof err.errors === 'object') {
+        const apiErrors: Record<string, string> = {};
+        Object.entries(err.errors).forEach(([k, v]) => {
+          apiErrors[k] = Array.isArray(v) ? String(v[0]) : String(v);
+        });
+        setValidationErrors((prev) => ({ ...prev, ...apiErrors }));
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setLoading(false);

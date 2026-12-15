@@ -761,6 +761,7 @@ export function ViewPayments() {
               )}
               {!loading &&
                 paginatedData.map((row, index) => {
+                  const allPayments = parseAllPayments(row);
                   const payAmt = getRowPayAmount(row);
                   const balAmt = getRowBalanceAmount(row);
                   const payDate = getRowPayDate(row);
@@ -784,13 +785,57 @@ export function ViewPayments() {
                       </td>
                       <td className="ax-table__td">{row.remarks || DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {payAmt !== null ? `₹ ${payAmt.toLocaleString('en-IN')}` : DASH}
+                        {allPayments.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {allPayments.map((p, pIdx) => (
+                              <div key={p.id ?? pIdx}>
+                                {p.amount !== undefined && p.amount !== null ? `₹ ${Number(p.amount).toLocaleString('en-IN')}` : DASH}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          payAmt !== null ? `₹ ${payAmt.toLocaleString('en-IN')}` : DASH
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {balAmt !== null ? `₹ ${balAmt.toLocaleString('en-IN')}` : DASH}
+                        {allPayments.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {allPayments.map((p, pIdx) => (
+                              <div key={p.id ?? pIdx}>
+                                {p.balance !== undefined && p.balance !== null ? `₹ ${Number(p.balance).toLocaleString('en-IN')}` : DASH}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          balAmt !== null ? `₹ ${balAmt.toLocaleString('en-IN')}` : DASH
+                        )}
                       </td>
-                      <td className="ax-table__td">{formatDate(payDate)}</td>
-                      <td className="ax-table__td">{payRemarks || DASH}</td>
+                      <td className="ax-table__td">
+                        {allPayments.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {allPayments.map((p, pIdx) => (
+                              <div key={p.id ?? pIdx}>
+                                {p.date ? formatDate(p.date) : DASH}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          formatDate(payDate)
+                        )}
+                      </td>
+                      <td className="ax-table__td" style={{ maxWidth: 260, whiteSpace: 'normal' }}>
+                        {allPayments.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {allPayments.map((p, pIdx) => (
+                              <div key={p.id ?? pIdx}>
+                                {p.pay_remarks || DASH}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          payRemarks || DASH
+                        )}
+                      </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <PayStatusBadge status={row.pay_status} />
                       </td>

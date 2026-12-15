@@ -1,5 +1,7 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+﻿import { CommonTaskAssignByMe } from '../../shared';
 
-export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['jammu.task-assign.by-me']} />;
+export function TaskAssignByMe() {
+  return <CommonTaskAssignByMe state="jammu" />;
 }
+
+export default TaskAssignByMe;

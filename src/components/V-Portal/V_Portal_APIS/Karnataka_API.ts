@@ -52,9 +52,9 @@ export const KARNATAKA_SWP_API = {
       ? `${BASE_URL}/karnataka-update-install-swp-site-store?id=${encodeURIComponent(id)}`
       : `${BASE_URL}/karnataka-update-install-swp-site-store`,
 
-  // 10. Billing Document (PDF): GET /api/karnataka-swp-billing-document/{id}
+  // 10. Billing Document (PDF): GET /api/karnataka/swp/billing-document?id=2661
   BILLING_DOCUMENT: (id: number | string) =>
-    `${BASE_URL}/karnataka/billing-document/${encodeURIComponent(id)}`,
+    `${BASE_URL}/karnataka/swp/billing-document?id=${encodeURIComponent(id)}`,
 
   // 11. Doc Installation Store: POST /api/karnataka-swp-installation-doc-store (multipart/form-data)
   DOC_STORE: `${BASE_URL}/karnataka-swp-installation-doc-store`,

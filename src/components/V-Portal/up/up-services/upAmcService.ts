@@ -274,7 +274,8 @@ export const upSslAmcApi = {
 
   // 2.2 Assignment details
   getViewAssignLightDetails: async (id: number | string) => {
-    return apiRequest(`up-ssl-amc-view-assign-light-details/${id}`);
+    const encodedId = await encodeClaimPdfId(id);
+    return apiRequest(`up-ssl-amc-view-assign-light-details/${encodedId}`);
   },
 
   // 2.3 Pending AMC sites
@@ -336,7 +337,8 @@ export const upSsl18wAmcApi = {
 
   // 3.2 Assignment details
   getViewAssignLightDetails: async (id: number | string) => {
-    return apiRequest(`up-ssl18w-amc-view-assign-light-details/${id}`);
+    const encodedId = await encodeClaimPdfId(id);
+    return apiRequest(`up-ssl18w-amc-view-assign-light-details/${encodedId}`);
   },
 
   // 3.3 Pending AMC sites
@@ -457,10 +459,7 @@ export const upKusumCAmcApi = {
   },
 };
 
-/* ─────────────────────────────────────────────────────────────
-   5. UP KUSUM B AMC API
-   Prefix: /up/kusumb/amc/
-───────────────────────────────────────────────────────────── */
+
 export const upKusumBAmcApi = {
   // 5.1 AMC years
   getYears: async () => {

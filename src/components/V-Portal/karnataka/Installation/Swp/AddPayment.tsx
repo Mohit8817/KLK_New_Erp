@@ -584,29 +584,46 @@ export function KarnatakaAddPayment() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Load eligible sites from live backend
+  // Load sites directly from GET /api/karnataka-swp-installation-claim (data.sites)
   useEffect(() => {
     let isMounted = true;
     const fetchSites = async () => {
       setLoadingSites(true);
       setServerError(null);
       try {
-        const rawSites = await karnatakaSwpService.getClaimEligibleSites();
+        const claimRes = await karnatakaSwpService.getViewClaims();
         if (isMounted) {
-          // Strictly ensure BOTH Verify Status = Approved (1) AND Document Status = Approved (2)
-          const strictlyEligible = rawSites.filter(isSiteClaimEligible);
-          setEligibleSites(strictlyEligible);
-          // Initialize amounts map
+          const rawSites = Array.isArray(claimRes?.sites) ? claimRes.sites : [];
+          const mappedSites: ClaimEligibleSite[] = rawSites.map((s: any) => ({
+            ...s,
+            id: Number(s.id),
+            farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
+            f_farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
+            district: s.district || s.f_district,
+            state: s.state || 'karnataka',
+            pump_capacity: s.pump_capacity || s.hp,
+            hp: s.hp,
+            inst_verify_status: s.inst_verify_status ?? s.verify_status,
+            verify_status: s.verify_status ?? s.inst_verify_status,
+            inst_doc_status: s.inst_doc_status ?? s.document_status ?? s.doc_status,
+            document_status: s.document_status ?? s.inst_doc_status ?? s.doc_status,
+            doc_status: s.doc_status ?? s.inst_doc_status ?? s.document_status,
+            inst_claim_status: s.inst_claim_status ?? s.claim_status,
+            claim_status: s.claim_status ?? s.inst_claim_status,
+            amount: Number(s.amount ?? s.total_amount ?? 0),
+            total_amount: Number(s.total_amount ?? s.amount ?? 0),
+          }));
+          setEligibleSites(mappedSites);
           const amountsMap: Record<number, number> = {};
-          strictlyEligible.forEach((s) => {
+          mappedSites.forEach((s) => {
             amountsMap[s.id] = Number(s.amount ?? s.total_amount ?? 0);
           });
           setSiteAmounts(amountsMap);
         }
       } catch (err: any) {
-        console.error('Failed to load eligible claim sites:', err);
+        console.error('Failed to load claim sites:', err);
         if (isMounted) {
-          setServerError(err?.message || 'Failed to fetch eligible sites from server');
+          setServerError(err?.message || 'Failed to fetch sites from claim API');
         }
       } finally {
         if (isMounted) setLoadingSites(false);

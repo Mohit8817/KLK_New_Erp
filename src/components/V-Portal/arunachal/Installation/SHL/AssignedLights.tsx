@@ -653,10 +653,10 @@ export function Arunachal_Installation_SHL_AssignedLights() {
                 }}
                 onExportCSV={() => {
                   const out = [
-                    'Sr. No.,Batch ID,Company ID,Vendor,State,District,Block,Panchayat,Volume,Site Count,Start Date,End Date,Created By,Assigned On,Remarks,Status',
+                    'Sr. No.,UID,Company ID,Vendor,State,District,Block,Panchayat,Volume,Site Count,Start Date,End Date,Assigned On,Remarks,Status',
                     ...filtered.map(
                       (r, i) =>
-                        `"${i + 1}","${r.id}","${r.company_id || ''}","${r.vendor || ''}","${r.state || 'Arunachal'}","${r.district || ''}","${r.block || ''}","${r.panchayat || ''}","${r.volume || '—'}","${r.sitecount ?? r.site_count ?? ''}","${r.sdate || r.start_date || '—'}","${r.ldate || r.end_date || '—'}","${r.created_by || '—'}","${formatDate(r.created_at)}","${r.remark || r.remarks || ''}","${r.status === 2 ? 'Accepted' : 'Assigned'}"`
+                        `"${i + 1}","${r.id}","${r.company_id || ''}","${r.vendor || ''}","${r.state || 'Arunachal'}","${r.district || ''}","${r.block || ''}","${r.panchayat || ''}","${r.volume || '—'}","${r.sitecount ?? r.site_count ?? ''}","${r.sdate || r.start_date || '—'}","${r.ldate || r.end_date || '—'}","${formatDate(r.created_at)}","${r.remark || r.remarks || ''}","${r.status === 2 ? 'Accepted' : 'Assigned'}"`
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -668,10 +668,10 @@ export function Arunachal_Installation_SHL_AssignedLights() {
                 }}
                 onExportExcel={() => {
                   const out = [
-                    'Sr. No.,Batch ID,Company ID,Vendor,State,District,Block,Panchayat,Volume,Site Count,Start Date,End Date,Created By,Assigned On,Remarks,Status',
+                    'Sr. No.,UID,Company ID,Vendor,State,District,Block,Panchayat,Volume,Site Count,Start Date,End Date,Assigned On,Remarks,Status',
                     ...filtered.map(
                       (r, i) =>
-                        `"${i + 1}","${r.id}","${r.company_id || ''}","${r.vendor || ''}","${r.state || 'Arunachal'}","${r.district || ''}","${r.block || ''}","${r.panchayat || ''}","${r.volume || '—'}","${r.sitecount ?? r.site_count ?? ''}","${r.sdate || r.start_date || '—'}","${r.ldate || r.end_date || '—'}","${r.created_by || '—'}","${formatDate(r.created_at)}","${r.remark || r.remarks || ''}","${r.status === 2 ? 'Accepted' : 'Assigned'}"`
+                        `"${i + 1}","${r.id}","${r.company_id || ''}","${r.vendor || ''}","${r.state || 'Arunachal'}","${r.district || ''}","${r.block || ''}","${r.panchayat || ''}","${r.volume || '—'}","${r.sitecount ?? r.site_count ?? ''}","${r.sdate || r.start_date || '—'}","${r.ldate || r.end_date || '—'}","${formatDate(r.created_at)}","${r.remark || r.remarks || ''}","${r.status === 2 ? 'Accepted' : 'Assigned'}"`
                     ),
                   ].join('\n');
                   const blob = new Blob([out], { type: 'text/csv' });
@@ -693,7 +693,7 @@ export function Arunachal_Installation_SHL_AssignedLights() {
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th" scope="col">Sr. No.</th>
-                <th className="ax-table__th" scope="col">Batch ID</th>
+                <th className="ax-table__th" scope="col">UID</th>
                 <th className="ax-table__th" scope="col">Vendor</th>
                 <th className="ax-table__th" scope="col">State</th>
                 <th className="ax-table__th" scope="col">District</th>
@@ -703,7 +703,6 @@ export function Arunachal_Installation_SHL_AssignedLights() {
                 <th className="ax-table__th" scope="col">Site Count</th>
                 <th className="ax-table__th" scope="col">Start Date</th>
                 <th className="ax-table__th" scope="col">End Date</th>
-                <th className="ax-table__th" scope="col">Created By</th>
                 <th className="ax-table__th" scope="col">Assigned On</th>
                 <th className="ax-table__th" scope="col">Remarks</th>
                 <th className="ax-table__th" scope="col">Status</th>
@@ -713,14 +712,14 @@ export function Arunachal_Installation_SHL_AssignedLights() {
             <tbody aria-busy={loading}>
               {loading && (
                 <tr>
-                  <td colSpan={16} style={centerCell}>
+                  <td colSpan={15} style={centerCell}>
                     <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading assigned light sites from server…
                   </td>
                 </tr>
               )}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={16} style={{ padding: 0 }}>
+                  <td colSpan={15} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No assigned SHL light batches found"
                       message={hasFilters ? 'No records match your filters. Try clearing your query.' : 'No assigned lights currently allocated.'}
@@ -764,9 +763,6 @@ export function Arunachal_Installation_SHL_AssignedLights() {
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
                         {endDate}
-                      </td>
-                      <td className="ax-table__td">
-                        {row.created_by || '—'}
                       </td>
                       <td className="ax-table__td" style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
                         {assignedDate}

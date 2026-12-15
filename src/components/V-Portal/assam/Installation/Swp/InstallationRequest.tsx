@@ -1136,10 +1136,6 @@ export function InstallationRequest() {
                         <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                           {item.vendors?.name || (item.vendor ? `Vendor ${item.vendor}` : (item.company_id || '—'))}
                         </div>
-                        <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: 2 }}>
-                          Assign {getAssignId(item) || item.id}
-                          {siteIds.length > 0 && ` · Sites: [${siteIds.join(', ')}]`}
-                        </div>
                       </td>
 
                       {/* 3. Assign Date */}

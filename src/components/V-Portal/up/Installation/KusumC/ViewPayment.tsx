@@ -688,8 +688,9 @@ const fmtDate = (s?: string) => {
 
 const renderClaimStatusBadge = (status: number) => {
   if (status === 2) return <Badge tone="success">Approved</Badge>;
-  if (status === 3) return <Badge tone="danger">Rejected</Badge>;
-  return <Badge tone="warning">Raised (Pending)</Badge>;
+  if (status === 3) return <Badge tone="danger">Reject</Badge>;
+  if (status === 1) return <Badge tone="info">Claim Raised</Badge>;
+  return <Badge tone="warning">Pending</Badge>;
 };
 
 const getAllPayments = (c: UpKusumCClaimPaymentItem): UpKusumCInstallPaymentBreakdown[] => {
@@ -1239,7 +1240,7 @@ export function UP_Installation_KusumC_ViewPayment() {
       {
         header: 'Claim Status',
         accessor: (r: UpKusumCClaimPaymentItem) =>
-          r.claim_status === 2 ? 'Approved' : r.claim_status === 3 ? 'Rejected' : 'Raised (Pending)',
+          r.claim_status === 2 ? 'Approved' : r.claim_status === 3 ? 'Reject' : r.claim_status === 1 ? 'Claim Raised' : 'Pending',
       },
       {
         header: 'Payment Amount',
@@ -1488,7 +1489,7 @@ export function UP_Installation_KusumC_ViewPayment() {
                 aria-label="Filter by claim status"
               >
                 <option value="all">All Status</option>
-                <option value="1">Raised (Pending)</option>
+                <option value="1">Claim Raised</option>
                 <option value="2">Approved</option>
                 <option value="3">Rejected</option>
               </select>

@@ -1,10 +1,33 @@
 import {
   buildStateModuleApi,
+  MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
 } from './MainPortalCommon_API';
 
 const MH_BASE = `${MAIN_PORTAL_API_BASE_URL}/maharashtra`;
+const MH_SWP_BASE = `${MAIN_API_ROOT}/maharashtra/swp`;
+
+const MH_SWP_ENDPOINTS: MainPortalApiEndpoints = {
+  dashboard: `${MH_SWP_BASE}/dashboard`,
+  list: `${MH_SWP_BASE}/view`,
+  create: `${MH_SWP_BASE}/store`,
+  editFetch: (id: string) => `${MH_SWP_BASE}/edit?id=${encodeURIComponent(id)}`,
+  update: `${MH_SWP_BASE}/update`,
+  updateMethod: 'POST',
+  submitFormat: 'json',
+  statusView: (status: string) => `${MH_SWP_BASE}/view-dashboard?status=${encodeURIComponent(status)}`,
+  districtStatusView: (status: string, division: string) =>
+    `${MH_SWP_BASE}/divisionwise?status=${encodeURIComponent(status)}&division=${encodeURIComponent(division)}`,
+  phaseStatusView: (status: string, phase: string) =>
+    `${MH_SWP_BASE}/phasewise?status=${encodeURIComponent(status)}&phase=${encodeURIComponent(phase)}`,
+  vendorStatusView: (status: string, firm: string) =>
+    `${MH_SWP_BASE}/firmwise?status=${encodeURIComponent(status)}&firm=${encodeURIComponent(firm)}`,
+  lookups: {
+    volumewise: (params: Record<string, any>) =>
+      `${MH_SWP_BASE}/volumewise?status=${encodeURIComponent(params.status ?? 'total')}&volume=${encodeURIComponent(params.volume ?? '')}`,
+  },
+};
 
 /**
  * Maharashtra Main Portal API Registry
@@ -15,23 +38,11 @@ const MH_BASE = `${MAIN_PORTAL_API_BASE_URL}/maharashtra`;
 export const MAHARASHTRA_MAIN_APIS = {
   // ── 1. Dashboards (1) ──
   DASHBOARDS: {
-    SWP: {
-      dashboard: `${MH_BASE}/dashboard/swp`,
-      list: `${MH_BASE}/swp/view-data`,
-      statusView: (status: string) => `${MH_BASE}/swp/view-dashboard/${encodeURIComponent(status)}`,
-      districtStatusView: (status: string, district: string) =>
-        `${MH_BASE}/swp/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
-      vendorStatusView: (status: string, vendor: string) =>
-        `${MH_BASE}/swp/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`,
-    } satisfies MainPortalApiEndpoints,
+    SWP: MH_SWP_ENDPOINTS,
   },
 
   // ── 2. SWP (SWP Detail) ──
-  SWP_DETAIL: buildStateModuleApi('maharashtra', 'swp', {
-    formInit: `${MH_BASE}/swp/add-data`,
-    create: `${MH_BASE}/swp/store-data`,
-    list: `${MH_BASE}/swp/view-data`,
-  }),
+  SWP_DETAIL: MH_SWP_ENDPOINTS,
 
   // ── 3. Materials Detail ──
   HO_DISPATCH: {

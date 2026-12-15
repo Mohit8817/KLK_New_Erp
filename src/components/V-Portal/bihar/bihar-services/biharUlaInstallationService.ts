@@ -521,6 +521,21 @@ class BiharUlaInstallationService {
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
+     17b. Download Claim PDF
+     GET /bihar/ula-installation-claim-pdf/{id}
+     ═══════════════════════════════════════════════════════════════════════ */
+  async downloadClaimPdf(id: number | string): Promise<Blob> {
+    const res = await this.fetchWithFallback(BIHAR_API.INSTALLATION.ULA.DOWNLOAD_CLAIM_PDF(id), {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to download claim PDF (HTTP ${res.status})`);
+    }
+    return res.blob();
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
      18. Dashboard
      GET /bihar/ula/installation/dashboard
      ═══════════════════════════════════════════════════════════════════════ */

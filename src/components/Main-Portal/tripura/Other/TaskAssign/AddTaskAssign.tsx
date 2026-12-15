@@ -1,8 +1,7 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+﻿import { CommonAddTaskAssign } from '../../../shared';
 
 export function AddTaskAssign() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['tripura.other.task-assign.add']} />;
+  return <CommonAddTaskAssign state="tripura" />;
 }
 
 export default AddTaskAssign;
-

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import {
   UpAmcTablePage,
   DocThumb,
   resolveUpMediaUrl,
+  AssignedSitesModal,
   type AmcColumn,
   type CellCtx,
   type DetailField,
@@ -35,6 +37,8 @@ const formatAmcType = (val: any) => {
 };
 
 export function UP_AMC_SSL_ViewAssignLight() {
+  const [viewRow, setViewRow] = useState<any | null>(null);
+
   const fetchAssigned = async () => {
     let res: any;
     try {
@@ -150,6 +154,15 @@ export function UP_AMC_SSL_ViewAssignLight() {
       exportValue: (r: any) => (r.file ? resolveUpMediaUrl(r.file) : '—'),
     },
     {
+      header: 'Assigned Vendor',
+      cell: (r: any) => (
+        <span style={{ fontWeight: 500 }}>
+          {r.vendors?.name || r.vendor?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—'}
+        </span>
+      ),
+      exportValue: (r: any) => String(r.vendors?.name || r.vendor?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—'),
+    },
+    {
       header: 'Remarks',
       cell: (r: any) => (
         <span
@@ -180,6 +193,23 @@ export function UP_AMC_SSL_ViewAssignLight() {
       },
       exportValue: (r: any) => (Number(r.status) === 1 ? 'Active' : 'Pending'),
     },
+    {
+      header: 'Action',
+      cell: (r: any) => (
+        <button
+          type="button"
+          className="ax-btn ax-btn--primary ax-btn--sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            setViewRow(r);
+          }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', fontSize: 12 }}
+        >
+          <span>View</span>
+        </button>
+      ),
+      exportValue: () => '',
+    },
   ];
 
   const searchFields = (r: any) => [
@@ -193,6 +223,9 @@ export function UP_AMC_SSL_ViewAssignLight() {
     r.start_date,
     r.remarks,
     r.project,
+    r.vendors?.name,
+    r.vendor_name,
+    r.vendor,
   ];
 
   const detailFields = (r: any): DetailField[] => [
@@ -206,6 +239,7 @@ export function UP_AMC_SSL_ViewAssignLight() {
     { label: 'AMC Period', value: formatAmcType(r.amc_type) },
     { label: 'Assign Date', value: formatDate(r.assign_date || r.start_date) },
     { label: 'Start Date', value: formatDate(r.start_date) },
+    { label: 'Assigned Vendor', value: String(r.vendors?.name || r.vendor?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—') },
     {
       label: 'Work Order / File',
       value: r.file ? (
@@ -219,6 +253,7 @@ export function UP_AMC_SSL_ViewAssignLight() {
   ];
 
   return (
+    <>
     <UpAmcTablePage
       title="UP SSL — Assigned Street Lights"
       subtitle="View all Solar Street Light (SSL) installations assigned to your vendor account for AMC"
@@ -244,6 +279,13 @@ export function UP_AMC_SSL_ViewAssignLight() {
       exportTitle="UP SSL Assigned AMC Lights"
       hideActionColumn
     />
+    <AssignedSitesModal
+      row={viewRow}
+      onClose={() => setViewRow(null)}
+      variant="ssl"
+      fetchSiteDetails={upSslAmcApi.getViewAssignLightDetails}
+    />
+  </>
   );
 }
 

@@ -32,9 +32,9 @@ const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
 const ClaimStatusBadge = ({ status }: { status?: number }) => {
   const s = Number(status ?? 0);
   if (s === 2) return <Badge tone="success">Approved</Badge>;
-  if (s === 3) return <Badge tone="danger">Rejected</Badge>;
-  if (s === 1) return <Badge tone="info">Raised (Pending Audit)</Badge>;
-  return <Badge tone="neutral">Not Raised</Badge>;
+  if (s === 3) return <Badge tone="danger">Reject</Badge>;
+  if (s === 1) return <Badge tone="info">Claim Raised</Badge>;
+  return <Badge tone="warning">Pending</Badge>;
 };
 
 const PaymentStatusBadge = ({ status, isClaimRaised }: { status?: number; isClaimRaised?: boolean }) => {
@@ -1154,7 +1154,7 @@ export function UP_Installation_Resco_ClaimRequest() {
       {
         header: 'Status',
         accessor: (r) =>
-          r.status === 2 ? 'Approved' : r.status === 3 ? 'Rejected' : r.status === 1 ? 'Pending Audit' : 'Not Raised',
+          r.status === 2 ? 'Approved' : r.status === 3 ? 'Reject' : r.status === 1 ? 'Claim Raised' : 'Pending',
       },
       { header: 'Payment Amount', accessor: (r) => (r.payment_amount ? `₹${Number(r.payment_amount).toLocaleString('en-IN')}` : DASH) },
       { header: 'Payment Balance', accessor: (r) => (r.payment_balance ? `₹${Number(r.payment_balance).toLocaleString('en-IN')}` : DASH) },

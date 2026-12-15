@@ -1,6 +1,7 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+﻿import { CommonAddTaskAssign } from '../../../shared';
 
-export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['himachal.other.task-assign.add']} />;
+export function AddTaskAssign() {
+  return <CommonAddTaskAssign state="himachal" />;
 }
 
+export default AddTaskAssign;

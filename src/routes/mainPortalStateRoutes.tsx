@@ -82,6 +82,8 @@ const KmDispViewOuter = lazy(() => import('../components/Main-Portal/kashmir/Mat
 const KmKusumB = lazy(() => import('../components/Main-Portal/kashmir/Other/KusumB'));
 const KmKusumC = lazy(() => import('../components/Main-Portal/kashmir/Other/KusumC'));
 const KmTaskAssign = lazy(() => import('../components/Main-Portal/kashmir/Other/TaskAssign'));
+const KmTaskView = lazy(() => import('../components/Main-Portal/kashmir/Other/ViewTaskAssign'));
+const KmTaskByMe = lazy(() => import('../components/Main-Portal/kashmir/Other/TaskAssignByMe'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN PORTAL: JAMMU — DASHBOARDS
@@ -366,6 +368,8 @@ const KaTaskByMe = lazy(() => import('../components/Main-Portal/karnataka/Other/
 const ArShlDb = lazy(() => import('../components/Main-Portal/arunachal/Dashboards/ArunachalShlDashboard'));
 const ArShlAdd = lazy(() => import('../components/Main-Portal/arunachal/SHL/SHLDetail/AddData'));
 const ArShlView = lazy(() => import('../components/Main-Portal/arunachal/SHL/SHLDetail/ViewData'));
+const ArShlInstall = lazy(() => import('../components/Main-Portal/arunachal/SHL/SHLDetail/InstallLight'));
+const ArShlApedaBilling = lazy(() => import('../components/Main-Portal/arunachal/SHL/SHLDetail/ApedaBillingPage'));
 const ArHoSim = lazy(() => import('../components/Main-Portal/arunachal/MaterialsDetail/HODispatch/DispatchSimNo'));
 const ArHoPanel = lazy(() => import('../components/Main-Portal/arunachal/MaterialsDetail/HODispatch/DispatchPanelNo'));
 const ArHoBattery = lazy(() => import('../components/Main-Portal/arunachal/MaterialsDetail/HODispatch/DispatchBatteryNo'));
@@ -387,6 +391,7 @@ const GaSrtDb = lazy(() => import('../components/Main-Portal/goa/Dashboards/GoaS
 const GaSrtAdd = lazy(() => import('../components/Main-Portal/goa/SRT/SRTDetail/AddData'));
 const GaSrtView = lazy(() => import('../components/Main-Portal/goa/SRT/SRTDetail/ViewData'));
 const GaSrtUpload = lazy(() => import('../components/Main-Portal/goa/SRT/SRTDetail/UploadData'));
+const GaSrtAmc = lazy(() => import('../components/Main-Portal/goa/SRT/SRTDetail/SrtAmcPage'));
 const GaSrtTaskAdd = lazy(() => import('../components/Main-Portal/goa/SRT/TaskAssign/AddSrtTask'));
 const GaSrtTaskVC = lazy(() => import('../components/Main-Portal/goa/SRT/TaskAssign/ViewCreatedTask'));
 const GaSrtTaskVA = lazy(() => import('../components/Main-Portal/goa/SRT/TaskAssign/ViewAssignTask'));
@@ -450,6 +455,33 @@ const MhTaskAdd = lazy(() => import('../components/Main-Portal/maharashtra/Other
 const MhTaskView = lazy(() => import('../components/Main-Portal/maharashtra/Other/TaskAssign/ViewTaskAssign'));
 const MhTaskByMe = lazy(() => import('../components/Main-Portal/maharashtra/Other/TaskAssign/TaskAssignByMe'));
 
+/* ── Jharkhand ── */
+const JhShlDb = lazy(() => import('../components/Main-Portal/jharkhand/Dashboards/JharkhandShlDashboard'));
+const JhSslDb = lazy(() => import('../components/Main-Portal/jharkhand/Dashboards/JharkhandSslDashboard'));
+const JhStatusView = lazy(() => import('../components/Main-Portal/jharkhand/Dashboards/JharkhandStatusView'));
+const JhShlAdd = lazy(() => import('../components/Main-Portal/jharkhand/SHL/SHLDetail/AddData'));
+const JhShlView = lazy(() => import('../components/Main-Portal/jharkhand/SHL/SHLDetail/ViewData'));
+const JhShlUpload = lazy(() => import('../components/Main-Portal/jharkhand/SHL/SHLDetail/UploadData'));
+const JhSslAdd = lazy(() => import('../components/Main-Portal/jharkhand/SSL/SSLDetail/AddData'));
+const JhSslView = lazy(() => import('../components/Main-Portal/jharkhand/SSL/SSLDetail/ViewData'));
+const JhSslFilter = lazy(() => import('../components/Main-Portal/jharkhand/SSL/SSLDetail/FilterData'));
+const JhSslUpload = lazy(() => import('../components/Main-Portal/jharkhand/SSL/SSLDetail/UploadData'));
+const JhHoSim = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/HODispatch/DispatchSimNo'));
+const JhHoPanel = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/HODispatch/DispatchPanelNo'));
+const JhHoBattery = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/HODispatch/DispatchBatteryNo'));
+const JhHoImei = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/HODispatch/DispatchImeiNo'));
+const JhProdAdd = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/ProductsDetail/AddProduct'));
+const JhProdView = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/ProductsDetail/ViewProduct'));
+const JhReqAdd = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/RequestDetails/AddRequest'));
+const JhReqView = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/RequestDetails/ViewRequest'));
+const JhDispIn = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/DispatchDetails/InhouseDispatch'));
+const JhDispViewIn = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/DispatchDetails/ViewInhouse'));
+const JhDispProd = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/DispatchDetails/ProductDispatch'));
+const JhDispOut = lazy(() => import('../components/Main-Portal/jharkhand/MaterialsDetail/DispatchDetails/ViewOuter'));
+const JhTaskAdd = lazy(() => import('../components/Main-Portal/jharkhand/Other/TaskAssign/AddTaskAssign'));
+const JhTaskView = lazy(() => import('../components/Main-Portal/jharkhand/Other/TaskAssign/ViewTaskAssign'));
+const JhTaskByMe = lazy(() => import('../components/Main-Portal/jharkhand/Other/TaskAssign/TaskAssignByMe'));
+
 const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   // ── Kashmir ──
   'main-portal/kashmir/dashboard/srt': KmSrtDb,
@@ -499,6 +531,8 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/kashmir/other/kusum-b': KmKusumB,
   'main-portal/kashmir/other/kusum-c': KmKusumC,
   'main-portal/kashmir/other/task-assign': KmTaskAssign,
+  'main-portal/kashmir/other/task-assign/view': KmTaskView,
+  'main-portal/kashmir/other/task-assign/by-me': KmTaskByMe,
 
   // ── Jammu ──
   'main-portal/jammu/dashboard/srt': JmSrtDb,
@@ -739,6 +773,9 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/arunachal/dashboard/shl': ArShlDb,
   'main-portal/arunachal/shl/add': ArShlAdd,
   'main-portal/arunachal/shl/view': ArShlView,
+  'main-portal/arunachal/shl/install': ArShlInstall,
+  'main-portal/arunachal/shl/apeda-billing': ArShlApedaBilling,
+  'main-portal/arunachal/shl/vendor-payment': ArShlApedaBilling,
   'main-portal/arunachal/materials/ho-dispatch/sim': ArHoSim,
   'main-portal/arunachal/materials/ho-dispatch/panel': ArHoPanel,
   'main-portal/arunachal/materials/ho-dispatch/battery': ArHoBattery,
@@ -760,6 +797,7 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/goa/srt/add': GaSrtAdd,
   'main-portal/goa/srt/view': GaSrtView,
   'main-portal/goa/srt/upload': GaSrtUpload,
+  'main-portal/goa/srt/amc': GaSrtAmc,
   'main-portal/goa/srt/task-assign/add': GaSrtTaskAdd,
   'main-portal/goa/srt/task-assign/view-created': GaSrtTaskVC,
   'main-portal/goa/srt/task-assign/view-assign': GaSrtTaskVA,
@@ -822,6 +860,32 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/maharashtra/other/task-assign/add': MhTaskAdd,
   'main-portal/maharashtra/other/task-assign/view': MhTaskView,
   'main-portal/maharashtra/other/task-assign/by-me': MhTaskByMe,
+
+  /* ── Jharkhand (24 pages) ── */
+  'main-portal/jharkhand/dashboard/shl': JhShlDb,
+  'main-portal/jharkhand/dashboard/ssl': JhSslDb,
+  'main-portal/jharkhand/shl/add': JhShlAdd,
+  'main-portal/jharkhand/shl/view': JhShlView,
+  'main-portal/jharkhand/shl/upload': JhShlUpload,
+  'main-portal/jharkhand/ssl/add': JhSslAdd,
+  'main-portal/jharkhand/ssl/view': JhSslView,
+  'main-portal/jharkhand/ssl/filter': JhSslFilter,
+  'main-portal/jharkhand/ssl/upload': JhSslUpload,
+  'main-portal/jharkhand/materials/ho-dispatch/sim': JhHoSim,
+  'main-portal/jharkhand/materials/ho-dispatch/panel': JhHoPanel,
+  'main-portal/jharkhand/materials/ho-dispatch/battery': JhHoBattery,
+  'main-portal/jharkhand/materials/ho-dispatch/imei': JhHoImei,
+  'main-portal/jharkhand/materials/products/add': JhProdAdd,
+  'main-portal/jharkhand/materials/products/view': JhProdView,
+  'main-portal/jharkhand/materials/request/add': JhReqAdd,
+  'main-portal/jharkhand/materials/request/view': JhReqView,
+  'main-portal/jharkhand/materials/dispatch/inhouse': JhDispIn,
+  'main-portal/jharkhand/materials/dispatch/view-inhouse': JhDispViewIn,
+  'main-portal/jharkhand/materials/dispatch/product': JhDispProd,
+  'main-portal/jharkhand/materials/dispatch/view-outer': JhDispOut,
+  'main-portal/jharkhand/other/task-assign/add': JhTaskAdd,
+  'main-portal/jharkhand/other/task-assign/view': JhTaskView,
+  'main-portal/jharkhand/other/task-assign/by-me': JhTaskByMe,
 };
 
 export const mainPortalStateRoutes: ReactElement[] = [
@@ -839,6 +903,8 @@ export const mainPortalStateRoutes: ReactElement[] = [
   <Route key="mp.goa.index" path="main-portal/goa" element={<Navigate to="/main-portal/goa/dashboard/srt" replace />} />,
   <Route key="mp.tripura.index" path="main-portal/tripura" element={<Navigate to="/main-portal/tripura/dashboard/shl" replace />} />,
   <Route key="mp.maharashtra.index" path="main-portal/maharashtra" element={<Navigate to="/main-portal/maharashtra/dashboard/swp" replace />} />,
+  <Route key="mp.jharkhand.index" path="main-portal/jharkhand" element={<Navigate to="/main-portal/jharkhand/dashboard/shl" replace />} />,
+  <Route key="mp.jharkhand.status-view" path="main-portal/jharkhand/dashboard/:scheme/status-view" element={wrap(JhStatusView)} />,
   <Route key="mp.status-view" path="main-portal/:state/dashboard/:scheme/status-view" element={wrap(MpStatusView)} />,
   ...Object.entries(mainPortalStateRoutesMap).map(([slug, C]) => (
     <Route key={`mp.${slug}`} path={slug} element={wrap(C)} />
