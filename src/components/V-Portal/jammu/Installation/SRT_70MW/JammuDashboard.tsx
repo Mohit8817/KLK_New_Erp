@@ -1237,4 +1237,9 @@ export function JammuDashboard() {
 }
 
 export { JammuDashboard as SolarErp };
+<<<<<<< HEAD
 export default JammuDashboard;
+=======
+export default JammuDashboard;
+
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355

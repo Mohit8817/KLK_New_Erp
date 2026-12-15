@@ -476,7 +476,7 @@ export function Arunachal_Installation_SHL_AssignedLights() {
       {/* ── Page Head ── */}
       <PageHead
         title="Assigned Lights"
-        subtitle="Review allocated Arunachal Pradesh Solar Home Light (SHL) batches, district assignments, and accept ready site tasks"
+        subtitle="Review allocated Arunachal Pradesh Solar Street Light (SHL) batches, district assignments, and accept ready site tasks"
         breadcrumbs={[
           { label: 'Home', href: '/v-dashboard' },
           { label: 'Arunachal Pradesh' },

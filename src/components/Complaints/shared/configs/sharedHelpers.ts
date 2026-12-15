@@ -1,5 +1,13 @@
+<<<<<<< HEAD
 import { createElement, type ReactNode } from 'react';
 import { resolveComplaintMediaUrl } from '../complaintPortalService';
+=======
+<<<<<<< HEAD
+import { createElement, type ReactNode } from 'react';
+import { resolveComplaintMediaUrl } from '../complaintPortalService';
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
 import type {
   ComplaintActionFieldConfig,
   ComplaintColumnConfig,
@@ -24,7 +32,11 @@ export const LIVE_KPIS: ComplaintKpiConfig[] = [
     getValue: (s, rows) =>
       s.open_complaint ??
       s.open ??
+<<<<<<< HEAD
       rows.filter((r) => String(r.close_status ?? r.status ?? r.complaint_status ?? '0') !== '1').length,
+=======
+      rows.filter((r) => String(r.status ?? r.complaint_status ?? '0') !== '1').length,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     sub: 'Pending / In-progress',
   },
   {
@@ -35,7 +47,11 @@ export const LIVE_KPIS: ComplaintKpiConfig[] = [
     getValue: (s, rows) =>
       s.close_complaint ??
       s.closed ??
+<<<<<<< HEAD
       rows.filter((r) => String(r.close_status ?? r.status ?? r.complaint_status ?? '0') === '1').length,
+=======
+      rows.filter((r) => String(r.status ?? r.complaint_status ?? '0') === '1').length,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     sub: 'Closed & resolved',
   },
 ];
@@ -45,14 +61,22 @@ export const LIVE_TABS: ComplaintTabConfig[] = [
     key: 'open',
     label: 'Open',
     responseListKey: 'open',
+<<<<<<< HEAD
     filter: (r) => String(r.close_status ?? r.status ?? r.complaint_status ?? '0') !== '1',
+=======
+    filter: (r) => String(r.status ?? r.complaint_status ?? '0') !== '1',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
   {
     key: 'closed',
     label: 'Closed',
     responseListKey: 'closed',
+<<<<<<< HEAD
     hideActionColumn: true,
     filter: (r) => String(r.close_status ?? r.status ?? r.complaint_status ?? '0') === '1',
+=======
+    filter: (r) => String(r.status ?? r.complaint_status ?? '0') === '1',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 ];
 
@@ -61,7 +85,14 @@ export const SOURCE_BADGE_MAP: ComplaintColumnConfig['badgeMap'] = {
   self: { label: 'Self', tone: 'info' },
   '1': { label: 'Onsite', tone: 'accent' },
   onsite: { label: 'Onsite', tone: 'accent' },
+<<<<<<< HEAD
   '2': { label: 'Portal', tone: 'neutral' },
+=======
+<<<<<<< HEAD
+  '2': { label: 'Portal', tone: 'neutral' },
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
 };
 
 export const CLOSER_BADGE_MAP: ComplaintColumnConfig['badgeMap'] = {
@@ -105,6 +136,7 @@ export const CLOSURE_FIELDS_ONGRID: ComplaintActionFieldConfig[] = CLOSURE_FIELD
   f.name === 'r_file2' ? { ...f, required: false } : f
 );
 
+<<<<<<< HEAD
 export const CLOSURE_FIELDS_OFFGRID: ComplaintActionFieldConfig[] = CLOSURE_FIELDS_STRICT.map((f) =>
   f.name === 'assign_to' || f.name === 'r_file2' ? { ...f, required: false } : f
 );
@@ -151,6 +183,180 @@ export const UP_SSL_MATERIAL_TYPES = [
   'BMS',
   'FULL LED 18w',
   'NA',
+<<<<<<< HEAD
+];
+
+export const CLOSURE_FIELDS_UP_SSL: ComplaintActionFieldConfig[] = [
+  {
+    name: 'assign',
+    label: 'Assign To',
+    type: 'select',
+    required: false,
+    useVendorsList: true,
+    alsoSubmitKeys: ['assign_to'],
+  },
+  {
+    name: 'complaint_type',
+    label: 'Material Type',
+    type: 'multiselect',
+    required: true,
+    options: UP_SSL_MATERIAL_TYPES.map((v) => ({ value: v, label: v })),
+    alsoSubmitArrayKeys: ['material_type'],
+  },
+  {
+    name: 'resolved_by',
+    label: 'Resolved By',
+    type: 'text',
+    required: true,
+    placeholder: 'Technician / Engineer Name',
+  },
+  {
+    name: 'r_email',
+    label: 'Email',
+    type: 'email',
+    required: false,
+    placeholder: 'Optional email address',
+    alsoSubmitKeys: ['email'],
+  },
+  {
+    name: 'r_mobile',
+    label: 'Mobile',
+    type: 'tel',
+    required: true,
+    placeholder: '10-digit mobile number',
+    alsoSubmitKeys: ['mobile'],
+  },
+  {
+    name: 'r_file',
+    label: 'Light Image',
+    type: 'file',
+    required: true,
+    accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf',
+    alsoSubmitKeys: ['light_image'],
+  },
+  {
+    name: 'r_file2',
+    label: 'Document',
+    type: 'file',
+    required: false,
+    accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf',
+    alsoSubmitKeys: ['document'],
+  },
+  {
+    name: 'manual_close_date',
+    label: 'Closing Date',
+    type: 'date',
+    required: false,
+    alsoSubmitKeys: ['closing_date', 'close_date'],
+  },
+  {
+    name: 'remarks',
+    label: 'Remarks',
+    type: 'textarea',
+    required: true,
+    placeholder: 'Enter resolution remarks...',
+  },
+  {
+    name: 'close_sms',
+    label: 'Send SMS',
+    type: 'radio',
+    required: false,
+    defaultValue: 'Yes',
+    options: [
+      { value: 'Yes', label: 'Yes' },
+      { value: 'No', label: 'No' },
+    ],
+    alsoSubmitKeys: ['sms'],
+  },
+=======
+<<<<<<< HEAD
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
+];
+
+export const CLOSURE_FIELDS_UP_SSL: ComplaintActionFieldConfig[] = [
+  {
+    name: 'assign',
+    label: 'Assign To',
+    type: 'select',
+    required: false,
+    useVendorsList: true,
+    alsoSubmitKeys: ['assign_to'],
+  },
+  {
+    name: 'complaint_type',
+    label: 'Material Type',
+    type: 'multiselect',
+    required: true,
+    options: UP_SSL_MATERIAL_TYPES.map((v) => ({ value: v, label: v })),
+    alsoSubmitArrayKeys: ['material_type'],
+  },
+  {
+    name: 'resolved_by',
+    label: 'Resolved By',
+    type: 'text',
+    required: true,
+    placeholder: 'Technician / Engineer Name',
+  },
+  {
+    name: 'r_email',
+    label: 'Email',
+    type: 'email',
+    required: false,
+    placeholder: 'Optional email address',
+    alsoSubmitKeys: ['email'],
+  },
+  {
+    name: 'r_mobile',
+    label: 'Mobile',
+    type: 'tel',
+    required: true,
+    placeholder: '10-digit mobile number',
+    alsoSubmitKeys: ['mobile'],
+  },
+  {
+    name: 'r_file',
+    label: 'Light Image',
+    type: 'file',
+    required: true,
+    accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf',
+    alsoSubmitKeys: ['light_image'],
+  },
+  {
+    name: 'r_file2',
+    label: 'Document',
+    type: 'file',
+    required: false,
+    accept: '.jpg,.jpeg,.png,.gif,.webp,.pdf',
+    alsoSubmitKeys: ['document'],
+  },
+  {
+    name: 'manual_close_date',
+    label: 'Closing Date',
+    type: 'date',
+    required: false,
+    alsoSubmitKeys: ['closing_date', 'close_date'],
+  },
+  {
+    name: 'remarks',
+    label: 'Remarks',
+    type: 'textarea',
+    required: true,
+    placeholder: 'Enter resolution remarks...',
+  },
+  {
+    name: 'close_sms',
+    label: 'Send SMS',
+    type: 'radio',
+    required: false,
+    defaultValue: 'Yes',
+    options: [
+      { value: 'Yes', label: 'Yes' },
+      { value: 'No', label: 'No' },
+    ],
+    alsoSubmitKeys: ['sms'],
+  },
+=======
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
 ];
 
 export const CLOSURE_FIELDS_UP_SSL: ComplaintActionFieldConfig[] = [
@@ -237,6 +443,8 @@ export const CLOSURE_FIELDS_UP_SSL: ComplaintActionFieldConfig[] = [
   },
 ];
 
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 export const CLOSE_STATUS_MODAL = {
   buttonLabel: 'Closer Status',
   title: 'Change Complaint Closer Status',
@@ -256,6 +464,7 @@ export const CLOSE_STATUS_MODAL = {
   ],
 };
 
+<<<<<<< HEAD
 export const SSL_CLOSE_STATUS_MODAL = {
   buttonLabel: 'Closer Status',
   title: 'Change UP SSL Closer Status',
@@ -273,12 +482,26 @@ export const SSL_CLOSE_STATUS_MODAL = {
     },
   ],
 };
+=======
+export const SSL_COMPLAINT_ISSUES = [
+  'Dim Light',
+  'Not Working',
+  'Battery Malfunction',
+  'Solar Panel Issues',
+  'Physical Damage',
+  'Others',
+];
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 
 export const SSL_SOURCE_OPTIONS = [
   { value: '0', label: 'Self (0)' },
   { value: '1', label: 'Onsite (1)' },
 ];
 
+<<<<<<< HEAD
+export function buildSslColumns(_stateFallback: string, includeCreatedBy: boolean): ComplaintColumnConfig[] {
+=======
+<<<<<<< HEAD
 export function buildSslColumns(_stateFallback: string, includeCreatedBy: boolean): ComplaintColumnConfig[] {
   const cols: ComplaintColumnConfig[] = [
     {
@@ -298,6 +521,33 @@ export function buildSslColumns(_stateFallback: string, includeCreatedBy: boolea
     { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
     { key: 'block', header: 'Block', keys: ['block'] },
     { key: 'panchayat', header: 'Panchayat', keys: ['panchyat', 'panchayat', 'village'] },
+=======
+export function buildSslColumns(stateFallback: string, includeCreatedBy: boolean): ComplaintColumnConfig[] {
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+  const cols: ComplaintColumnConfig[] = [
+    {
+      key: 'raised_by',
+      header: 'Raised BY',
+      kind: 'badge',
+      keys: ['complaint_raised_by', 'raised_complaint', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
+      badgeMap: SOURCE_BADGE_MAP,
+    },
+    { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+    { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'start_date', 'created_date'] },
+    { key: 'complaint_issue', header: 'Complaint Issue', keys: ['complaint_issue', 'issue'] },
+    { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+    { key: 'complaint_source', header: 'Complaint Source', kind: 'badge', keys: ['complaint_source', 'source'], badgeMap: SOURCE_BADGE_MAP },
+<<<<<<< HEAD
+    { key: 'state', header: 'State', keys: ['state'] },
+    { key: 'type', header: 'Type', keys: ['ssl_type', 'type', 'project_type'] },
+=======
+    { key: 'state', header: 'State', keys: ['state'], fallback: stateFallback },
+    { key: 'type', header: 'Type', keys: ['type', 'project_type'], fallback: 'SSL' },
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+    { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
+    { key: 'block', header: 'Block', keys: ['block'] },
+    { key: 'panchayat', header: 'Panchayat', keys: ['panchayat', 'panchyat', 'village'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     { key: 'phase', header: 'Phase', keys: ['phase'] },
     { key: 'address', header: 'Address', keys: ['address'] },
     { key: 'ward_no', header: 'Ward No', keys: ['ward_no'] },
@@ -313,29 +563,62 @@ export function buildSslColumns(_stateFallback: string, includeCreatedBy: boolea
     { key: 'battery_serial_no', header: 'Battery Serial No', kind: 'monospace', keys: ['battery_serial_no', 'battery_no'] },
     { key: 'module_no', header: 'Module No', kind: 'monospace', keys: ['module_no', 'panel_no'] },
     { key: 'date_of_installation', header: 'Date of Installation', keys: ['date_of_installation', 'installation_date', 'inst_date'] },
+<<<<<<< HEAD
     { key: 'document', header: 'Document', kind: 'image', keys: ['file_url', 'document', 'file', 'file1'] },
     { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
     { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
     { key: 'closed_date', header: 'Closed Date', keys: ['close_date', 'closed_date', 'manual_close_date'] },
+<<<<<<< HEAD
+=======
     { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile', 'resolver_phone'] },
     { key: 'r_file', header: 'Resolved Image', kind: 'image', keys: ['r_file_url', 'r_file', 'resolved_image'] },
     { key: 'r_file2', header: 'Resolved Document', kind: 'image', keys: ['r_file2_url', 'r_file2', 'resolved_document'] },
+=======
+    { key: 'document', header: 'Document', kind: 'image', keys: ['document', 'file', 'file1'] },
+    { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
+    { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
+    { key: 'closed_date', header: 'Closed Date', keys: ['closed_date', 'manual_close_date', 'close_date'] },
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+    { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile', 'resolver_phone'] },
+    { key: 'r_file', header: 'Resolved Image', kind: 'image', keys: ['r_file', 'resolved_image'] },
+    { key: 'r_file2', header: 'Resolved Document', kind: 'image', keys: ['r_file2', 'resolved_document'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] },
   ];
 
   if (includeCreatedBy) {
+<<<<<<< HEAD
     cols.push({ key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] });
+=======
+    cols.push({ key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] });
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   }
   cols.push({
     key: 'closer_approved',
     header: 'Closer Aproved',
+<<<<<<< HEAD
     kind: 'closerApproval',
+=======
+<<<<<<< HEAD
+    kind: 'closerApproval',
+=======
+    kind: 'badge',
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
     keys: ['close_status', 'closer_approved', 'status'],
+=======
+    keys: ['closer_approved', 'close_status', 'status'],
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     badgeMap: CLOSER_BADGE_MAP,
   });
   return cols;
 }
 
+<<<<<<< HEAD
+export function buildSrtColumns(_stateFallback: string): ComplaintColumnConfig[] {
+=======
+<<<<<<< HEAD
 export function buildSrtColumns(_stateFallback: string): ComplaintColumnConfig[] {
   return [
     {
@@ -349,6 +632,26 @@ export function buildSrtColumns(_stateFallback: string): ComplaintColumnConfig[]
     { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
     { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
     { key: 'state', header: 'State', keys: ['state'] },
+=======
+export function buildSrtColumns(stateFallback: string): ComplaintColumnConfig[] {
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+  return [
+    {
+      key: 'raised_by',
+      header: 'Raised BY',
+      kind: 'badge',
+      keys: ['raised_complaint', 'complaint_raised_by', 'raised_by', 'raisedBy', 'complaint_source', 'source'],
+      badgeMap: SOURCE_BADGE_MAP,
+    },
+    { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+    { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
+    { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+<<<<<<< HEAD
+    { key: 'state', header: 'State', keys: ['state'] },
+=======
+    { key: 'state', header: 'State', keys: ['state'], fallback: stateFallback },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
     { key: 'discom', header: 'Discom', keys: ['discom'] },
     { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
     { key: 'dept_name', header: 'Dept Name', keys: ['dept_name', 'department'] },
@@ -368,7 +671,15 @@ export function buildSrtColumns(_stateFallback: string): ComplaintColumnConfig[]
     { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
     { key: 'r_file', header: 'Resolved Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
     { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'resolved_remark', 'close_remarks'] },
+<<<<<<< HEAD
     { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
+=======
+<<<<<<< HEAD
+    { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
+=======
+    { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
     { key: 'closer_approved', header: 'Closer Aproved', kind: 'badge', keys: ['closer_approved', 'close_status', 'status'], badgeMap: CLOSER_BADGE_MAP },
   ];
 }
@@ -384,6 +695,10 @@ export function pickDetailValue(details: any, keys: string[]): string {
   }
   return '';
 }
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
 
 export type DetailSummaryLine = {
   label: string;
@@ -521,3 +836,8 @@ export function buildSslClosedColumns(_stateFallback: string, isViewAll: boolean
   );
   return cols;
 }
+<<<<<<< HEAD
+=======
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de

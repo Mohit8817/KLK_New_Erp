@@ -182,6 +182,7 @@ const PAGE_CSS = `
     }
     .solar-erp-page .ax-export-toolbar { gap: 4px; }
   }
+<<<<<<< HEAD
 
   /* Row action button + menu (Exact UP Resco Installation pattern) */
   .ula-action-btn {
@@ -204,6 +205,8 @@ const PAGE_CSS = `
     background: var(--ax-surface-subtle, #f1f5f9) !important;
     outline: none;
   }
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 `;
 
 /* ───────── Overlay CSS (modals & modern fields matching Assam SWP reference) ───────── */
@@ -406,6 +409,7 @@ function Modal({
   );
 }
 
+<<<<<<< HEAD
 /* ───────── Row Action Dropdown (Matching UP Resco Installation pattern) ───────── */
 const MENU_W = 180;
 
@@ -613,6 +617,8 @@ function RowActionDropdown({
   );
 }
 
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 /* ── Top Metric KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
 
@@ -692,6 +698,7 @@ const renderClaimStatusBadge = (status: number) => {
   return <Badge tone="warning">Raised (Pending)</Badge>;
 };
 
+<<<<<<< HEAD
 const getAllPayments = (c: UpKusumCClaimPaymentItem): UpKusumCInstallPaymentBreakdown[] => {
   if (Array.isArray(c.allpayment) && c.allpayment.length > 0) return c.allpayment;
   if (Array.isArray((c as any).all_payments) && (c as any).all_payments.length > 0) return (c as any).all_payments;
@@ -786,6 +793,8 @@ const renderPaymentStatusBadge = (status: number | string | undefined | null) =>
   return <Badge tone="neutral">Pending</Badge>;
 };
 
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const parseSiteIds = (val?: any): (number | string)[] => {
@@ -862,6 +871,7 @@ export function UP_Installation_KusumC_ViewPayment() {
   const [editSuccess, setEditSuccess] = useState<string | null>(null);
   const editFileRef = useRef<HTMLInputElement>(null);
 
+<<<<<<< HEAD
   // View Payment Details / Breakdown Modal
   const [viewingPaymentClaim, setViewingPaymentClaim] = useState<UpKusumCClaimPaymentItem | null>(null);
 
@@ -869,10 +879,23 @@ export function UP_Installation_KusumC_ViewPayment() {
   const [siteLabelMap, setSiteLabelMap] = useState<Map<number, { name: string; district?: string }>>(new Map());
 
   // Load Claims Data & Eligible Sites strictly from view-claim API (no fetch-site API)
+=======
+  // Map of site IDs to farmer names for quick label lookup
+  const siteLabelMap = useMemo(() => {
+    const map = new Map<number, { name: string; district?: string }>();
+    claimableSites.forEach((s) => {
+      map.set(Number(s.id), { name: s.f_farmer_name, district: s.district });
+    });
+    return map;
+  }, [claimableSites]);
+
+  // Load Claims Data & Eligible Completed Sites
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+<<<<<<< HEAD
       const claimsRes = await upInstallationService.getKusumCClaims();
 
       let paymentsList: UpKusumCClaimPaymentItem[] = [];
@@ -901,10 +924,32 @@ export function UP_Installation_KusumC_ViewPayment() {
                 district: dist,
               });
             }
+=======
+      const [availRes, claimsRes, installedRes] = await Promise.allSettled([
+        upInstallationService.getKusumCAvailableSites(),
+        upInstallationService.getKusumCClaims(),
+        upInstallationService.getKusumCInstalledSites(),
+      ]);
+
+      let paymentsList: UpKusumCClaimPaymentItem[] = [];
+      const sitesMap = new Map<number, { id: number; f_farmer_name: string; inst_doc_status: number; district?: string }>();
+
+      // 1. Available sites from fetch-site
+      if (availRes.status === 'fulfilled' && Array.isArray(availRes.value)) {
+        availRes.value.forEach((s: any) => {
+          if (s && s.id) {
+            sitesMap.set(Number(s.id), {
+              id: Number(s.id),
+              f_farmer_name: s.f_farmer_name || s.farmer_name || s.site_name || `Site #${s.id}`,
+              district: s.district || '',
+              inst_doc_status: 2,
+            });
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           }
         });
       }
 
+<<<<<<< HEAD
       // 2. Also populate labelsMap and pending sites from view-claim payments array
       paymentsList.forEach((p: any) => {
         const isPending = Number(p.claim_status) === 1 || Number(p.claim_status) === 0;
@@ -940,20 +985,70 @@ export function UP_Installation_KusumC_ViewPayment() {
                 id: numId,
                 f_farmer_name: farmerName,
                 district: labelsMap.get(numId)?.district || '',
+=======
+      // 2. Sites & claims from view-claim
+      if (claimsRes.status === 'fulfilled') {
+        const cVal = claimsRes.value;
+        if (Array.isArray(cVal.payments)) paymentsList = cVal.payments;
+        if (Array.isArray(cVal.sites)) {
+          cVal.sites.forEach((s: any) => {
+            if (s && s.id && !sitesMap.has(Number(s.id))) {
+              sitesMap.set(Number(s.id), {
+                id: Number(s.id),
+                f_farmer_name: s.f_farmer_name || s.farmer_name || `Site #${s.id}`,
+                district: s.district || '',
+                inst_doc_status: s.inst_doc_status ?? 2,
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
               });
             }
           });
         }
+<<<<<<< HEAD
       });
 
       setClaims(paymentsList);
       setClaimableSites(realAvailableSites);
       setSiteLabelMap(labelsMap);
+=======
+      }
+
+      // 3. Sites from view-installation
+      if (installedRes.status === 'fulfilled' && installedRes.value) {
+        const instVal = installedRes.value;
+        const candidateSites = [
+          ...(Array.isArray(instVal.payment_sites) ? instVal.payment_sites : []),
+          ...(Array.isArray(instVal.sites) ? instVal.sites : []),
+        ];
+        candidateSites.forEach((s: any) => {
+          if (s && s.id && !sitesMap.has(Number(s.id))) {
+            const farmerName =
+              s.f_farmer_name ||
+              s.farmer_name ||
+              s.beneficiary_name ||
+              s.applicant_name ||
+              s.site_name ||
+              `Site #${s.id}`;
+            sitesMap.set(Number(s.id), {
+              id: Number(s.id),
+              f_farmer_name: farmerName,
+              district: s.district || '',
+              inst_doc_status: s.inst_doc_status ?? 2,
+            });
+          }
+        });
+      }
+
+      setClaims(paymentsList);
+      setClaimableSites(Array.from(sitesMap.values()));
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     } catch (err: any) {
       console.error('Failed to load UP Kusum-C claims:', err);
       setClaims([]);
       setClaimableSites([]);
+<<<<<<< HEAD
       setSiteLabelMap(new Map());
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       setError(err?.message || 'Failed to load UP Kusum-C claims.');
     } finally {
       setLoading(false);
@@ -987,6 +1082,7 @@ export function UP_Installation_KusumC_ViewPayment() {
     setAddSubmitting(true);
     setAddError(null);
     try {
+<<<<<<< HEAD
       const cleanSiteIds = addSelectedSites
         .map((id) => Number(id))
         .filter((num) => !isNaN(num) && num > 0);
@@ -1002,6 +1098,16 @@ export function UP_Installation_KusumC_ViewPayment() {
       cleanSiteIds.forEach((id) => {
         formData.append('site_id[]', String(id));
       });
+=======
+      const formData = new FormData();
+      formData.append('amount', addAmount.trim());
+      addSelectedSites.forEach((id) => {
+        formData.append('site_id[]', String(id));
+      });
+      if (addSelectedSites.length === 1) {
+        formData.append('site_id', String(addSelectedSites[0]));
+      }
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       formData.append('file', addFile);
       formData.append('invoice', addFile);
       formData.append('remarks', addRemarks.trim());
@@ -1019,6 +1125,7 @@ export function UP_Installation_KusumC_ViewPayment() {
           loadData();
         }, 1500);
       } else {
+<<<<<<< HEAD
         const fieldErrors =
           res.errors && typeof res.errors === 'object'
             ? Object.values(res.errors).flat().filter(Boolean).join(', ')
@@ -1026,6 +1133,11 @@ export function UP_Installation_KusumC_ViewPayment() {
         const errMsg = fieldErrors
           ? `${res.message ? `${res.message}: ` : ''}${fieldErrors}`
           : res.message || 'Failed to raise payment claim.';
+=======
+        const errMsg =
+          res.message ||
+          (res.errors ? Object.values(res.errors).flat().join(', ') : 'Failed to raise payment claim.');
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         setAddError(errMsg);
       }
     } catch (err: any) {
@@ -1082,12 +1194,17 @@ export function UP_Installation_KusumC_ViewPayment() {
       sitesToSend = [editClaim.site_id as any];
     }
 
+<<<<<<< HEAD
     const cleanSitesToSend = sitesToSend
       .map((id) => Number(id))
       .filter((num) => !isNaN(num) && num > 0);
 
     if (cleanSitesToSend.length === 0) {
       setEditError('Please select at least one valid site.');
+=======
+    if (sitesToSend.length === 0) {
+      setEditError('Please select at least one site.');
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       return;
     }
     if (!editRemarks.trim()) {
@@ -1102,9 +1219,18 @@ export function UP_Installation_KusumC_ViewPayment() {
       formData.append('update_id', String(editClaim.id));
       formData.append('id', String(editClaim.id));
       formData.append('amount', editAmount.trim());
+<<<<<<< HEAD
       cleanSitesToSend.forEach((sid) => {
         formData.append('site_id[]', String(sid));
       });
+=======
+      sitesToSend.forEach((sid) => {
+        formData.append('site_id[]', String(sid));
+      });
+      if (sitesToSend.length === 1) {
+        formData.append('site_id', String(sitesToSend[0]));
+      }
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       if (editFile) {
         formData.append('file', editFile);
         formData.append('invoice', editFile);
@@ -1124,6 +1250,7 @@ export function UP_Installation_KusumC_ViewPayment() {
           loadData();
         }, 1500);
       } else {
+<<<<<<< HEAD
         const fieldErrors =
           res.errors && typeof res.errors === 'object'
             ? Object.values(res.errors).flat().filter(Boolean).join(', ')
@@ -1131,6 +1258,11 @@ export function UP_Installation_KusumC_ViewPayment() {
         const errMsg = fieldErrors
           ? `${res.message ? `${res.message}: ` : ''}${fieldErrors}`
           : res.message || 'Failed to update payment claim.';
+=======
+        const errMsg =
+          res.message ||
+          (res.errors ? Object.values(res.errors).flat().join(', ') : 'Failed to update payment claim.');
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         setEditError(errMsg);
       }
     } catch (err: any) {
@@ -1141,6 +1273,7 @@ export function UP_Installation_KusumC_ViewPayment() {
     }
   };
 
+<<<<<<< HEAD
   const renderSiteFarmerNames = useCallback((c: UpKusumCClaimPaymentItem): string => {
     // 1. From c.site_details array (e.g. [{ id: 3030, f_farmer_name: "Deepak Pal" }])
     const details = (c as any).site_details;
@@ -1213,6 +1346,44 @@ export function UP_Installation_KusumC_ViewPayment() {
     setPage(1);
   }, [search, statusFilter, setPage]);
 
+=======
+  // Filtered dataset
+  const filtered = useMemo(() => {
+    let list = claims;
+    if (statusFilter !== 'all') {
+      const st = Number(statusFilter);
+      list = list.filter((c) => c.claim_status === st);
+    }
+
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter((c) => {
+        const idStr = String(c.id);
+        const amountStr = String(c.amount || '');
+        const remarksStr = (c.remarks || '').toLowerCase();
+        const dateStr = (c.date || (c as any).created_at || '').toLowerCase();
+        const siteStr = String(c.site_id || '').toLowerCase();
+        return (
+          idStr.includes(q) ||
+          amountStr.includes(q) ||
+          remarksStr.includes(q) ||
+          dateStr.includes(q) ||
+          siteStr.includes(q)
+        );
+      });
+    }
+    return list;
+  }, [claims, search, statusFilter]);
+
+  // Pagination hook
+  const { paginatedData, currentPage, pageSize, totalItems, setPage, setPageSize } =
+    usePagination({ data: filtered, initialPageSize: 100 });
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, setPage]);
+
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   const hasFilters = search.trim() !== '' || statusFilter !== 'all';
   const resetFilters = () => {
     setSearch('');
@@ -1227,6 +1398,7 @@ export function UP_Installation_KusumC_ViewPayment() {
   const totalAmountSum = claims.reduce((acc, c) => acc + Number(c.amount || 0), 0);
   const eligibleSitesCount = claimableSites.length;
 
+<<<<<<< HEAD
   // Export Columns definition - Exact fields
   const exportCols: ExportColumn<UpKusumCClaimPaymentItem>[] = useMemo(
     () => [
@@ -1270,6 +1442,23 @@ export function UP_Installation_KusumC_ViewPayment() {
       },
     ],
     [siteLabelMap, renderSiteFarmerNames]
+=======
+  // Export Columns definition
+  const exportCols: ExportColumn<UpKusumCClaimPaymentItem>[] = useMemo(
+    () => [
+      { header: 'Submission Date', accessor: (r: UpKusumCClaimPaymentItem) => fmtDate(r.date || (r as any).created_at) },
+      { header: 'Covered Sites', accessor: (r: UpKusumCClaimPaymentItem) => String(r.site_id || '—') },
+      { header: 'Claim Amount', accessor: (r: UpKusumCClaimPaymentItem) => fmtMoney(r.amount) },
+      { header: 'Invoice File', accessor: (r: UpKusumCClaimPaymentItem) => (r.file ? resolveUpMediaUrl(r.file) : '—') },
+      { header: 'Remarks', accessor: (r: UpKusumCClaimPaymentItem) => r.remarks || '—' },
+      {
+        header: 'Status',
+        accessor: (r: UpKusumCClaimPaymentItem) =>
+          r.claim_status === 2 ? 'Approved' : r.claim_status === 3 ? 'Rejected' : 'Raised (Pending)',
+      },
+    ],
+    []
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -1348,6 +1537,7 @@ export function UP_Installation_KusumC_ViewPayment() {
     w.focus();
   };
 
+<<<<<<< HEAD
   const headers = [
     'S.No.',
     'Date',
@@ -1364,6 +1554,22 @@ export function UP_Installation_KusumC_ViewPayment() {
     'Action',
   ];
   const TOTAL_COLUMNS = headers.length;
+=======
+  const headers = ['S.no', 'Submission Date', 'Covered Sites / Farmers', 'Claim Amount', 'Invoice Document', 'Remarks', 'Status', 'Action'];
+  const TOTAL_COLUMNS = headers.length;
+
+  const renderSiteLabels = (siteIdRaw: any) => {
+    const ids = parseSiteIds(siteIdRaw);
+    if (!ids || ids.length === 0) return String(siteIdRaw || '—');
+    return ids
+      .map((id) => {
+        const numId = Number(id);
+        const match = !isNaN(numId) ? siteLabelMap.get(numId) : undefined;
+        return match ? `Site #${id} (${match.name})` : `Site #${id}`;
+      })
+      .join(', ');
+  };
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
   return (
     <div className="solar-erp-page">
@@ -1507,7 +1713,11 @@ export function UP_Installation_KusumC_ViewPayment() {
               <SearchInput
                 value={search}
                 onChange={setSearch}
+<<<<<<< HEAD
                 placeholder="Search date, farmer, amount, remarks…"
+=======
+                placeholder="Search claim, amount, site…"
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 size="sm"
                 ariaLabel="Search vendor claims"
               />
@@ -1526,7 +1736,11 @@ export function UP_Installation_KusumC_ViewPayment() {
         <div className="ax-table-wrap">
           <table
             className="ax-table ax-table--hover ula-table--wide"
+<<<<<<< HEAD
             style={{ whiteSpace: 'nowrap', minWidth: 1450 }}
+=======
+            style={{ whiteSpace: 'nowrap', minWidth: 1050 }}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           >
             <caption className="ax-visually-hidden">Vendor Claims & Invoice Registry</caption>
             <thead className="ax-table__head">
@@ -1536,6 +1750,7 @@ export function UP_Installation_KusumC_ViewPayment() {
                     key={h}
                     className="ax-table__th"
                     scope="col"
+<<<<<<< HEAD
                     style={
                       h === 'Action'
                         ? { textAlign: 'center', width: 110 }
@@ -1547,6 +1762,9 @@ export function UP_Installation_KusumC_ViewPayment() {
                         ? { width: 60 }
                         : undefined
                     }
+=======
+                    style={h === 'Action' ? { textAlign: 'right' } : undefined}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                   >
                     {h}
                   </th>
@@ -1580,6 +1798,7 @@ export function UP_Installation_KusumC_ViewPayment() {
               {!loading &&
                 paginatedData.map((c, index) => {
                   const invoiceUrl = c.file ? resolveUpMediaUrl(c.file) : '';
+<<<<<<< HEAD
                   const payAmt = getPaymentAmount(c);
                   const balAmt = getPaymentBalance(c);
                   const payDate = getPaymentDate(c);
@@ -1713,6 +1932,113 @@ export function UP_Installation_KusumC_ViewPayment() {
         </div>
       </section>
 
+=======
+                  return (
+                    <tr key={c.id} className="ax-table__row">
+                      <td className="ax-table__td ax-num" style={{ color: 'var(--ax-text-muted)' }}>
+                        {(currentPage - 1) * pageSize + index + 1}
+                      </td>
+
+                      <td className="ax-table__td">
+                        <div style={{ fontSize: '13px', fontWeight: 500 }}>
+                          {fmtDate(c.date || (c as any).created_at)}
+                        </div>
+                      </td>
+                      <td className="ax-table__td">
+                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+                          {renderSiteLabels(c.site_id)}
+                        </div>
+                      </td>
+                      <td className="ax-table__td">
+                        <strong style={{ fontSize: '14px', color: 'var(--asw-primary)' }}>
+                          {fmtMoney(c.amount)}
+                        </strong>
+                      </td>
+                      <td className="ax-table__td">
+                        {invoiceUrl ? (
+                          <a
+                            href={invoiceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ax-btn ax-btn--ghost ax-btn--xs"
+                            style={{ color: 'var(--asw-primary)', fontWeight: 600 }}
+                          >
+                            View Invoice ↗
+                          </a>
+                        ) : (
+                          <span style={{ color: 'var(--ax-text-muted)', fontSize: '12px' }}>—</span>
+                        )}
+                      </td>
+                      <td className="ax-table__td">
+                        <span style={{ fontSize: '12px', color: 'var(--ax-text-muted)', maxWidth: 220, display: 'inline-block' }}>
+                          {c.remarks || '—'}
+                        </span>
+                      </td>
+                      <td className="ax-table__td">
+                        {renderClaimStatusBadge(c.claim_status)}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                        <div className="ax-cluster" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                          {c.claim_status === 2 ? (
+                            <button
+                              type="button"
+                              disabled
+                              title="Claim has been approved and payment settled. Action is locked."
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '4px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                background: '#f1f5f9',
+                                color: '#94a3b8',
+                                border: '1px solid #cbd5e1',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                cursor: 'not-allowed',
+                              }}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              Locked
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ax-btn ax-btn--secondary ax-btn--sm"
+                              onClick={() => openEditModal(c)}
+                            >
+                              Edit Claim
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* ── Table Footer (exact Assam SWP pagination structure) ── */}
+        <div className="ax-card__footer" style={footerStyle}>
+          <div className="ula-pagination-left">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              pageSizeOptions={[10, 25, 50, 100, 200]}
+            />
+          </div>
+        </div>
+      </section>
+
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       {/* ── Add Claim Modal ── */}
       <Modal
         open={addModalOpen}
@@ -1793,10 +2119,16 @@ export function UP_Installation_KusumC_ViewPayment() {
                 </option>
                 {claimableSites.map((site) => {
                   const isSelected = addSelectedSites.includes(site.id);
+<<<<<<< HEAD
                   const farmerLabel = site.f_farmer_name || siteLabelMap.get(site.id)?.name || 'Farmer';
                   return (
                     <option key={site.id} value={site.id}>
                       {farmerLabel} {isSelected ? '✓ [Selected]' : ''}
+=======
+                  return (
+                    <option key={site.id} value={site.id}>
+                      {site.id} — {site.f_farmer_name || 'Farmer'} {site.district ? `(${site.district})` : ''} {isSelected ? '✓ [Selected]' : ''}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                     </option>
                   );
                 })}
@@ -1807,7 +2139,10 @@ export function UP_Installation_KusumC_ViewPayment() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                   {addSelectedSites.map((sid) => {
                     const match = claimableSites.find((s) => s.id === sid);
+<<<<<<< HEAD
                     const farmerLabel = match?.f_farmer_name || siteLabelMap.get(sid)?.name || 'Farmer';
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                     return (
                       <span
                         key={sid}
@@ -1821,7 +2156,14 @@ export function UP_Installation_KusumC_ViewPayment() {
                           borderRadius: 6,
                         }}
                       >
+<<<<<<< HEAD
                         <span>{farmerLabel}</span>
+=======
+                        <span>
+                          {sid} — {match?.f_farmer_name || `Site ${sid}`}
+                          {match?.district ? ` (${match.district})` : ''}
+                        </span>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                         <button
                           type="button"
                           onClick={() => setAddSelectedSites((prev) => prev.filter((id) => id !== sid))}
@@ -2018,6 +2360,7 @@ export function UP_Installation_KusumC_ViewPayment() {
                     }
                   }}
                 >
+<<<<<<< HEAD
                   <option value="">-- Select Site to Add --</option>
                   {claimableSites.map((site) => {
                     const isChecked = editSelectedSites.some((id) => String(id) === String(site.id));
@@ -2025,6 +2368,14 @@ export function UP_Installation_KusumC_ViewPayment() {
                     return (
                       <option key={site.id} value={site.id}>
                         {farmerLabel} {isChecked ? '✓ [Included]' : ''}
+=======
+                  <option value="">-- Select Site from Dropdown to Add --</option>
+                  {claimableSites.map((site) => {
+                    const isChecked = editSelectedSites.some((id) => String(id) === String(site.id));
+                    return (
+                      <option key={site.id} value={site.id}>
+                        {site.id} — {site.f_farmer_name} {isChecked ? '✓ [Included]' : ''}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                       </option>
                     );
                   })}
@@ -2033,14 +2384,21 @@ export function UP_Installation_KusumC_ViewPayment() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                   {editSelectedSites.map((sid) => {
                     const match = claimableSites.find((s) => String(s.id) === String(sid));
+<<<<<<< HEAD
                     const farmerLabel = match?.f_farmer_name || siteLabelMap.get(Number(sid))?.name || 'Farmer';
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                     return (
                       <span
                         key={sid}
                         className="ax-badge ax-badge--soft ax-badge--info"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', fontSize: '12px' }}
                       >
+<<<<<<< HEAD
                         <span>{farmerLabel}</span>
+=======
+                        <span>{sid} — {match?.f_farmer_name || String(sid)}</span>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                         <button
                           type="button"
                           onClick={() => setEditSelectedSites((prev) => prev.filter((id) => String(id) !== String(sid)))}
@@ -2174,6 +2532,7 @@ export function UP_Installation_KusumC_ViewPayment() {
           </form>
         )}
       </Modal>
+<<<<<<< HEAD
 
       {/* ── Payment Details & Breakdown Modal ── */}
       <Modal
@@ -2319,6 +2678,8 @@ export function UP_Installation_KusumC_ViewPayment() {
           </div>
         )}
       </Modal>
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     </div>
   );
 }

@@ -393,6 +393,7 @@ export function ComplaintsDashboard() {
                 <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{states.length} States · {ALL_COMPLAINT_MODULES.length} Portals</small>
               </div>
               <div className="ax-welcome__stat">
+<<<<<<< HEAD
                 <dt>Open Tickets</dt>
                 <dd className="ax-num">{loading ? '—' : num(overallTotals.open)}</dd>
                 <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber)' }}>{pctOf(overallTotals.open, overallTotals.total)}% pending</small>
@@ -401,6 +402,19 @@ export function ComplaintsDashboard() {
                 <dt>Closed Tickets</dt>
                 <dd className="ax-num">{loading ? '—' : num(overallTotals.closed)}</dd>
                 <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{pctOf(overallTotals.closed, overallTotals.total)}% resolved</small>
+=======
+                <dt>Live API Wired</dt>
+                <dd className="ax-num">{liveCount}</dd>
+<<<<<<< HEAD
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-accent)' }}>{liveCount} of {ALL_COMPLAINT_MODULES.length} active</small>
+=======
+<<<<<<< HEAD
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-accent)' }}>{liveCount} of {ALL_COMPLAINT_MODULES.length} active</small>
+=======
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-accent)' }}>Kusum B, C, OnGrid</small>
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> 240ad63992632e529071a8616119fadf9765efd7
               </div>
               <div className="ax-welcome__stat">
                 <dt>Program Types</dt>
@@ -412,6 +426,7 @@ export function ComplaintsDashboard() {
         </section>
 
         {/* 4 Summary KPI Cards */}
+<<<<<<< HEAD
         <KpiCard
           icon={I_MODULES}
           tone="accent"
@@ -446,6 +461,20 @@ export function ComplaintsDashboard() {
           sub={selectedState === 'All' ? states.slice(0, 4).join(', ') : `Filtered: ${selectedState}`}
           onClick={() => navigate('/kusum-b-complaint-dashboard/up')}
         />
+=======
+        <KpiCard icon={I_MODULES} tone="accent" label="Total Portals" value={num(filteredModules.length)} unit="Modules" sub="Configured complaint portals" onClick={() => setSelectedState('All')} />
+        <KpiCard icon={I_PIN} tone="emerald" label="States Covered" value={num(states.length)} unit="States" sub={states.slice(0, 4).join(', ')} />
+        <KpiCard icon={I_DONE} tone="cyan" label="Live API Portals" value={num(liveCount)} unit="Active" sub="Connected to live endpoints" onClick={() => navigate('/kusum-b-complaint-dashboard/up')} />
+<<<<<<< HEAD
+        <KpiCard icon={I_ALERT} tone="amber" label="Program Categories" value={num(byCategory.length)} unit="Types" sub={byCategory.slice(0, 4).map(([c]) => c.replace(' Complaint', '')).join(', ') || 'All schemes'} />
+=======
+<<<<<<< HEAD
+        <KpiCard icon={I_ALERT} tone="amber" label="Program Categories" value={num(byCategory.length)} unit="Types" sub={byCategory.slice(0, 4).map(([c]) => c.replace(' Complaint', '')).join(', ') || 'All schemes'} />
+=======
+        <KpiCard icon={I_ALERT} tone="amber" label="Program Categories" value={num(byCategory.length)} unit="Types" sub="SWP, SHL, SSL, SRT, Resco" />
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> 240ad63992632e529071a8616119fadf9765efd7
 
         {/* State Charts */}
         <section className="ax-card ax-card--chart ax-col--8">

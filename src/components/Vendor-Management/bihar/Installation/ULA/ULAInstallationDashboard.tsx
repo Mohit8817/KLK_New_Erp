@@ -533,37 +533,40 @@ export function BiharULAInstallationDashboard() {
 
   // Summary KPI statistics
   const [kpiStats, setKpiStats] = useState({
-    totalSites: 47,
-    sitesAssigned: 25,
-    sitesPending: 21,
-    sitesCancel: 1,
-    structureInstalled: 25,
-    structurePending: 22,
-    structureApproved: 18,
-    structureVerifyPending: 6,
-    structureRejected: 1,
-    installationInstalled: 11,
-    installationPending: 36,
-    verificationApproved: 9,
-    verificationPending: 2,
+    totalSites: 0,
+    sitesAssigned: 0,
+    sitesPending: 0,
+    sitesCancel: 0,
+    structureInstalled: 0,
+    structurePending: 0,
+    structureApproved: 0,
+    structureVerifyPending: 0,
+    structureRejected: 0,
+    installationInstalled: 0,
+    installationPending: 0,
+    verificationApproved: 0,
+    verificationPending: 0,
     verificationRejected: 0,
-    docSubmitted: 6,
-    docPending: 5,
-    docApproved: 4,
-    claim50Raised: 5,
-    claim50Approved: 4,
-    claim30Raised: 2,
-    claim30Approved: 1,
-    payment50Paid: 3,
-    payment50Partially: 1,
-    payment30Paid: 1,
-    payment30Partially: 1,
+    docSubmitted: 0,
+    docPending: 0,
+    docApproved: 0,
+    claim50Raised: 0,
+    claim50Approved: 0,
+    claim30Raised: 0,
+    claim30Approved: 0,
+    payment50Paid: 0,
+    payment50Partially: 0,
+    payment30Paid: 0,
+    payment30Partially: 0,
   });
 
   // Table lists
   const [districtList, setDistrictList] = useState<UlaDistrictDetail[]>(DEFAULT_BIHAR_DISTRICT_ITEMS);
   const [vendorList, setVendorList] = useState<UlaVendorDetail[]>([]);
+<<<<<<< HEAD
 
+=======
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
   const [monthlyList, setMonthlyList] = useState<Array<{ month_year: string; monthly_installations: number }>>([]);
 
   // Search queries for tables
@@ -597,37 +600,37 @@ export function BiharULAInstallationDashboard() {
         const n = (v: any, def = 0) => (v !== undefined && v !== null && !isNaN(Number(v)) ? Number(v) : def);
 
         const totalSites = n(ula.site_count ?? ula.total_sites ?? ula.totalSites, 0);
-        const structureInstalled = n(ula.structure_complete ?? ula.structure_installed, 25);
+        const structureInstalled = n(ula.structure_complete ?? ula.structure_installed, 0);
         const structurePending = n(ula.structure_pending, Math.max(0, totalSites - structureInstalled));
-        const structureApproved = n(ula.structure_verify_approved ?? ula.structure_approved, 18);
-        const structureVerifyPending = n(ula.structure_verify_pending, 6);
-        const structureRejected = n(ula.structure_verify_reject, 1);
+        const structureApproved = n(ula.structure_verify_approved ?? ula.structure_approved, 0);
+        const structureVerifyPending = n(ula.structure_verify_pending, 0);
+        const structureRejected = n(ula.structure_verify_reject, 0);
 
-        const installationInstalled = n(ula.complete ?? ula.inst_complete, 11);
+        const installationInstalled = n(ula.complete ?? ula.inst_complete, 0);
         const installationPending = n(ula.pending ?? ula.inst_pending, Math.max(0, totalSites - installationInstalled));
-        const verificationApproved = n(ula.verify_approved ?? ula.inst_verify_approved, 9);
-        const verificationPending = n(ula.verify_pending ?? ula.inst_verify_pending, 2);
+        const verificationApproved = n(ula.verify_approved ?? ula.inst_verify_approved, 0);
+        const verificationPending = n(ula.verify_pending ?? ula.inst_verify_pending, 0);
         const verificationRejected = n(ula.verify_reject ?? ula.inst_verify_reject, 0);
 
-        const docSubmitted = n(ula.inst_doc_complete ?? ula.doc_submitted, 6);
-        const docPending = n(ula.inst_doc_pending, 5);
-        const docApproved = n(ula.doc_verify_approve ?? ula.doc_approved, 4);
+        const docSubmitted = n(ula.inst_doc_complete ?? ula.doc_submitted, 0);
+        const docPending = n(ula.inst_doc_pending, 0);
+        const docApproved = n(ula.doc_verify_approve ?? ula.doc_approved, 0);
 
-        const claim50Raised = n(ula.claim50_raised, 5);
-        const claim50Approved = n(ula.inst_claim50_verify_papprove ?? ula.claim50_approved, 4);
-        const claim30Raised = n(ula.claim30_raised, 2);
-        const claim30Approved = n(ula.inst_claim30_verify_papprove ?? ula.claim30_approved, 1);
+        const claim50Raised = n(ula.claim50_raised, 0);
+        const claim50Approved = n(ula.inst_claim50_verify_papprove ?? ula.claim50_approved, 0);
+        const claim30Raised = n(ula.claim30_raised, 0);
+        const claim30Approved = n(ula.inst_claim30_verify_papprove ?? ula.claim30_approved, 0);
 
-        const payment50Paid = n(ula.inst_pay50_paid, 3);
-        const payment50Partially = n(ula.inst_pay50_partially, 1);
-        const payment30Paid = n(ula.inst_pay30_paid, 1);
-        const payment30Partially = n(ula.inst_pay30_partially, 1);
+        const payment50Paid = n(ula.inst_pay50_paid, 0);
+        const payment50Partially = n(ula.inst_pay50_partially, 0);
+        const payment30Paid = n(ula.inst_pay30_paid, 0);
+        const payment30Partially = n(ula.inst_pay30_partially, 0);
 
         setKpiStats({
           totalSites,
-          sitesAssigned: n(ula.sites_assigned, totalSites),
-          sitesPending: n(ula.sites_pending, 21),
-          sitesCancel: n(ula.sites_cancel, 1),
+          sitesAssigned: n(ula.sites_assigned, 0),
+          sitesPending: n(ula.sites_pending, 0),
+          sitesCancel: n(ula.sites_cancel, 0),
           structureInstalled,
           structurePending,
           structureApproved,
@@ -766,12 +769,12 @@ export function BiharULAInstallationDashboard() {
   );
 
   // Sparklines matching Karnataka SWP design
-  const siteSpark = useMemo(() => [12, 18, 26, 32, 40, kpiStats.totalSites], [kpiStats.totalSites]);
-  const completeSpark = useMemo(() => [2, 4, 6, 8, 10, kpiStats.installationInstalled], [kpiStats.installationInstalled]);
-  const pendingSpark = useMemo(() => [10, 14, 20, 24, 18, kpiStats.installationPending], [kpiStats.installationPending]);
-  const structSpark = useMemo(() => [4, 8, 12, 14, 16, kpiStats.structureApproved], [kpiStats.structureApproved]);
-  const execRateSpark = useMemo(() => [10, 15, 18, 21, 23, pctComplete], [pctComplete]);
-  const paySettledSpark = useMemo(() => [1, 2, 2, 3, 3, totalPaid], [totalPaid]);
+  const siteSpark = useMemo(() => [0, kpiStats.totalSites], [kpiStats.totalSites]);
+  const completeSpark = useMemo(() => [0, kpiStats.installationInstalled], [kpiStats.installationInstalled]);
+  const pendingSpark = useMemo(() => [0, kpiStats.installationPending], [kpiStats.installationPending]);
+  const structSpark = useMemo(() => [0, kpiStats.structureApproved], [kpiStats.structureApproved]);
+  const execRateSpark = useMemo(() => [0, pctComplete], [pctComplete]);
+  const paySettledSpark = useMemo(() => [0, totalPaid], [totalPaid]);
 
   // Workflow milestones
   const milestones = [

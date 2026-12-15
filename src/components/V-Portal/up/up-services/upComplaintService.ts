@@ -88,12 +88,16 @@ export function getUpMediaCandidates(path?: string | null): string[] {
   const filename = normalized.split('/').pop() || normalized;
   const candidates: string[] = [];
 
+<<<<<<< HEAD
   // If path already starts with uploads/, storage/, or public/
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   if (normalized.startsWith('uploads/') || normalized.startsWith('storage/') || normalized.startsWith('public/')) {
     candidates.push(`${BACKEND_BASE}/${normalized}`);
     if (!normalized.startsWith('public/')) {
       candidates.push(`${BACKEND_BASE}/public/${normalized}`);
     }
+<<<<<<< HEAD
     if (R2_BASE) {
       candidates.push(`${R2_BASE}/${normalized}`);
     }
@@ -189,15 +193,58 @@ export function getUpMediaCandidates(path?: string | null): string[] {
   candidates.push(`${BACKEND_BASE}/uploads/complaint/${filename}`);
   candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
   candidates.push(`${BACKEND_BASE}/public/uploads/image/${filename}`);
+=======
+  }
+
+  // File prefix specific folders
+  if (/^sslcomp|^ssl/i.test(filename)) {
+    candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
+    candidates.push(`${BACKEND_BASE}/public/uploads/image/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/up/complaint/ssl/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/up/complaint/ssl/image/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/complaint/ssl/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/complaint/${filename}`);
+  }
+  if (/^kusumb/i.test(filename)) {
+    candidates.push(`${BACKEND_BASE}/uploads/up/complaint/kusumb/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
+  }
+  if (/^resco/i.test(filename)) {
+    candidates.push(`${BACKEND_BASE}/uploads/up/complaint/resco/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
+  }
+  if (/^ongrid/i.test(filename)) {
+    candidates.push(`${BACKEND_BASE}/uploads/up/complaint/ongrid/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
+  }
+  if (/^swp/i.test(filename)) {
+    candidates.push(`${BACKEND_BASE}/uploads/up/complaint/swp/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
+  }
+
+  candidates.push(`${BACKEND_BASE}/uploads/image/${filename}`);
+  candidates.push(`${BACKEND_BASE}/public/uploads/image/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/up/complaint/ssl/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/up/complaint/swp/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/up/complaint/kusumb/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/up/complaint/ongrid/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/up/complaint/resco/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/up/complaint/${filename}`);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   candidates.push(`${BACKEND_BASE}/uploads/${filename}`);
   candidates.push(`${BACKEND_BASE}/${normalized}`);
   candidates.push(`${BACKEND_BASE}/public/${normalized}`);
 
   if (R2_BASE) {
     candidates.push(`${R2_BASE}/${normalized}`);
+<<<<<<< HEAD
     candidates.push(`${R2_BASE}/uploads/complaint/resco/${filename}`);
     candidates.push(`${R2_BASE}/uploads/complaint/ssl/${filename}`);
     candidates.push(`${R2_BASE}/uploads/image/${filename}`);
+=======
+    candidates.push(`${R2_BASE}/uploads/image/${filename}`);
+    candidates.push(`${R2_BASE}/uploads/up/complaint/${filename}`);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     candidates.push(`${R2_BASE}/${filename}`);
   }
 
@@ -849,8 +896,13 @@ async function apiRequest<T = any>(
       return {
         status: false,
         httpStatus: res.status,
+<<<<<<< HEAD
         message: extracted.message,
         errors: json?.errors || extracted.rawErrors,
+=======
+        message: json?.message || `Request failed with status ${res.status}`,
+        errors: json?.errors || undefined,
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         data: json?.data,
       };
     }
@@ -1187,6 +1239,7 @@ function extractComplaintList<T>(res: any): T[] {
   if (Array.isArray(res)) return res as T[];
   if (Array.isArray(res.data)) return res.data as T[];
   if (res.data && typeof res.data === 'object') {
+<<<<<<< HEAD
     if (
       Array.isArray(res.data.open_complaints) ||
       Array.isArray(res.data.closed_complaints) ||
@@ -1220,17 +1273,30 @@ function extractComplaintList<T>(res: any): T[] {
     if (Array.isArray(res.data.reports)) return res.data.reports as T[];
     if (Array.isArray(res.data.list)) return res.data.list as T[];
     if (Array.isArray(res.data.rows)) return res.data.rows as T[];
+=======
+    if (Array.isArray(res.data.data)) return res.data.data as T[];
+    if (Array.isArray(res.data.complaints)) return res.data.complaints as T[];
+    if (Array.isArray(res.data.ssl)) return res.data.ssl as T[];
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   }
   if (Array.isArray(res.complaints)) return res.complaints as T[];
   if (Array.isArray(res.ssl)) return res.ssl as T[];
   return [];
 }
 
+<<<<<<< HEAD
 function extractAssignedResponse<T extends Record<string, any>>(
   res: any,
   options?: { approvalField?: 'status' | 'close_status' }
 ): UpAssignedDataResponse<T> {
+=======
+function extractAssignedResponse<T extends Record<string, any>>(res: any): UpAssignedDataResponse<T> {
+<<<<<<< HEAD
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
   if (res && (res.status === false || res.success === false)) {
+=======
+  if (res && res.status === false) {
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     throw new Error(res.message || 'Failed to load assigned complaints from server.');
   }
   const empty: UpAssignedDataResponse<T> = {
@@ -1244,6 +1310,7 @@ function extractAssignedResponse<T extends Record<string, any>>(
   };
   if (!res) return empty;
 
+<<<<<<< HEAD
   // 1. Check if response has an object with bucketed complaint arrays (e.g. open_complaints, closed_complaints, open, data, etc.)
   const rawObj =
     res.data && typeof res.data === 'object' && !Array.isArray(res.data)
@@ -1424,12 +1491,37 @@ function extractAssignedResponse<T extends Record<string, any>>(
   }
 
   // 2. Single flat list that needs filtering by status
+=======
+  const bucketObj =
+    res.data && typeof res.data === 'object' && !Array.isArray(res.data) && ('open' in res.data || 'close' in res.data || 'approved' in res.data)
+      ? res.data
+      : typeof res === 'object' && !Array.isArray(res) && ('open' in res || 'close' in res || 'approved' in res)
+      ? res
+      : null;
+
+  if (bucketObj) {
+    const open = Array.isArray(bucketObj.open) ? bucketObj.open : [];
+    const approved = Array.isArray(bucketObj.approved) ? bucketObj.approved : [];
+    const close = Array.isArray(bucketObj.close) ? bucketObj.close : [];
+    return {
+      open,
+      approved,
+      close,
+      total_complaint: Number(bucketObj.total_complaint ?? open.length + approved.length + close.length),
+      open_complaint: Number(bucketObj.open_complaint ?? open.length),
+      approved_complaint: Number(bucketObj.approved_complaint ?? approved.length),
+      close_complaint: Number(bucketObj.close_complaint ?? close.length),
+    };
+  }
+
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   const arr: T[] | null = Array.isArray(res.data)
     ? res.data
     : Array.isArray(res)
     ? res
     : Array.isArray(res.data?.data)
     ? res.data.data
+<<<<<<< HEAD
     : Array.isArray(res.data?.complaints)
     ? res.data.complaints
     : Array.isArray(res.complaints)
@@ -1442,6 +1534,8 @@ function extractAssignedResponse<T extends Record<string, any>>(
     ? res.data.assigned
     : Array.isArray(res.assigned)
     ? res.assigned
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     : null;
 
   if (arr) {
@@ -1471,16 +1565,26 @@ function extractAssignedResponse<T extends Record<string, any>>(
     const open = arr.filter(isOpen);
     const approved = arr.filter(isApproved);
     const close = arr.filter(isClosed);
+<<<<<<< HEAD
 
     const counts = res.counts || res.data?.counts || {};
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     return {
       open,
       approved,
       close,
+<<<<<<< HEAD
       total_complaint: Number(counts.total_complaint ?? counts.total ?? arr.length),
       open_complaint: Number(counts.open_complaint ?? counts.open ?? open.length),
       approved_complaint: Number(counts.approved_complaint ?? counts.approved ?? approved.length),
       close_complaint: Number(counts.close_complaint ?? counts.closed ?? close.length),
+=======
+      total_complaint: arr.length,
+      open_complaint: open.length,
+      approved_complaint: approved.length,
+      close_complaint: close.length,
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     };
   }
 

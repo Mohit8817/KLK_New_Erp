@@ -1,14 +1,18 @@
 import { COMPLAINT_APIS } from '../../Complaint_APIS';
+<<<<<<< HEAD
 import {
   complaintPortalService,
   normalizeOptions,
   toInputDate,
 } from '../complaintPortalService';
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
 import type { ComplaintModuleConfig } from '../complaintTypes';
 import {
   buildSslColumns,
   CLOSER_BADGE_MAP,
   CLOSE_STATUS_MODAL,
+<<<<<<< HEAD
   CLOSURE_FIELDS_OFFGRID,
   CLOSURE_FIELDS_POWERPACK,
   CLOSURE_FIELDS_RESCO,
@@ -19,6 +23,11 @@ import {
   pickDetailValue,
   SOURCE_BADGE_MAP,
   SSL_CLOSE_STATUS_MODAL,
+=======
+  CLOSURE_FIELDS_OPTIONAL_FILES,
+  LIVE_KPIS,
+  LIVE_TABS,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   SSL_COMPLAINT_ISSUES,
   SSL_SOURCE_OPTIONS,
 } from './sharedHelpers';
@@ -56,6 +65,7 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
         id: 'offgrid-sec-1',
         title: 'Complaint Date & Beneficiary Info',
         pillLabel: 'Date & Beneficiary',
+<<<<<<< HEAD
         description: 'Select complaint date, district and beneficiary to auto-fill plant & WO details',
         fields: [
           { name: 'complaint_date', label: 'Complaint Date', type: 'date', required: true, hydrateKeys: ['complaint_date', 'created_date'] },
@@ -96,6 +106,14 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
           },
           { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
           { name: 'contact_no', label: 'CONTACT NO.', type: 'tel', required: true, hydrateKeys: ['contact_no', 'contact_number'] },
+=======
+        description: 'Select complaint date, district and enter beneficiary contact details',
+        fields: [
+          { name: 'complaint_date', label: 'Complaint Date', type: 'date', required: true },
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
+          { name: 'contact_no', label: 'CONTACT NO.', type: 'tel', required: true },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
@@ -104,24 +122,38 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
         pillLabel: 'Plant & WO',
         description: 'Plant capacity, work order and contractor information',
         fields: [
+<<<<<<< HEAD
           { name: 'plant_capacity', label: 'PLANT CAPACITY', type: 'number', required: false },
           { name: 'wo_no', label: 'WORK ORDER NO.', type: 'text' },
           { name: 'wo_date', label: 'WORK ORDER DATE.', type: 'date' },
           { name: 'contractor_name', label: 'CONTRACTOR NAME', type: 'text', hydrateKeys: ['contractor_name', 'firm_name'] },
           { name: 'contractor_number', label: 'CONTRACTOR NUMBER', type: 'tel', hydrateKeys: ['contractor_number', 'contractor_no'] },
+=======
+          { name: 'plant_capacity', label: 'PLANT CAPACITY', type: 'text', required: true },
+          { name: 'wo_no', label: 'WORK ORDER NO.', type: 'text' },
+          { name: 'wo_date', label: 'WORK ORDER DATE.', type: 'date' },
+          { name: 'contractor_name', label: 'CONTRACTOR NAME', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
         id: 'offgrid-sec-3',
         title: 'Upload File, Complaint & Send SMS',
         pillLabel: 'Complaint & File',
+<<<<<<< HEAD
         description: 'Attach proof file (JPG, JPEG, PNG or PDF up to 5 MB), describe complaint, and select Send SMS',
+=======
+        description: 'Attach proof file, enter complaint description, and select Send SMS',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         fields: [
           {
             name: 'sms',
             label: 'Send SMS',
             type: 'radio',
+<<<<<<< HEAD
             required: true,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             defaultValue: 'No',
             options: [
               { value: 'Yes', label: 'Yes' },
@@ -129,6 +161,7 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
             ],
           },
           { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the OffGrid complaint...' },
+<<<<<<< HEAD
           {
             name: 'file',
             label: 'Upload File',
@@ -137,6 +170,9 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
             accept: '.jpg,.jpeg,.png,.pdf',
             existingFileKeys: ['file', 'file_url', 'document'],
           },
+=======
+          { name: 'file', label: 'Upload File', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
@@ -152,6 +188,7 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
     tabs: LIVE_TABS,
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: [
+<<<<<<< HEAD
       {
         key: 'raised_complaint',
         header: 'Raised BY',
@@ -163,15 +200,31 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
       { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
       { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
       { key: 'state', header: 'State', keys: ['state'] },
+<<<<<<< HEAD
+=======
+=======
+      { key: 'raised_by', header: 'Raised BY', keys: ['raised_by'] },
+      { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+      { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
+      { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+      { key: 'state', header: 'State', keys: ['state'], fallback: 'up' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
       { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
       { key: 'beneficiary_name', header: 'Beneficiary Name', kind: 'strong', keys: ['beneficiary_name'] },
       { key: 'contact_no', header: 'Contact Number', kind: 'monospace', keys: ['contact_no', 'contact_number'] },
       { key: 'plant_capacity', header: 'Plant Capacity', keys: ['plant_capacity'] },
       { key: 'wo_no', header: 'Work Order No.', kind: 'monospace', keys: ['wo_no'] },
       { key: 'wo_date', header: 'Work Order Date', keys: ['wo_date'] },
+<<<<<<< HEAD
       { key: 'contractor_name', header: 'Contractor Name', keys: ['contractor_name', 'firm_name'] },
       { key: 'contractor_number', header: 'Contractor Number', kind: 'monospace', keys: ['contractor_number'] },
       { key: 'file', header: 'Document', kind: 'image', keys: ['file_url', 'file', 'document'] },
+=======
+      { key: 'contractor_name', header: 'Contractor Name', keys: ['contractor_name'] },
+      { key: 'contractor_number', header: 'Contractor Number', kind: 'monospace', keys: ['contractor_number'] },
+      { key: 'document', header: 'Document', kind: 'image', keys: ['document', 'file'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
       { key: 'assigned_date', header: 'Assigned Date', keys: ['assigned_date'] },
       { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
@@ -179,6 +232,7 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
       { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
       { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
       { key: 'remarks', header: 'Resolver Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
+<<<<<<< HEAD
       { key: 'r_file', header: 'Resolver Document 1', kind: 'image', keys: ['r_file_url', 'r_file', 'resolved_document'] },
       { key: 'r_file2', header: 'Resolver Document 2', kind: 'image', keys: ['r_file2_url', 'r_file2'] },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
@@ -192,12 +246,23 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign_to',
       payloadStatusKey: 'status',
     },
+=======
+      { key: 'r_file', header: 'Resolver Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
+      { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] },
+      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['status', 'close_status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+    ],
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close OffGrid Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_OFFGRID,
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     },
     actionModal: CLOSE_STATUS_MODAL,
     allowEdit: true,
@@ -217,7 +282,11 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
       {
         title: 'Resolution Info',
         fields: [
+<<<<<<< HEAD
           { label: 'Contractor Name', keys: ['contractor_name', 'firm_name'] },
+=======
+          { label: 'Contractor Name', keys: ['contractor_name'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { label: 'Complaint', keys: ['complaint'] },
           { label: 'Resolved By', keys: ['resolved_by'] },
           { label: 'Closed Date', keys: ['closed_date', 'manual_close_date'] },
@@ -226,14 +295,20 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
       },
     ],
     photoFields: [
+<<<<<<< HEAD
       { key: 'file', keys: ['file_url', 'file', 'document'], label: 'Document' },
       { key: 'r_file', keys: ['r_file_url', 'r_file', 'resolved_document'], label: 'Resolver Document 1' },
       { key: 'r_file2', keys: ['r_file2_url', 'r_file2'], label: 'Resolver Document 2' },
+=======
+      { key: 'document', keys: ['document', 'file'], label: 'Document' },
+      { key: 'r_file', keys: ['r_file', 'resolved_document'], label: 'Resolver Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'UP OffGrid Complaint Dashboard',
     subtitle: 'Overview of open and resolved UP OffGrid complaints',
+<<<<<<< HEAD
     breakdowns: [
       {
         key: 'district_ongrid',
@@ -243,6 +318,8 @@ export const UP_OFFGRID_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total_complaint', 'total', 'count'],
       },
     ],
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };
 
@@ -277,6 +354,7 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
     sections: [
       {
         id: 'pp-sec-1',
+<<<<<<< HEAD
         title: 'Complaint Date & Location Lookup',
         pillLabel: 'Date & Location',
         description: 'Select District, Block, Village and Beneficiary to auto-fill Power Pack details',
@@ -350,12 +428,23 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
               };
             },
           },
+=======
+        title: 'Complaint Date & Location',
+        pillLabel: 'Date & Location',
+        description: 'Select Complaint Date, District, Block and Village',
+        fields: [
+          { name: 'complaint_date', label: 'Complaint Date', type: 'date', required: true },
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'block', label: 'Block', type: 'text', required: true },
+          { name: 'village', label: 'Village', type: 'text', required: true },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
         id: 'pp-sec-2',
         title: 'Beneficiary & GPS Details',
         pillLabel: 'Beneficiary',
+<<<<<<< HEAD
         description: 'Gender, Contact No, Address, Latitude, Longitude & UID No.',
         fields: [
           { name: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female', 'Other'] },
@@ -364,6 +453,17 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
           { name: 'latitude', label: 'Latitude', type: 'text' },
           { name: 'longitude', label: 'Longitude', type: 'text' },
           { name: 'uid', label: 'UID No.', type: 'text', hydrateKeys: ['uid', 'uid_no'] },
+=======
+        description: 'Beneficiary Name, Gender, Contact No, Address, Latitude, Longitude & UID No.',
+        fields: [
+          { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
+          { name: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female', 'Other'] },
+          { name: 'contact_no', label: 'Contact No.', type: 'tel', required: true },
+          { name: 'address', label: 'Address', type: 'text' },
+          { name: 'latitude', label: 'Latitude', type: 'text' },
+          { name: 'longitude', label: 'Longitude', type: 'text' },
+          { name: 'uid', label: 'UID No.', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
@@ -372,8 +472,13 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
         pillLabel: 'Installation',
         description: 'Empanelled Agencies, Installation Status, Installation Date and Contractor Name',
         fields: [
+<<<<<<< HEAD
           { name: 'empanelled_agencies', label: 'Empanelled Agencies', type: 'text', hydrateKeys: ['empanelled_agencies', 'empanelled_agency'] },
           { name: 'installation_status', label: 'Installation Status', type: 'text', hydrateKeys: ['installation_status', 'installation'] },
+=======
+          { name: 'empanelled_agency', label: 'Empanelled Agencies', type: 'text' },
+          { name: 'installation', label: 'Installation Status', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { name: 'installation_date', label: 'Installation Date', type: 'date' },
           { name: 'contractor_name', label: 'CONTRACTOR NAME', type: 'text' },
         ],
@@ -382,13 +487,20 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
         id: 'pp-sec-4',
         title: 'Upload File, Complaint & Send SMS',
         pillLabel: 'Complaint & File',
+<<<<<<< HEAD
         description: 'Attach proof file (JPG, JPEG, PNG or PDF up to 5 MB), enter complaint details, and choose SMS',
+=======
+        description: 'Attach proof file, enter complaint details, and choose SMS option',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         fields: [
           {
             name: 'sms',
             label: 'Send SMS',
             type: 'radio',
+<<<<<<< HEAD
             required: true,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             defaultValue: 'No',
             options: [
               { value: 'Yes', label: 'Yes' },
@@ -396,6 +508,7 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
             ],
           },
           { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the Power Pack complaint...' },
+<<<<<<< HEAD
           {
             name: 'file',
             label: 'Upload File',
@@ -404,6 +517,9 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
             accept: '.jpg,.jpeg,.png,.pdf',
             existingFileKeys: ['file', 'file_url', 'document'],
           },
+=======
+          { name: 'file', label: 'Upload File', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
@@ -419,6 +535,7 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
     tabs: LIVE_TABS,
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: [
+<<<<<<< HEAD
       {
         key: 'raised_complaint',
         header: 'Raised BY',
@@ -430,10 +547,21 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
       { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
       { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
       { key: 'state', header: 'State', keys: ['state'] },
+<<<<<<< HEAD
+=======
+=======
+      { key: 'raised_by', header: 'Raised BY', keys: ['raised_by'] },
+      { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+      { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
+      { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+      { key: 'state', header: 'State', keys: ['state'], fallback: 'up' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
       { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
       { key: 'block', header: 'Block', keys: ['block'] },
       { key: 'village', header: 'Village', keys: ['village'] },
       { key: 'beneficiary_name', header: 'Beneficiary Name', kind: 'strong', keys: ['beneficiary_name'] },
+<<<<<<< HEAD
       { key: 'beneficiary_address', header: 'Address', keys: ['beneficiary_address', 'address'] },
       { key: 'gender', header: 'Gender', keys: ['gender'] },
       { key: 'contact_no', header: 'Contact Number', kind: 'monospace', keys: ['contact_no', 'contact_number'] },
@@ -445,6 +573,19 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
       { key: 'installation_date', header: 'Installation Date', keys: ['installation_date'] },
       { key: 'contractor_name', header: 'Contractor Name', keys: ['contractor_name'] },
       { key: 'file', header: 'Document', kind: 'image', keys: ['file_url', 'file', 'document'] },
+=======
+      { key: 'address', header: 'Address', keys: ['address'] },
+      { key: 'gender', header: 'Gender', keys: ['gender'] },
+      { key: 'contact_no', header: 'Contact Number', kind: 'monospace', keys: ['contact_no', 'contact_number'] },
+      { key: 'uid', header: 'Uid', kind: 'monospace', keys: ['uid', 'uid_no'] },
+      { key: 'empanelled_agency', header: 'Empanelled Agency', keys: ['empanelled_agency', 'empanelled_agencies'] },
+      { key: 'longitude', header: 'Longitude', kind: 'gps', keys: ['longitude'], latKey: 'latitude', lngKey: 'longitude' },
+      { key: 'latitude', header: 'Latitude', kind: 'monospace', keys: ['latitude'] },
+      { key: 'installation', header: 'Installation', keys: ['installation', 'installation_status'] },
+      { key: 'installation_date', header: 'Installation Date', keys: ['installation_date'] },
+      { key: 'contractor_name', header: 'Contractor Name', keys: ['contractor_name'] },
+      { key: 'document', header: 'Document', kind: 'image', keys: ['document', 'file'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
       { key: 'assigned_date', header: 'Assigned Date', keys: ['assigned_date'] },
       { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
@@ -452,6 +593,7 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
       { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
       { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
       { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
+<<<<<<< HEAD
       { key: 'r_file', header: 'Resolved File', kind: 'image', keys: ['r_file_url', 'r_file'] },
       { key: 'r_file1', header: 'Resolved Document', kind: 'image', keys: ['r_file1_url', 'r_file1', 'r_file2', 'resolved_document'] },
       { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'user.name', 'created_by'] },
@@ -465,26 +607,45 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign_to',
       payloadStatusKey: 'status',
     },
+=======
+      { key: 'r_file', header: 'Resolved File', kind: 'image', keys: ['r_file'] },
+      { key: 'r_file2', header: 'Document', kind: 'image', keys: ['r_file2', 'resolved_document'] },
+      { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] },
+      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['status', 'close_status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+    ],
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close Power Pack Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_POWERPACK,
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     },
     actionModal: CLOSE_STATUS_MODAL,
     allowEdit: true,
     allowDelete: true,
     detailTitle: 'UP Power Pack Complaint Details',
     photoFields: [
+<<<<<<< HEAD
       { key: 'file', keys: ['file_url', 'file', 'document'], label: 'Complaint Document' },
       { key: 'r_file', keys: ['r_file_url', 'r_file'], label: 'Resolved File (r_file)' },
       { key: 'r_file1', keys: ['r_file1_url', 'r_file1', 'r_file2', 'resolved_document'], label: 'Resolved Document (r_file1)' },
+=======
+      { key: 'document', keys: ['document', 'file'], label: 'Complaint Document' },
+      { key: 'r_file', keys: ['r_file'], label: 'Resolved File' },
+      { key: 'r_file2', keys: ['r_file2'], label: 'Resolved Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'UP Power Pack Complaint Dashboard',
     subtitle: 'Overview of open and resolved UP Power Pack complaints',
+<<<<<<< HEAD
     breakdowns: [
       {
         key: 'district_pp',
@@ -494,6 +655,8 @@ export const UP_POWER_PACK_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total_complaint', 'total', 'count'],
       },
     ],
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };
 
@@ -529,6 +692,7 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
     sections: [
       {
         id: 'upssl-sec-1',
+<<<<<<< HEAD
         title: 'Type & Location Lookup',
         pillLabel: 'Type & Location',
         description: 'Select SSL Type (12W/18W), District, Block, Panchayat and Beneficiary to auto-fill pole & hardware details',
@@ -635,6 +799,19 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
           { name: 'ward_no', label: 'Ward No.', type: 'text' },
           { name: 'pole_no', label: 'Pole No.', type: 'text' },
           { name: 'light_no', label: 'Light No.', type: 'text' },
+=======
+        title: 'Type & Location Details',
+        pillLabel: 'Type & Location',
+        description: 'Select SSL Type (12W/18W) and enter District, Block, Panchayat, Beneficiary & UID',
+        fields: [
+          { name: 'type', label: 'Type', type: 'select', options: ['UPSSL 12W', 'UPSSL 18W'], required: true },
+          { name: 'district', label: 'District', type: 'text', required: true },
+          { name: 'block', label: 'Block', type: 'text' },
+          { name: 'panchayat', label: 'Panchayat', type: 'text' },
+          { name: 'beneficiary_name', label: 'Beneficiary Name', type: 'text', required: true },
+          { name: 'contact_no', label: 'Contact No.', type: 'tel' },
+          { name: 'uid', label: 'UID No.', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
@@ -657,9 +834,15 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
         id: 'upssl-sec-3',
         title: 'Complaint Issue, Source, File & Send SMS',
         pillLabel: 'Issue & File',
+<<<<<<< HEAD
         description: 'Select Complaint Date, Source (Self/Onsite), Issue, Upload File (up to 10 MB) & SMS preference',
         fields: [
           { name: 'complaint_date', label: 'Complaint Date', type: 'date', hydrateKeys: ['complaint_date', 'start_date', 'created_date'] },
+=======
+        description: 'Select Complaint Date, Source (Self/Onsite), Issue, Upload File & SMS preference',
+        fields: [
+          { name: 'complaint_date', label: 'Complaint Date', type: 'date', required: true },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { name: 'complaint_source', label: 'Complaint Source', type: 'select', options: SSL_SOURCE_OPTIONS },
           { name: 'complaint_issue', label: 'Complaint Issue', type: 'select', options: SSL_COMPLAINT_ISSUES },
           {
@@ -673,6 +856,7 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
             ],
           },
           { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the UP SSL complaint...' },
+<<<<<<< HEAD
           {
             name: 'file',
             label: 'Upload File',
@@ -683,6 +867,9 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
             helperText: 'JPG, JPEG, PNG, GIF, WEBP or PDF (Max 10 MB)',
             existingFileKeys: ['file_url', 'file', 'document'],
           },
+=======
+          { name: 'file', label: 'Upload File', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
@@ -701,6 +888,7 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: buildSslColumns('up', true),
     viewAllColumns: buildSslColumns('up', false),
+<<<<<<< HEAD
     inlineAssign: {
       enabled: true,
       includeSelf: true,
@@ -709,26 +897,42 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign',
       payloadStatusKey: 'status',
     },
+=======
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close UP SSL Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_UP_SSL,
     },
     actionModal: SSL_CLOSE_STATUS_MODAL,
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+    },
+    actionModal: CLOSE_STATUS_MODAL,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     allowEdit: true,
     allowDelete: true,
     detailTitle: 'UP SSL Complaint Details',
     photoFields: [
+<<<<<<< HEAD
       { key: 'file', keys: ['file_url', 'file', 'document'], label: 'Document' },
       { key: 'r_file', keys: ['r_file_url', 'r_file', 'resolved_image'], label: 'Resolved Image' },
       { key: 'r_file2', keys: ['r_file2_url', 'r_file2', 'resolved_document'], label: 'Resolved Document' },
+=======
+      { key: 'document', keys: ['document', 'file'], label: 'Document' },
+      { key: 'r_file', keys: ['r_file', 'resolved_image'], label: 'Resolved Image' },
+      { key: 'r_file2', keys: ['r_file2', 'resolved_document'], label: 'Resolved Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'UP SSL Complaint Dashboard',
     subtitle: 'Overview of open and resolved UP SSL complaints',
+<<<<<<< HEAD
     breakdowns: [
       {
         key: 'district_ssl',
@@ -752,6 +956,8 @@ export const UP_SSL_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total', 'count'],
       },
     ],
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };
 
@@ -788,6 +994,7 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
         id: 'resco-sec-1',
         title: 'District, Site & Contact Details',
         pillLabel: 'Site & Contact',
+<<<<<<< HEAD
         description: 'Select District and Site Name to auto-fill plant & contact details, or enter manually',
         fields: [
           { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
@@ -844,6 +1051,16 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
           { name: 'contact_person', label: 'Contact Person', type: 'text', required: true },
           { name: 'contact_number', label: 'Contact Number', type: 'tel', required: true, hydrateKeys: ['contact_number', 'contact_no', 'mobile'] },
           { name: 'mobile', label: 'Alternate Mobile', type: 'tel' },
+=======
+        description: 'Select District and enter Site, Department, Address and Contact details',
+        fields: [
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'site_name', label: 'Name of the Site', type: 'text', required: true },
+          { name: 'dept_name', label: 'Department', type: 'text' },
+          { name: 'address', label: 'Address', type: 'text' },
+          { name: 'contact_person', label: 'Contact Person', type: 'text' },
+          { name: 'contact_number', label: 'Contact Number', type: 'tel', required: true },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
@@ -870,15 +1087,25 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
         id: 'resco-sec-3',
         title: 'Upload Files, Complaint & Send SMS',
         pillLabel: 'Files & Complaint',
+<<<<<<< HEAD
         description: 'Upload File - 1 (required) and File - 2 (required, JPG/JPEG/PNG/PDF up to 5 MB), describe complaint & select SMS',
         fields: [
           { name: 'file1', label: 'Upload File - 1', type: 'file', required: true, accept: '.jpg,.jpeg,.png,.pdf', existingFileKeys: ['file1', 'document', 'file'] },
           { name: 'file2', label: 'Upload File - 2', type: 'file', required: true, accept: '.jpg,.jpeg,.png,.pdf', existingFileKeys: ['file2'] },
+=======
+        description: 'Upload File - 1 (required) and File - 2 (optional), describe complaint & select SMS',
+        fields: [
+          { name: 'file1', label: 'Upload File - 1', type: 'file', required: true, accept: '.jpg,.jpeg,.png,.pdf' },
+          { name: 'file2', label: 'Upload File - 2', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           {
             name: 'sms',
             label: 'Send SMS',
             type: 'radio',
+<<<<<<< HEAD
             required: true,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             defaultValue: 'No',
             options: [
               { value: 'Yes', label: 'Yes' },
@@ -901,6 +1128,7 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
     tabs: LIVE_TABS,
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: [
+<<<<<<< HEAD
       {
         key: 'raised_complaint',
         header: 'Raised BY',
@@ -912,6 +1140,16 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
       { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
       { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
       { key: 'state', header: 'State', keys: ['state'] },
+<<<<<<< HEAD
+=======
+=======
+      { key: 'raised_by', header: 'Raised BY', keys: ['raised_by'] },
+      { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+      { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
+      { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+      { key: 'state', header: 'State', keys: ['state'], fallback: 'up' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
       { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
       { key: 'dept_name', header: 'Dept Name', keys: ['dept_name', 'department'] },
       { key: 'site_name', header: 'Site Name', kind: 'strong', keys: ['site_name'] },
@@ -928,6 +1166,7 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
       { key: 'panel_no', header: 'Panel No', kind: 'serialChips', keys: ['panel_no'] },
       { key: 'wo_no', header: 'WO No', kind: 'monospace', keys: ['wo_no'] },
       { key: 'phase', header: 'Phase', keys: ['phase'] },
+<<<<<<< HEAD
       { key: 'file1', header: 'Document 1', kind: 'image', keys: ['file1_url', 'file_url', 'file1', 'document', 'file'] },
       { key: 'file2', header: 'Document 2', kind: 'image', keys: ['file2_url', 'file2'] },
       { key: 'assign', header: 'Assign Complaint', kind: 'assignSelect' },
@@ -949,27 +1188,52 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign',
       payloadStatusKey: 'status',
     },
+=======
+      { key: 'document', header: 'Document', kind: 'image', keys: ['document', 'file1', 'file'] },
+      { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
+      { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
+      { key: 'resolved_date', header: 'Resolved Date', keys: ['resolved_date', 'manual_close_date', 'close_date'] },
+      { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
+      { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
+      { key: 'r_file', header: 'Resolved Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
+      { key: 'remarks', header: 'Resolved Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
+      { key: 'status', header: 'Closer Aproved', kind: 'badge', keys: ['status', 'closer_approved', 'close_status'], badgeMap: CLOSER_BADGE_MAP },
+      { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] },
+    ],
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close UP Resco Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_RESCO,
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     },
     actionModal: CLOSE_STATUS_MODAL,
     allowEdit: true,
     allowDelete: true,
     detailTitle: 'UP Resco Complaint Details',
     photoFields: [
+<<<<<<< HEAD
       { key: 'file1', keys: ['file1', 'document', 'file'], label: 'Document 1' },
       { key: 'file2', keys: ['file2'], label: 'Document 2' },
       { key: 'r_file1', keys: ['r_file1', 'r_file', 'resolved_document'], label: 'Resolved Document 1' },
       { key: 'r_file2', keys: ['r_file2'], label: 'Resolved Document 2' },
+=======
+      { key: 'file1', keys: ['document', 'file1', 'file'], label: 'Document 1' },
+      { key: 'file2', keys: ['file2'], label: 'Document 2' },
+      { key: 'r_file', keys: ['r_file', 'resolved_document'], label: 'Resolved Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'UP Resco Complaint Dashboard',
     subtitle: 'Overview of open and resolved UP Resco complaints',
+<<<<<<< HEAD
     breakdowns: [
       {
         key: 'district_resco',
@@ -979,6 +1243,8 @@ export const UP_RESCO_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total', 'count'],
       },
     ],
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };
 
@@ -1015,6 +1281,7 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
         id: 'srlm-sec-1',
         title: 'Complaint Date & Site Selection',
         pillLabel: 'Date & Site',
+<<<<<<< HEAD
         description: 'Select Complaint Date, District, Block & Site Name to auto-fill SRLM SRT details',
         fields: [
           {
@@ -1090,6 +1357,16 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
             required: true,
             hydrateKeys: ['customer_contact', 'contact_no', 'mobile'],
           },
+=======
+        description: 'Select Complaint Date, District, Block, Site Name and Customer details',
+        fields: [
+          { name: 'complaint_date', label: 'Complaint Date', type: 'date', required: true },
+          { name: 'district', label: 'District', type: 'select', optionsKey: 'district', required: true },
+          { name: 'block', label: 'Block', type: 'select', optionsKey: 'block', dependsOn: ['district'], required: true },
+          { name: 'site_name', label: 'Site Name', type: 'select', optionsKey: 'site_name', dependsOn: ['block'], required: true },
+          { name: 'customer_name', label: 'Customer Name', type: 'text', required: true },
+          { name: 'contact_no', label: 'Contact No.', type: 'tel', required: true },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { name: 'ca_no', label: 'CA No.', type: 'text' },
         ],
       },
@@ -1099,31 +1376,51 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
         pillLabel: 'Roof & Specs',
         description: 'Capacity, Sanction Load, Roof area/type, Phase, Installation, GPS & Vendor',
         fields: [
+<<<<<<< HEAD
           { name: 'capacity', label: 'Capacity', type: 'text' },
           { name: 'sanction_load', label: 'Sanction Load', type: 'text' },
+=======
+          { name: 'capacity', label: 'Capacity', type: 'text', required: true },
+          { name: 'sanction_load', label: 'Sanction Load', type: 'text', required: true },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
           { name: 'roof_shed_area', label: 'Roof Shed Area', type: 'text' },
           { name: 'roof_type', label: 'Roof Type', type: 'text' },
           { name: 'shadow_free_area', label: 'Shadow Free Area', type: 'text' },
           { name: 'phase', label: 'Phase', type: 'text' },
           { name: 'installation', label: 'Installtion', type: 'text' },
+<<<<<<< HEAD
           { name: 'install_date', label: 'Installtion Date', type: 'date', hydrateKeys: ['install_date', 'installation_date'] },
           { name: 'required_sqft', label: 'Required Sqft', type: 'text' },
           { name: 'latitude', label: 'Latitude', type: 'text' },
           { name: 'longitute', label: 'Longitute', type: 'text', hydrateKeys: ['longitute', 'longitude'] },
           { name: 'vendor', label: 'Vendor Name', type: 'text', hydrateKeys: ['vendor', 'vendor_name'] },
+=======
+          { name: 'installation_date', label: 'Installtion Date', type: 'date' },
+          { name: 'required_sqft', label: 'Required Sqft', type: 'text' },
+          { name: 'latitude', label: 'Latitude', type: 'text' },
+          { name: 'longitude', label: 'Longitute', type: 'text' },
+          { name: 'vendor_name', label: 'Vendor Name', type: 'text' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
       {
         id: 'srlm-sec-3',
         title: 'Upload File, Complaint & Send SMS',
         pillLabel: 'Complaint & File',
+<<<<<<< HEAD
         description: 'Attach proof file (JPG, JPEG, PNG or PDF up to 5 MB), enter complaint description and choose Send SMS',
+=======
+        description: 'Attach proof file, enter complaint description and choose Send SMS option',
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         fields: [
           {
             name: 'sms',
             label: 'Send SMS',
             type: 'radio',
+<<<<<<< HEAD
             required: true,
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             defaultValue: 'No',
             options: [
               { value: 'Yes', label: 'Yes' },
@@ -1131,6 +1428,7 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
             ],
           },
           { name: 'complaint', label: 'Complaint', type: 'textarea', required: true, colSpan: 'full', placeholder: 'Describe the SRLMSRT complaint...' },
+<<<<<<< HEAD
           {
             name: 'file',
             label: 'Upload File',
@@ -1139,6 +1437,9 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
             accept: '.jpg,.jpeg,.png,.pdf',
             existingFileKeys: ['file', 'document'],
           },
+=======
+          { name: 'file', label: 'Upload File', type: 'file', accept: '.jpg,.jpeg,.png,.pdf' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
         ],
       },
     ],
@@ -1154,6 +1455,7 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
     tabs: LIVE_TABS,
     filters: [{ key: 'district', label: 'Districts', rowKey: 'district' }],
     columns: [
+<<<<<<< HEAD
       {
         key: 'raised_complaint',
         header: 'Raised BY',
@@ -1165,19 +1467,37 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
       { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
       { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
       { key: 'state', header: 'State', keys: ['state'] },
+<<<<<<< HEAD
+=======
+=======
+      { key: 'raised_by', header: 'Raised BY', keys: ['raised_by'] },
+      { key: 'complaint_id', header: 'Complaint ID', kind: 'accent', keys: ['complaint_id', 'id'] },
+      { key: 'complaint_date', header: 'Complaint Date', keys: ['complaint_date', 'created_date'] },
+      { key: 'complaint', header: 'Complaint', kind: 'clamp', keys: ['complaint'] },
+      { key: 'state', header: 'State', keys: ['state'], fallback: 'up' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
       { key: 'district', header: 'District', kind: 'strong', keys: ['district'] },
       { key: 'block', header: 'Block', keys: ['block'] },
       { key: 'site_name', header: 'Site Name', kind: 'strong', keys: ['site_name'] },
       { key: 'customer_name', header: 'Customer Name', keys: ['customer_name'] },
+<<<<<<< HEAD
       { key: 'customer_contact', header: 'Contact No.', kind: 'monospace', keys: ['customer_contact', 'contact_no'] },
       { key: 'ca_no', header: 'CA No.', kind: 'monospace', keys: ['ca_no'] },
       { key: 'capacity', header: 'Capacity', keys: ['capacity'] },
       { key: 'sanction_load', header: 'Sanction Load', keys: ['sanction_load'] },
       { key: 'roof_type', header: 'Roof Type', keys: ['roof_type'] },
+=======
+      { key: 'contact_no', header: 'Contact No.', kind: 'monospace', keys: ['contact_no'] },
+      { key: 'ca_no', header: 'CA No.', kind: 'monospace', keys: ['ca_no'] },
+      { key: 'capacity', header: 'Capacity', keys: ['capacity'] },
+      { key: 'sanction_load', header: 'Sanction Load', keys: ['sanction_load'] },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
       { key: 'roof_shed_area', header: 'Roof Shed Area', keys: ['roof_shed_area'] },
       { key: 'shadow_free_area', header: 'Shadow Free Area', keys: ['shadow_free_area'] },
       { key: 'phase', header: 'Phase', keys: ['phase'] },
       { key: 'installation', header: 'Installtion', keys: ['installation'] },
+<<<<<<< HEAD
       { key: 'install_date', header: 'Installtion Date', keys: ['install_date', 'installation_date'] },
       { key: 'required_sqft', header: 'Required Sqft', keys: ['required_sqft'] },
       { key: 'latitude', header: 'Latitude', kind: 'monospace', keys: ['latitude'] },
@@ -1205,26 +1525,55 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
       payloadVendorKey: 'assign_to',
       payloadStatusKey: 'status',
     },
+=======
+      { key: 'installation_date', header: 'Installtion Date', keys: ['installation_date'] },
+      { key: 'required_sqft', header: 'Required Sqft', keys: ['required_sqft'] },
+      { key: 'latitude', header: 'Latitude', kind: 'monospace', keys: ['latitude'] },
+      { key: 'vendor_name', header: 'Vendor Name', keys: ['vendor_name'] },
+      { key: 'document', header: 'Document', kind: 'image', keys: ['document', 'file'] },
+      { key: 'assign_to', header: 'Assign Complaint', kind: 'assignSelect' },
+      { key: 'assigned_date', header: 'Assigned Date', keys: ['assigned_date'] },
+      { key: 'resolved_by', header: 'Resolved By', keys: ['resolved_by'] },
+      { key: 'closed_date', header: 'Closed Date', keys: ['closed_date', 'manual_close_date', 'close_date'] },
+      { key: 'r_mobile', header: 'Resolver Phone', kind: 'monospace', keys: ['r_mobile'] },
+      { key: 'remarks', header: 'Resolver Remark', kind: 'clamp', keys: ['remarks', 'close_remarks'] },
+      { key: 'r_email', header: 'Resolver Email', keys: ['r_email'] },
+      { key: 'r_file', header: 'Resolver Document', kind: 'image', keys: ['r_file', 'resolved_document'] },
+      { key: 'created_by', header: 'Created By', keys: ['created_by_name', 'created_by'] },
+      { key: 'status', header: 'Closer Approval', kind: 'badge', keys: ['status', 'close_status', 'complaint_status'], badgeMap: CLOSER_BADGE_MAP },
+    ],
+    inlineAssign: { enabled: true, includeSelf: true, includeOnsite: true, payloadStatusKey: 'status' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     closeModal: {
       enabled: true,
       buttonLabel: 'Close',
       title: 'Close SRLMSRT Complaint',
       submitLabel: 'Close Complaint',
+<<<<<<< HEAD
       fields: CLOSURE_FIELDS_SRLM,
+=======
+      fields: CLOSURE_FIELDS_OPTIONAL_FILES,
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     },
     actionModal: CLOSE_STATUS_MODAL,
     allowEdit: true,
     allowDelete: true,
     detailTitle: 'UP SRLMSRT Complaint Details',
     photoFields: [
+<<<<<<< HEAD
       { key: 'file', keys: ['file_url', 'file', 'document'], label: 'Document' },
       { key: 'r_file1', keys: ['r_file1_url', 'r_file1', 'r_file', 'resolved_document'], label: 'Resolver Document 1' },
       { key: 'r_file2', keys: ['r_file2_url', 'r_file2'], label: 'Resolver Document 2' },
+=======
+      { key: 'document', keys: ['document', 'file'], label: 'Document' },
+      { key: 'r_file', keys: ['r_file', 'resolved_document'], label: 'Resolver Document' },
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
     ],
   },
   dashboard: {
     title: 'UP SRLMSRT Complaint Dashboard',
     subtitle: 'Overview of open and resolved UP SRLMSRT complaints',
+<<<<<<< HEAD
     breakdowns: [
       {
         key: 'districts',
@@ -1241,5 +1590,7 @@ export const UP_SRLMSRT_CONFIG: ComplaintModuleConfig = {
         countKeys: ['total_complaints', 'total', 'count'],
       },
     ],
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   },
 };

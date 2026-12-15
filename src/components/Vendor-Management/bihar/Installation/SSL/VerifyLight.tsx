@@ -966,7 +966,11 @@ export function BiharSSLInstallationVerifyLight() {
               Cancel
             </button>
             <button type="button" className="ax-verify-submit" onClick={handleVerifySubmit} disabled={submittingAction}>
+<<<<<<< HEAD
               {submittingAction ? 'Submitting...' : 'Submit Status'}
+=======
+              {submittingAction ? 'Submitting…' : 'Submit Status'}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
             </button>
           </>
         }

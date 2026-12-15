@@ -301,8 +301,15 @@ export function UPAMCSSLViewAssignLight() {
       r.block.toLowerCase().includes(s) ||
       r.panchayat.some((p) => p.toLowerCase().includes(s)) ||
       r.date.toLowerCase().includes(s) ||
+<<<<<<< HEAD
       r.remarks.toLowerCase().includes(s) ||
       r.lights.toLowerCase().includes(s)
+<<<<<<< HEAD
+=======
+=======
+      r.remarks.toLowerCase().includes(s)
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
+>>>>>>> 810ba16086d62c812fe5768d5766133e88908613
     );
   }, [data, deferredQ]);
 

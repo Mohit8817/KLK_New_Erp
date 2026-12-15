@@ -1,7 +1,10 @@
 import { API_BASE_URL, authService } from '../../../../services/authService';
 import { UP_SURVEY_API } from '../../V_Portal_APIS/UP_Survey_API';
 import { extractStringList } from './upComplaintService';
+<<<<<<< HEAD
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
 /* ── Base URLs for Media Resolution ── */
 const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
@@ -122,6 +125,10 @@ async function apiRequest<T = any>(
       return { status: true, data: json as unknown as T };
     }
 
+<<<<<<< HEAD
+=======
+    // Backend controller sometimes returns HTTP 200 with { status: false, message: ... }
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     if (json && typeof json === 'object') {
       return { status: true, ...json };
     }

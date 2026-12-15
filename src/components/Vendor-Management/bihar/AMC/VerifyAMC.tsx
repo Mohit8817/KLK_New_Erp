@@ -1210,22 +1210,63 @@ export function BiharSSLAMCVerrifyAMC() {
           <>
             <button
               type="button"
+<<<<<<< HEAD
               className="ax-btn ax-btn--secondary"
               onClick={() => setVerifyingItem(null)}
               disabled={submittingVerify}
+<<<<<<< HEAD
               style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+=======
+              style={{
+                padding: '8px 18px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 10,
+                background: '#ffffff',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+              }}
+=======
+              className="ax-button ax-button--secondary"
+              onClick={() => setVerifyingItem(null)}
+              disabled={submittingVerify}
+              style={{ padding: '6px 14px', fontSize: 13 }}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             >
               Cancel
             </button>
             <button
               type="button"
+<<<<<<< HEAD
               className="ax-btn ax-btn--primary"
               onClick={handleSaveVerification}
               disabled={submittingVerify}
               style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               {submittingVerify && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+<<<<<<< HEAD
               {submittingVerify ? 'Saving...' : 'Submit'}
+=======
+              {submittingVerify ? 'Saving...' : 'Save AMC Status'}
+=======
+              className="ax-button ax-button--primary"
+              onClick={handleSaveVerification}
+              disabled={submittingVerify}
+              style={{
+                padding: '6px 18px',
+                fontSize: 13,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: verifyStatusCode === '1' ? '#10b981' : verifyStatusCode === '2' ? '#ef4444' : '#2563eb',
+                borderColor: verifyStatusCode === '1' ? '#10b981' : verifyStatusCode === '2' ? '#ef4444' : '#2563eb',
+              }}
+            >
+              {submittingVerify && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
+              {submittingVerify ? 'Updating...' : verifyStatusCode === '1' ? 'Approve AMC' : 'Reject AMC'}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
             </button>
           </>
         }

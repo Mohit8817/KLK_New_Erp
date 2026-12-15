@@ -1398,10 +1398,16 @@ export function UP_Installation_SSL_InstallLight() {
                   label="Installation Latitude"
                   name="latitude"
                   value={form.latitude}
+<<<<<<< HEAD
                   onChange={() => {}}
                   readOnly={true}
                   style={{ cursor: 'not-allowed', backgroundColor: 'var(--ax-surface-subtle, #f8fafc)' }}
                   placeholder="Auto-detected GPS Latitude"
+=======
+                  onChange={(e) => setField('latitude', e.target.value)}
+                  onBlur={() => handleBlur('latitude')}
+                  placeholder="e.g. 26.8467"
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                   required
                   error={touched.latitude || submitted ? errors.latitude : undefined}
                 />
@@ -1410,10 +1416,16 @@ export function UP_Installation_SSL_InstallLight() {
                   label="Installation Longitude"
                   name="longitude"
                   value={form.longitude}
+<<<<<<< HEAD
                   onChange={() => {}}
                   readOnly={true}
                   style={{ cursor: 'not-allowed', backgroundColor: 'var(--ax-surface-subtle, #f8fafc)' }}
                   placeholder="Auto-detected GPS Longitude"
+=======
+                  onChange={(e) => setField('longitude', e.target.value)}
+                  onBlur={() => handleBlur('longitude')}
+                  placeholder="e.g. 80.9462"
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                   required
                   error={touched.longitude || submitted ? errors.longitude : undefined}
                 />

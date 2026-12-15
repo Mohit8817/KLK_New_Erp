@@ -10,9 +10,12 @@ import {
   opts,
   getTodayFormatted,
   formatDateForInput,
+<<<<<<< HEAD
   extractBackendError,
   formatMissingRequiredMsg,
   scrollToFirstError,
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   type SectionItem,
 } from '../CommonSharedComplaints';
 import { getMediaUrl, upComplaintService, type UpKusumCDetails } from '../../up-services';
@@ -462,10 +465,24 @@ export function UPComplaintKCAdd() {
           navigate('/v/complaint/up/swp-view-complaint');
         }, 1200);
       } else {
+<<<<<<< HEAD
         const extracted = extractBackendError(res, isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.');
         setErrors((prev) => ({ ...prev, ...extracted.fieldErrors }));
         setToast({ type: 'error', message: extracted.message });
         setTimeout(() => scrollToFirstError(), 50);
+=======
+        if (res.errors) {
+          const mapped: Record<string, string> = {};
+          Object.entries(res.errors).forEach(([k, v]) => {
+            mapped[k] = Array.isArray(v) ? v[0] : String(v);
+          });
+          setErrors(mapped);
+          const firstErr = Object.values(mapped)[0];
+          setToast({ type: 'error', message: firstErr || res.message || 'Validation failed.' });
+        } else {
+          setToast({ type: 'error', message: res.message || (isEdit ? 'Failed to update complaint.' : 'Failed to submit complaint.') });
+        }
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       }
     } catch (err: any) {
       const extracted = extractBackendError(err, 'Error occurred.');

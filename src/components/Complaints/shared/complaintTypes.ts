@@ -42,15 +42,29 @@ export interface ComplaintFormFieldConfig {
   helperText?: string;
   accept?: string;
   maxSizeMb?: number;
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
   /** Optional exact digit count validation (e.g. 10 for contact_no) */
   exactDigits?: number;
   /** Optional numeric validation (e.g. latitude / longitude) */
   numericOnly?: boolean;
+<<<<<<< HEAD
+=======
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
   colSpan?: 1 | 2 | 'full';
   maxWidth?: number;
   rows?: number;
   /** For date fields: backend expected format (defaults to yyyy-mm-dd) */
   submitDateFormat?: 'dd-mm-yyyy' | 'yyyy-mm-dd';
+<<<<<<< HEAD
+  /** Optional alternate FormData key used when editing/updating (e.g. 'start_date') */
+  editSubmitKey?: string;
+=======
+<<<<<<< HEAD
   /** Optional alternate FormData key used when editing/updating (e.g. 'start_date') */
   editSubmitKey?: string;
   options?: SelectOption[] | string[];
@@ -60,8 +74,26 @@ export interface ComplaintFormFieldConfig {
   optionsKey?: string;
   /** Optional visibility predicate; hidden fields skip required validation */
   visibleWhen?: (values: Record<string, any>, isEditing: boolean) => boolean;
+<<<<<<< HEAD
   /** Skip submitting this field when editing/updating (e.g. immutable UID) */
   skipOnUpdate?: boolean;
+=======
+=======
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+  options?: SelectOption[] | string[];
+  /** Optional static options prepended before dynamic options (e.g. [{ value: 'new', label: 'New' }]) */
+  prependOptions?: SelectOption[];
+  /** Key in initial API response or cascading response that holds options */
+  optionsKey?: string;
+<<<<<<< HEAD
+  /** Optional visibility predicate; hidden fields skip required validation */
+  visibleWhen?: (values: Record<string, any>, isEditing: boolean) => boolean;
+  /** Skip submitting this field when editing/updating (e.g. immutable UID) */
+  skipOnUpdate?: boolean;
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
   /** Field names this field depends on; changing parent clears & reloads this field */
   dependsOn?: string[];
   /** Dynamic loader called when parent dependency changes (or on mount if no dependsOn) */
@@ -110,11 +142,15 @@ export interface ComplaintTabConfig {
   filter?: (row: ComplaintRecord) => boolean;
   /** Optional key in API response holding pre-split rows for this tab */
   responseListKey?: string;
+<<<<<<< HEAD
   /** Optional full column override when this tab is active */
   columns?: ComplaintColumnConfig[];
   /** Optional full column override when this tab is active in viewAll mode */
   viewAllColumns?: ComplaintColumnConfig[];
   /** Optional extra columns appended when this tab is active */
+=======
+  /** Optional columns override when this tab is active */
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   extraColumns?: ComplaintColumnConfig[];
   hideActionColumn?: boolean;
 }
@@ -135,7 +171,14 @@ export type ComplaintColumnKind =
   | 'monospace'
   | 'date'
   | 'badge'
+<<<<<<< HEAD
   | 'closerApproval'
+=======
+<<<<<<< HEAD
+  | 'closerApproval'
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
   | 'image'
   | 'serialChips'
   | 'gps'
@@ -187,7 +230,11 @@ export interface ComplaintDetailGroupConfig {
 export interface ComplaintActionFieldConfig {
   name: string;
   label: string;
+<<<<<<< HEAD
   type: 'select' | 'multiselect' | 'textarea' | 'text' | 'date' | 'file' | 'email' | 'tel' | 'radio';
+=======
+  type: 'select' | 'textarea' | 'text' | 'date' | 'file' | 'email' | 'tel' | 'radio';
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
   required?: boolean;
   placeholder?: string;
   defaultValue?: string;
@@ -195,10 +242,25 @@ export interface ComplaintActionFieldConfig {
   options?: SelectOption[];
   /** Populate options from vendors list returned by API */
   useVendorsList?: boolean;
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
   /** Optional alternate FormData keys to also populate on submit when value is non-empty */
   alsoSubmitKeys?: string[];
   /** Optional alternate FormData array keys (`${key}[]`) for multiselect fields */
   alsoSubmitArrayKeys?: string[];
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+=======
+>>>>>>> fb322c754ef9a5aca6c0d9da4cf3a5a3309a3107
+>>>>>>> a8381e22087a6facbaa7bc41be7c9e1e68fe84de
+>>>>>>> d976df31dcfbe1580253b557ea01c9c9f2da4926
 }
 
 export interface ComplaintApiEndpoints {

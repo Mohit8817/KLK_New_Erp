@@ -420,9 +420,14 @@ export function BiharSSLAMCAssignSSL() {
   const [isAcceptedLocked] = useState<boolean>(false);
   const [recordStatus] = useState<number | null>(null);
 
+<<<<<<< HEAD
   // Dropdown Lists
   const [vendorList, setVendorList] = useState<DropdownItem[]>([]);
 
+=======
+  // Dropdown Lists (populated strictly from API)
+  const [vendorList, setVendorList] = useState<DropdownItem[]>([]);
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
   const [districtList, setDistrictList] = useState<string[]>([]);
   const [blockList, setBlockList] = useState<string[]>([]);
   const [panchayatList, setPanchayatList] = useState<string[]>([]);

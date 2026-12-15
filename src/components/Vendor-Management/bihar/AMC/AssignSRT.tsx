@@ -541,10 +541,17 @@ export function BiharSRTAMCAssignSRT() {
         .map((s: any) => ({
           id: s.id,
           name: s.site_name || s.name || `Site #${s.id}`,
+<<<<<<< HEAD
           dept: s.dept_name || s.department || '-',
           caNo: s.ca_no || '-',
           capacity: s.sanction_load ? `${s.sanction_load} kW` : '-',
           location: s.location || '-',
+=======
+          dept: s.dept_name || s.department || '—',
+          caNo: s.ca_no || '—',
+          capacity: s.sanction_load ? `${s.sanction_load} kW` : '—',
+          location: s.location || '—',
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
         }));
       setSiteList(items);
     } catch (err) {
@@ -1018,7 +1025,11 @@ export function BiharSRTAMCAssignSRT() {
                 </option>
                 {siteList.map((s) => (
                   <option key={s.id} value={String(s.id)}>
+<<<<<<< HEAD
                     #{s.id} - {s.name} ({s.capacity}) - {s.dept}
+=======
+                    #{s.id} — {s.name} ({s.capacity}) — {s.dept}
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
                   </option>
                 ))}
               </select>

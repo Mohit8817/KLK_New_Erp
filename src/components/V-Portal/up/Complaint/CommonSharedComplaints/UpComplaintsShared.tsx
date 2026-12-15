@@ -5,7 +5,10 @@ import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { getMediaUrl, getUpMediaCandidates } from '../../up-services';
 import { UP_MODAL_CSS } from './UpComplaintModalUI';
+<<<<<<< HEAD
 import { authService } from '../../../../../services/authService';
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 import {
   Pagination,
   usePagination,
@@ -264,7 +267,11 @@ export function documentCol<T>(header = 'Document'): ComplaintColumn<T> {
       }
       return (
         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+<<<<<<< HEAD
           {docs.slice(0, 4).map((d, i) => (
+=======
+          {docs.slice(0, 2).map((d, i) => (
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             <DocThumb key={i} url={d.url} candidates={d.candidates} alt={d.label} onPreview={ctx.openPreview} />
           ))}
           {docs.length > 4 && (

@@ -206,8 +206,11 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, parts, spa
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1 && spark.some((v) => v > 0);
   const safeSpark = spark;
+<<<<<<< HEAD
   const isMultiPart = Boolean(parts && parts.length > 1);
   const cardClickable = Boolean(onClick && !isMultiPart);
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 
   return (
     <div

@@ -1,5 +1,15 @@
+<<<<<<< HEAD
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+=======
+<<<<<<< HEAD
+import { lazy, Suspense, useEffect, useMemo, useState, useDeferredValue } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
+=======
+﻿import { lazy, Suspense, useEffect, useMemo, useState, useDeferredValue } from 'react';
+>>>>>>> 70f527ba60f555fe6ad1fa61874f359bd66bf9d7
+import { useNavigate, Link } from 'react-router-dom';
+>>>>>>> 240ad63992632e529071a8616119fadf9765efd7
 import { PageHead } from '../shell/PageHead';
 import {
   Pagination,
@@ -311,6 +321,7 @@ const STATE_ROUTE_MAP: Record<string, string> = {
   'Arunachal:SHL': '/v/arunachal/installation/shl/dashboard',
 };
 
+<<<<<<< HEAD
 const EMPTY_DASHBOARD: VendorDashboardData = {
   data: [],
   totalStates: 0,
@@ -324,6 +335,55 @@ const EMPTY_DASHBOARD: VendorDashboardData = {
   totalComplaintCount: 0,
   closedComplaintCount: 0,
   openComplaintCount: 0,
+=======
+const INITIAL_WORK_ORDERS: WorkOrder[] = [
+  { id: 'WO-8821', site: '70MW SRT Central Sub-station', state: 'Jammu & Kashmir', district: 'JAMMU', module: 'Installation (70MW)', technician: 'Ramesh Sharma', status: 'In Progress', date: '17-10-2026', to: '/jammu/installation/srt-70mw/dashboard' },
+  { id: 'WO-8820', site: 'SSL Solar Feeder Line 4', state: 'Uttar Pradesh', district: 'LUCKNOW', module: 'AMC Maintenance', technician: 'Vikas Maurya', status: 'Verified', date: '17-10-2026', to: '/up/amc/ssl/view-assign-light' },
+  { id: 'WO-8819', site: 'SWP Pump Station Block C', state: 'Assam', district: 'KAMRUP', module: 'Installation (SWP)', technician: 'Barun Das', status: 'Commissioned', date: '16-10-2026', to: '/assam/swp/dashboard' },
+  { id: 'WO-8818', site: 'Kusum C Solar Farm Unit 2', state: 'Uttar Pradesh', district: 'VARANASI', module: 'Installation (Kusum C)', technician: 'Sunil Verma', status: 'Pending Survey', date: '16-10-2026', to: '/up/installation/kusum-c/dashboard' },
+  { id: 'WO-8817', site: 'Resco Site Phase-3', state: 'Jammu & Kashmir', district: 'SRINAGAR', module: 'Survey (Resco)', technician: 'Anil Kumar', status: 'Verified', date: '15-10-2026', to: '/jammu/survey/resco/view-survey' },
+  { id: 'WO-8816', site: 'SSL High Mast 18W', state: 'Uttar Pradesh', district: 'KANPUR', module: 'AMC (18W)', technician: 'Pradeep Yadav', status: 'Commissioned', date: '15-10-2026', to: '/up/amc/ssl-18w/view-assign-light' },
+  { id: 'WO-8815', site: 'SRLM SRT Cluster 9', state: 'Uttar Pradesh', district: 'AYODHYA', module: 'Complaints', technician: 'Deepak Singh', status: 'In Progress', date: '14-10-2026', to: '/up/complaint/srlmsrt/add-complaint' },
+  { id: 'WO-8814', site: 'SWP Agriculture Feeder 2', state: 'Assam', district: 'DIBRUGARH', module: 'Installation (SWP)', technician: 'Manoj Bora', status: 'Verified', date: '14-10-2026', to: '/assam/swp/installation-site' },
+  { id: 'WO-8813', site: '70MW SRT Field Unit 11', state: 'Jammu & Kashmir', district: 'UDHAMPUR', module: 'Expenses', technician: 'Rajeev Raina', status: 'Resolved', date: '13-10-2026', to: '/jammu/installation-expenses/srt-70mw/view-expenses' },
+  { id: 'WO-8812', site: 'Resco Commercial Rooftop', state: 'Uttar Pradesh', district: 'AGRA', module: 'Survey (Resco)', technician: 'Mahesh Pandey', status: 'Commissioned', date: '12-10-2026', to: '/up/survey/resco/view-resco' },
+];
+
+const ALL_STATE_SUMMARIES: StateOverview[] = [
+  { state: 'Uttar Pradesh', totalSites: 1120, activeInstallations: 580, surveysDone: 340, amcUnits: 240, complaints: 28 },
+  { state: 'Bihar', totalSites: 940, activeInstallations: 480, surveysDone: 310, amcUnits: 210, complaints: 16 },
+  { state: 'Punjab', totalSites: 860, activeInstallations: 430, surveysDone: 210, amcUnits: 160, complaints: 8 },
+  { state: 'Jammu & Kashmir', totalSites: 980, activeInstallations: 520, surveysDone: 310, amcUnits: 190, complaints: 14 },
+  { state: 'Assam', totalSites: 745, activeInstallations: 320, surveysDone: 242, amcUnits: 103, complaints: 6 },
+<<<<<<< HEAD
+  { state: 'Karnataka', totalSites: 680, activeInstallations: 290, surveysDone: 180, amcUnits: 95, complaints: 7 },
+  { state: 'Goa', totalSites: 420, activeInstallations: 190, surveysDone: 130, amcUnits: 80, complaints: 4 },
+  { state: 'Arunachal Pradesh', totalSites: 510, activeInstallations: 240, surveysDone: 150, amcUnits: 70, complaints: 5 },
+  { state: 'Kashmir', totalSites: 590, activeInstallations: 270, surveysDone: 190, amcUnits: 110, complaints: 9 },
+];
+
+const STATE_OPTIONS: { code: string; name: string; label: string }[] = [
+  { code: 'up', name: 'Uttar Pradesh', label: 'Uttar Pradesh (UP)' },
+  { code: 'bihar', name: 'Bihar', label: 'Bihar' },
+  { code: 'jammu', name: 'Jammu & Kashmir', label: 'Jammu & Kashmir (J&K)' },
+  { code: 'kashmir', name: 'Kashmir', label: 'Kashmir' },
+  { code: 'assam', name: 'Assam', label: 'Assam' },
+  { code: 'karnataka', name: 'Karnataka', label: 'Karnataka' },
+  { code: 'punjab', name: 'Punjab', label: 'Punjab' },
+  { code: 'arunachal', name: 'Arunachal Pradesh', label: 'Arunachal Pradesh' },
+  { code: 'goa', name: 'Goa', label: 'Goa' },
+=======
+  { state: 'Karnataka', totalSites: 685, activeInstallations: 290, surveysDone: 195, amcUnits: 88, complaints: 4 },
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
+];
+
+const STATUS_BADGE: Record<WorkOrder['status'], string> = {
+  'In Progress': 'ax-badge--info',
+  Verified: 'ax-badge--success',
+  Commissioned: 'ax-badge--success',
+  'Pending Survey': 'ax-badge--warning',
+  Resolved: 'ax-badge--neutral',
+>>>>>>> 240ad63992632e529071a8616119fadf9765efd7
 };
 
 export function VPortalDashboard() {
@@ -619,6 +679,7 @@ export function VPortalDashboard() {
 
               <div className="ax-cluster asw-filter-item">
                 <label htmlFor="vp-state-select" style={labelStyle}>State:</label>
+<<<<<<< HEAD
                 <select
                   id="vp-state-select"
                   className="ax-input ax-input--sm"
@@ -628,6 +689,21 @@ export function VPortalDashboard() {
                 >
                   <option value="All">All States ({stateOptions.length})</option>
                   {stateOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+=======
+                <select id="vp-state-select" className="ax-input ax-input--sm" style={selectStyle} value={selectedState} onChange={(e) => setSelectedState(e.target.value)}>
+<<<<<<< HEAD
+                  <option value="All">All States ({visibleStateOptions.length})</option>
+                  {visibleStateOptions.map((opt) => (
+                    <option key={opt.code} value={opt.name}>{opt.label}</option>
+                  ))}
+=======
+                  <option value="All">All States (3)</option>
+                  <option value="Uttar Pradesh">Uttar Pradesh (UP)</option>
+                  <option value="Jammu & Kashmir">Jammu &amp; Kashmir (J&amp;K)</option>
+                  <option value="Assam">Assam</option>
+                  <option value="Karnataka">Karnataka</option>
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
+>>>>>>> 240ad63992632e529071a8616119fadf9765efd7
                 </select>
               </div>
 
@@ -664,12 +740,289 @@ export function VPortalDashboard() {
             </div>
           </div>
 
+<<<<<<< HEAD
           {/* Quick Filter Project Pills */}
           <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Filter:</span>
             {['All', ...projectOptions].map((key) => {
               const isActive = selectedProject === key;
               return (
+=======
+        <WelcomeBanner
+          ariaLabel="Vendor Overview"
+          eyebrow="Vendor Management System (V-Portal) · State Hub"
+          title="Welcome to Vendor Portal Dashboard"
+          lede={
+            <>
+              Vendor overview for <b>{vendorDisplayName}</b>: <b>{num(totalSites)} sites</b> across <b>{visibleStateOptions.length} states</b> and <b>24 districts</b>.
+              <b> {num(activeInstall)} (50%)</b> active installations with <b>{num(verifiedSurveys)}</b> field surveys completed.
+            </>
+          }
+          stats={[
+            { label: 'Total States', value: String(visibleStateOptions.length), sub: 'Active Permissions', color: 'var(--ax-viz-emerald)' },
+            { label: 'Total Sites', value: num(totalSites), sub: 'Authorized Work Orders', color: 'var(--ax-accent)' },
+            { label: 'Active Installs', value: num(activeInstall), sub: 'In Field Progress', color: 'var(--ax-viz-cyan)' },
+            { label: 'Open Issues', value: num(openComplaints), sub: 'Claims & Complaints', color: 'var(--ax-viz-red)' },
+          ]}
+        />
+
+       
+
+        <KpiCard icon={I_PIN} tone="accent" label="Total States" value={String(visibleStateOptions.length)} sub={visibleStateOptions.map((s) => s.code.toUpperCase()).join(', ')}
+          spark={[1, 2, 2, 3, 3, 3]} onClick={() => setSelectedState('All')} />
+        <KpiCard icon={I_USERS} tone="cyan" label="Total Vendor Sites" value={num(totalSites)} unit="Sites" sub="Authorized projects"
+          spark={[240, 480, 890, 1420, 2100, 2845]} onClick={() => setSelectedModule('All')} />
+        <KpiCard icon={I_BOLT} tone="emerald" label="Active Installations" value={num(activeInstall)} unit="Units" sub="Solar installations active"
+          badge="+18% SLA" spark={[120, 280, 540, 890, 1200, 1420]} onClick={() => setSelectedModule('Installation')} />
+        <KpiCard icon={I_DONE} tone="cyan" label="Field Surveys Done" value={num(verifiedSurveys)} unit="Surveys" sub="Verified survey records"
+          badge="94% Rate" spark={[80, 190, 340, 560, 780, 892]} onClick={() => setSelectedModule('Survey')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="AMC Maintenance" value={num(amcTotal)} unit="Lights" sub="Active maintenance SLA"
+          badge="100% SLA" spark={[40, 90, 180, 290, 410, 533]} onClick={() => setSelectedModule('AMC')} />
+        <KpiCard icon={I_LIST} tone="accent" label="Today Dispatched" value="28" unit="Orders" sub="New work orders today"
+          spark={[4, 8, 12, 18, 22, 28]} />
+        <KpiCard icon={I_X} tone="red" label="Open Complaints" value={num(openComplaints)} unit="Issues" sub="Pending field claims"
+          badge="-6 Resolved" spark={[65, 58, 54, 50, 48]} onClick={() => setSelectedModule('Complaints')} />
+        <KpiCard icon={I_PIN} tone="violet" label="Contractor Districts" value="24" sub="Active execution zones"
+          spark={[10, 14, 18, 20, 22, 24]} />
+
+<<<<<<< HEAD
+        {/* State chart (8) + status donut (4) */}
+        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="State wise work order distribution">
+          <div className="ax-card__header">
+=======
+        <KpiCard
+          icon={I_DONE}
+          tone="cyan"
+          label="Field Surveys Done"
+          value={verifiedSurveys.toLocaleString('en-IN')}
+          unit="Surveys"
+          sub="Verified survey records"
+          badge="94% Rate"
+          spark={[80, 190, 340, 560, 780, 892]}
+          onClick={() => setSelectedModule('Survey')}
+        />
+
+        <KpiCard
+          icon={I_CLOCK}
+          tone="amber"
+          label="AMC Maintenance"
+          value={amcTotal.toLocaleString('en-IN')}
+          unit="Lights"
+          sub="Active maintenance SLA"
+          badge="100% SLA"
+          spark={[40, 90, 180, 290, 410, 533]}
+          onClick={() => setSelectedModule('AMC')}
+        />
+
+        <KpiCard
+          icon={I_LIST}
+          tone="accent"
+          label="Today Dispatched"
+          value="28"
+          unit="Orders"
+          sub="New work orders today"
+          spark={[4, 8, 12, 18, 22, 28]}
+        />
+
+        <KpiCard
+          icon={I_X}
+          tone="red"
+          label="Open Complaints"
+          value={openComplaints.toLocaleString('en-IN')}
+          unit="Issues"
+          sub="Pending field claims"
+          badge="-6 Resolved"
+          spark={[65, 58, 54, 50, 48]}
+          onClick={() => setSelectedModule('Complaints')}
+        />
+
+        <KpiCard
+          icon={I_PIN}
+          tone="violet"
+          label="Contractor Districts"
+          value="24"
+          sub="Active execution zones"
+          spark={[10, 14, 18, 20, 22, 24]}
+        />
+
+        {/* 5. Integrated Regional Operations & State Portals Section */}
+        <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
+          <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-2)' }}>
+            <div>
+              <span className="ax-card__eyebrow" style={{ color: 'var(--ax-accent)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
+                Integrated Regional Operations & State Portals
+              </span>
+              <h2 className="ax-card__title" style={{ fontSize: 'var(--ax-text-lg)', margin: 0 }}>
+                State-Wise Operations & Project Workflows
+              </h2>
+            </div>
+            <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill" style={{ fontSize: 'var(--ax-text-xs)' }}>
+              Contractor Mode: <b>Direct State Access</b>
+            </span>
+          </div>
+        </div>
+
+        {/* State Operation Workflow Cards (Exact DLE Card Layout) */}
+        {STATE_SUMMARIES.map((st) => (
+          <div key={st.state} className="ax-card ax-col--4" style={{ borderRadius: 'var(--ax-radius-lg)', background: 'var(--ax-bg-surface)' }}>
+            <div className="ax-card__header" style={{ padding: '14px 16px 10px 16px', borderBottom: '1px solid var(--ax-border-subtle)' }}>
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow" style={{ color: 'var(--ax-accent)', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Regional Operations
+                </span>
+                <h3 className="ax-card__title" style={{ fontSize: '15px', margin: 0 }}>
+                  {st.state}
+                </h3>
+              </div>
+              <span className="ax-badge ax-badge--soft ax-badge--accent ax-badge--pill" style={{ fontSize: '11px', fontWeight: 700 }}>
+                {st.totalSites.toLocaleString('en-IN')} Sites
+              </span>
+            </div>
+
+            <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+                <span style={{ color: 'var(--ax-text-muted)' }}>Active Installations:</span>
+                <strong style={{ color: 'var(--ax-viz-emerald)' }}>{st.activeInstallations}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+                <span style={{ color: 'var(--ax-text-muted)' }}>Verified Surveys:</span>
+                <strong style={{ color: 'var(--ax-viz-cyan)' }}>{st.surveysDone}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+                <span style={{ color: 'var(--ax-text-muted)' }}>AMC Maintenance:</span>
+                <strong style={{ color: 'var(--ax-viz-amber)' }}>{st.amcUnits}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+                <span style={{ color: 'var(--ax-text-muted)' }}>Open Complaints:</span>
+                <strong style={{ color: 'var(--ax-viz-red)' }}>{st.complaints}</strong>
+              </div>
+
+              {/* Progress bar */}
+              <div style={{ marginTop: '4px' }}>
+                <div style={{ height: '6px', background: 'var(--ax-border-subtle)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{
+                    width: `${Math.round((st.activeInstallations / st.totalSites) * 100)}%`,
+                    height: '100%',
+                    background: 'var(--ax-accent)',
+                    borderRadius: '3px',
+                  }} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--ax-text-subtle)', marginTop: '4px' }}>
+                  <span>Execution Progress</span>
+                  <span>{Math.round((st.activeInstallations / st.totalSites) * 100)}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="ax-card__footer" style={{ padding: '10px 16px', borderTop: '1px solid var(--ax-border-subtle)', background: '#f8fafc' }}>
+              <button
+                type="button"
+                className="ax-btn ax-btn--ghost ax-btn--sm"
+                style={{ width: '100%', justifyContent: 'center', fontWeight: 600, fontSize: '12px', color: 'var(--ax-accent)' }}
+                onClick={() => {
+                  setSelectedState(st.state);
+                  if (st.state === 'Uttar Pradesh') navigate('/up/survey/ssl/view-data');
+                  else if (st.state === 'Punjab') navigate('/v/punjab/ssl/installation/dashboard');
+                  else if (st.state === 'Jammu & Kashmir') navigate('/jammu/installation/srt-70mw/dashboard');
+                  else navigate('/assam/swp/dashboard');
+                }}
+              >
+                Open {st.state} Modules →
+              </button>
+            </div>
+          </div>
+        ))}
+
+        {/* 6. Charts Section: State Distribution & Status Donut */}
+        <div className="ax-card ax-col--6" style={{ borderRadius: 'var(--ax-radius-lg)', background: 'var(--ax-bg-surface)' }}>
+          <div className="ax-card__header" style={{ padding: '14px 18px', borderBottom: '1px solid var(--ax-border-subtle)' }}>
+>>>>>>> 70f527ba60f555fe6ad1fa61874f359bd66bf9d7
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Distribution Analytics</span>
+              <h2 className="ax-card__title">State-Wise Work Order Distribution</h2>
+              <p className="ax-card__subtitle">{num(visibleStateSummaries.reduce((a, s) => a + s.totalSites, 0))} sites across {visibleStateSummaries.length} states</p>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0, minHeight: chartH }}>
+            <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
+              <ApexChart
+                key={`state-${chartH}`}
+                type="bar"
+                height={chartH}
+                legend="none"
+                ariaLabel="Total sites per state"
+                series={[{ name: 'Total Sites', data: visibleStateSummaries.map((s) => s.totalSites) }]}
+                apex={{
+                  colors: [LIGHT_BLUE, LIGHT_GREEN, LIGHT_AMBER, '#ef6a6a', '#a78bfa', '#38bdf8', '#fb923c', '#4ade80', '#f43f5e'],
+                  plotOptions: { bar: { borderRadius: 6, columnWidth: '45%', distributed: true } },
+                  dataLabels: { enabled: false },
+                  xaxis: { categories: visibleStateSummaries.map((s) => s.state), labels: { style: { fontSize: '11px' } } },
+                  yaxis: { min: 0, forceNiceScale: true, labels: { style: { fontSize: '11px' } } },
+                  legend: { show: false },
+                }}
+              />
+            </Suspense>
+          </div>
+        </section>
+
+        <StatusDonutCard
+          eyebrow="Status Breakdown"
+          title="Operations Status Overview"
+          totalLabel="Items"
+          total={donutTotal}
+          labels={['Active Install', 'Surveys Done', 'AMC Lights', 'Complaints']}
+          series={donutSeries}
+          colors={[LIGHT_GREEN, LIGHT_BLUE, LIGHT_AMBER, '#ef6a6a']}
+          donutH={donutH}
+          items={[
+            { label: 'Active Install', sub: 'Solar installations active', v: donutSeries[0], color: LIGHT_GREEN },
+            { label: 'Surveys Done', sub: 'Verified survey records', v: donutSeries[1], color: LIGHT_BLUE },
+            { label: 'AMC Lights', sub: 'Maintenance SLA', v: donutSeries[2], color: LIGHT_AMBER },
+            { label: 'Complaints', sub: 'Pending field claims', v: donutSeries[3], color: '#ef6a6a' },
+          ]}
+        />
+
+        {/* State portals */}
+        <div className="ax-col--12">
+          <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-2)' }}>
+            <h4 style={sectionHeadStyle}>Integrated Regional Operations &amp; State Portals</h4>
+            <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill">Contractor Mode: <b>Direct State Access</b></span>
+          </div>
+        </div>
+
+        {visibleStateSummaries.map((st) => {
+          const pct = Math.round((st.activeInstallations / st.totalSites) * 100);
+          return (
+            <section key={st.state} className="ax-card ax-col--3" role="region" aria-label={`${st.state} operations`}>
+              <div className="ax-card__header">
+                <div className="ax-card__titles" style={{ minWidth: 0 }}>
+                  <span className="ax-card__eyebrow">Regional Operations</span>
+                  <h2 className="ax-card__title">{st.state}</h2>
+                </div>
+                <span className="ax-badge ax-badge--soft ax-badge--accent ax-badge--pill" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{num(st.totalSites)} Sites</span>
+              </div>
+              <div className="ax-card__body" style={{ paddingTop: 0, display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
+                {[
+                  { l: 'Active Installations', v: st.activeInstallations, c: 'var(--ax-viz-emerald)' },
+                  { l: 'Verified Surveys', v: st.surveysDone, c: 'var(--ax-viz-cyan)' },
+                  { l: 'AMC Maintenance', v: st.amcUnits, c: 'var(--ax-viz-amber)' },
+                  { l: 'Open Complaints', v: st.complaints, c: 'var(--ax-viz-red)' },
+                ].map((r) => (
+                  <div key={r.l} className="ax-cluster" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                    <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>{r.l}</span>
+                    <b className="ax-num" style={{ color: r.c }}>{num(r.v)}</b>
+                  </div>
+                ))}
+                <div>
+                  <div className="ax-cluster" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>Execution Progress</span>
+                    <span className="ax-num" style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{pct}%</span>
+                  </div>
+                  <div className="ax-progress ax-progress--sm"><div className="ax-progress__track"><div className="ax-progress__fill" style={{ width: `${pct}%`, background: 'var(--ax-accent)' }} /></div></div>
+                </div>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+>>>>>>> 240ad63992632e529071a8616119fadf9765efd7
                 <button
                   key={key}
                   type="button"

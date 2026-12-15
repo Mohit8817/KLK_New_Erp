@@ -7,7 +7,10 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+<<<<<<< HEAD
   type CSSProperties,
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -424,6 +427,7 @@ export function UP_Installation_Resco_InstallSite() {
   };
 
   // Detect current GPS coordinates
+<<<<<<< HEAD
   const fetchGPS = (silent = false) => {
     if (!navigator.geolocation) {
       if (!silent) setErrorMsg('Geolocation is not supported by your browser.');
@@ -431,6 +435,15 @@ export function UP_Installation_Resco_InstallSite() {
     }
     setLocating(true);
     if (!silent) setErrorMsg(null);
+=======
+  const fetchGPS = () => {
+    if (!navigator.geolocation) {
+      setErrorMsg('Geolocation is not supported by your browser.');
+      return;
+    }
+    setLocating(true);
+    setErrorMsg(null);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setFormData((prev) => ({
@@ -443,7 +456,11 @@ export function UP_Installation_Resco_InstallSite() {
         setLocating(false);
       },
       (err) => {
+<<<<<<< HEAD
         if (!silent) setErrorMsg(`GPS Error: ${err.message}`);
+=======
+        setErrorMsg(`GPS Error: ${err.message}`);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -463,7 +480,11 @@ export function UP_Installation_Resco_InstallSite() {
   };
 
   // Client-side validation
+<<<<<<< HEAD
   const validate = (): Record<string, string> => {
+=======
+  const validate = () => {
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     const errs: Record<string, string> = {};
 
     if (!selectedSiteId.trim()) {
@@ -516,11 +537,20 @@ export function UP_Installation_Resco_InstallSite() {
     setSuccessMsg(null);
     setErrorMsg(null);
 
+<<<<<<< HEAD
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       const missingMsg = formatMissingRequiredMsg(validationErrors);
       setErrorMsg(missingMsg);
       setTimeout(() => scrollToFirstError(), 50);
+=======
+    if (!validate()) {
+      setErrorMsg('Please fill in all mandatory fields marked with *.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => {
+        document.querySelector('.is-invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       return;
     }
 
@@ -583,8 +613,12 @@ export function UP_Installation_Resco_InstallSite() {
           navigate('/v/up/resco-view-install-site');
         }, 1500);
       } else {
+<<<<<<< HEAD
         const extracted = extractBackendError(res, 'Failed to submit installation.');
         const mappedErrors: Record<string, string> = { ...extracted.fieldErrors };
+=======
+        const mappedErrors: Record<string, string> = {};
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
         const keyMap: Record<string, string> = {
           id: 'site_id',
           resco_id: 'site_id',
@@ -615,12 +649,19 @@ export function UP_Installation_Resco_InstallSite() {
           loger_image: 'loger_image',
         };
 
+<<<<<<< HEAD
         if (res.errors && typeof res.errors === 'object') {
+=======
+        let summary = res.message || 'Failed to submit installation.';
+        if (res.errors && typeof res.errors === 'object') {
+          const msgs: string[] = [];
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           for (const [k, v] of Object.entries(res.errors)) {
             const firstMsg = Array.isArray(v) ? String(v[0] ?? '') : String(v ?? '');
             if (firstMsg) {
               const targetKey = keyMap[k] || k;
               mappedErrors[targetKey] = firstMsg;
+<<<<<<< HEAD
             }
           }
         }
@@ -641,6 +682,28 @@ export function UP_Installation_Resco_InstallSite() {
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+=======
+              msgs.push(firstMsg);
+            }
+          }
+          if (Object.keys(mappedErrors).length > 0) {
+            setFieldErrors((prev) => ({ ...prev, ...mappedErrors }));
+          }
+          if (msgs.length > 0) {
+            summary = `${summary}: ${msgs.join(' | ')}`;
+          }
+        }
+
+        setErrorMsg(summary);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => {
+          document.querySelector('.is-invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Server error occurred while submitting installation.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
     } finally {
       setSubmitting(false);
     }
@@ -986,30 +1049,44 @@ export function UP_Installation_Resco_InstallSite() {
                   id="up-inst-lat"
                   label="Latitude"
                   required
+<<<<<<< HEAD
                   readOnly={true}
                   style={{ cursor: 'not-allowed', backgroundColor: 'var(--ax-surface-subtle, #f8fafc)' }}
                   placeholder="Auto-detected GPS Latitude"
                   value={formData.latitude}
                   onChange={() => {}}
                   error={fieldErrors.latitude}
+=======
+                  placeholder="Enter Latitude"
+                  {...f('latitude')}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 />
                 <FloatingInput
                   id="up-inst-lng"
                   label="Longitude"
                   required
+<<<<<<< HEAD
                   readOnly={true}
                   style={{ cursor: 'not-allowed', backgroundColor: 'var(--ax-surface-subtle, #f8fafc)' }}
                   placeholder="Auto-detected GPS Longitude"
                   value={formData.longitude}
                   onChange={() => {}}
                   error={fieldErrors.longitude}
+=======
+                  placeholder="Enter Longitude"
+                  {...f('longitude')}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                 />
                 <div>
                   <button
                     type="button"
                     className="ax-btn ax-btn--secondary up-gps-cell"
                     style={{ width: '100%' }}
+<<<<<<< HEAD
                     onClick={() => fetchGPS(false)}
+=======
+                    onClick={fetchGPS}
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
                     disabled={locating}
                   >
                     <svg
@@ -1179,7 +1256,10 @@ function FloatingInput({
   type = 'text',
   required,
   readOnly,
+<<<<<<< HEAD
   style,
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   maxLength,
   placeholder = ' ',
   value,

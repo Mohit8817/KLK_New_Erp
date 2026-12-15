@@ -793,7 +793,11 @@ export function BiharSSLAMCStatusView() {
         setAllSites([]);
       }
     } catch (err: any) {
+<<<<<<< HEAD
       console.error('[BiharSSLAMCStatusView] Failed to fetch data:', err);
+=======
+      console.error('[BiharSSLAMCStatusView] Failed to fetch status view:', err);
+>>>>>>> acd8d1305651a78651d04b9ee09ac146af525974
       setAllSites([]);
     } finally {
       setLoading(false);

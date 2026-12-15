@@ -5,7 +5,10 @@ import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { getMediaUrl, getUpMediaCandidates } from '../../up-services';
 import { UP_MODAL_CSS, DetailSectionCard, AttachmentCardGrid } from './UpComplaintModalUI';
+<<<<<<< HEAD
 import { authService } from '../../../../../services/authService';
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 import {
   Pagination,
   usePagination,

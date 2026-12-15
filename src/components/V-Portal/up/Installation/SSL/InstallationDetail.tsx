@@ -37,7 +37,10 @@ const X_ICON = (
 
 const DASH = '—';
 const txt = (v: unknown) => (v === null || v === undefined || String(v).trim() === '' ? DASH : String(v));
+<<<<<<< HEAD
 const num = (v: unknown) => Number(v ?? 0).toLocaleString('en-IN');
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
@@ -534,6 +537,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-export-toolbar { gap: 4px; }
   }
 
+<<<<<<< HEAD
   .solar-erp-page .ssl-kpi-row-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -575,6 +579,27 @@ const PAGE_CSS = `
   @media (max-width: 420px) {
     .solar-erp-page .srt-kpi-grid { grid-template-columns: 1fr; }
   }
+=======
+  .solar-erp-page .srt-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+    margin-top: 4px;
+  }
+  @media (max-width: 1360px) {
+    .solar-erp-page .srt-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 960px) {
+    .solar-erp-page .srt-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .solar-erp-page .srt-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 420px) {
+    .solar-erp-page .srt-kpi-grid { grid-template-columns: 1fr; }
+  }
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
 `;
 
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
@@ -1015,6 +1040,7 @@ export function UP_Installation_SSL_InstallationDetail() {
         </div>
       )}
 
+<<<<<<< HEAD
       {/* ── 5 Grouped KPI Cards (Row 1: 3 cards, Row 2: 2 cards spanning full width) ── */}
       <div className="ssl-kpi-row-3">
         {/* 1. Lights (Total / Installed / Pending) */}
@@ -1056,10 +1082,50 @@ export function UP_Installation_SSL_InstallationDetail() {
               <line x1="9" y1="18" x2="15" y2="18" />
               <line x1="10" y1="22" x2="14" y2="22" />
               <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+=======
+      {/* ── 14 KPI Stat Cards (Goa SRT compact grid pattern, bound to all install_details fields) ── */}
+      <div className="srt-kpi-grid">
+        <KpiCard
+          tone="accent"
+          label="Total Assigned Lights"
+          value={loading ? '…' : Number(counts.total ?? 0).toLocaleString('en-IN')}
+          sub="Total assigned lights"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <path d="M8 9h8M8 13h8M8 17h5" />
             </svg>
           }
         />
 
+        <KpiCard
+          tone="emerald"
+          label="Complete Lights"
+          value={loading ? '…' : Number(counts.complete ?? 0).toLocaleString('en-IN')}
+          sub="Installation completed"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="amber"
+          label="Pending"
+          value={loading ? '…' : Number(counts.pending ?? 0).toLocaleString('en-IN')}
+          sub="Installation pending"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
+            </svg>
+          }
+        />
+
+<<<<<<< HEAD
         {/* 2. Verification Status (Approved / Pending / Rejected) */}
         <KpiCard
           tone="cyan"
@@ -1098,10 +1164,22 @@ export function UP_Installation_SSL_InstallationDetail() {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               <path d="m9 12 2 2 4-4" />
+=======
+        <KpiCard
+          tone="cyan"
+          label="Verify Approved"
+          value={loading ? '…' : Number(counts.verify_approved ?? 0).toLocaleString('en-IN')}
+          sub="Verified & approved"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="9 12 11 14 15 10" />
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             </svg>
           }
         />
 
+<<<<<<< HEAD
         {/* 3. Claim Status (Applicable / Submit / Not Applicable) */}
         <KpiCard
           tone="violet"
@@ -1136,6 +1214,41 @@ export function UP_Installation_SSL_InstallationDetail() {
             )
           }
           sub="Applicable / Submit / Not Applicable"
+=======
+        <KpiCard
+          tone="amber"
+          label="Verify Pending"
+          value={loading ? '…' : Number(counts.verify_pending ?? 0).toLocaleString('en-IN')}
+          sub="Awaiting verification"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="danger"
+          label="Verify Rejected"
+          value={loading ? '…' : Number(counts.verify_reject ?? 0).toLocaleString('en-IN')}
+          sub="Inspection rejected"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="cyan"
+          label="Claim Applicable"
+          value={loading ? '…' : Number(counts.claim_applicable ?? 0).toLocaleString('en-IN')}
+          sub="Eligible for claim"
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
           icon={
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -1145,6 +1258,7 @@ export function UP_Installation_SSL_InstallationDetail() {
             </svg>
           }
         />
+<<<<<<< HEAD
       </div>
 
       <div className="ssl-kpi-row-2">
@@ -1186,10 +1300,24 @@ export function UP_Installation_SSL_InstallationDetail() {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10" />
               <polyline points="9 12 11 14 15 10" />
+=======
+
+        <KpiCard
+          tone="violet"
+          label="Claim Raised"
+          value={loading ? '…' : Number(claimRaisedCount).toLocaleString('en-IN')}
+          sub="Invoices lodged"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             </svg>
           }
         />
 
+<<<<<<< HEAD
         {/* 5. Payment Status (Complete / Pending) */}
         <KpiCard
           tone="amber"
@@ -1221,6 +1349,83 @@ export function UP_Installation_SSL_InstallationDetail() {
               <circle cx="12" cy="12" r="10" />
               <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
               <path d="M12 6v2m0 8v2" />
+=======
+        <KpiCard
+          tone="amber"
+          label="Claim N/A"
+          value={loading ? '…' : Number(counts.claim_not_applicable ?? 0).toLocaleString('en-IN')}
+          sub="Not eligible for claim"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="emerald"
+          label="Claim Approved"
+          value={loading ? '…' : Number(counts.claim_verify_approved ?? 0).toLocaleString('en-IN')}
+          sub="Claims verified & approved"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 11 12 14 22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="amber"
+          label="Claim Verify Pending"
+          value={loading ? '…' : Number(counts.claim_verify_pending ?? 0).toLocaleString('en-IN')}
+          sub="Claims awaiting review"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 14 14" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="danger"
+          label="Claim Rejected"
+          value={loading ? '…' : Number(counts.claim_verify_reject ?? 0).toLocaleString('en-IN')}
+          sub="Claims rejected"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="emerald"
+          label="Payment Complete"
+          value={loading ? '…' : Number(counts.payment_complete ?? 0).toLocaleString('en-IN')}
+          sub="Payment disbursed"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          }
+        />
+
+        <KpiCard
+          tone="amber"
+          label="Payment Pending"
+          value={loading ? '…' : Number(counts.payment_pending ?? 0).toLocaleString('en-IN')}
+          sub="Awaiting disbursement"
+          icon={
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
             </svg>
           }
         />

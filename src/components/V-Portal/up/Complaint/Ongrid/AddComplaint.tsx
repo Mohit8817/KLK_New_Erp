@@ -16,9 +16,12 @@ import {
   opts,
   getTodayFormatted,
   formatDateForInput,
+<<<<<<< HEAD
   extractBackendError,
   formatMissingRequiredMsg,
   scrollToFirstError,
+=======
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
   type SectionItem,
 } from '../CommonSharedComplaints';
 
@@ -287,11 +290,19 @@ export function UPComplaintOngridAdd() {
     e.preventDefault();
     setToast(null);
 
+<<<<<<< HEAD
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       const missingMsg = formatMissingRequiredMsg(validationErrors);
       setToast({ type: 'error', message: missingMsg });
       setTimeout(() => scrollToFirstError(), 50);
+=======
+    if (!validate()) {
+      setToast({ type: 'error', message: 'Please correct the highlighted errors before submitting.' });
+      setTimeout(() => {
+        document.querySelector('.is-invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       return;
     }
 
@@ -352,12 +363,17 @@ export function UPComplaintOngridAdd() {
         if (mapped.ogid && !mapped.beneficiary_name) {
           mapped.beneficiary_name = mapped.ogid;
         }
+<<<<<<< HEAD
         if (mapped.sms && !mapped.send_sms) {
           mapped.send_sms = mapped.sms;
         }
         setFieldErrors((prev) => ({ ...prev, ...mapped }));
         setToast({ type: 'error', message: extracted.message });
         setTimeout(() => scrollToFirstError(), 50);
+=======
+        setToast({ type: 'error', message: res.message || (isEdit ? 'Update failed. Please check form data.' : 'Submission failed. Please check form data.') });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+>>>>>>> d7bc98c2b23035babbf083c5cd5df754c1f81355
       }
     } catch (errAny: any) {
       const extracted = extractBackendError(errAny, 'Network error occurred during submission.');
