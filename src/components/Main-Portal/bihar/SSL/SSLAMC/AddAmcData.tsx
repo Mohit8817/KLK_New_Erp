@@ -1,8 +1,64 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { BIHAR_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { mainPortalService, resolveMainPortalMediaUrl } from '../../../shared/mainPortalService';
+
+// CSS: Unified Single-Card Layout with Floating Labels & Section Dividers (same as Bihar SRT design)
+const SINGLE_CARD_FORM_CSS = `
+.mp-single-card-form .ax-card { border: 1px solid var(--ax-border); border-radius: var(--ax-radius-xl); background: var(--ax-surface-solid); box-shadow: var(--ax-shadow-sm); overflow: hidden; }
+.mp-single-card-form .ax-card__header { padding: var(--ax-space-5) var(--ax-space-6); border-bottom: 1px solid var(--ax-border-subtle); background: var(--ax-surface-subtle); display: flex; flex-direction: column; gap: var(--ax-space-4); }
+.mp-single-card-form .ax-card__body { padding: var(--ax-space-6); }
+
+.mp-section-pills { display: flex; gap: var(--ax-space-2); overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.mp-section-pill-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--ax-radius-pill); font-size: var(--ax-text-xs); font-weight: 500; white-space: nowrap; background: var(--ax-surface-solid); border: 1px solid var(--ax-border); color: var(--ax-text); cursor: pointer; transition: all var(--ax-motion-fast) var(--ax-ease-standard); text-decoration: none; }
+.mp-section-pill-btn:hover { border-color: var(--ax-accent); color: var(--ax-accent); background: color-mix(in srgb, var(--ax-accent) 6%, var(--ax-surface-solid)); }
+.mp-section-pill-btn .pill-num { width: 18px; height: 18px; border-radius: 50%; background: var(--ax-surface-subtle); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+
+.mp-section-block { padding-top: var(--ax-space-2); scroll-margin-top: 80px; }
+.mp-section-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--ax-space-2); margin-bottom: var(--ax-space-5); padding-bottom: var(--ax-space-3); border-bottom: 1px solid var(--ax-border-subtle); }
+.mp-section-title-wrap { display: flex; flex-direction: column; gap: 4px; }
+.mp-section-divider { border: 0; border-top: 1px dashed var(--ax-border); margin: var(--ax-space-8) 0 var(--ax-space-6); }
+
+.ax-float { position: relative; width: 100%; }
+.ax-float__input { width: 100%; height: 46px; padding: 12px 14px 4px 14px; font-size: var(--ax-text-sm); background: var(--ax-surface-solid); border: 1px solid var(--ax-border); border-radius: var(--ax-radius-md); color: var(--ax-text); outline: none; transition: border-color var(--ax-motion-fast) var(--ax-ease-standard), box-shadow var(--ax-motion-fast) var(--ax-ease-standard); }
+.ax-float__input::placeholder { color: transparent; }
+.ax-float__input:focus { border-color: var(--ax-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 20%, transparent); }
+.ax-float__input[readonly] { background: var(--ax-surface-subtle); }
+.ax-float__input:disabled { opacity: .7; cursor: not-allowed; background: var(--ax-surface-subtle); }
+
+.ax-float__label { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); margin: 0; padding: 0 4px; font-size: var(--ax-text-sm); color: var(--ax-text-subtle); background: var(--ax-surface-solid); border-radius: var(--ax-radius-xs); pointer-events: none; transition: top var(--ax-motion-fast) var(--ax-ease-standard), font-size var(--ax-motion-fast) var(--ax-ease-standard), color var(--ax-motion-fast) var(--ax-ease-standard); z-index: 2; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+
+.ax-float__input:focus + .ax-float__label,
+.ax-float__input:not(:placeholder-shown) + .ax-float__label,
+.ax-float--select .ax-float__label,
+.ax-float--file .ax-float__label { top: 0; transform: translateY(-50%); font-size: var(--ax-text-2xs); font-weight: 500; color: var(--ax-text-muted); }
+.ax-float__input:focus + .ax-float__label { color: var(--ax-accent); }
+
+.ax-float__input.is-invalid { border-color: var(--ax-danger-500) !important; }
+.ax-float__input.is-invalid:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-danger-500) 24%, transparent) !important; }
+.ax-float__input.is-invalid + .ax-float__label { color: var(--ax-danger-500) !important; }
+
+.ax-float--area .ax-float__input { height: auto; min-height: 84px; padding-top: 18px; resize: vertical; }
+.ax-float--area .ax-float__label { top: 18px; transform: none; }
+.ax-float--area .ax-float__input:focus + .ax-float__label,
+.ax-float--area .ax-float__input:not(:placeholder-shown) + .ax-float__label { top: 0; transform: translateY(-50%); }
+
+.ax-field-feedback { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: var(--ax-text-2xs); min-height: 16px; }
+.ax-field-feedback--error { color: var(--ax-danger-500); }
+
+.mp-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--ax-space-4); }
+@media (min-width: 1024px) { .mp-form-grid--3col { grid-template-columns: repeat(3, 1fr); } }
+.mp-form-col-span-full { grid-column: 1 / -1; }
+@media (min-width: 1024px) { .mp-form-col-span-2 { grid-column: span 2; } }
+.mp-gps-cell { height: 46px; }
+
+.mp-form-sticky-bar { position: sticky; bottom: var(--ax-space-4); z-index: 30; margin-top: var(--ax-space-6); padding: var(--ax-space-3) var(--ax-space-5); background: var(--ax-surface-solid); border: 1px solid var(--ax-border); border-radius: var(--ax-radius-xl); box-shadow: var(--ax-shadow-lg); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ax-space-3); backdrop-filter: blur(12px); }
+
+@keyframes mp-spin { to { transform: rotate(360deg); } }
+`;
+
+type Option = { value: string; label: string };
 
 const extractSerials = (res: any): string[] => {
   const raw = res?.data ?? res?.serials ?? res;
@@ -18,8 +74,30 @@ const extractSerials = (res: any): string[] => {
     .filter(Boolean);
 };
 
+const INITIAL_FORM = {
+  state: '',
+  district: '',
+  block: '',
+  ward_no: '',
+  latitude: '',
+  longitude: '',
+  pole_no: '',
+  beneficiary_name: '',
+  battery_serial: '',
+  luminary_serial: '',
+  panel_serial: '',
+  sim_no: '',
+};
+type FormKey = keyof typeof INITIAL_FORM;
+
+const SECTIONS = [
+  { id: 'sec-1', num: '1', title: 'आवेदन संख्या' },
+  { id: 'sec-2', num: '2', title: 'स्थान विवरण' },
+  { id: 'sec-3', num: '3', title: 'पोल व उपकरण विवरण' },
+  { id: 'sec-4', num: '4', title: 'तस्वीर' },
+];
+
 export default function MainPortalPage() {
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const [serialSearch, setSerialSearch] = useState('');
   const [serialOptions, setSerialOptions] = useState<string[]>([]);
   const [selectedSerial, setSelectedSerial] = useState('');
@@ -28,23 +106,20 @@ export default function MainPortalPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [recordId, setRecordId] = useState('');
-  const [stateVal, setStateVal] = useState('');
-  const [district, setDistrict] = useState('');
-  const [block, setBlock] = useState('');
-  const [wardNo, setWardNo] = useState('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
-  const [poleNo, setPoleNo] = useState('');
-  const [beneficiaryName, setBeneficiaryName] = useState('');
-  const [batterySerial, setBatterySerial] = useState('');
-  const [luminarySerial, setLuminarySerial] = useState('');
-  const [panelSerial, setPanelSerial] = useState('');
-  const [simNo, setSimNo] = useState('');
+  const [formData, setFormData] = useState({ ...INITIAL_FORM });
   const [oldImagePath, setOldImagePath] = useState('');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
 
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+
+  const setField = (name: FormKey, value: string) => setFormData((prev) => ({ ...prev, [name]: value }));
+  const f = (name: FormKey) => ({ value: formData[name], onChange: (v: string) => setField(name, v) });
+
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   useEffect(() => {
     let active = true;
@@ -54,7 +129,7 @@ export default function MainPortalPage() {
         const res = await mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SSL_AMC.actions.serials);
         if (active) setSerialOptions(extractSerials(res));
       } catch (err: any) {
-        if (active) setError(err?.message || 'Failed to load serial numbers.');
+        if (active) setErrorMsg(err?.message || 'Failed to load serial numbers.');
       } finally {
         if (active) setLoadingSerials(false);
       }
@@ -73,22 +148,12 @@ export default function MainPortalPage() {
 
   const handleSelectSerial = async (serial: string) => {
     setSelectedSerial(serial);
-    setError('');
-    setSuccess('');
+    setErrorMsg('');
+    setSuccessMsg('');
+    setValidationErrors({});
     if (!serial) {
       setRecordId('');
-      setStateVal('');
-      setDistrict('');
-      setBlock('');
-      setWardNo('');
-      setLatitude('');
-      setLongitude('');
-      setPoleNo('');
-      setBeneficiaryName('');
-      setBatterySerial('');
-      setLuminarySerial('');
-      setPanelSerial('');
-      setSimNo('');
+      setFormData({ ...INITIAL_FORM });
       setOldImagePath('');
       return;
     }
@@ -98,75 +163,89 @@ export default function MainPortalPage() {
       const res = await mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SSL_AMC.actions.fetchRecords(serial));
       const rec = Array.isArray(res?.data) ? res.data[0] : res?.data ?? res?.record ?? res;
       if (!rec || typeof rec !== 'object') {
-        setError('Record not found for selected serial number.');
+        setErrorMsg('Record not found for selected serial number.');
         return;
       }
       setRecordId(String(rec.id ?? ''));
-      setStateVal(String(rec.state ?? ''));
-      setDistrict(String(rec.district ?? ''));
-      setBlock(String(rec.block ?? ''));
-      setWardNo(String(rec.ward_no ?? ''));
-      setLatitude(String(rec.latitude ?? ''));
-      setLongitude(String(rec.longitude ?? ''));
-      setPoleNo(String(rec.pole_i_no ?? rec.pole_no ?? ''));
-      setBeneficiaryName(String(rec.family_member_name ?? rec.beneficiary_name ?? ''));
-      setBatterySerial(String(rec.battery_serial ?? ''));
-      setLuminarySerial(String(rec.luminary_serial ?? ''));
-      setPanelSerial(String(rec.panel_serial ?? ''));
-      setSimNo(String(rec.sim_no ?? ''));
+      setFormData({
+        state: String(rec.state ?? ''),
+        district: String(rec.district ?? ''),
+        block: String(rec.block ?? ''),
+        ward_no: String(rec.ward_no ?? ''),
+        latitude: String(rec.latitude ?? ''),
+        longitude: String(rec.longitude ?? ''),
+        pole_no: String(rec.pole_i_no ?? rec.pole_no ?? ''),
+        beneficiary_name: String(rec.family_member_name ?? rec.beneficiary_name ?? ''),
+        battery_serial: String(rec.battery_serial ?? ''),
+        luminary_serial: String(rec.luminary_serial ?? ''),
+        panel_serial: String(rec.panel_serial ?? ''),
+        sim_no: String(rec.sim_no ?? ''),
+      });
       setOldImagePath(String(rec.photo_url ?? rec.photo ?? ''));
     } catch (err: any) {
-      setError(err?.message || 'Failed to fetch SSL AMC record.');
+      setErrorMsg(err?.message || 'Failed to fetch SSL AMC record.');
     } finally {
       setLoadingRecord(false);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSuccessMsg('');
+    setErrorMsg('');
     if (!recordId) {
-      setError('कृपया पहले लाभार्थी आवेदन संख्या चुनें।');
+      setValidationErrors({ serial: 'कृपया पहले लाभार्थी आवेदन संख्या चुनें।' });
+      setErrorMsg('कृपया पहले लाभार्थी आवेदन संख्या चुनें।');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    setValidationErrors({});
     setSubmitting(true);
-    setError('');
-    setSuccess('');
     try {
       const fd = new FormData();
       fd.append('id', recordId);
-      fd.append('pole_i_no', poleNo);
-      fd.append('family_member_name', beneficiaryName);
-      fd.append('battery_serial', batterySerial);
-      fd.append('luminary_serial', luminarySerial);
-      fd.append('panel_serial', panelSerial);
-      fd.append('sim_no', simNo);
-      fd.append('latitude', latitude);
-      fd.append('longitude', longitude);
+      fd.append('pole_i_no', formData.pole_no);
+      fd.append('family_member_name', formData.beneficiary_name);
+      fd.append('battery_serial', formData.battery_serial);
+      fd.append('luminary_serial', formData.luminary_serial);
+      fd.append('panel_serial', formData.panel_serial);
+      fd.append('sim_no', formData.sim_no);
+      fd.append('latitude', formData.latitude);
+      fd.append('longitude', formData.longitude);
       if (photoFile) {
         fd.append('photo', photoFile);
       }
 
       const res = await mainPortalService.submitForm(BIHAR_MAIN_APIS.SSL_AMC.update!, fd, 'POST');
-      setSuccess(res?.message || 'SSL AMC details updated successfully.');
+      setSuccessMsg(res?.message || 'SSL AMC details updated successfully.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setPhotoFile(null);
-      if (fileRef.current) fileRef.current.value = '';
       if (selectedSerial) {
         await handleSelectSerial(selectedSerial);
+        setSuccessMsg(res?.message || 'SSL AMC details updated successfully.');
       }
     } catch (err: any) {
-      setError(err?.message || 'Failed to update SSL AMC details.');
+      setErrorMsg(err?.message || 'Failed to update SSL AMC details.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmitting(false);
     }
   };
 
   const oldImageUrl = resolveMainPortalMediaUrl(oldImagePath);
+  const serialSelectOptions: Option[] = filteredSerials.map((s) => ({ value: s, label: s }));
 
   return (
-    <div className="ax-page">
+    <div className="mp-single-card-form">
+      <style>{SINGLE_CARD_FORM_CSS}</style>
+
       <PageHead
         title="SSL Pole Add Form"
-        subtitle="Update Bihar SSL AMC pole and equipment details"
+        subtitle={
+          <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
+            Update Bihar SSL AMC pole and equipment details
+          </span>
+        }
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
           { label: 'Bihar', href: '/state/bihar' },
@@ -174,210 +253,501 @@ export default function MainPortalPage() {
           { label: 'Add AMC Data' },
         ]}
         actions={
-          <Link to="/main-portal/bihar/ssl/amc/view" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-            View AMCSSL Data
+          <Link to="/main-portal/bihar/ssl/amc/view" className="ax-btn ax-btn--secondary ax-btn--pill">
+            <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" /></svg>
+            <span className="ax-btn__label">View AMCSSL Data</span>
           </Link>
         }
       />
 
-      {error && (
-        <div className="ax-alert ax-alert--danger" style={{ marginBottom: 16 }}>
-          <div className="ax-alert__text">{error}</div>
-        </div>
-      )}
-
-      {success && (
-        <div className="ax-alert ax-alert--success" style={{ marginBottom: 16 }}>
-          <div className="ax-alert__text">{success}</div>
-        </div>
-      )}
-
-      <section className="ax-card" aria-label="SSL Pole Add Form">
-        <div className="ax-card__header">
-          <div className="ax-card__titles">
-            <h2 className="ax-card__title">SSL Pole Add Form</h2>
-            <p className="ax-card__subtitle">लाभार्थी आवेदन संख्या चुनें और विवरण अपडेट करें</p>
+      {/* Success Banner */}
+      {successMsg && (
+        <div className="ax-alert ax-alert--success" role="status" style={{ marginBottom: 'var(--ax-space-6)' }}>
+          <span className="ax-alert__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5l10 -10" /></svg>
+          </span>
+          <div className="ax-alert__content">
+            <h3 className="ax-alert__title" style={{ fontSize: 'var(--ax-text-base)', fontWeight: 600 }}>{successMsg}</h3>
           </div>
         </div>
+      )}
 
-        <form onSubmit={handleSubmit} style={{ padding: '20px' }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: 16,
-              marginBottom: 20,
-            }}
-          >
-            <div className="ax-field" style={{ gridColumn: '1 / -1' }}>
-              <label className="ax-label" htmlFor="amcssl-serial-select">
-                लाभार्थी आवेदन संख्या खोजें
-              </label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <input
-                  type="text"
-                  className="ax-input"
-                  style={{ flex: '1 1 220px' }}
+      {/* Error Banner */}
+      {errorMsg && (
+        <div className="ax-alert ax-alert--danger" role="alert" style={{ marginBottom: 'var(--ax-space-6)' }}>
+          <span className="ax-alert__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" /><path d="M12 16h.01" /></svg>
+          </span>
+          <div className="ax-alert__content">
+            <h4 className="ax-alert__title" style={{ fontWeight: 600 }}>{errorMsg}</h4>
+          </div>
+        </div>
+      )}
+
+      {/* Main Single Card Form */}
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="ax-card">
+          {/* Card Header with Title and Section Pills */}
+          <div className="ax-card__header">
+            <div>
+              <span className="ax-card__eyebrow">SSL AMC</span>
+              <h2 className="ax-card__title" style={{ margin: 0 }}>SSL Pole Add Form</h2>
+              <p className="ax-card__subtitle" style={{ margin: '4px 0 0' }}>
+                लाभार्थी आवेदन संख्या चुनें और विवरण अपडेट करें
+              </p>
+            </div>
+
+            <div className="mp-section-pills" role="navigation" aria-label="Jump to section">
+              {SECTIONS.map((s) => (
+                <button key={s.id} type="button" onClick={() => scrollToSection(s.id)} className="mp-section-pill-btn">
+                  <span className="pill-num">{s.num}</span>
+                  <span>{s.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="ax-card__body">
+            {/* Section 1: Serial search & select */}
+            <div id="sec-1" className="mp-section-block">
+              <SectionHeader
+                num="1"
+                total={4}
+                title="लाभार्थी आवेदन संख्या खोजें"
+                desc={loadingRecord ? 'Fetching record details…' : 'सीरियल नंबर खोजें और सूची से चुनें'}
+              />
+              <div className="mp-form-grid mp-form-grid--3col">
+                <FloatingInput
+                  id="mp-serial-search"
+                  label="सीरियल नंबर खोजें..."
                   placeholder="सीरियल नंबर खोजें..."
                   value={serialSearch}
-                  onChange={(e) => setSerialSearch(e.target.value)}
+                  onChange={setSerialSearch}
                 />
-                <select
-                  id="amcssl-serial-select"
-                  className="ax-select"
-                  style={{ flex: '2 1 300px' }}
-                  value={selectedSerial}
-                  disabled={loadingSerials}
-                  onChange={(e) => void handleSelectSerial(e.target.value)}
-                >
-                  <option value="">{loadingSerials ? 'Loading...' : 'Select...'}</option>
-                  {filteredSerials.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
-              {loadingRecord && (
-                <small style={{ color: '#64748b', marginTop: 4 }}>Fetching record details…</small>
-              )}
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-state">राज्य</label>
-              <input id="amcssl-state" className="ax-input" value={stateVal} readOnly />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-district">ज़िला</label>
-              <input id="amcssl-district" className="ax-input" value={district} readOnly />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-block">ब्लॉक</label>
-              <input id="amcssl-block" className="ax-input" value={block} readOnly />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-ward">वार्ड नं.</label>
-              <input id="amcssl-ward" className="ax-input" value={wardNo} readOnly />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-lat">अक्षांश</label>
-              <input
-                id="amcssl-lat"
-                className="ax-input"
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-lng">देशांतर</label>
-              <input
-                id="amcssl-lng"
-                className="ax-input"
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-pole">पोल नं.</label>
-              <input
-                id="amcssl-pole"
-                className="ax-input"
-                value={poleNo}
-                onChange={(e) => setPoleNo(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-name">लाभार्थी का नाम</label>
-              <input
-                id="amcssl-name"
-                className="ax-input"
-                value={beneficiaryName}
-                onChange={(e) => setBeneficiaryName(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-battery">बैटरी सीरियल</label>
-              <input
-                id="amcssl-battery"
-                className="ax-input"
-                value={batterySerial}
-                onChange={(e) => setBatterySerial(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-luminary">ल्यूमिनेरी सीरियल</label>
-              <input
-                id="amcssl-luminary"
-                className="ax-input"
-                value={luminarySerial}
-                onChange={(e) => setLuminarySerial(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-panel">पैनल सीरियल</label>
-              <input
-                id="amcssl-panel"
-                className="ax-input"
-                value={panelSerial}
-                onChange={(e) => setPanelSerial(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-sim">सिम नंबर</label>
-              <input
-                id="amcssl-sim"
-                className="ax-input"
-                value={simNo}
-                onChange={(e) => setSimNo(e.target.value)}
-              />
-            </div>
-
-            <div className="ax-field">
-              <label className="ax-label">पुरानी छवि</label>
-              {oldImageUrl ? (
-                <a href={oldImageUrl} target="_blank" rel="noopener noreferrer">
-                  <img
-                    src={oldImageUrl}
-                    alt="पुरानी छवि"
-                    style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, border: '1px solid #e2e8f0' }}
+                <div className="mp-form-col-span-2">
+                  <FloatingSelect
+                    id="mp-serial-select"
+                    label="लाभार्थी आवेदन संख्या"
+                    placeholder={loadingSerials ? 'Loading...' : 'Select...'}
+                    value={selectedSerial}
+                    options={serialSelectOptions}
+                    disabled={loadingSerials}
+                    onChange={(v) => void handleSelectSerial(v)}
+                    error={validationErrors.serial}
                   />
-                </a>
-              ) : (
-                <div style={{ padding: '10px 12px', border: '1px dashed #cbd5e1', borderRadius: 8, color: '#64748b', fontSize: 13 }}>
-                  कोई छवि उपलब्ध नहीं है
                 </div>
-              )}
+              </div>
             </div>
 
-            <div className="ax-field">
-              <label className="ax-label" htmlFor="amcssl-photo">तस्विर अपलोड करें</label>
-              <input
-                id="amcssl-photo"
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="ax-input"
-                onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
-              />
+            <hr className="mp-section-divider" />
+
+            {/* Section 2: Location details (read-only) */}
+            <div id="sec-2" className="mp-section-block">
+              <SectionHeader num="2" total={4} title="स्थान विवरण" desc="चुने गए रिकॉर्ड से स्वतः भरा गया (केवल पढ़ने हेतु)।" />
+              <div className="mp-form-grid mp-form-grid--3col">
+                <FloatingInput id="mp-state" label="राज्य" readOnly {...f('state')} />
+                <FloatingInput id="mp-district" label="ज़िला" readOnly {...f('district')} />
+                <FloatingInput id="mp-block" label="ब्लॉक" readOnly {...f('block')} />
+                <FloatingInput id="mp-ward" label="वार्ड नं." readOnly {...f('ward_no')} />
+              </div>
+            </div>
+
+            <hr className="mp-section-divider" />
+
+            {/* Section 3: Pole & equipment details */}
+            <div id="sec-3" className="mp-section-block">
+              <SectionHeader num="3" total={4} title="पोल व उपकरण विवरण" desc="निर्देशांक, पोल नंबर और उपकरण सीरियल अपडेट करें।" />
+              <div className="mp-form-grid mp-form-grid--3col">
+                <FloatingInput id="mp-lat" label="अक्षांश" {...f('latitude')} />
+                <FloatingInput id="mp-lng" label="देशांतर" {...f('longitude')} />
+                <FloatingInput id="mp-pole" label="पोल नं." {...f('pole_no')} />
+                <FloatingInput id="mp-name" label="लाभार्थी का नाम" {...f('beneficiary_name')} />
+                <FloatingInput id="mp-battery" label="बैटरी सीरियल" {...f('battery_serial')} />
+                <FloatingInput id="mp-luminary" label="ल्यूमिनेरी सीरियल" {...f('luminary_serial')} />
+                <FloatingInput id="mp-panel" label="पैनल सीरियल" {...f('panel_serial')} />
+                <FloatingInput id="mp-sim" label="सिम नंबर" {...f('sim_no')} />
+              </div>
+            </div>
+
+            <hr className="mp-section-divider" />
+
+            {/* Section 4: Photos */}
+            <div id="sec-4" className="mp-section-block">
+              <SectionHeader num="4" total={4} title="तस्वीर" desc="पुरानी छवि देखें और नई तस्वीर अपलोड करें।" />
+              <div className="mp-form-grid mp-form-grid--3col">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ax-text-strong, #334155)' }}>पुरानी छवि</span>
+                  {oldImageUrl ? (
+                    <a href={oldImageUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block' }}>
+                      <img
+                        src={oldImageUrl}
+                        alt="पुरानी छवि"
+                        style={{ width: 110, height: 110, objectFit: 'cover', borderRadius: 0, border: '1px solid var(--ax-border)' }}
+                      />
+                    </a>
+                  ) : (
+                    <div style={{ padding: '22px 16px', minHeight: 110, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px dashed var(--ax-border)', borderRadius: 8, color: 'var(--ax-text-muted)', fontSize: 'var(--ax-text-sm)' }}>
+                      कोई छवि उपलब्ध नहीं है
+                    </div>
+                  )}
+                </div>
+                <FloatingFileInput
+                  id="mp-photo"
+                  label="तस्विर अपलोड करें"
+                  accept="image/*"
+                  hint="JPG, PNG या WEBP"
+                  file={photoFile}
+                  onChange={setPhotoFile}
+                />
+              </div>
             </div>
           </div>
+        </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button type="submit" className="ax-btn ax-btn--primary" disabled={submitting || !recordId}>
-              {submitting ? 'Saving…' : 'Submit'}
+        {/* Sticky Action Footer */}
+        <div className="mp-form-sticky-bar">
+          <span className="ax-badge ax-badge--soft ax-badge--primary ax-badge--pill">AMC Update</span>
+          <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
+            <button type="submit" disabled={submitting || !recordId} className="ax-btn ax-btn--primary" style={{ minWidth: 200 }}>
+              {submitting ? (
+                <>
+                  <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ animation: 'mp-spin 1s linear infinite' }}><path d="M12 3a9 9 0 1 0 9 9" /></svg>
+                  <span className="ax-btn__label">Saving…</span>
+                </>
+              ) : (
+                <>
+                  <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5l10 -10" /></svg>
+                  <span className="ax-btn__label">Submit</span>
+                </>
+              )}
             </button>
           </div>
-        </form>
-      </section>
+        </div>
+      </form>
+
+      <footer style={{ marginTop: 'var(--ax-space-8)', textAlign: 'center', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
+        Copyright © <a href="https://klkerp.com" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ax-primary)' }}>ETS NETWORKS</a>. All rights reserved.
+      </footer>
+    </div>
+  );
+}
+
+/* =========================================================================
+ * Reusable Floating Components (same as Bihar SRT)
+ * ========================================================================= */
+
+function SectionHeader({ num, total, title, desc }: { num: string; total: number; title: string; desc?: ReactNode }) {
+  return (
+    <div className="mp-section-header">
+      <div className="mp-section-title-wrap">
+        <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', alignItems: 'center' }}>
+          <span className="ax-badge ax-badge--soft ax-badge--primary ax-badge--pill" style={{ fontWeight: 600 }}>
+            Section {num} of {total}
+          </span>
+          <h3 style={{ fontSize: 'var(--ax-text-base)', fontWeight: 600, margin: 0, color: 'var(--ax-text-strong)' }}>{title}</h3>
+        </div>
+        {desc && <p style={{ margin: '4px 0 0', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{desc}</p>}
+      </div>
+    </div>
+  );
+}
+
+const Asterisk = () => <span style={{ color: 'var(--ax-danger-500)', marginLeft: 3 }}>*</span>;
+
+function FieldFeedback({ error }: { error?: string }) {
+  if (error) {
+    return (
+      <span className="ax-field-feedback ax-field-feedback--error" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ width: 12, height: 12 }}>
+          <circle cx="12" cy="12" r="9" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        {error}
+      </span>
+    );
+  }
+  return <span className="ax-field-feedback" />;
+}
+
+interface FloatingInputProps {
+  id: string;
+  label: string;
+  type?: string;
+  required?: boolean;
+  readOnly?: boolean;
+  maxLength?: number;
+  placeholder?: string;
+  value: string;
+  onChange?: (val: string) => void;
+  error?: string;
+}
+
+function FloatingInput({ id, label, type = 'text', required, readOnly, maxLength, placeholder = ' ', value, onChange, error }: FloatingInputProps) {
+  return (
+    <div>
+      <div className="ax-float">
+        <input
+          id={id}
+          type={type}
+          className={`ax-input ax-float__input ${error ? 'is-invalid' : ''}`}
+          placeholder={placeholder}
+          value={value}
+          readOnly={readOnly}
+          maxLength={maxLength}
+          onChange={(e) => onChange?.(e.target.value)}
+          aria-invalid={Boolean(error)}
+        />
+        <label className="ax-float__label" htmlFor={id}>
+          {label}
+          {required && <Asterisk />}
+        </label>
+      </div>
+      <FieldFeedback error={error} />
+    </div>
+  );
+}
+
+interface FloatingSelectProps {
+  id: string;
+  label: string;
+  required?: boolean;
+  disabled?: boolean;
+  placeholder?: string;
+  value: string;
+  options: Option[];
+  onChange: (val: string) => void;
+  error?: string;
+}
+
+function FloatingSelect({ id, label, required, disabled, placeholder = '-- Select --', value, options, onChange, error }: FloatingSelectProps) {
+  return (
+    <div>
+      <div className="ax-float ax-float--select">
+        <select
+          id={id}
+          className={`ax-select ax-float__input ${error ? 'is-invalid' : ''}`}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={Boolean(error)}
+        >
+          <option value="">{placeholder}</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <label className="ax-float__label" htmlFor={id}>
+          {label}
+          {required && <Asterisk />}
+        </label>
+      </div>
+      <FieldFeedback error={error} />
+    </div>
+  );
+}
+
+interface FloatingTextareaProps {
+  id: string;
+  label: string;
+  required?: boolean;
+  placeholder?: string;
+  value: string;
+  rows?: number;
+  onChange: (val: string) => void;
+  error?: string;
+}
+
+function FloatingTextarea({ id, label, required, placeholder = 'Enter Remarks...', value, rows = 3, onChange, error }: FloatingTextareaProps) {
+  return (
+    <div>
+      <div className="ax-float ax-float--area">
+        <textarea
+          id={id}
+          rows={rows}
+          className={`ax-textarea ax-float__input ${error ? 'is-invalid' : ''}`}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={Boolean(error)}
+        />
+        <label className="ax-float__label" htmlFor={id}>
+          {label}
+          {required && <Asterisk />}
+        </label>
+      </div>
+      <FieldFeedback error={error} />
+    </div>
+  );
+}
+
+interface FloatingFileInputProps {
+  id: string;
+  label: string;
+  required?: boolean;
+  accept?: string;
+  capture?: 'user' | 'environment';
+  file: File | null;
+  existingUrl?: string | null;
+  hint?: string;
+  onChange: (file: File | null) => void;
+  error?: string;
+}
+
+function FloatingFileInput({ id, label, required, accept, capture, file, existingUrl, hint, onChange, error }: FloatingFileInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const handleClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onChange(null);
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const chosen = e.dataTransfer.files?.[0];
+    if (chosen) onChange(chosen);
+  };
+
+  const existingClean = existingUrl ? existingUrl.split('?')[0] : '';
+  const existingName = existingClean ? existingClean.split('/').pop() : null;
+
+  return (
+    <div className={error ? 'is-invalid' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <label
+        htmlFor={id}
+        style={{
+          fontSize: '12px',
+          fontWeight: 600,
+          color: error ? 'var(--ax-danger-500, #ef4444)' : 'var(--ax-text-strong, #334155)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+        }}
+      >
+        <span>{label}</span>
+        {required && <Asterisk />}
+      </label>
+
+      <input
+        ref={inputRef}
+        id={id}
+        type="file"
+        accept={accept}
+        capture={capture}
+        style={{ display: 'none' }}
+        onChange={(e) => onChange(e.target.files?.[0] || null)}
+      />
+
+      <div
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+        style={{
+          border: isDragging
+            ? '1.5px dashed #2563eb'
+            : error
+            ? '1.5px dashed var(--ax-danger-500, #ef4444)'
+            : isHovered ? '1.5px dashed #94a3b8' : '1.5px dashed #cbd5e1',
+          borderRadius: 8,
+          background: isDragging
+            ? '#eff6ff'
+            : error
+            ? '#fef2f2'
+            : isHovered ? '#fbfcfd' : '#ffffff',
+          padding: file || existingName ? '12px 16px' : '22px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          cursor: 'pointer',
+          transition: 'all 0.2s ease',
+          minHeight: 110,
+        }}
+      >
+        {file ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textAlign: 'left' }}>
+              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#ecfdf5', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 6L9 17l-5-5" />
+                </svg>
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {file.name}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', marginTop: 2 }}>
+                  {(file.size / 1024).toFixed(0)} KB · अपलोड के लिए तैयार
+                </div>
+              </div>
+            </div>
+            <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={handleClear} style={{ color: '#ef4444', flexShrink: 0 }} title="Remove file">
+              हटाएँ
+            </button>
+          </div>
+        ) : existingName ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textAlign: 'left' }}>
+              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#eff6ff', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {existingName}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', marginTop: 2 }}>
+                  Existing file · Click to replace
+                </div>
+              </div>
+            </div>
+            <span className="ax-btn ax-btn--secondary ax-btn--sm" style={{ flexShrink: 0, pointerEvents: 'none' }}>
+              Replace
+            </span>
+          </div>
+        ) : (
+          <>
+            <div style={{ width: 38, height: 38, borderRadius: '50%', background: '#eff6ff', color: '#3b82f6', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+              <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                <path d="M12 12v9" />
+                <path d="m8 16 4-4 4 4" />
+              </svg>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong, #1e293b)' }}>
+              अपलोड करने के लिए क्लिक करें या खींचकर छोड़ें
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
+              {hint || (accept === 'application/pdf' || accept === '.pdf' ? 'PDF file up to 5MB' : 'JPG, PNG or WEBP up to 5MB')}
+            </div>
+          </>
+        )}
+      </div>
+
+      <FieldFeedback error={error} />
     </div>
   );
 }
