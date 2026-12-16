@@ -28,8 +28,18 @@ export const UP_MAIN_APIS = {
       },
     } satisfies MainPortalApiEndpoints,
     KUSUM_B: {
-      dashboard: `${UP_BASE}/dashboard/kusum-b`,
-      list: `${UP_BASE}/swp/kusum-b/view-data`,
+      dashboard: `${UP_BASE}/kusumb/dashboard?volume=all`,
+      list: `${UP_BASE}/kusumb/view`,
+      statusView: (status: string) =>
+        `${UP_BASE}/kusumb/main-data?status=${encodeURIComponent(status)}&volume=all`,
+      districtStatusView: (status: string, district: string) =>
+        `${UP_BASE}/kusumb/districtwise?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
+      lookups: {
+        phasewise: ({ status, phase }: { status: string; phase: string }) =>
+          `${UP_BASE}/kusumb/phasewise?status=${encodeURIComponent(status)}&phase=${encodeURIComponent(phase)}`,
+        vendorwise: ({ status, vendor }: { status: string; vendor: string }) =>
+          `${UP_BASE}/kusumb/vendorwise?status=${encodeURIComponent(status)}&vendor=${encodeURIComponent(vendor)}`,
+      },
     } satisfies MainPortalApiEndpoints,
     KUSUM_C: {
       dashboard: `${UP_BASE}/kusumc/dashboard?volume=all`,
@@ -160,12 +170,25 @@ export const UP_MAIN_APIS = {
 
   // ── 3. SWP ──
   SWP: {
-    KUSUM_B: buildStateModuleApi('up', 'swp/kusum-b', {
-      formInit: `${UP_BASE}/swp/kusum-b/add-data`,
-      create: `${UP_BASE}/swp/kusum-b/store-data`,
-      list: `${UP_BASE}/swp/kusum-b/view-data`,
-      upload: `${UP_BASE}/swp/kusum-b/import-data`,
-    }),
+    KUSUM_B: {
+      create: `${UP_BASE}/kusumb/store`,
+      list: `${UP_BASE}/kusumb/view`,
+      editFetch: (id: string) => `${UP_BASE}/kusumb/edit?id=${encodeURIComponent(id)}`,
+      update: `${UP_BASE}/kusumb/update`,
+      updateMethod: 'POST' as const,
+      upload: `${UP_BASE}/kusumb/upload`,
+      deleteRecord: (id: string) => `${UP_BASE}/kusumb/import-delete?id=${encodeURIComponent(id)}`,
+      actions: {
+        viewFilter: `${UP_BASE}/kusumb/view-filter?volume=all&per_page=100`,
+        filter: `${UP_BASE}/kusumb/filter`,
+        exportCsv: `${UP_BASE}/kusumb/export`,
+        fetchPhases: `${UP_BASE}/kusumb/fetch-phases`,
+        fetchDistricts: `${UP_BASE}/kusumb/fetch-districts`,
+        fetchVillages: `${UP_BASE}/kusumb/fetch-villages`,
+        viewImport: `${UP_BASE}/kusumb/upload-data`,
+        importDelete: (id: string) => `${UP_BASE}/kusumb/import-delete?id=${encodeURIComponent(id)}`,
+      },
+    } satisfies MainPortalApiEndpoints,
     KUSUM_C: {
       create: `${UP_BASE}/kusumc/store`,
       list: `${UP_BASE}/kusumc/view`,
