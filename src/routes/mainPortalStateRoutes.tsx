@@ -270,9 +270,14 @@ const BrUlaDb = lazy(() => import('../components/Main-Portal/bihar/Dashboards/Bi
 const BrSrtAdd = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/AddData'));
 const BrSrtView = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/ViewData'));
 const BrSrtUpload = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/UploadData'));
+const BrSrtAmcDocs = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/AmcDocuments'));
+const BrSrtAmcForm = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/SrtAmcPage'));
 const BrSrtTaskAdd = lazy(() => import('../components/Main-Portal/bihar/SRT/TaskAssign/AddSrtTask'));
 const BrSrtTaskVC = lazy(() => import('../components/Main-Portal/bihar/SRT/TaskAssign/ViewCreatedTask'));
 const BrSrtTaskVA = lazy(() => import('../components/Main-Portal/bihar/SRT/TaskAssign/ViewAssignTask'));
+const BrSrtRepPhase = lazy(() => import('../components/Main-Portal/bihar/SRT/Reports/PhaseWise'));
+const BrSrtRepDist = lazy(() => import('../components/Main-Portal/bihar/SRT/Reports/DistrictWise'));
+const BrSrtRepVendor = lazy(() => import('../components/Main-Portal/bihar/SRT/Reports/VendorWise'));
 const BrSslAdd = lazy(() => import('../components/Main-Portal/bihar/SSL/SSLDetail/AddData'));
 const BrSslView = lazy(() => import('../components/Main-Portal/bihar/SSL/SSLDetail/ViewData'));
 const BrSslFilter = lazy(() => import('../components/Main-Portal/bihar/SSL/SSLDetail/FilterData'));
@@ -281,12 +286,6 @@ const BrSslAmcAdd = lazy(() => import('../components/Main-Portal/bihar/SSL/SSLAM
 const BrSslAmcView = lazy(() => import('../components/Main-Portal/bihar/SSL/SSLAMC/ViewAmcData'));
 const BrUlaAdd = lazy(() => import('../components/Main-Portal/bihar/ULA/ULADetail/AddData'));
 const BrUlaView = lazy(() => import('../components/Main-Portal/bihar/ULA/ULADetail/ViewData'));
-const BrCmpAdd = lazy(() => import('../components/Main-Portal/bihar/ComplaintDetail/Complaints/AddComplaint'));
-const BrCmpView = lazy(() => import('../components/Main-Portal/bihar/ComplaintDetail/Complaints/ViewComplaint'));
-const BrCmpSslAdd = lazy(() => import('../components/Main-Portal/bihar/ComplaintDetail/SSLComplaints/AddSslComplaint'));
-const BrCmpSslView = lazy(() => import('../components/Main-Portal/bihar/ComplaintDetail/SSLComplaints/ViewSslComplaint'));
-const BrCmpSrtAdd = lazy(() => import('../components/Main-Portal/bihar/ComplaintDetail/SRTComplaints/AddSrtComplaint'));
-const BrCmpSrtView = lazy(() => import('../components/Main-Portal/bihar/ComplaintDetail/SRTComplaints/ViewSrtComplaint'));
 const BrHoSim = lazy(() => import('../components/Main-Portal/bihar/MaterialsDetail/HODispatch/DispatchSimNo'));
 const BrHoPanel = lazy(() => import('../components/Main-Portal/bihar/MaterialsDetail/HODispatch/DispatchPanelNo'));
 const BrHoBattery = lazy(() => import('../components/Main-Portal/bihar/MaterialsDetail/HODispatch/DispatchBatteryNo'));
@@ -675,9 +674,15 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/bihar/srt/add': BrSrtAdd,
   'main-portal/bihar/srt/view': BrSrtView,
   'main-portal/bihar/srt/upload': BrSrtUpload,
+  'main-portal/bihar/srt/amc': BrSrtAmcDocs,
+  'main-portal/bihar/srt/amc/document': BrSrtAmcDocs,
+  'main-portal/bihar/srt/amc-form': BrSrtAmcForm,
   'main-portal/bihar/srt/task-assign/add': BrSrtTaskAdd,
   'main-portal/bihar/srt/task-assign/view-created': BrSrtTaskVC,
   'main-portal/bihar/srt/task-assign/view-assign': BrSrtTaskVA,
+  'main-portal/bihar/srt/reports/phase-wise': BrSrtRepPhase,
+  'main-portal/bihar/srt/reports/district-wise': BrSrtRepDist,
+  'main-portal/bihar/srt/reports/vendor-wise': BrSrtRepVendor,
   'main-portal/bihar/ssl/add': BrSslAdd,
   'main-portal/bihar/ssl/view': BrSslView,
   'main-portal/bihar/ssl/filter': BrSslFilter,
@@ -686,12 +691,6 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/bihar/ssl/amc/view': BrSslAmcView,
   'main-portal/bihar/ula/add': BrUlaAdd,
   'main-portal/bihar/ula/view': BrUlaView,
-  'main-portal/bihar/complaints/add': BrCmpAdd,
-  'main-portal/bihar/complaints/view': BrCmpView,
-  'main-portal/bihar/complaints/ssl/add': BrCmpSslAdd,
-  'main-portal/bihar/complaints/ssl/view': BrCmpSslView,
-  'main-portal/bihar/complaints/srt/add': BrCmpSrtAdd,
-  'main-portal/bihar/complaints/srt/view': BrCmpSrtView,
   'main-portal/bihar/materials/ho-dispatch/sim': BrHoSim,
   'main-portal/bihar/materials/ho-dispatch/panel': BrHoPanel,
   'main-portal/bihar/materials/ho-dispatch/battery': BrHoBattery,

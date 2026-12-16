@@ -1,5 +1,6 @@
-import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { JHARKHAND_MAIN_MODULES } from '../../../shared/configs/jharkhandConfigs';
 
-export default function AddRequest() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['jharkhand.materials.request.add']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={JHARKHAND_MAIN_MODULES['jharkhand.materials.request.add']} />;
 }

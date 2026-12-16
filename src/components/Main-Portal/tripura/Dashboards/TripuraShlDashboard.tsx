@@ -1,7 +1,8 @@
-﻿import { MainPortalDashboardTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+import { TRIPURA_MAIN_MODULES } from '../../shared/configs/tripuraConfigs';
+﻿import { MainPortalDashboardTemplate } from '../../shared';
 
 export function TripuraShlDashboard() {
-  return <MainPortalDashboardTemplate config={MAIN_PORTAL_MODULES['tripura.dashboard.shl']} />;
+  return <MainPortalDashboardTemplate config={TRIPURA_MAIN_MODULES['tripura.dashboard.shl']} />;
 }
 
 export default TripuraShlDashboard;

@@ -15,7 +15,7 @@ import {
   StatusFeedbackBanners,
   fmtDate,
   DASH,
-} from '../../../Vendor-Management/up/Installation/upInstallationShared';
+} from '../mainPortalUi';
 import { MAIN_PORTAL_NOTIFICATION_API } from '../../Main_Portal_APIS';
 import { mainPortalService, resolveMainPortalMediaUrl } from '../mainPortalService';
 import { ACTION_ICONS, ActionBadgeIcon, LockedBadgeIcon } from '../MainPortalActionIcons';

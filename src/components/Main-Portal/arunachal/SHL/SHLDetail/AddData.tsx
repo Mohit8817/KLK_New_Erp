@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { ARUNACHAL_MAIN_MODULES } from '../../../shared/configs/arunachalConfigs';
 
-export function AddData() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['arunachal.shl.add']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={ARUNACHAL_MAIN_MODULES['arunachal.shl.add']} />;
 }
-
-export default AddData;
-

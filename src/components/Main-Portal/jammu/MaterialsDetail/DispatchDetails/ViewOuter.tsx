@@ -1,5 +1,6 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { JAMMU_MAIN_MODULES } from '../../../shared/configs/jammuConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['jammu.materials.dispatch.view-outer']} />;
+  return <MainPortalTableTemplate config={JAMMU_MAIN_MODULES['jammu.materials.dispatch.view-outer']} />;
 }

@@ -1,5 +1,6 @@
-import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { JHARKHAND_MAIN_MODULES } from '../../../shared/configs/jharkhandConfigs';
+import { MainPortalTableTemplate } from '../../../shared';
 
 export default function ViewData() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['jharkhand.shl.view']} />;
+  return <MainPortalTableTemplate config={JHARKHAND_MAIN_MODULES['jharkhand.shl.view']} />;
 }

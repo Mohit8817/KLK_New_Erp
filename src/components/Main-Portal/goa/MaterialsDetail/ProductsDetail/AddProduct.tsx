@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { GOA_MAIN_MODULES } from '../../../shared/configs/goaConfigs';
 
-export function AddProduct() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['goa.materials.products.add']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={GOA_MAIN_MODULES['goa.materials.products.add']} />;
 }
-
-export default AddProduct;
-

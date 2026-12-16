@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { GOA_MAIN_MODULES } from '../../../shared/configs/goaConfigs';
 
-export function ProductDispatch() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['goa.materials.dispatch.product']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={GOA_MAIN_MODULES['goa.materials.dispatch.product']} />;
 }
-
-export default ProductDispatch;
-

@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { ASSAM_MAIN_MODULES } from '../../../shared/configs/assamConfigs';
 
-export function InhouseDispatch() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['assam.materials.dispatch.inhouse']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={ASSAM_MAIN_MODULES['assam.materials.dispatch.inhouse']} />;
 }
-
-export default InhouseDispatch;
-

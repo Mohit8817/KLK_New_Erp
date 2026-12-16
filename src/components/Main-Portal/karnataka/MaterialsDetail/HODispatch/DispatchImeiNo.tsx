@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { KARNATAKA_MAIN_MODULES } from '../../../shared/configs/karnatakaConfigs';
 
-export function DispatchImeiNo() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['karnataka.materials.ho-dispatch.imei']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={KARNATAKA_MAIN_MODULES['karnataka.materials.ho-dispatch.imei']} />;
 }
-
-export default DispatchImeiNo;
-

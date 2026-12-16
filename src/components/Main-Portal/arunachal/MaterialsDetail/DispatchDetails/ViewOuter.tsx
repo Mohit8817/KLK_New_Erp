@@ -1,7 +1,8 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { ARUNACHAL_MAIN_MODULES } from '../../../shared/configs/arunachalConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export function ViewOuter() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['arunachal.materials.dispatch.view-outer']} />;
+  return <MainPortalTableTemplate config={ARUNACHAL_MAIN_MODULES['arunachal.materials.dispatch.view-outer']} />;
 }
 
 export default ViewOuter;

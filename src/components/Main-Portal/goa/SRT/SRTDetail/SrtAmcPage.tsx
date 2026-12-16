@@ -7,13 +7,17 @@ import {
   UploadDropzone,
   StatusFeedbackBanners,
   DASH,
-} from '../../../../Vendor-Management/up/Installation/upInstallationShared';
-import { GOA_MAIN_APIS } from '../../../Main_Portal_APIS';
+} from '../../../shared/mainPortalUi';
+import { BIHAR_MAIN_APIS, GOA_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { mainPortalService } from '../../../shared/mainPortalService';
 
 const AMC_IMAGE_KEYS = Array.from({ length: 10 }, (_, i) => `amc_image${i + 1}`);
 
-export function SrtAmcPage() {
+export function SrtAmcPage({ state = 'goa' }: { state?: 'goa' | 'bihar' } = {}) {
+  const isBihar = state === 'bihar';
+  const stateLabel = isBihar ? 'Bihar' : 'Goa';
+  const srtApis = isBihar ? BIHAR_MAIN_APIS.SRT_DETAIL : GOA_MAIN_APIS.SRT_DETAIL;
+  const viewSrtRoute = `/main-portal/${state}/srt/view`;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const siteId = searchParams.get('id') || '';
@@ -49,7 +53,7 @@ export function SrtAmcPage() {
       setErrorMsg('');
       try {
         if (isEditing && amcRecordId) {
-          const res = await mainPortalService.fetchFormInit(GOA_MAIN_APIS.SRT_DETAIL.actions.amcEdit(amcRecordId), 'GET');
+          const res = await mainPortalService.fetchFormInit(srtApis.actions!.amcEdit(amcRecordId), 'GET');
           if (cancelled) return;
           const d = res.data || {};
           const doneList = Array.isArray(d.amcs) ? d.amcs.map(Number) : [];
@@ -58,7 +62,7 @@ export function SrtAmcPage() {
           setSiteInfo({
             id: rec.site_id,
             site_name: rec.site_name,
-            state: rec.state || 'goa',
+            state: rec.state || state,
           });
           setAmcNumber(String(rec.amc ?? '1'));
           setAmcRemark(String(rec.amc_remark ?? ''));
@@ -73,7 +77,7 @@ export function SrtAmcPage() {
           });
           setExistingImages(ext);
         } else {
-          const res = await mainPortalService.fetchFormInit(GOA_MAIN_APIS.SRT_DETAIL.actions.amcCreate(siteId), 'GET');
+          const res = await mainPortalService.fetchFormInit(srtApis.actions!.amcCreate(siteId), 'GET');
           if (cancelled) return;
           if (!res.apiConnected) {
             setErrorMsg(res.notice || 'Unable to fetch AMC details for this site.');
@@ -148,15 +152,15 @@ export function SrtAmcPage() {
     });
 
     const endpoint = isEditing
-      ? GOA_MAIN_APIS.SRT_DETAIL.actions.amcUpdate
-      : GOA_MAIN_APIS.SRT_DETAIL.actions.amcStore;
+      ? srtApis.actions!.amcUpdate
+      : srtApis.actions!.amcStore;
 
     setSubmitting(true);
     try {
       const res = await mainPortalService.submitForm(endpoint, fd, 'POST');
       setSuccessMsg(res?.message || 'Updated SRT AMC successfully.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => navigate('/main-portal/goa/srt/view'), 1200);
+      setTimeout(() => navigate(viewSrtRoute), 1200);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to save SRT AMC record.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -170,16 +174,16 @@ export function SrtAmcPage() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title={isEditing ? `Edit Goa SRT AMC #${amcRecordId}` : 'Goa SRT AMC Entry'}
-        subtitle="Record or update Goa Solar RoofTop Annual Maintenance Contract (AMC 1–5) inspection & photos."
+        title={isEditing ? `Edit ${stateLabel} SRT AMC #${amcRecordId}` : `${stateLabel} SRT AMC Entry`}
+        subtitle={`Record or update ${stateLabel} Solar RoofTop Annual Maintenance Contract (AMC 1–5) inspection & photos.`}
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
-          { label: 'Goa', href: '/state/goa' },
-          { label: 'SRT • SRT Detail', href: '/main-portal/goa/srt/view' },
+          { label: stateLabel, href: `/state/${state}` },
+          { label: 'SRT • SRT Detail', href: viewSrtRoute },
           { label: isEditing ? 'Edit AMC' : 'Add AMC' },
         ]}
         actions={
-          <Link to="/main-portal/goa/srt/view" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
+          <Link to={viewSrtRoute} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
             ← Back to View Data
           </Link>
         }
@@ -230,7 +234,7 @@ export function SrtAmcPage() {
       <form onSubmit={handleSubmit} className="ax-card">
         <div className="ax-card__header">
           <div>
-            <h2 className="ax-card__title">Goa SRT AMC Details</h2>
+            <h2 className="ax-card__title">{stateLabel} SRT AMC Details</h2>
             <p className="ax-card__subtitle">Select AMC cycle (1 to 5), enter inspection details and attach evidence images.</p>
           </div>
         </div>
@@ -303,7 +307,7 @@ export function SrtAmcPage() {
             {AMC_IMAGE_KEYS.map((key, idx) => (
               <UploadDropzone
                 key={key}
-                id={`goa-${key}`}
+                id={`${state}-${key}`}
                 label={`AMC Image ${idx + 1}`}
                 accept=".jpg,.jpeg,.png,.webp"
                 helperText="JPG, PNG, WEBP"
@@ -327,7 +331,7 @@ export function SrtAmcPage() {
               gap: 12,
             }}
           >
-            <Link to="/main-portal/goa/srt/view" className="ax-btn ax-btn--secondary">
+            <Link to={viewSrtRoute} className="ax-btn ax-btn--secondary">
               Cancel
             </Link>
             <button type="submit" className="ax-btn ax-btn--primary" disabled={loading || submitting} style={{ minWidth: 200, fontWeight: 700 }}>

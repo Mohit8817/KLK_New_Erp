@@ -1,7 +1,8 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { GOA_MAIN_MODULES } from '../../../shared/configs/goaConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export function VendorWise() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['goa.srt.reports.vendor-wise']} />;
+  return <MainPortalTableTemplate config={GOA_MAIN_MODULES['goa.srt.reports.vendor-wise']} />;
 }
 
 export default VendorWise;

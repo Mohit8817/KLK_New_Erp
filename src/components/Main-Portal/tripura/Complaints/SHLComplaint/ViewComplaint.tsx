@@ -1,7 +1,8 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { TRIPURA_MAIN_MODULES } from '../../../shared/configs/tripuraConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export function ViewComplaint() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['tripura.complaints.shl.view']} />;
+  return <MainPortalTableTemplate config={TRIPURA_MAIN_MODULES['tripura.complaints.shl.view']} />;
 }
 
 export default ViewComplaint;

@@ -5,7 +5,7 @@ import {
   SINGLE_CARD_FORM_CSS,
   FloatingInput,
   StatusFeedbackBanners,
-} from '../../../../Vendor-Management/up/Installation/upInstallationShared';
+} from '../../../shared/mainPortalUi';
 import { GOA_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { mainPortalService } from '../../../shared/mainPortalService';
 

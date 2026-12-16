@@ -1,4 +1,4 @@
-import { DASH } from '../../../Vendor-Management/up/Installation/upInstallationShared';
+import { DASH } from '../mainPortalUi';
 
 export const NOTIFICATION_STATE_LABELS: Record<string, string> = {
   kashmir: 'Kashmir',

@@ -1,5 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { JAMMU_MAIN_MODULES } from '../../../shared/configs/jammuConfigs';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['jammu.materials.dispatch.product']} />;
+  return <MainPortalFormTemplate config={JAMMU_MAIN_MODULES['jammu.materials.dispatch.product']} />;
 }

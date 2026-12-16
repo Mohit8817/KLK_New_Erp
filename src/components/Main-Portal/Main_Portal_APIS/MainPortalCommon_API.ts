@@ -4,7 +4,7 @@ export const RAW_MAIN_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(
 export const MAIN_API_ROOT = RAW_MAIN_BASE.endsWith('/api')
   ? RAW_MAIN_BASE
   : `${RAW_MAIN_BASE}/api`;
-export const MAIN_PORTAL_API_BASE_URL = `${MAIN_API_ROOT}/main-portal`;
+export const MAIN_PORTAL_API_BASE_URL = MAIN_API_ROOT;
 export const MAIN_PORTAL_MEDIA_ROOT = RAW_MAIN_BASE.replace(/\/api\/?$/, '');
 
 export const MAIN_PORTAL_DOCUMENTS_API = {

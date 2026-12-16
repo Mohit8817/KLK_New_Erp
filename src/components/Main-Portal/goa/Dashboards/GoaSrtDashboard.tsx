@@ -1,7 +1,8 @@
-﻿import { MainPortalDashboardTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+import { GOA_MAIN_MODULES } from '../../shared/configs/goaConfigs';
+﻿import { MainPortalDashboardTemplate } from '../../shared';
 
 export function GoaSrtDashboard() {
-  return <MainPortalDashboardTemplate config={MAIN_PORTAL_MODULES['goa.dashboard.srt']} />;
+  return <MainPortalDashboardTemplate config={GOA_MAIN_MODULES['goa.dashboard.srt']} />;
 }
 
 export default GoaSrtDashboard;

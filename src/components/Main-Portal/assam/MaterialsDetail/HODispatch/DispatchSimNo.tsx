@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { ASSAM_MAIN_MODULES } from '../../../shared/configs/assamConfigs';
 
-export function DispatchSimNo() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['assam.materials.ho-dispatch.sim']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={ASSAM_MAIN_MODULES['assam.materials.ho-dispatch.sim']} />;
 }
-
-export default DispatchSimNo;
-

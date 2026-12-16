@@ -1,10 +1,28 @@
 import {
   buildStateModuleApi,
+  MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
 } from './MainPortalCommon_API';
 
 const BR_BASE = `${MAIN_PORTAL_API_BASE_URL}/bihar`;
+const BR_SRT_BASE = `${MAIN_API_ROOT}/bihar/srt`;
+const BR_SSL_BASE = `${MAIN_API_ROOT}/bihar/ssl`;
+const BR_SSL_AMC_BASE = `${MAIN_API_ROOT}/bihar/ssl/amcssl`;
+const BR_ULA_BASE = `${MAIN_API_ROOT}/bihar/ula`;
+
+const BIHAR_SRT_STATUS_ENDPOINTS = {
+  dashboard: `${BR_SRT_BASE}/dashboard?volume=all`,
+  list: `${BR_SRT_BASE}/view?volume=all`,
+  statusView: (status: string) => `${BR_SRT_BASE}/main-data?status=${encodeURIComponent(status)}&volume=all`,
+  phaseStatusView: (status: string, phase: string) =>
+    `${BR_SRT_BASE}/phasewise?status=${encodeURIComponent(status)}&volume=all&phase=${encodeURIComponent(phase)}`,
+  districtStatusView: (status: string, district: string) =>
+    `${BR_SRT_BASE}/districtwise?status=${encodeURIComponent(status)}&volume=all&district=${encodeURIComponent(district)}`,
+  vendorStatusView: (status: string, vendor: string) =>
+    `${BR_SRT_BASE}/vendorwise?status=${encodeURIComponent(status)}&volume=all&vendor=${encodeURIComponent(vendor)}`,
+  viewFullData: (id: string) => `${BR_SRT_BASE}/view-full-data?id=${encodeURIComponent(id)}`,
+};
 
 /**
  * Bihar Main Portal API Registry
@@ -16,93 +34,151 @@ export const BIHAR_MAIN_APIS = {
   // ── 1. Dashboards (3) ──
   DASHBOARDS: {
     SRT: {
-      dashboard: `${BR_BASE}/dashboard/srt`,
-      list: `${BR_BASE}/srt/view-data`,
-      statusView: (status: string) => `${BR_BASE}/srt/view-dashboard/${encodeURIComponent(status)}`,
-      districtStatusView: (status: string, district: string) =>
-        `${BR_BASE}/srt/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
-      vendorStatusView: (status: string, vendor: string) =>
-        `${BR_BASE}/srt/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`,
+      ...BIHAR_SRT_STATUS_ENDPOINTS,
     } satisfies MainPortalApiEndpoints,
     SSL: {
-      dashboard: `${BR_BASE}/dashboard/ssl`,
-      list: `${BR_BASE}/ssl/view-data`,
-      statusView: (status: string) => `${BR_BASE}/ssl/view-dashboard/${encodeURIComponent(status)}`,
+      dashboard: `${BR_SSL_BASE}/dashboard?volume=all`,
+      list: `${BR_SSL_BASE}/view?volume=all&per_page=100`,
+      statusView: (status: string) => `${BR_SSL_BASE}/main-data?status=${encodeURIComponent(status)}&volume=all`,
       districtStatusView: (status: string, district: string) =>
-        `${BR_BASE}/ssl/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
+        `${BR_SSL_BASE}/districtwise?status=${encodeURIComponent(status)}&volume=all&district=${encodeURIComponent(district)}`,
       vendorStatusView: (status: string, vendor: string) =>
-        `${BR_BASE}/ssl/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`,
+        `${BR_SSL_BASE}/vendorwise?status=${encodeURIComponent(status)}&volume=all&vendor=${encodeURIComponent(vendor)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${BR_SSL_BASE}/phasewise?status=${encodeURIComponent(status)}&volume=all&phase=${encodeURIComponent(phase)}`,
+      blockStatusView: (status: string, block: string) =>
+        `${BR_SSL_BASE}/blockwise?status=${encodeURIComponent(status)}&volume=all&block=${encodeURIComponent(block)}`,
+      viewFullData: (id: string) => `${BR_SSL_BASE}/view-full?id=${encodeURIComponent(id)}`,
     } satisfies MainPortalApiEndpoints,
     ULA: {
-      dashboard: `${BR_BASE}/dashboard/ula`,
-      list: `${BR_BASE}/ula/view-data`,
-      statusView: (status: string) => `${BR_BASE}/ula/view-dashboard/${encodeURIComponent(status)}`,
+      dashboard: `${BR_ULA_BASE}/dashboard?volume=all`,
+      list: `${BR_ULA_BASE}/view?volume=all`,
+      statusView: (status: string) => `${BR_ULA_BASE}/main-data?status=${encodeURIComponent(status)}&volume=all`,
       districtStatusView: (status: string, district: string) =>
-        `${BR_BASE}/ula/districtwise-data/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
+        `${BR_ULA_BASE}/districtwise?status=${encodeURIComponent(status)}&volume=all&district=${encodeURIComponent(district)}`,
       vendorStatusView: (status: string, vendor: string) =>
-        `${BR_BASE}/ula/vendorwise-data/${encodeURIComponent(status)}/${encodeURIComponent(vendor)}`,
+        `${BR_ULA_BASE}/vendorwise?status=${encodeURIComponent(status)}&volume=all&vendor=${encodeURIComponent(vendor)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${BR_ULA_BASE}/phasewise?status=${encodeURIComponent(status)}&volume=all&phase=${encodeURIComponent(phase)}`,
+      blockStatusView: (status: string, block: string) =>
+        `${BR_ULA_BASE}/blockwise?status=${encodeURIComponent(status)}&volume=all&block=${encodeURIComponent(block)}`,
+      viewFullData: (id: string) => `${BR_ULA_BASE}/view-all-data?id=${encodeURIComponent(id)}`,
     } satisfies MainPortalApiEndpoints,
   },
 
-  // ── 2. SRT (SRT Detail & Task Assign) ──
-  SRT_DETAIL: buildStateModuleApi('bihar', 'srt', {
-    formInit: `${BR_BASE}/srt/add-data`,
-    create: `${BR_BASE}/srt/store-data`,
-    list: `${BR_BASE}/srt/view-data`,
-    upload: `${BR_BASE}/srt/upload-data`,
-  }),
+  // ── 2. SRT (SRT Detail, AMC, Task Assign, Claim & Reports) ──
+  SRT_DETAIL: {
+    ...BIHAR_SRT_STATUS_ENDPOINTS,
+    formInit: `${BR_SRT_BASE}/create`,
+    create: `${BR_SRT_BASE}/store`,
+    editFetch: (id: string) => `${BR_SRT_BASE}/edit?id=${encodeURIComponent(id)}`,
+    update: `${BR_SRT_BASE}/update`,
+    updateMethod: 'POST',
+    upload: `${BR_SRT_BASE}/upload-import-store`,
+    lookups: {
+      districtsByPhase: (params: Record<string, any>) =>
+        `${BR_SRT_BASE}/districts?phase=${encodeURIComponent(String(params.phase || ''))}`,
+      sitesByDistrict: (params: Record<string, any>) =>
+        `${BR_SRT_BASE}/sites?district=${encodeURIComponent(String(params.district || ''))}${
+          params.phase ? `&phase=${encodeURIComponent(String(params.phase))}` : ''
+        }`,
+    },
+    actions: {
+      importUploadStore: `${BR_SRT_BASE}/upload-import-store`,
+      amcCreate: (id: string) => `${BR_SRT_BASE}/create-amc?id=${encodeURIComponent(id)}`,
+      amcStore: `${BR_SRT_BASE}/amc/store-amc`,
+      amcEdit: (id: string) => `${BR_SRT_BASE}/amc/edit-amc?id=${encodeURIComponent(id)}`,
+      amcUpdate: `${BR_SRT_BASE}/amc/update-amc`,
+    },
+  } satisfies MainPortalApiEndpoints,
   SRT_TASK: {
-    ADD: buildStateModuleApi('bihar', 'srt/task-assign', {
-      formInit: `${BR_BASE}/srt/task-assign/add`,
-      create: `${BR_BASE}/srt/task-assign/store`,
-      list: `${BR_BASE}/srt/task-assign/view-created`,
-    }),
-    VIEW_CREATED: buildStateModuleApi('bihar', 'srt/task-assign/view-created', {
-      list: `${BR_BASE}/srt/task-assign/view-created`,
-    }),
-    VIEW_ASSIGN: buildStateModuleApi('bihar', 'srt/task-assign/view-assign', {
-      list: `${BR_BASE}/srt/task-assign/view-assign`,
-    }),
+    ADD: {
+      formInit: `${BR_SRT_BASE}/task/assigned`,
+      create: `${BR_SRT_BASE}/task/store`,
+      submitFormat: 'json',
+      list: `${BR_SRT_BASE}/task/view-assign`,
+      lookups: {
+        fetchDistrict: (params: Record<string, any>) =>
+          `${BR_SRT_BASE}/task/fetch-district?volume=${encodeURIComponent(String(params.volume || ''))}`,
+        fetchSiteName: (params: Record<string, any>) =>
+          `${BR_SRT_BASE}/task/fetch-site-name?district=${encodeURIComponent(String(params.district || ''))}`,
+      },
+    } satisfies MainPortalApiEndpoints,
+    VIEW_CREATED: {
+      list: `${BR_SRT_BASE}/task/view-assign`,
+      actions: {
+        approvalStatus: `${BR_SRT_BASE}/task/approval-status`,
+        viewClaimApproval: `${BR_SRT_BASE}/task/view-claim-approval`,
+        claimApprovalStatus: `${BR_SRT_BASE}/task/claim-approval-status`,
+        claimPaymentStatus: `${BR_SRT_BASE}/task/claim-payment-status`,
+        downloadClaimPdf: (id: string) => `${BR_SRT_BASE}/task/download-claim-pdf?id=${encodeURIComponent(id)}`,
+      },
+    } satisfies MainPortalApiEndpoints,
+    VIEW_ASSIGN: {
+      list: `${BR_SRT_BASE}/task/view-assign-task`,
+      actions: {
+        statusStore: `${BR_SRT_BASE}/task/status-store`,
+        viewClaim: `${BR_SRT_BASE}/task/view-claim`,
+        claimStore: `${BR_SRT_BASE}/task/claim-store`,
+        downloadClaimPdf: (id: string) => `${BR_SRT_BASE}/task/download-claim-pdf?id=${encodeURIComponent(id)}`,
+      },
+    } satisfies MainPortalApiEndpoints,
+  },
+  SRT_REPORTS: {
+    PHASE_WISE: {
+      list: `${BR_SRT_BASE}/report/phasewise`,
+    } satisfies MainPortalApiEndpoints,
+    DISTRICT_WISE: {
+      list: `${BR_SRT_BASE}/report/districtwise`,
+    } satisfies MainPortalApiEndpoints,
+    VENDOR_WISE: {
+      list: `${BR_SRT_BASE}/report/vendorwise`,
+    } satisfies MainPortalApiEndpoints,
   },
 
   // ── 3. SSL (SSL Detail & SSL AMC) ──
-  SSL_DETAIL: buildStateModuleApi('bihar', 'ssl', {
-    formInit: `${BR_BASE}/ssl/add-data`,
-    create: `${BR_BASE}/ssl/store-data`,
-    list: `${BR_BASE}/ssl/view-data`,
-    upload: `${BR_BASE}/ssl/upload-data`,
-  }),
-  SSL_AMC: buildStateModuleApi('bihar', 'ssl/amc', {
-    formInit: `${BR_BASE}/ssl/amc/add-data`,
-    create: `${BR_BASE}/ssl/amc/store-data`,
-    list: `${BR_BASE}/ssl/amc/view-data`,
-  }),
+  SSL_DETAIL: {
+    dashboard: `${BR_SSL_BASE}/dashboard?volume=all`,
+    list: `${BR_SSL_BASE}/view?volume=all&per_page=100`,
+    create: `${BR_SSL_BASE}/store`,
+    editFetch: (id: string) => `${BR_SSL_BASE}/edit?id=${encodeURIComponent(id)}`,
+    update: `${BR_SSL_BASE}/update`,
+    updateMethod: 'POST',
+    viewFullData: (id: string) => `${BR_SSL_BASE}/view-full?id=${encodeURIComponent(id)}`,
+    upload: `${BR_SSL_BASE}/upload-store`,
+    actions: {
+      filter: `${BR_SSL_BASE}/filter`,
+      exportCsv: `${BR_SSL_BASE}/export`,
+      fetchDistricts: `${BR_SSL_BASE}/fetch-districts`,
+      fetchBlocks: `${BR_SSL_BASE}/fetch-blocks`,
+      fetchPanchyats: `${BR_SSL_BASE}/fetch-panchyats`,
+      uploadData: `${BR_SSL_BASE}/upload-data`,
+      importDelete: `${BR_SSL_BASE}/import-delete`,
+    },
+  } satisfies MainPortalApiEndpoints,
+  SSL_AMC: {
+    list: `${BR_SSL_AMC_BASE}/view?per_page=100`,
+    update: `${BR_SSL_AMC_BASE}/update`,
+    updateMethod: 'POST',
+    actions: {
+      serials: `${BR_SSL_AMC_BASE}/serials`,
+      fetchRecords: (serialNo: string) => `${BR_SSL_AMC_BASE}/fetch-records?serial_no=${encodeURIComponent(serialNo)}`,
+      downloadPdf: `${BR_SSL_AMC_BASE}/download-pdf`,
+    },
+  } satisfies MainPortalApiEndpoints,
 
   // ── 4. ULA (ULA Detail) ──
-  ULA_DETAIL: buildStateModuleApi('bihar', 'ula', {
-    formInit: `${BR_BASE}/ula/add-data`,
-    create: `${BR_BASE}/ula/store-data`,
-    list: `${BR_BASE}/ula/view-data`,
-  }),
+  ULA_DETAIL: {
+    dashboard: `${BR_ULA_BASE}/dashboard?volume=all`,
+    list: `${BR_ULA_BASE}/view?volume=all`,
+    create: `${BR_ULA_BASE}/store`,
+    editFetch: (id: string) => `${BR_ULA_BASE}/edit?id=${encodeURIComponent(id)}`,
+    update: `${BR_ULA_BASE}/update`,
+    updateMethod: 'POST',
+    viewFullData: (id: string) => `${BR_ULA_BASE}/view-all-data?id=${encodeURIComponent(id)}`,
+  } satisfies MainPortalApiEndpoints,
 
-  // ── 5. Complaint Detail ──
-  COMPLAINT_GENERAL: buildStateModuleApi('bihar', 'complaints/general', {
-    formInit: `${BR_BASE}/complaints/add`,
-    create: `${BR_BASE}/complaints/store`,
-    list: `${BR_BASE}/complaints/view`,
-  }),
-  COMPLAINT_SSL: buildStateModuleApi('bihar', 'complaints/ssl', {
-    formInit: `${BR_BASE}/complaints/ssl/add`,
-    create: `${BR_BASE}/complaints/ssl/store`,
-    list: `${BR_BASE}/complaints/ssl/view`,
-  }),
-  COMPLAINT_SRT: buildStateModuleApi('bihar', 'complaints/srt', {
-    formInit: `${BR_BASE}/complaints/srt/add`,
-    create: `${BR_BASE}/complaints/srt/store`,
-    list: `${BR_BASE}/complaints/srt/view`,
-  }),
-
-  // ── 6. Materials Detail ──
+  // ── 5. Materials Detail ──
   HO_DISPATCH: {
     SIM: buildStateModuleApi('bihar', 'materials/ho-dispatch/sim', {
       formInit: `${BR_BASE}/materials/ho-dispatch/sim`,

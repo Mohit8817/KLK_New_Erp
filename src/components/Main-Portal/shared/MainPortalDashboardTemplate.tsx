@@ -346,14 +346,14 @@ interface DistrictSummaryRow {
   scada_pending: number;
   inspection_done: number;
   inspection_pending: number;
-  supply_done: number;
-  supply_not_done: number;
-  supply_payment_done: number;
-  supply_payment_not_done: number;
-  installation_payment_done: number;
-  installation_payment_not_done: number;
-  performance_equity_done: number;
-  performance_equity_not_done: number;
+  supply_done?: number;
+  supply_not_done?: number;
+  supply_payment_done?: number;
+  supply_payment_not_done?: number;
+  installation_payment_done?: number;
+  installation_payment_not_done?: number;
+  performance_equity_done?: number;
+  performance_equity_not_done?: number;
   site_pending?: number;
   ntp_done?: number;
   ntp_pending?: number;
@@ -380,6 +380,16 @@ interface DistrictSummaryRow {
   amc_3rd_2_done?: number;
   amc_4th_2_done?: number;
   amc_5th_2_done?: number;
+  ssl_wo_recieved?: number;
+  ssl_inst_inspect?: number;
+  pay_40?: number;
+  pay_5?: number;
+  pay_25?: number;
+  amc_1st_6?: number;
+  amc_2nd_6?: number;
+  amc_3rd_6?: number;
+  amc_4th_6?: number;
+  amc_5th_6?: number;
   raw?: Record<string, any>;
 }
 
@@ -419,8 +429,8 @@ function mapBreakdownMetrics(d: any, separateScada = false) {
   const woDone = Number(d.wo_done ?? d.wo_status_done ?? d.total_assigned ?? 0);
   const feasibleYes = Number(d.feasible_yes ?? 0);
   const feasibleNo = Number(d.feasible_no ?? d.site_reject ?? d.site_cancel ?? 0);
-  const instComplete = Number(d.count_install ?? d.inst_complete ?? d.installation_done ?? d.installed ?? d.complete ?? 0);
-  const materialDone = Number(d.count_material_dispatch ?? d.material_dispatch ?? d.material_status_done ?? d.material_done ?? d.supply_done ?? 0);
+  const instComplete = Number(d.count_install ?? d.inst_complete ?? d.installation_done ?? d.installed ?? d.complete ?? d.inst_status ?? 0);
+  const materialDone = Number(d.count_material_dispatch ?? d.material_dispatch ?? d.material_status_done ?? d.material_done ?? d.supply_done ?? d.material_status ?? 0);
   const docDone = Number(d.doc_done ?? d.inst_doc_complete ?? d.inst_doc_done ?? d.doc_submit ?? 0);
   const jcrDone = Number(d.jcr_done ?? 0);
   const inspectionDone = Number(d.inspection_done ?? d.verify_approved ?? 0);
@@ -508,6 +518,16 @@ function mapBreakdownMetrics(d: any, separateScada = false) {
     amc_3rd_2_done: Number(d.amc_3rd_2_done ?? 0),
     amc_4th_2_done: Number(d.amc_4th_2_done ?? 0),
     amc_5th_2_done: Number(d.amc_5th_2_done ?? 0),
+    ssl_wo_recieved: Number(d.wo_recieved ?? 0),
+    ssl_inst_inspect: Number(d.installation_inspect ?? 0),
+    pay_40: Number(d.pay_40 ?? 0),
+    pay_5: Number(d.pay_5 ?? 0),
+    pay_25: Number(d.pay_25 ?? 0),
+    amc_1st_6: Number(d.amc_1st_6 ?? 0),
+    amc_2nd_6: Number(d.amc_2nd_6 ?? 0),
+    amc_3rd_6: Number(d.amc_3rd_6 ?? 0),
+    amc_4th_6: Number(d.amc_4th_6 ?? 0),
+    amc_5th_6: Number(d.amc_5th_6 ?? 0),
   };
 }
 
@@ -570,13 +590,20 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const isMaharashtraSwp = config.key === 'maharashtra.dashboard.swp';
   const isTripuraShl = config.key === 'tripura.dashboard.shl';
   const isGoaSrt = config.key === 'goa.dashboard.srt';
+  const isBiharSrt = config.key === 'bihar.dashboard.srt';
+  const isBiharSsl = config.key === 'bihar.dashboard.ssl';
+  const isBiharUla = config.key === 'bihar.dashboard.ula';
+  const isSrtWithMetrics = isGoaSrt || isBiharSrt;
+  const srtStatusKey = (goaKey: string, biharKey: string) => (isBiharSrt ? biharKey : goaKey);
   const isHimachalSsl = config.key === 'himachal.dashboard.ssl';
   const isHimachalShl = config.key === 'himachal.dashboard.shl';
   const isHimachal = isHimachalSsl || isHimachalShl;
   const completeStatusKey =
-    isGoaSrt
+    isGoaSrt || isBiharUla
       ? 'install'
-      : isHimachal
+      : isBiharSrt
+      ? 'installed'
+      : isHimachal || isBiharSsl
       ? 'installation-done'
       : isPunjabSsl || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp
       ? 'installation-done'
@@ -586,9 +613,11 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? 'status-yes'
       : 'complete';
   const pendingStatusKey =
-    isGoaSrt
+    isGoaSrt || isBiharUla
       ? 'not-install'
-      : isHimachal
+      : isBiharSrt
+      ? 'not-installed'
+      : isHimachal || isBiharSsl
       ? 'installation-not-done'
       : isPunjabSsl || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp
       ? 'installation-pending'
@@ -598,8 +627,12 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? 'status-no'
       : 'pending';
   const verifyApprovedKey =
-    isGoaSrt
+    isGoaSrt || isBiharUla
       ? 'meter-install'
+      : isBiharSrt
+      ? 'metering-done'
+      : isBiharSsl
+      ? 'installation-inspection-done'
       : isHimachal || isPunjabSsl || isArunachalShl || isMaharashtraSwp
       ? 'inspection-done'
       : isAssamSwp
@@ -610,8 +643,12 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? 'y1-cmc-done'
       : 'verify-approved';
   const verifyPendingKey =
-    isGoaSrt
+    isGoaSrt || isBiharUla
       ? 'meter-not-install'
+      : isBiharSrt
+      ? 'metering-pending'
+      : isBiharSsl
+      ? 'installation-inspection-not-done'
       : isHimachal
       ? 'inspection-not-done'
       : isPunjabSsl || isArunachalShl || isMaharashtraSwp
@@ -738,7 +775,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       const params = new URLSearchParams();
       params.set(
         'status',
-        isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isHimachal
+        isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isHimachal || isBiharSrt || isBiharSsl || isBiharUla
           ? statusKey || 'total'
           : (statusKey || 'total').replace(/-/g, '_')
       );
@@ -908,11 +945,11 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? rawPayload.vendorswise
       : Array.isArray(rawPayload?.vendorwise)
       ? rawPayload.vendorwise
-      : isGoaSrt && Array.isArray(rawPayload?.vendors)
+      : (isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla) && Array.isArray(rawPayload?.vendors)
       ? rawPayload.vendors
       : [];
     return rawVendors.map((v: any) => {
-      const vId = String(v.inst_vendor ?? v.vendor_id ?? v.vendor ?? v.firm ?? v.vendors?.id ?? '');
+      const vId = String(v.inst_vendor ?? v.vendor_id ?? v.vendor ?? v.installed_by ?? v.firm ?? v.vendors?.id ?? '');
       const metrics = mapBreakdownMetrics(v, isAssamSwp);
       return {
         inst_vendor: vId,
@@ -923,15 +960,16 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           v.vendor_name ||
           v.firm ||
           v.name ||
-          (vId === 'NA' || !vId ? 'NA' : isAssamSwp || isGoaSrt || isMaharashtraSwp ? vId : `Vendor #${vId}`),
+          (vId === 'NA' || !vId ? 'NA' : isAssamSwp || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isMaharashtraSwp ? vId : `Vendor #${vId}`),
         today_install: todayInstallMap.get(vId) ?? Number(v.today_install || 0),
         ...metrics,
+        raw: v,
         total_assigned: Number(
           v.total_assigned ?? v.wo_status_done ?? v.wo_done ?? v.ntp_done ?? metrics.site_count
         ),
       };
     });
-  }, [rawPayload?.vendorswise, rawPayload?.vendorwise, rawPayload?.vendors, vendorMap, todayInstallMap, isAssamSwp, isGoaSrt, isMaharashtraSwp]);
+  }, [rawPayload?.vendorswise, rawPayload?.vendorwise, rawPayload?.vendors, vendorMap, todayInstallMap, isAssamSwp, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, isMaharashtraSwp]);
 
   const phasewise: PhaseSummaryRow[] = useMemo(() => {
     const rawPhases = Array.isArray(rawPayload?.phasewise)
@@ -1027,14 +1065,19 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   }, [rawPayload?.lotwise]);
 
   const blockwise: BlockSummaryRow[] = useMemo(() => {
-    if (!Array.isArray(rawPayload?.blocks)) return [];
-    return rawPayload.blocks.map((b: any) => ({
+    const rawBlocks = Array.isArray(rawPayload?.blocks)
+      ? rawPayload.blocks
+      : Array.isArray(rawPayload?.block)
+      ? rawPayload.block
+      : [];
+    if (rawBlocks.length === 0) return [];
+    return rawBlocks.map((b: any) => ({
       block: String(b.block || 'Unknown'),
       district: String(b.block || 'Unknown'),
       ...mapBreakdownMetrics(b, false),
       raw: b,
     }));
-  }, [rawPayload?.blocks]);
+  }, [rawPayload?.blocks, rawPayload?.block]);
 
   const volumewise: VolumeSummaryRow[] = useMemo(() => {
     if (!Array.isArray(rawPayload?.volumewise)) return [];
@@ -1105,20 +1148,20 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
 
   const goaQuery = useMemo(() => {
     const baseQuery = (rawPayload?.query && typeof rawPayload.query === 'object' ? rawPayload.query : {}) as Record<string, any>;
-    if (!isGoaSrt || (selectedDistrict === 'All' && selectedStatus === 'All')) {
+    if (!(isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla) || (selectedDistrict === 'All' && selectedStatus === 'All')) {
       return baseQuery;
     }
     const agg: Record<string, number> = {};
     filteredDistricts.forEach((d) => {
       if (!d.raw) return;
       Object.entries(d.raw).forEach(([k, val]) => {
-        if (k === 'district' || k === 'phase' || k === 'vendor' || k === 'vendors') return;
+        if (k === 'district' || k === 'phase' || k === 'vendor' || k === 'vendors' || k === 'block' || k === 'installed_by') return;
         const n = Number(val);
         if (!Number.isNaN(n)) agg[k] = (agg[k] || 0) + n;
       });
     });
     return agg;
-  }, [rawPayload?.query, isGoaSrt, selectedDistrict, selectedStatus, filteredDistricts]);
+  }, [rawPayload?.query, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, selectedDistrict, selectedStatus, filteredDistricts]);
 
   const rawSummary = useMemo(() => {
     const s = findSummaryObject(rawPayload);
@@ -1308,14 +1351,14 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         scada_90days_pending: acc.scada_90days_pending + Number(d.scada_90days_pending ?? 0),
         inspection_done: acc.inspection_done + d.inspection_done,
         inspection_pending: acc.inspection_pending + d.inspection_pending,
-        supply_done: acc.supply_done + d.supply_done,
-        supply_not_done: acc.supply_not_done + d.supply_not_done,
-        supply_payment_done: acc.supply_payment_done + d.supply_payment_done,
-        supply_payment_not_done: acc.supply_payment_not_done + d.supply_payment_not_done,
-        installation_payment_done: acc.installation_payment_done + d.installation_payment_done,
-        installation_payment_not_done: acc.installation_payment_not_done + d.installation_payment_not_done,
-        performance_equity_done: acc.performance_equity_done + d.performance_equity_done,
-        performance_equity_not_done: acc.performance_equity_not_done + d.performance_equity_not_done,
+        supply_done: acc.supply_done + (d.supply_done ?? 0),
+        supply_not_done: acc.supply_not_done + (d.supply_not_done ?? 0),
+        supply_payment_done: acc.supply_payment_done + (d.supply_payment_done ?? 0),
+        supply_payment_not_done: acc.supply_payment_not_done + (d.supply_payment_not_done ?? 0),
+        installation_payment_done: acc.installation_payment_done + (d.installation_payment_done ?? 0),
+        installation_payment_not_done: acc.installation_payment_not_done + (d.installation_payment_not_done ?? 0),
+        performance_equity_done: acc.performance_equity_done + (d.performance_equity_done ?? 0),
+        performance_equity_not_done: acc.performance_equity_not_done + (d.performance_equity_not_done ?? 0),
       }),
       {
         ...rawSummary,
@@ -1467,7 +1510,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         { label: '4. Y1 Q1 CMC Done', v: srt.verify_approved, of: srt.site_count || 1, color: LIGHT_VIOLET },
         { label: '5. 90% Payment Done', v: srt.inst_pay80_complete, of: srt.site_count || 1, color: LIGHT_CYAN },
       ]
-    : isGoaSrt
+    : isSrtWithMetrics
     ? [
         { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
         { label: '2. Feasible Sites', v: Number(goaQuery.site_not_cancel ?? 0), of: srt.site_count || 1, color: LIGHT_GREEN },
@@ -1476,7 +1519,28 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         { label: '5. Installed Sites', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
         { label: '6. Metering Done', v: Number(goaQuery.metering_status ?? 0), of: srt.site_count || 1, color: LIGHT_VIOLET },
         { label: '7. RMS Active', v: Number(goaQuery.rms_status ?? 0), of: srt.site_count || 1, color: LIGHT_CYAN },
-        { label: '8. Agreement & NDC', v: Number(goaQuery.ndc ?? 0), of: srt.site_count || 1, color: LIGHT_PINK },
+        { label: isBiharSrt ? '8. I & C Paid (Sites/kW)' : '8. Agreement & NDC', v: Number(isBiharSrt ? goaQuery.ic_payment ?? 0 : goaQuery.ndc ?? 0), of: srt.site_count || 1, color: LIGHT_PINK },
+      ]
+    : isBiharSsl
+    ? [
+        { label: '1. Total Lights', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. WO Received', v: Number(goaQuery.wo_recieved ?? 0), of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '3. Supply Done', v: srt.supply_done, of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '4. Material Inspected', v: srt.inspection_done, of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '5. Installed Lights', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '6. BREDA Inspected', v: Number(goaQuery.installation_inspect ?? 0), of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '7. 40% Paid', v: Number(goaQuery.pay_40 ?? 0), of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '8. 25% Paid', v: Number(goaQuery.pay_25 ?? 0), of: srt.site_count || 1, color: LIGHT_PINK },
+      ]
+    : isBiharUla
+    ? [
+        { label: '1. Total Sites', v: srt.site_count, of: srt.site_count || 1, color: LIGHT_BLUE },
+        { label: '2. Feasible Sites', v: Number(goaQuery.site_not_cancel ?? 0), of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '3. Material Dispatched', v: Number(goaQuery.material_dispatch ?? srt.material_dispatch ?? 0), of: srt.site_count || 1, color: LIGHT_CYAN },
+        { label: '4. Material Payment', v: Number(goaQuery.count_material_payment ?? 0), of: srt.site_count || 1, color: LIGHT_AMBER },
+        { label: '5. Installed Sites', v: srt.complete, of: srt.site_count || 1, color: LIGHT_GREEN },
+        { label: '6. Metering Done', v: Number(goaQuery.metering_status ?? 0), of: srt.site_count || 1, color: LIGHT_VIOLET },
+        { label: '7. RMS Working', v: Number(goaQuery.rms_status ?? 0), of: srt.site_count || 1, color: LIGHT_PINK },
       ]
     : isHimachalSsl
     ? [
@@ -1615,6 +1679,34 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     setTripuraPage(1);
   }, [tripuraTableQuery, selectedDistrict, selectedStatus, setTripuraPage]);
 
+  const trPayStats = useMemo(() => {
+    if (!isTripuraShl) {
+      return { pay1Done: 0, pay1Pend: 0, pay2Done: 0, pay2Pend: 0, pay3Done: 0, pay3Pend: 0, pay4Done: 0, pay4Pend: 0, pay5Done: 0, pay5Pend: 0 };
+    }
+    const scoped = selectedDistrict === 'All'
+      ? rows
+      : rows.filter((r) => String(r.district || '').trim().toLowerCase() === selectedDistrict.toLowerCase());
+    const countYes = (key: string) => scoped.filter((r) => String(r[key] ?? '').trim().toUpperCase() === 'YES').length;
+    const totalScoped = scoped.length;
+    const pay1Done = countYes('pay1_2');
+    const pay2Done = countYes('pay2_2');
+    const pay3Done = countYes('pay3_2');
+    const pay4Done = countYes('pay4_2');
+    const pay5Done = countYes('pay5_2');
+    return {
+      pay1Done,
+      pay1Pend: Math.max(0, totalScoped - pay1Done),
+      pay2Done,
+      pay2Pend: Math.max(0, totalScoped - pay2Done),
+      pay3Done,
+      pay3Pend: Math.max(0, totalScoped - pay3Done),
+      pay4Done,
+      pay4Pend: Math.max(0, totalScoped - pay4Done),
+      pay5Done,
+      pay5Pend: Math.max(0, totalScoped - pay5Done),
+    };
+  }, [isTripuraShl, rows, selectedDistrict]);
+
   const trCapacityCols: ExportColumn<MainPortalRecord>[] = useMemo(() => {
     const yrOrds = ['1st', '2nd', '3rd', '4th', '5th'];
     return [
@@ -1735,6 +1827,47 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     { header: 'Inspection Done', accessor: 'inspection_done' },
     { header: 'Inspection Pending', accessor: 'inspection_pending' },
   ], []);
+
+  const makeSslExportCols = <T extends DistrictSummaryRow>(
+    labelHeader: string,
+    labelAccessor: keyof T & string
+  ): ExportColumn<T>[] => [
+    { header: labelHeader, accessor: labelAccessor },
+    { header: 'Total Sites', accessor: 'site_count' },
+    { header: 'WO Received', accessor: (r) => r.ssl_wo_recieved ?? 0 },
+    { header: 'Supply Done', accessor: 'supply_done' },
+    { header: 'Material Inspected', accessor: 'inspection_done' },
+    { header: 'Installed', accessor: 'inst_complete' },
+    { header: 'Inst Pending', accessor: 'inst_pending' },
+    { header: 'BREDA Inspected', accessor: (r) => r.ssl_inst_inspect ?? 0 },
+    { header: '40% Paid', accessor: (r) => r.pay_40 ?? 0 },
+    { header: '5% Paid', accessor: (r) => r.pay_5 ?? 0 },
+    { header: '25% Paid', accessor: (r) => r.pay_25 ?? 0 },
+    { header: '1st AMC 6M', accessor: (r) => r.amc_1st_6 ?? 0 },
+    { header: '2nd AMC 6M', accessor: (r) => r.amc_2nd_6 ?? 0 },
+    { header: '3rd AMC 6M', accessor: (r) => r.amc_3rd_6 ?? 0 },
+    { header: '4th AMC 6M', accessor: (r) => r.amc_4th_6 ?? 0 },
+    { header: '5th AMC 6M', accessor: (r) => r.amc_5th_6 ?? 0 },
+  ];
+
+  const makeUlaExportCols = <T extends DistrictSummaryRow>(
+    labelHeader: string,
+    labelAccessor: keyof T & string
+  ): ExportColumn<T>[] => [
+    { header: labelHeader, accessor: labelAccessor },
+    { header: 'Sites', accessor: 'site_count' },
+    { header: 'Sanction Load (kW)', accessor: (r) => r.sanction_load ?? 0 },
+    { header: 'Material', accessor: 'material_dispatch' },
+    { header: 'Material Payment', accessor: (r) => r.goa_material_payment ?? 0 },
+    { header: 'Installed', accessor: 'inst_complete' },
+    { header: 'I & C Bill', accessor: (r) => r.ic_bill_submit ?? 0 },
+    { header: 'Metering', accessor: (r) => r.metering_status ?? 0 },
+    { header: 'RMS', accessor: (r) => r.rms_status ?? 0 },
+    { header: 'ABC Format', accessor: (r) => r.abc_format ?? 0 },
+    { header: 'Geo Image', accessor: (r) => r.geo_image_status ?? 0 },
+    { header: 'Insurance', accessor: (r) => r.insurance ?? 0 },
+    { header: 'Bill Invoice', accessor: (r) => r.bill_i_no ?? 0 },
+  ];
 
   const makeGoaExportCols = <T extends DistrictSummaryRow>(
     labelHeader: string,
@@ -2243,14 +2376,21 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               <p className="ax-welcome__eyebrow">{config.stateLabel} · {config.category}</p>
               <h2 className="ax-card__title">Welcome to {config.title}</h2>
               <p className="ax-welcome__lede">
-                {isGoaSrt ? (
+                {isSrtWithMetrics || isBiharUla ? (
                   <>
-                    {selectedDistrict !== 'All' ? `Execution overview for ` : `${config.stateLabel} execution overview: `}
+                    {selectedDistrict !== 'All' ? `Execution overview for ` : `${config.stateLabel} ${isBiharUla ? 'ULA' : 'SRT'} execution overview: `}
                     {selectedDistrict !== 'All' && <b>{selectedDistrict}: </b>}
                     <b>{num(srt.site_count)} sites</b> ({num(goaQuery.sanction_load)} kW)
                     {selectedDistrict === 'All' && <> across <b>{districtOptions.length} districts</b></>}.
                     <b> {num(srt.complete)} ({pctComplete}%)</b> installed, <b>{num(goaQuery.metering_status)}</b> metered,{' '}
-                    <b>{num(goaQuery.rms_status)}</b> RMS active, and <b>{num(goaQuery.ic_payment)} kW</b> I&amp;C paid.
+                    <b>{num(goaQuery.rms_status)}</b> RMS active{isSrtWithMetrics ? <>, and <b>{num(goaQuery.ic_payment)} kW</b> I&amp;C paid</> : null}.
+                  </>
+                ) : isBiharSsl ? (
+                  <>
+                    {selectedDistrict !== 'All' ? `Execution overview for ` : `${config.stateLabel} SSL execution overview: `}
+                    {selectedDistrict !== 'All' && <b>{selectedDistrict}: </b>}
+                    <b>{num(srt.site_count)} lights</b> across <b>{districtOptions.length} districts</b> and <b>{blockwise.length} blocks</b>.
+                    <b> {num(goaQuery.wo_recieved)}</b> WO received, <b>{num(srt.supply_done)}</b> supplied, <b>{num(srt.complete)} ({pctComplete}%)</b> installed, and <b>{num(goaQuery.installation_inspect)}</b> BREDA inspected.
                   </>
                 ) : isHimachal ? (
                   <>
@@ -2304,10 +2444,10 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald, #10b981)' }}>{pctComplete}% Complete</small>
               </div>
               <div className="ax-welcome__stat">
-                <dt>{isGoaSrt ? 'Meter Installed' : isHimachal ? 'Inspection Done' : 'Verify Approved'}</dt>
-                <dd className="ax-num">{isGoaSrt ? num(goaQuery.metering_status) : isHimachal ? num(srt.inspection_done) : num(srt.verify_approved)}</dd>
+                <dt>{isSrtWithMetrics || isBiharUla ? 'Meter Installed' : isBiharSsl ? 'BREDA Inspected' : isHimachal ? 'Inspection Done' : 'Verify Approved'}</dt>
+                <dd className="ax-num">{isSrtWithMetrics || isBiharUla ? num(goaQuery.metering_status) : isBiharSsl ? num(goaQuery.installation_inspect) : isHimachal ? num(srt.inspection_done) : num(srt.verify_approved)}</dd>
                 <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>
-                  {isGoaSrt ? `${num(goaQuery.rms_status)} RMS Working` : isHimachal ? `${num(srt.inspection_pending)} Pending` : `${num(srt.verify_pending)} In Audit`}
+                  {isSrtWithMetrics || isBiharUla ? `${num(goaQuery.rms_status)} RMS Working` : isBiharSsl ? `${num(goaQuery.installation_not_inspect)} Pending` : isHimachal ? `${num(srt.inspection_pending)} Pending` : `${num(srt.verify_pending)} In Audit`}
                 </small>
               </div>
             </dl>
@@ -2346,11 +2486,20 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         ) : isTripuraShl ? (
           <>
             <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${districtOptions.length} Districts tracked`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Tripura TREDA Sites')} />
-            <KpiCard icon={I_PACKAGE} tone="cyan" label="Total Quantity" value={num(srt.total_qty)} unit="Units" sub="Sum of TREDA quantities" onClick={() => openDrillDown('total', 'All Tripura TREDA Sites')} />
-            <KpiCard icon={I_DONE} tone="emerald" label="Status YES" value={num(srt.complete)} unit="Sites" sub="Completed / Active sites" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('status-yes', 'Status YES')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="Status NO" value={num(srt.pending)} unit="Sites" sub="Pending sites" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('status-no', 'Status NO')} />
-            <KpiCard icon={I_CREDIT} tone="emerald" label="90% Paid" value={num(srt.inst_pay80_complete)} unit="Sites" sub={`${num(srt.inst_pay80_pending)} 90% pending`} badge={`${pctOf(srt.inst_pay80_complete, srt.site_count)}%`} onClick={() => openDrillDown('pay90-done', '90% Payment Done')} />
+            <KpiCard icon={I_PACKAGE} tone="cyan" label="Total Capacity / Qty" value={num(srt.total_qty)} unit="Qty" sub="Sum of TREDA quantities" onClick={() => openDrillDown('total', 'All Tripura TREDA Sites')} />
+            <KpiCard icon={I_TRUCK} tone="emerald" label="Material Supplied" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(srt.material_pending)} pending supply`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('material-done', 'Material Supplied')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(srt.material_pending)} unit="Sites" sub="Equipment awaiting mapping" onClick={() => openDrillDown('material-pending', 'Material Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Total Installed (YES)" value={num(srt.complete)} unit="Sites" sub={`${num(srt.pending)} install pending`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('status-yes', 'Installed (Status YES)')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending (NO)" value={num(srt.pending)} unit="Sites" sub="Awaiting installation" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('status-no', 'Install Pending (Status NO)')} />
+
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 90% Received" value={num(srt.inst_pay80_complete)} unit="Sites" sub={`${num(srt.inst_pay80_pending)} 90% pending`} badge={`${pctOf(srt.inst_pay80_complete, srt.site_count)}%`} onClick={() => openDrillDown('pay90-done', 'Payment 90% Received')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Payment 90% Pending" value={num(srt.inst_pay80_pending)} unit="Sites" sub="90% tranche pending" onClick={() => openDrillDown('pay90-pending', 'Payment 90% Pending')} />
             <KpiCard icon={I_SHIELD} tone="violet" label="Y1 Q1 CMC Done" value={num(srt.verify_approved)} unit="Sites" sub={`${num(srt.verify_pending)} Y1 Q1 pending`} badge={`${pctOf(srt.verify_approved, srt.site_count)}%`} onClick={() => openDrillDown('y1-cmc-done', 'Y1 Q1 CMC Done')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="1st Yr CMC (2%) Paid" value={num(trPayStats.pay1Done)} unit="Sites" sub={`${num(trPayStats.pay1Pend)} pending`} onClick={() => openDrillDown('pay1-done', '1st Year CMC (2%) Paid')} />
+            <KpiCard icon={I_AWARD} tone="cyan" label="2nd Yr CMC (2%) Paid" value={num(trPayStats.pay2Done)} unit="Sites" sub={`${num(trPayStats.pay2Pend)} pending`} onClick={() => openDrillDown('pay2-done', '2nd Year CMC (2%) Paid')} />
+            <KpiCard icon={I_AWARD} tone="violet" label="3rd Yr CMC (2%) Paid" value={num(trPayStats.pay3Done)} unit="Sites" sub={`${num(trPayStats.pay3Pend)} pending`} onClick={() => openDrillDown('pay3-done', '3rd Year CMC (2%) Paid')} />
+            <KpiCard icon={I_AWARD} tone="pink" label="4th Yr CMC (2%) Paid" value={num(trPayStats.pay4Done)} unit="Sites" sub={`${num(trPayStats.pay4Pend)} pending`} onClick={() => openDrillDown('pay4-done', '4th Year CMC (2%) Paid')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="5th Yr CMC (2%) Paid" value={num(trPayStats.pay5Done)} unit="Sites" sub={`${num(trPayStats.pay5Pend)} pending`} onClick={() => openDrillDown('pay5-done', '5th Year CMC (2%) Paid')} />
           </>
         ) : isArunachalShl ? (
           <>
@@ -2516,36 +2665,81 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CLOCK} tone="amber" label="Pay 10% Pending" value={num(srt.inst_pay20_pending)} unit="Sites" sub="10% tranche pending" onClick={() => openDrillDown('pay10-pending', '10% Payment Pending')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Docs Pending" value={num(srt.inst_doc_pending)} unit="Sites" sub="Documentation awaiting" onClick={() => openDrillDown('doc-pending', 'Documents Pending')} />
           </>
-        ) : isGoaSrt ? (
+        ) : isSrtWithMetrics ? (
           <>
-            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Sanctioned`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Goa SRT Sites')} />
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Sanctioned`} spark={siteSpark} onClick={() => openDrillDown('total', `All ${config.stateLabel} SRT Sites`)} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel ?? srt.site_count)} unit="Sites" sub={`${num(goaQuery.not_cancel_load)} kW`} onClick={() => openDrillDown(srtStatusKey('feasible-site', 'not-cancel-site'), 'Feasible Sites')} />
+            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} unit="Sites" sub={`${num(goaQuery.cancel_load)} kW cancelled`} onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Dispatched" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(goaQuery.material_i_date)} kW dispatched`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown(srtStatusKey('dispatched', 'material-dispatch'), 'Material Dispatched')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(srt.material_pending)} unit="Sites" sub={`${num(goaQuery.material_ni_date)} kW pending`} onClick={() => openDrillDown(srtStatusKey('not-dispatched', 'material-not-dispatch'), 'Material Not Dispatched')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Material Paid" value={num(goaQuery.count_material_payment)} unit="Sites" sub={`${num(goaQuery.material_payment)} kW`} onClick={() => openDrillDown('material-payment', 'Material Payment Done')} />
+
+            <KpiCard icon={I_CLOCK} tone="amber" label="Mat. Pay Pending" value={num(goaQuery.count_material_npayment)} unit="Sites" sub={`${num(goaQuery.material_npayment)} kW`} onClick={() => openDrillDown(srtStatusKey('not-material-payment', 'material-not-payment'), 'Material Payment Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(goaQuery.installation_status)} kW installed`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown(srtStatusKey('install', 'installed'), 'Installed Sites')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(srt.pending)} unit="Sites" sub={`${num(goaQuery.installation_nstatus)} kW pending`} badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown(srtStatusKey('not-install', 'not-installed'), 'Not Installed Sites')} />
+            <KpiCard icon={I_BOLT} tone="violet" label="Meter Installed" value={num(goaQuery.metering_status)} unit="Sites" sub={`${num(goaQuery.metering_load)} kW`} onClick={() => openDrillDown(srtStatusKey('meter-install', 'metering-done'), 'Meter Installed')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Meter Pending" value={num(goaQuery.metering_nstatus)} unit="Sites" sub={`${num(goaQuery.metering_nload)} kW`} onClick={() => openDrillDown(srtStatusKey('meter-not-install', 'metering-pending'), 'Meter Not Installed')} />
+            <KpiCard icon={I_SHIELD} tone="cyan" label="RMS Working" value={num(goaQuery.rms_status)} unit="Sites" sub={`${num(goaQuery.rms_load)} kW`} onClick={() => openDrillDown(srtStatusKey('rms-working', 'rms-done'), 'RMS Working')} />
+
+            <KpiCard icon={I_X} tone="amber" label="RMS Pending" value={num(goaQuery.rms_nstatus)} unit="Sites" sub={`${num(goaQuery.rms_nload)} kW`} onClick={() => openDrillDown(srtStatusKey('not-rms-working', 'rms-pending'), 'RMS Not Working')} />
+            <KpiCard icon={I_DOC} tone="accent" label="I & C Bill Submitted" value={num(goaQuery.ic_bill_submit)} unit="kW" sub={`${num(goaQuery.ic_bill_nsubmit)} kW pending`} onClick={() => openDrillDown('ic-bill-submit', 'I & C Bill Submitted')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="I & C Payment Done" value={num(goaQuery.ic_payment)} unit="kW" sub={`${num(goaQuery.ic_npayment)} kW pending`} onClick={() => openDrillDown('ic-payment', 'I & C Payment Done')} />
+            {isGoaSrt && (
+              <>
+                <KpiCard icon={I_AWARD} tone="cyan" label="Pay From Center" value={num(goaQuery.pay_from_center)} unit="Sites" sub={`${num(goaQuery.npay_from_center)} pending`} onClick={() => openDrillDown('pay-from-center', 'Pay From Center')} />
+                <KpiCard icon={I_AWARD} tone="violet" label="Pay From State" value={num(goaQuery.pay_from_state)} unit="Sites" sub={`${num(goaQuery.npay_from_state)} pending`} onClick={() => openDrillDown('pay-from-state', 'Pay From State')} />
+                <KpiCard icon={I_USER_CHECK} tone="emerald" label="Agreement & NDC" value={num(goaQuery.ndc)} unit="Sites" sub={`${num(goaQuery.nndc)} pending`} onClick={() => openDrillDown('ndc', 'NDC Complete')} />
+                <KpiCard icon={I_DOC} tone="pink" label="Cheque Received" value={num(goaQuery.check_received_status)} unit="Sites" sub={`${num(goaQuery.ncheck_received_status)} pending`} onClick={() => openDrillDown('check-received-status', 'Cheque Received')} />
+                <KpiCard icon={I_BOLT} tone="accent" label="Load Enhancement" value={num(goaQuery.load_enhancement)} unit="Sites" sub={`${num(goaQuery.load_enhancement_capacity)} kW`} onClick={() => openDrillDown('load-enhancement', 'Load Enhancement')} />
+              </>
+            )}
+            {isBiharSrt && (
+              <>
+                <KpiCard icon={I_DOC} tone="cyan" label="ABC Format" value={num(goaQuery.abc_format)} unit="Sites" sub="ABC formatted sites" onClick={() => openDrillDown('abc-format', 'ABC Format Complete')} />
+                <KpiCard icon={I_PIN} tone="violet" label="Geo Images" value={num(goaQuery.geo_image_status)} unit="Sites" sub="Geotagged sites" onClick={() => openDrillDown('geo-image', 'Geo Image Complete')} />
+                <KpiCard icon={I_SHIELD} tone="emerald" label="Insurance" value={num(goaQuery.insurance)} unit="Sites" sub="Insured sites" onClick={() => openDrillDown('insurance', 'Insurance Complete')} />
+              </>
+            )}
+            <KpiCard icon={I_DONE} tone="emerald" label="AMC 1st Done" value={num(goaQuery.amc_1st_2_done)} unit="Sites" sub={`${num(goaQuery.amc_1st_2_pending)} pending`} onClick={() => openDrillDown(srtStatusKey('amc-1st-done', 'amc-1st-2-done'), 'AMC 1st Done')} />
+            <KpiCard icon={I_DONE} tone="cyan" label="AMC 2nd Done" value={num(goaQuery.amc_2nd_2_done)} unit="Sites" sub={`${num(goaQuery.amc_2nd_2_pending)} pending`} onClick={() => openDrillDown(srtStatusKey('amc-2nd-done', 'amc-2nd-2-done'), 'AMC 2nd Done')} />
+            <KpiCard icon={I_DONE} tone="violet" label="AMC 3rd Done" value={num(goaQuery.amc_3rd_2_done)} unit="Sites" sub={`${num(goaQuery.amc_3rd_2_pending)} pending`} onClick={() => openDrillDown(srtStatusKey('amc-3rd-done', 'amc-3rd-2-done'), 'AMC 3rd Done')} />
+            <KpiCard icon={I_DONE} tone="pink" label="AMC 4th Done" value={num(goaQuery.amc_4th_2_done)} unit="Sites" sub={`${num(goaQuery.amc_4th_2_pending)} pending`} onClick={() => openDrillDown(srtStatusKey('amc-4th-done', 'amc-4th-2-done'), 'AMC 4th Done')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="AMC 5th Done" value={num(goaQuery.amc_5th_2_done)} unit="Sites" sub={`${num(goaQuery.amc_5th_2_pending)} pending`} onClick={() => openDrillDown(srtStatusKey('amc-5th-done', 'amc-5th-2-done'), 'AMC 5th Done')} />
+          </>
+        ) : isBiharSsl ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Lights" value={num(srt.site_count)} unit="Lights" sub={`${districtOptions.length} Districts · ${blockwise.length} Blocks`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar SSL Lights')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="WO Received" value={num(goaQuery.wo_recieved)} unit="Lights" sub={`${num(goaQuery.wo_not_recieved)} WO pending`} badge={`${pctOf(Number(goaQuery.wo_recieved || 0), srt.site_count)}%`} onClick={() => openDrillDown('work-order-recieved', 'Work Order Received')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Supply Done" value={num(srt.supply_done)} unit="Lights" sub={`${num(srt.supply_not_done)} supply pending`} badge={`${pctOf(srt.supply_done, srt.site_count)}%`} onClick={() => openDrillDown('supplied', 'Material Supplied')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Material Inspected" value={num(srt.inspection_done)} unit="Lights" sub={`${num(srt.inspection_pending)} inspect pending`} onClick={() => openDrillDown('inspection-done', 'Material Inspection Done')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Lights" value={num(srt.complete)} unit="Lights" sub={`${num(srt.pending)} install pending`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(srt.pending)} unit="Lights" sub="Awaiting installation" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-not-done', 'Installation Not Done')} />
+
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="BREDA Inspected" value={num(goaQuery.installation_inspect)} unit="Lights" sub={`${num(goaQuery.installation_not_inspect)} BREDA pending`} badge={`${pctOf(Number(goaQuery.installation_inspect || 0), srt.site_count)}%`} onClick={() => openDrillDown('installation-inspection-done', 'BREDA Inspection Done')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="40% Paid" value={num(goaQuery.pay_40)} unit="Lights" sub={`${num(goaQuery.pay_not_40)} pending`} onClick={() => openDrillDown('payment-40', '40% Payment Done')} />
+            <KpiCard icon={I_CREDIT} tone="cyan" label="5% Paid" value={num(goaQuery.pay_5)} unit="Lights" sub={`${num(goaQuery.pay_not_5)} pending`} onClick={() => openDrillDown('payment-5', '5% Payment Done')} />
+            <KpiCard icon={I_CREDIT} tone="violet" label="25% Paid" value={num(goaQuery.pay_25)} unit="Lights" sub={`${num(goaQuery.pay_not_25)} pending`} onClick={() => openDrillDown('payment-25', '25% Payment Done')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="1st AMC 6M" value={num(goaQuery.amc_1st_6)} unit="Lights" sub={`${num(goaQuery.amc_not_1st_6)} pending`} onClick={() => openDrillDown('amc-1st-6', '1st AMC 6M Done')} />
+            <KpiCard icon={I_AWARD} tone="cyan" label="2nd AMC 6M" value={num(goaQuery.amc_2nd_6)} unit="Lights" sub={`${num(goaQuery.amc_not_2nd_6)} pending`} onClick={() => openDrillDown('amc-2nd-6', '2nd AMC 6M Done')} />
+            <KpiCard icon={I_AWARD} tone="violet" label="3rd AMC 6M" value={num(goaQuery.amc_3rd_6)} unit="Lights" sub={`${num(goaQuery.amc_not_3rd_6)} pending`} onClick={() => openDrillDown('amc-3rd-6', '3rd AMC 6M Done')} />
+            <KpiCard icon={I_AWARD} tone="pink" label="4th AMC 6M" value={num(goaQuery.amc_4th_6)} unit="Lights" sub={`${num(goaQuery.amc_not_4th_6)} pending`} onClick={() => openDrillDown('amc-4th-6', '4th AMC 6M Done')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="5th AMC 6M" value={num(goaQuery.amc_5th_6)} unit="Lights" sub={`${num(goaQuery.amc_not_5th_6)} pending`} onClick={() => openDrillDown('amc-5th-6', '5th AMC 6M Done')} />
+          </>
+        ) : isBiharUla ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Sanctioned`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar ULA Sites')} />
             <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel ?? srt.site_count)} unit="Sites" sub={`${num(goaQuery.not_cancel_load)} kW`} onClick={() => openDrillDown('feasible-site', 'Feasible Sites')} />
             <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} unit="Sites" sub={`${num(goaQuery.cancel_load)} kW cancelled`} onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
-            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Dispatched" value={num(srt.material_dispatch)} unit="Sites" sub={`${num(goaQuery.material_i_date)} kW dispatched`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('dispatched', 'Material Dispatched')} />
-            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(srt.material_pending)} unit="Sites" sub={`${num(goaQuery.material_ni_date)} kW pending`} onClick={() => openDrillDown('not-dispatched', 'Material Not Dispatched')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Dispatched" value={num(goaQuery.material_dispatch ?? srt.material_dispatch)} unit="Sites" sub={`${num(goaQuery.material_not_dispatch ?? srt.material_pending)} pending`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('dispatched', 'Material Dispatched')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(goaQuery.material_not_dispatch ?? srt.material_pending)} unit="Sites" sub="Awaiting dispatch" onClick={() => openDrillDown('not-dispatched', 'Material Not Dispatched')} />
             <KpiCard icon={I_CREDIT} tone="emerald" label="Material Paid" value={num(goaQuery.count_material_payment)} unit="Sites" sub={`${num(goaQuery.material_payment)} kW`} onClick={() => openDrillDown('material-payment', 'Material Payment Done')} />
 
             <KpiCard icon={I_CLOCK} tone="amber" label="Mat. Pay Pending" value={num(goaQuery.count_material_npayment)} unit="Sites" sub={`${num(goaQuery.material_npayment)} kW`} onClick={() => openDrillDown('not-material-payment', 'Material Payment Pending')} />
-            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(goaQuery.installation_status)} kW installed`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('install', 'Installed Sites')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(srt.pending)} unit="Sites" sub={`${num(goaQuery.installation_nstatus)} kW pending`} badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('not-install', 'Not Installed Sites')} />
-            <KpiCard icon={I_BOLT} tone="violet" label="Meter Installed" value={num(goaQuery.metering_status)} unit="Sites" sub={`${num(goaQuery.metering_load)} kW`} onClick={() => openDrillDown('meter-install', 'Meter Installed')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="Meter Pending" value={num(goaQuery.metering_nstatus)} unit="Sites" sub={`${num(goaQuery.metering_nload)} kW`} onClick={() => openDrillDown('meter-not-install', 'Meter Not Installed')} />
-            <KpiCard icon={I_SHIELD} tone="cyan" label="RMS Working" value={num(goaQuery.rms_status)} unit="Sites" sub={`${num(goaQuery.rms_load)} kW`} onClick={() => openDrillDown('rms-working', 'RMS Working')} />
-
-            <KpiCard icon={I_X} tone="amber" label="RMS Pending" value={num(goaQuery.rms_nstatus)} unit="Sites" sub={`${num(goaQuery.rms_nload)} kW`} onClick={() => openDrillDown('not-rms-working', 'RMS Not Working')} />
-            <KpiCard icon={I_DOC} tone="accent" label="I & C Bill Submitted" value={num(goaQuery.ic_bill_submit)} unit="kW" sub={`${num(goaQuery.ic_bill_nsubmit)} kW pending`} onClick={() => openDrillDown('ic-bill-submit', 'I & C Bill Submitted')} />
-            <KpiCard icon={I_CREDIT} tone="emerald" label="I & C Payment Done" value={num(goaQuery.ic_payment)} unit="kW" sub={`${num(goaQuery.ic_npayment)} kW pending`} onClick={() => openDrillDown('ic-payment', 'I & C Payment Done')} />
-            <KpiCard icon={I_AWARD} tone="cyan" label="Pay From Center" value={num(goaQuery.pay_from_center)} unit="Sites" sub={`${num(goaQuery.npay_from_center)} pending`} onClick={() => openDrillDown('pay-from-center', 'Pay From Center')} />
-            <KpiCard icon={I_AWARD} tone="violet" label="Pay From State" value={num(goaQuery.pay_from_state)} unit="Sites" sub={`${num(goaQuery.npay_from_state)} pending`} onClick={() => openDrillDown('pay-from-state', 'Pay From State')} />
-            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Agreement & NDC" value={num(goaQuery.ndc)} unit="Sites" sub={`${num(goaQuery.nndc)} pending`} onClick={() => openDrillDown('ndc', 'NDC Complete')} />
-
-            <KpiCard icon={I_DOC} tone="pink" label="Cheque Received" value={num(goaQuery.check_received_status)} unit="Sites" sub={`${num(goaQuery.ncheck_received_status)} pending`} onClick={() => openDrillDown('check-received-status', 'Cheque Received')} />
-            <KpiCard icon={I_BOLT} tone="accent" label="Load Enhancement" value={num(goaQuery.load_enhancement)} unit="Sites" sub={`${num(goaQuery.load_enhancement_capacity)} kW`} onClick={() => openDrillDown('load-enhancement', 'Load Enhancement')} />
-            <KpiCard icon={I_DONE} tone="emerald" label="AMC 1st Done" value={num(goaQuery.amc_1st_2_done)} unit="Sites" sub={`${num(goaQuery.amc_1st_2_pending)} pending`} onClick={() => openDrillDown('amc-1st-done', 'AMC 1st Done')} />
-            <KpiCard icon={I_DONE} tone="cyan" label="AMC 2nd Done" value={num(goaQuery.amc_2nd_2_done)} unit="Sites" sub={`${num(goaQuery.amc_2nd_2_pending)} pending`} onClick={() => openDrillDown('amc-2nd-done', 'AMC 2nd Done')} />
-            <KpiCard icon={I_DONE} tone="violet" label="AMC 3rd Done" value={num(goaQuery.amc_3rd_2_done)} unit="Sites" sub={`${num(goaQuery.amc_3rd_2_pending)} pending`} onClick={() => openDrillDown('amc-3rd-done', 'AMC 3rd Done')} />
-            <KpiCard icon={I_DONE} tone="pink" label="AMC 4th Done" value={num(goaQuery.amc_4th_2_done)} unit="Sites" sub={`${num(goaQuery.amc_4th_2_pending)} pending`} onClick={() => openDrillDown('amc-4th-done', 'AMC 4th Done')} />
-            <KpiCard icon={I_AWARD} tone="emerald" label="AMC 5th Done" value={num(goaQuery.amc_5th_2_done)} unit="Sites" sub={`${num(goaQuery.amc_5th_2_pending)} pending`} onClick={() => openDrillDown('amc-5th-done', 'AMC 5th Done')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(goaQuery.inst_status)} kW installed`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('install', 'Installed Sites')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(srt.pending)} unit="Sites" sub={`${num(goaQuery.inst_nstatus)} kW pending`} badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('not-install', 'Not Installed Sites')} />
+            <KpiCard icon={I_BOLT} tone="violet" label="Meter Installed" value={num(goaQuery.metering_status)} unit="Sites" sub={`${num(goaQuery.metering_nstatus)} pending`} onClick={() => openDrillDown('meter-install', 'Meter Installed')} />
+            <KpiCard icon={I_SHIELD} tone="cyan" label="RMS Working" value={num(goaQuery.rms_status)} unit="Sites" sub={`${num(goaQuery.rms_nstatus)} pending`} onClick={() => openDrillDown('rms-working', 'RMS Working')} />
+            <KpiCard icon={I_AWARD} tone="pink" label="Blocks Covered" value={num(blockwise.length)} unit="Blocks" sub={`${districtOptions.length} Districts tracked`} onClick={() => openDrillDown('total', 'All Bihar ULA Sites')} />
           </>
         ) : isHimachalSsl ? (
           <>
@@ -2556,7 +2750,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CLOCK} tone="amber" label="Installation Not Done" value={num(srt.pending)} unit="Sites" sub="Installation pending" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-not-done', 'Installation Not Done')} />
             <KpiCard icon={I_SHIELD} tone="violet" label="Inspection Done" value={num(srt.inspection_done)} unit="Sites" sub="QA inspected" badge={`${pctOf(srt.inspection_done, srt.site_count)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
 
-            <KpiCard icon={I_X} tone="red" label="Inspection Not Done" value={num(srt.inspection_not_done)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Not Done')} />
+            <KpiCard icon={I_X} tone="red" label="Inspection Not Done" value={num(srt.inspection_pending)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Not Done')} />
             <KpiCard icon={I_CREDIT} tone="emerald" label="Supply Pay Done" value={num(srt.supply_payment_done)} unit="Sites" sub="On supply payment done" badge={`${pctOf(srt.supply_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('on-supply-payment-done', 'On Supply Payment Done')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Supply Pay Pending" value={num(srt.supply_payment_not_done)} unit="Sites" sub="On supply payment pending" onClick={() => openDrillDown('on-supply-payment-pending', 'On Supply Payment Pending')} />
             <KpiCard icon={I_CREDIT} tone="cyan" label="Install Pay Done" value={num(srt.installation_payment_done)} unit="Sites" sub="Installation payment done" badge={`${pctOf(srt.installation_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('installation-payment-done', 'Installation Payment Done')} />
@@ -2572,7 +2766,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CLOCK} tone="amber" label="Installation Not Done" value={num(srt.pending)} unit="Sites" sub="Installation pending" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-not-done', 'Installation Not Done')} />
             <KpiCard icon={I_SHIELD} tone="violet" label="Inspection Done" value={num(srt.inspection_done)} unit="Sites" sub="QA inspected" badge={`${pctOf(srt.inspection_done, srt.site_count)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
 
-            <KpiCard icon={I_X} tone="red" label="Inspection Not Done" value={num(srt.inspection_not_done)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Not Done')} />
+            <KpiCard icon={I_X} tone="red" label="Inspection Not Done" value={num(srt.inspection_pending)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Not Done')} />
             <KpiCard icon={I_CREDIT} tone="emerald" label="Install Pay Done" value={num(srt.installation_payment_done)} unit="Sites" sub="Installation payment done" badge={`${pctOf(srt.installation_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('installation-payment-done', 'Installation Payment Done')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Install Pay Pending" value={num(srt.installation_payment_not_done)} unit="Sites" sub="Installation payment pending" onClick={() => openDrillDown('installation-payment-pending', 'Installation Payment Pending')} />
             <KpiCard icon={I_AWARD} tone="cyan" label="Districts & Blocks" value={num(districtOptions.length)} unit="Districts" sub={`${num(blockwise.length)} Blocks tracked`} onClick={() => openDrillDown('total', 'All Himachal SHL Sites')} />
@@ -2650,9 +2844,13 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              {isGoaSrt ? (
+              {isSrtWithMetrics || isBiharUla ? (
                 <>
-                  <b>Verification &amp; Compliance:</b> {num(goaQuery.metering_status)} sites metered ({num(goaQuery.metering_load)} kW) · {num(goaQuery.rms_status)} RMS working · {num(goaQuery.ic_bill_submit)} kW I&amp;C billed and {num(goaQuery.ic_payment)} kW paid.
+                  <b>Verification &amp; Compliance:</b> {num(goaQuery.metering_status)} sites metered ({num(goaQuery.metering_load ?? goaQuery.sanction_load)} kW) · {num(goaQuery.rms_status)} RMS working{isSrtWithMetrics ? <> · {num(goaQuery.ic_bill_submit)} kW I&amp;C billed and {num(goaQuery.ic_payment)} kW paid</> : null}.
+                </>
+              ) : isBiharSsl ? (
+                <>
+                  <b>WO, Supply, BREDA &amp; Billing:</b> {num(goaQuery.wo_recieved)} WO received · {num(srt.supply_done)} supplied · {num(goaQuery.installation_inspect)} BREDA inspected · {num(goaQuery.pay_40)} 40% paid · {num(goaQuery.pay_25)} 25% paid.
                 </>
               ) : isHimachal ? (
                 <>
@@ -2686,7 +2884,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">{isMaharashtraSwp ? 'Division Breakdown' : 'Geographic Breakdown'}</span>
               <h2 className="ax-card__title">
-                {isGoaSrt
+                {isSrtWithMetrics || isBiharUla
                   ? 'Site Distribution'
                   : isMaharashtraSwp
                   ? 'Division Wise Scope, Invoicing & 90% Payment'
@@ -2776,7 +2974,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">{isMaharashtraSwp ? 'Billing & Collection Split' : 'Execution Distribution'}</span>
-              <h2 className="ax-card__title">{isGoaSrt ? 'Work Progress Status' : isMaharashtraSwp ? 'Invoice & 90% Pay Status' : 'Status Breakdown'}</h2>
+              <h2 className="ax-card__title">{isSrtWithMetrics || isBiharUla ? 'Work Progress Status' : isMaharashtraSwp ? 'Invoice & 90% Pay Status' : 'Status Breakdown'}</h2>
               <p className="ax-card__subtitle">
                 {isMaharashtraSwp
                   ? `Total ${num(srt.site_count)} Sites · ${pctOf(srt.invoice_done, srt.site_count)}% Invoiced`
@@ -2804,7 +3002,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     : [
                         srt.complete,
                         srt.pending,
-                        isGoaSrt ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : srt.verify_reject,
+                        isSrtWithMetrics || isBiharUla ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : isBiharSsl ? Number(goaQuery.installation_not_inspect ?? 0) : srt.verify_reject,
                       ]
                 }
                 apex={{
@@ -2815,7 +3013,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     : [
                         'Installed',
                         'Pending',
-                        isGoaSrt ? 'Cancelled Sites' : isHimachal ? 'Not Supplied' : isPunjabSsl ? 'Inspection Pending' : 'Rework Required',
+                        isSrtWithMetrics || isBiharUla ? 'Cancelled Sites' : isHimachal ? 'Not Supplied' : isPunjabSsl || isBiharSsl ? 'Inspection Pending' : 'Rework Required',
                       ],
                   colors: isMaharashtraSwp ? [LIGHT_GREEN, LIGHT_VIOLET, LIGHT_AMBER] : isTripuraShl ? [LIGHT_GREEN, LIGHT_AMBER] : [LIGHT_GREEN, LIGHT_AMBER, LIGHT_RED],
                   stroke: { width: 0 },
@@ -2828,8 +3026,10 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                           if (key) openDrillDown(key, 'Billing & Payment Drilldown');
                           return;
                         }
-                        const rejectKey = isGoaSrt
+                        const rejectKey = isSrtWithMetrics || isBiharUla
                           ? 'cancel-site'
+                          : isBiharSsl
+                          ? 'installation-inspection-not-done'
                           : isHimachal
                           ? 'not-supplied'
                           : isKarnatakaSwp
@@ -2898,12 +3098,12 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     { label: 'Installed', sub: 'Completed sites', v: srt.complete, p: pctComplete, color: LIGHT_GREEN, key: completeStatusKey },
                     { label: 'Pending', sub: 'Awaiting execution', v: srt.pending, p: pctPending, color: LIGHT_AMBER, key: pendingStatusKey },
                     {
-                      label: isGoaSrt ? 'Cancel Sites' : isHimachal ? 'Not Supplied' : isKarnatakaSwp ? 'Site Rejected' : isArunachalShl || isPunjabSsl ? 'Inspection Pending' : 'Rework Required',
-                      sub: isGoaSrt ? 'Cancelled sites' : isHimachal ? 'Supply pending' : isKarnatakaSwp ? 'Feasible rejected' : isPunjabSsl || isArunachalShl ? 'Awaiting inspection' : 'Audit / QA',
-                      v: isGoaSrt ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : srt.verify_reject,
-                      p: pctOf(isGoaSrt ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : srt.verify_reject, srt.site_count),
+                      label: isSrtWithMetrics || isBiharUla ? 'Cancel Sites' : isHimachal ? 'Not Supplied' : isKarnatakaSwp ? 'Site Rejected' : isArunachalShl || isPunjabSsl || isBiharSsl ? 'Inspection Pending' : 'Rework Required',
+                      sub: isSrtWithMetrics || isBiharUla ? 'Cancelled sites' : isHimachal ? 'Supply pending' : isKarnatakaSwp ? 'Feasible rejected' : isPunjabSsl || isArunachalShl || isBiharSsl ? 'Awaiting inspection' : 'Audit / QA',
+                      v: isSrtWithMetrics || isBiharUla ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : isBiharSsl ? Number(goaQuery.installation_not_inspect ?? 0) : srt.verify_reject,
+                      p: pctOf(isSrtWithMetrics || isBiharUla ? Number(goaQuery.site_cancel ?? 0) : isHimachal ? srt.supply_not_done : isPunjabSsl ? srt.inspection_pending : isBiharSsl ? Number(goaQuery.installation_not_inspect ?? 0) : srt.verify_reject, srt.site_count),
                       color: LIGHT_RED,
-                      key: isGoaSrt ? 'cancel-site' : isHimachal ? 'not-supplied' : isKarnatakaSwp ? 'site-reject' : isArunachalShl || isPunjabSsl ? 'inspection-pending' : 'verify-reject',
+                      key: isSrtWithMetrics || isBiharUla ? 'cancel-site' : isBiharSsl ? 'installation-inspection-not-done' : isHimachal ? 'not-supplied' : isKarnatakaSwp ? 'site-reject' : isArunachalShl || isPunjabSsl ? 'inspection-pending' : 'verify-reject',
                     },
                   ]
               ).map((s) => (
@@ -3169,7 +3369,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <div className="ax-card__header">
               <div className="ax-card__titles">
                 <span className="ax-card__eyebrow">Monthly Execution</span>
-                <h2 className="ax-card__title">{isGoaSrt ? 'Monthly Installation Status' : 'Monthly Installation Trend'}</h2>
+                <h2 className="ax-card__title">{isSrtWithMetrics || isBiharUla ? 'Monthly Installation Status' : 'Monthly Installation Trend'}</h2>
                 <p className="ax-card__subtitle">Installation pace and throughput across chronological timeline</p>
               </div>
               <div className="ax-card__actions">
@@ -4039,7 +4239,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               </div>
             </section>
           </>
-        ) : isGoaSrt ? (
+        ) : isSrtWithMetrics ? (
           <>
             {([
               {
@@ -4097,7 +4297,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 offset: (vendorCurrentPage - 1) * vendorPageSize,
               },
             ]).map((tbl) => (
-              <section key={tbl.key} className="ax-card ax-col--12" role="region" aria-label={`Goa SRT ${tbl.colLabel} wise summary`}>
+              <section key={tbl.key} className="ax-card ax-col--12" role="region" aria-label={`${config.stateLabel} SRT ${tbl.colLabel} wise summary`}>
                 <div className="ax-card__header">
                   <div className="ax-card__titles">
                     <span className="ax-card__eyebrow">{tbl.eyebrow}</span>
@@ -4169,22 +4369,22 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                             <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
                             {drillCell('total', 'Sites', num(r.site_count), 'var(--asw-primary)')}
                             {drillCell('total', 'Total Capacity', `${num(r.sanction_load)} kW`)}
-                            {drillCell('dispatched', 'Material', num(r.material_dispatch), LIGHT_CYAN)}
+                            {drillCell(srtStatusKey('dispatched', 'material-dispatch'), 'Material', num(r.material_dispatch), LIGHT_CYAN)}
                             {drillCell('material-payment', 'Material Payment', num(r.goa_material_payment), LIGHT_GREEN)}
-                            {drillCell('install', 'Install', num(r.inst_complete), LIGHT_GREEN)}
-                            {drillCell('meter-install', 'Meter Installed', num(r.metering_status), LIGHT_VIOLET)}
-                            {drillCell('rms-working', 'RMS Working', num(r.rms_status), LIGHT_CYAN)}
-                            {drillCell('total', 'ABC Format', num(r.abc_format))}
-                            {drillCell('total', 'Geo Tag Photo', num(r.geo_image_status))}
-                            {drillCell('total', 'Insurance', num(r.insurance))}
+                            {drillCell(srtStatusKey('install', 'installed'), 'Install', num(r.inst_complete), LIGHT_GREEN)}
+                            {drillCell(srtStatusKey('meter-install', 'metering-done'), 'Meter Installed', num(r.metering_status), LIGHT_VIOLET)}
+                            {drillCell(srtStatusKey('rms-working', 'rms-done'), 'RMS Working', num(r.rms_status), LIGHT_CYAN)}
+                            {drillCell(srtStatusKey('total', 'abc-format'), 'ABC Format', num(r.abc_format))}
+                            {drillCell(srtStatusKey('total', 'geo-image'), 'Geo Tag Photo', num(r.geo_image_status))}
+                            {drillCell(srtStatusKey('total', 'insurance'), 'Insurance', num(r.insurance))}
                             {drillCell('ic-bill-submit', 'I & C Bill Submitted', num(r.ic_bill_submit), LIGHT_PINK)}
                             {drillCell('total', 'Bill Invoice', num(r.bill_i_no))}
                             {drillCell('ic-payment', 'Bill Payment', num(r.ic_payment), LIGHT_GREEN)}
-                            {drillCell('amc-1st-done', 'AMC 1st Done', num(r.amc_1st_2_done), LIGHT_GREEN)}
-                            {drillCell('amc-2nd-done', 'AMC 2nd Done', num(r.amc_2nd_2_done), LIGHT_CYAN)}
-                            {drillCell('amc-3rd-done', 'AMC 3rd Done', num(r.amc_3rd_2_done), LIGHT_VIOLET)}
-                            {drillCell('amc-4th-done', 'AMC 4th Done', num(r.amc_4th_2_done), LIGHT_AMBER)}
-                            {drillCell('amc-5th-done', 'AMC 5th Done', num(r.amc_5th_2_done), LIGHT_GREEN)}
+                            {drillCell(srtStatusKey('amc-1st-done', 'amc-1st-2-done'), 'AMC 1st Done', num(r.amc_1st_2_done), LIGHT_GREEN)}
+                            {drillCell(srtStatusKey('amc-2nd-done', 'amc-2nd-2-done'), 'AMC 2nd Done', num(r.amc_2nd_2_done), LIGHT_CYAN)}
+                            {drillCell(srtStatusKey('amc-3rd-done', 'amc-3rd-2-done'), 'AMC 3rd Done', num(r.amc_3rd_2_done), LIGHT_VIOLET)}
+                            {drillCell(srtStatusKey('amc-4th-done', 'amc-4th-2-done'), 'AMC 4th Done', num(r.amc_4th_2_done), LIGHT_AMBER)}
+                            {drillCell(srtStatusKey('amc-5th-done', 'amc-5th-2-done'), 'AMC 5th Done', num(r.amc_5th_2_done), LIGHT_GREEN)}
                           </tr>
                         );
                       })}
@@ -4235,6 +4435,340 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     </div>
                   </div>
                 )}
+              </section>
+            ))}
+          </>
+        ) : isBiharSsl ? (
+          <>
+            {([
+              {
+                key: 'district',
+                eyebrow: 'District Breakdown',
+                title: `District Wise (${filteredDistricts.length} Districts)`,
+                subtitle: 'District-wise WO, Supply, Inspection, Installation, BREDA, Payments & 5-Yr AMC summary',
+                colLabel: 'District',
+                searchVal: tableQuery,
+                onSearch: setTableQuery,
+                searchPlaceholder: 'Search district…',
+                rows: pagedDistricts as (DistrictSummaryRow & { block?: string; phase?: string; name?: string })[],
+                exportCols: makeSslExportCols<DistrictSummaryRow>('District', 'district') as ExportColumn<any>[],
+                exportName: `${safeBase}_District_Wise_${stamp}`,
+                drillMode: 'district' as const,
+                getLabel: (r: any) => String(r.district || 'Unknown'),
+                getDrillValue: (r: any) => String(r.district || 'Unknown'),
+                offset: (currentPage - 1) * pageSize,
+              },
+              {
+                key: 'block',
+                eyebrow: 'Block Breakdown',
+                title: `Block Wise (${blockwise.length} Blocks)`,
+                subtitle: 'Block-wise Bihar SSL execution & payment summary',
+                colLabel: 'Block',
+                searchVal: blockTableQuery,
+                onSearch: setBlockTableQuery,
+                searchPlaceholder: 'Search block…',
+                rows: blockwise as (DistrictSummaryRow & { block?: string })[],
+                exportCols: makeSslExportCols<BlockSummaryRow>('Block', 'block') as ExportColumn<any>[],
+                exportName: `${safeBase}_Block_Wise_${stamp}`,
+                drillMode: 'block' as const,
+                getLabel: (r: any) => String(r.block || 'Unknown'),
+                getDrillValue: (r: any) => String(r.block || 'Unknown'),
+                offset: 0,
+              },
+              {
+                key: 'phase',
+                eyebrow: 'Phase Breakdown',
+                title: `Phase Wise (${tablePhases.length} Phases)`,
+                subtitle: 'Phase-wise Bihar SSL execution & payment summary',
+                colLabel: 'Phase',
+                searchVal: phaseTableQuery,
+                onSearch: setPhaseTableQuery,
+                searchPlaceholder: 'Search phase…',
+                rows: tablePhases as (DistrictSummaryRow & { phase?: string })[],
+                exportCols: makeSslExportCols<PhaseSummaryRow>('Phase', 'phase') as ExportColumn<any>[],
+                exportName: `${safeBase}_Phase_Wise_${stamp}`,
+                drillMode: 'phase' as const,
+                getLabel: (r: any) => String(r.phase || 'N/A'),
+                getDrillValue: (r: any) => String(r.phase || 'N/A'),
+                offset: 0,
+              },
+              {
+                key: 'vendor',
+                eyebrow: 'Vendor Breakdown',
+                title: `Vendor Wise (${vendorswise.length} Vendors)`,
+                subtitle: 'Vendor-wise Bihar SSL installation & billing summary',
+                colLabel: 'Vendor',
+                searchVal: vendorTableQuery,
+                onSearch: setVendorTableQuery,
+                searchPlaceholder: 'Search vendor…',
+                rows: pagedVendors as (DistrictSummaryRow & { inst_vendor?: string; name?: string })[],
+                exportCols: makeSslExportCols<VendorSummaryRow>('Vendor', 'name') as ExportColumn<any>[],
+                exportName: `${safeBase}_Vendor_Wise_${stamp}`,
+                drillMode: 'vendor' as const,
+                getLabel: (r: any) => String(r.name || 'NA'),
+                getDrillValue: (r: any) => String(r.inst_vendor || r.name || 'NA'),
+                offset: (vendorCurrentPage - 1) * vendorPageSize,
+              },
+            ]).map((tbl) => (
+              <section key={tbl.key} className="ax-card ax-col--12" role="region" aria-label={`Bihar SSL ${tbl.colLabel} wise summary`}>
+                <div className="ax-card__header">
+                  <div className="ax-card__titles">
+                    <span className="ax-card__eyebrow">{tbl.eyebrow}</span>
+                    <h2 className="ax-card__title">{tbl.title}</h2>
+                    <p className="ax-card__subtitle">{tbl.subtitle}</p>
+                  </div>
+                  <div className="ax-card__actions">
+                    <div className="ax-cluster" style={actionsRowStyle}>
+                      <SearchInput value={tbl.searchVal} onChange={tbl.onSearch} placeholder={tbl.searchPlaceholder} ariaLabel={tbl.searchPlaceholder} />
+                      <TableExportToolbar
+                        onCopy={() => { void copyToClipboard(tbl.rows, tbl.exportCols); }}
+                        onExportCSV={() => exportToCSV(tbl.rows, tbl.exportCols, tbl.exportName)}
+                        onExportExcel={() => exportToExcel(tbl.rows, tbl.exportCols, tbl.exportName)}
+                        onExportPDF={() => exportToPDF(tbl.rows, tbl.exportCols, `${config.title} — ${tbl.colLabel} Wise`)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="ax-table-wrap">
+                  <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1650 }}>
+                    <thead className="ax-table__head">
+                      <tr>
+                        <th className="ax-table__th">Sr. No.</th>
+                        <th className="ax-table__th">{tbl.colLabel}</th>
+                        <th className="ax-table__th ax-table__th--num">Lights</th>
+                        <th className="ax-table__th ax-table__th--num">WO Received</th>
+                        <th className="ax-table__th ax-table__th--num">Supply Done</th>
+                        <th className="ax-table__th ax-table__th--num">Mat. Inspected</th>
+                        <th className="ax-table__th ax-table__th--num">Installed</th>
+                        <th className="ax-table__th ax-table__th--num">Not Installed</th>
+                        <th className="ax-table__th ax-table__th--num">BREDA Inspected</th>
+                        <th className="ax-table__th ax-table__th--num">40% Paid</th>
+                        <th className="ax-table__th ax-table__th--num">5% Paid</th>
+                        <th className="ax-table__th ax-table__th--num">25% Paid</th>
+                        <th className="ax-table__th ax-table__th--num">1st AMC 6M</th>
+                        <th className="ax-table__th ax-table__th--num">2nd AMC 6M</th>
+                        <th className="ax-table__th ax-table__th--num">3rd AMC 6M</th>
+                        <th className="ax-table__th ax-table__th--num">4th AMC 6M</th>
+                        <th className="ax-table__th ax-table__th--num">5th AMC 6M</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tbl.rows.map((r, idx) => {
+                        const rowLabel = tbl.getLabel(r);
+                        const dVal = tbl.getDrillValue(r);
+                        const dc = (stKey: string, desc: string, val: ReactNode, color?: string) => (
+                          <td
+                            className="ax-table__td ax-table__td--num ax-num"
+                            style={{ color: color || 'var(--ax-text-strong)', fontWeight: 600 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDrillDown(stKey, `${rowLabel} — ${desc}`, undefined, tbl.drillMode, dVal);
+                            }}
+                          >
+                            {val}
+                          </td>
+                        );
+                        return (
+                          <tr
+                            key={`${tbl.key}-${dVal}-${idx}`}
+                            className="ax-table__row"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => openDrillDown('total', `${tbl.colLabel}: ${rowLabel}`, undefined, tbl.drillMode, dVal)}
+                          >
+                            <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
+                            <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
+                            {dc('total', 'Total Lights', num(r.site_count), 'var(--asw-primary)')}
+                            {dc('work-order-recieved', 'WO Received', num(r.ssl_wo_recieved), LIGHT_CYAN)}
+                            {dc('supplied', 'Supply Done', num(r.supply_done), LIGHT_BLUE)}
+                            {dc('inspection-done', 'Material Inspected', num(r.inspection_done), LIGHT_VIOLET)}
+                            {dc('installation-done', 'Installed', num(r.inst_complete), LIGHT_GREEN)}
+                            {dc('installation-not-done', 'Not Installed', num(r.inst_pending), LIGHT_AMBER)}
+                            {dc('installation-inspection-done', 'BREDA Inspected', num(r.ssl_inst_inspect), LIGHT_GREEN)}
+                            {dc('payment-40', '40% Paid', num(r.pay_40), LIGHT_CYAN)}
+                            {dc('payment-5', '5% Paid', num(r.pay_5), LIGHT_BLUE)}
+                            {dc('payment-25', '25% Paid', num(r.pay_25), LIGHT_VIOLET)}
+                            {dc('amc-1st-6', '1st AMC 6M', num(r.amc_1st_6), LIGHT_GREEN)}
+                            {dc('amc-2nd-6', '2nd AMC 6M', num(r.amc_2nd_6), LIGHT_CYAN)}
+                            {dc('amc-3rd-6', '3rd AMC 6M', num(r.amc_3rd_6), LIGHT_VIOLET)}
+                            {dc('amc-4th-6', '4th AMC 6M', num(r.amc_4th_6), LIGHT_AMBER)}
+                            {dc('amc-5th-6', '5th AMC 6M', num(r.amc_5th_6), LIGHT_GREEN)}
+                          </tr>
+                        );
+                      })}
+                      {tbl.rows.length === 0 && (
+                        <tr>
+                          <td className="ax-table__td" colSpan={17} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                            No {tbl.colLabel.toLowerCase()} records returned by server.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ))}
+          </>
+        ) : isBiharUla ? (
+          <>
+            {([
+              {
+                key: 'district',
+                eyebrow: 'District Breakdown',
+                title: `District Wise (${filteredDistricts.length} Districts)`,
+                subtitle: 'District-wise Bihar ULA sites, capacity, material, install, metering, RMS & billing summary',
+                colLabel: 'District',
+                searchVal: tableQuery,
+                onSearch: setTableQuery,
+                searchPlaceholder: 'Search district…',
+                rows: pagedDistricts as (DistrictSummaryRow & { block?: string; phase?: string; name?: string })[],
+                exportCols: makeUlaExportCols<DistrictSummaryRow>('District', 'district') as ExportColumn<any>[],
+                exportName: `${safeBase}_District_Wise_${stamp}`,
+                drillMode: 'district' as const,
+                getLabel: (r: any) => String(r.district || 'Unknown'),
+                getDrillValue: (r: any) => String(r.district || 'Unknown'),
+                offset: (currentPage - 1) * pageSize,
+              },
+              {
+                key: 'block',
+                eyebrow: 'Block Breakdown',
+                title: `Block Wise (${blockwise.length} Blocks)`,
+                subtitle: 'Block-wise Bihar ULA site progress summary',
+                colLabel: 'Block',
+                searchVal: blockTableQuery,
+                onSearch: setBlockTableQuery,
+                searchPlaceholder: 'Search block…',
+                rows: blockwise as (DistrictSummaryRow & { block?: string })[],
+                exportCols: makeUlaExportCols<BlockSummaryRow>('Block', 'block') as ExportColumn<any>[],
+                exportName: `${safeBase}_Block_Wise_${stamp}`,
+                drillMode: 'block' as const,
+                getLabel: (r: any) => String(r.block || 'Unknown'),
+                getDrillValue: (r: any) => String(r.block || 'Unknown'),
+                offset: 0,
+              },
+              {
+                key: 'phase',
+                eyebrow: 'Phase Breakdown',
+                title: `Phase Wise (${tablePhases.length} Phases)`,
+                subtitle: 'Phase-wise Bihar ULA site progress summary',
+                colLabel: 'Phase',
+                searchVal: phaseTableQuery,
+                onSearch: setPhaseTableQuery,
+                searchPlaceholder: 'Search phase…',
+                rows: tablePhases as (DistrictSummaryRow & { phase?: string })[],
+                exportCols: makeUlaExportCols<PhaseSummaryRow>('Phase', 'phase') as ExportColumn<any>[],
+                exportName: `${safeBase}_Phase_Wise_${stamp}`,
+                drillMode: 'phase' as const,
+                getLabel: (r: any) => String(r.phase || 'N/A'),
+                getDrillValue: (r: any) => String(r.phase || 'N/A'),
+                offset: 0,
+              },
+              {
+                key: 'vendor',
+                eyebrow: 'Vendor Breakdown',
+                title: `Vendor Wise (${vendorswise.length} Vendors)`,
+                subtitle: 'Vendor-wise Bihar ULA site progress summary',
+                colLabel: 'Vendor',
+                searchVal: vendorTableQuery,
+                onSearch: setVendorTableQuery,
+                searchPlaceholder: 'Search vendor…',
+                rows: pagedVendors as (DistrictSummaryRow & { inst_vendor?: string; name?: string })[],
+                exportCols: makeUlaExportCols<VendorSummaryRow>('Vendor', 'name') as ExportColumn<any>[],
+                exportName: `${safeBase}_Vendor_Wise_${stamp}`,
+                drillMode: 'vendor' as const,
+                getLabel: (r: any) => String(r.name || 'NA'),
+                getDrillValue: (r: any) => String(r.inst_vendor || r.name || 'NA'),
+                offset: (vendorCurrentPage - 1) * vendorPageSize,
+              },
+            ]).map((tbl) => (
+              <section key={tbl.key} className="ax-card ax-col--12" role="region" aria-label={`Bihar ULA ${tbl.colLabel} wise summary`}>
+                <div className="ax-card__header">
+                  <div className="ax-card__titles">
+                    <span className="ax-card__eyebrow">{tbl.eyebrow}</span>
+                    <h2 className="ax-card__title">{tbl.title}</h2>
+                    <p className="ax-card__subtitle">{tbl.subtitle}</p>
+                  </div>
+                  <div className="ax-card__actions">
+                    <div className="ax-cluster" style={actionsRowStyle}>
+                      <SearchInput value={tbl.searchVal} onChange={tbl.onSearch} placeholder={tbl.searchPlaceholder} ariaLabel={tbl.searchPlaceholder} />
+                      <TableExportToolbar
+                        onCopy={() => { void copyToClipboard(tbl.rows, tbl.exportCols); }}
+                        onExportCSV={() => exportToCSV(tbl.rows, tbl.exportCols, tbl.exportName)}
+                        onExportExcel={() => exportToExcel(tbl.rows, tbl.exportCols, tbl.exportName)}
+                        onExportPDF={() => exportToPDF(tbl.rows, tbl.exportCols, `${config.title} — ${tbl.colLabel} Wise`)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="ax-table-wrap">
+                  <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1500 }}>
+                    <thead className="ax-table__head">
+                      <tr>
+                        <th className="ax-table__th">Sr. No.</th>
+                        <th className="ax-table__th">{tbl.colLabel}</th>
+                        <th className="ax-table__th ax-table__th--num">Sites</th>
+                        <th className="ax-table__th ax-table__th--num">Sanction Load</th>
+                        <th className="ax-table__th ax-table__th--num">Material</th>
+                        <th className="ax-table__th ax-table__th--num">Mat. Payment</th>
+                        <th className="ax-table__th ax-table__th--num">Installed</th>
+                        <th className="ax-table__th ax-table__th--num">I &amp; C Bill</th>
+                        <th className="ax-table__th ax-table__th--num">Metering</th>
+                        <th className="ax-table__th ax-table__th--num">RMS</th>
+                        <th className="ax-table__th ax-table__th--num">ABC</th>
+                        <th className="ax-table__th ax-table__th--num">Geo Image</th>
+                        <th className="ax-table__th ax-table__th--num">Insurance</th>
+                        <th className="ax-table__th ax-table__th--num">Bill Invoice</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tbl.rows.map((r, idx) => {
+                        const rowLabel = tbl.getLabel(r);
+                        const dVal = tbl.getDrillValue(r);
+                        const dc = (stKey: string, desc: string, val: ReactNode, color?: string) => (
+                          <td
+                            className="ax-table__td ax-table__td--num ax-num"
+                            style={{ color: color || 'var(--ax-text-strong)', fontWeight: 600 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDrillDown(stKey, `${rowLabel} — ${desc}`, undefined, tbl.drillMode, dVal);
+                            }}
+                          >
+                            {val}
+                          </td>
+                        );
+                        return (
+                          <tr
+                            key={`${tbl.key}-${dVal}-${idx}`}
+                            className="ax-table__row"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => openDrillDown('total', `${tbl.colLabel}: ${rowLabel}`, undefined, tbl.drillMode, dVal)}
+                          >
+                            <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
+                            <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
+                            {dc('total', 'Sites', num(r.site_count), 'var(--asw-primary)')}
+                            {dc('total', 'Sanction Load', `${num(r.sanction_load)} kW`)}
+                            {dc('dispatched', 'Material Dispatched', num(r.material_dispatch), LIGHT_CYAN)}
+                            {dc('material-payment', 'Material Payment', num(r.goa_material_payment), LIGHT_GREEN)}
+                            {dc('install', 'Installed', num(r.inst_complete), LIGHT_GREEN)}
+                            {dc('ic-bill-submit', 'I & C Bill Submitted', num(r.ic_bill_submit), LIGHT_PINK)}
+                            {dc('meter-install', 'Meter Installed', num(r.metering_status), LIGHT_VIOLET)}
+                            {dc('rms-working', 'RMS Working', num(r.rms_status), LIGHT_CYAN)}
+                            {dc('total', 'ABC Format', num(r.abc_format))}
+                            {dc('total', 'Geo Image', num(r.geo_image_status))}
+                            {dc('total', 'Insurance', num(r.insurance))}
+                            {dc('total', 'Bill Invoice', num(r.bill_i_no))}
+                          </tr>
+                        );
+                      })}
+                      {tbl.rows.length === 0 && (
+                        <tr>
+                          <td className="ax-table__td" colSpan={14} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                            No {tbl.colLabel.toLowerCase()} records returned by server.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             ))}
           </>

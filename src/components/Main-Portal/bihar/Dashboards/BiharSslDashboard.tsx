@@ -1,6 +1,7 @@
-﻿import { MainPortalDashboardTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+import { BIHAR_MAIN_MODULES } from '../../shared/configs/biharConfigs';
+﻿import { MainPortalDashboardTemplate } from '../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalDashboardTemplate config={MAIN_PORTAL_MODULES['bihar.dashboard.ssl']} />;
+  return <MainPortalDashboardTemplate config={BIHAR_MAIN_MODULES['bihar.dashboard.ssl']} />;
 }
 

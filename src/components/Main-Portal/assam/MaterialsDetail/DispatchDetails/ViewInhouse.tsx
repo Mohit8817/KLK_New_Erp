@@ -1,7 +1,8 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { ASSAM_MAIN_MODULES } from '../../../shared/configs/assamConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export function ViewInhouse() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['assam.materials.dispatch.view-inhouse']} />;
+  return <MainPortalTableTemplate config={ASSAM_MAIN_MODULES['assam.materials.dispatch.view-inhouse']} />;
 }
 
 export default ViewInhouse;

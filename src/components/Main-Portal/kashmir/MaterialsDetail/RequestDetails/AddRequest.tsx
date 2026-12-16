@@ -1,5 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { KASHMIR_MAIN_MODULES } from '../../../shared/configs/kashmirConfigs';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['kashmir.materials.request.add']} />;
+  return <MainPortalFormTemplate config={KASHMIR_MAIN_MODULES['kashmir.materials.request.add']} />;
 }

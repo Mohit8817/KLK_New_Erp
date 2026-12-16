@@ -11,7 +11,7 @@ import {
   TableEmptyState,
   type ExportColumn,
 } from '../../../common';
-import { StatusFeedbackBanners } from '../../Vendor-Management/up/Installation/upInstallationShared';
+import { StatusFeedbackBanners } from './mainPortalUi';
 import { ACTION_ICONS, ActionBadgeIcon } from './MainPortalActionIcons';
 import { mainPortalService, resolveMainPortalMediaUrl } from './mainPortalService';
 import type {
@@ -521,7 +521,7 @@ const DEFAULT_TABS: MainPortalTabConfig[] = [
   },
 ];
 
-export function MainPortalTableTemplate({ config }: { config: MainPortalModuleConfig }) {
+export function MainPortalTableTemplate({ config, topFilterSlot }: { config: MainPortalModuleConfig; topFilterSlot?: ReactNode }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [rows, setRows] = useState<MainPortalRecord[]>([]);
@@ -564,6 +564,14 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
           const flat =
             full.srt && typeof full.srt === 'object'
               ? { ...full.srt, _amcs: Array.isArray(full.amcs) ? full.amcs : [] }
+              : full.ula && typeof full.ula === 'object'
+              ? full.ula
+              : full.ssl && typeof full.ssl === 'object'
+              ? full.ssl
+              : full.product && typeof full.product === 'object'
+              ? full.product
+              : full.complaint && typeof full.complaint === 'object'
+              ? { ...full.complaint, ...(full.image_url ? { image_url: full.image_url } : {}) }
               : full;
           setViewRow({ ...row, ...flat });
         }
@@ -1002,6 +1010,8 @@ export function MainPortalTableTemplate({ config }: { config: MainPortalModuleCo
           })}
         </div>
       )}
+
+      {topFilterSlot}
 
       {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">

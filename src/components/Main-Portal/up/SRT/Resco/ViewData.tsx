@@ -1,5 +1,6 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { UP_MAIN_MODULES } from '../../../shared/configs/upConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['up.srt.resco.view']} />;
+  return <MainPortalTableTemplate config={UP_MAIN_MODULES['up.srt.resco.view']} />;
 }

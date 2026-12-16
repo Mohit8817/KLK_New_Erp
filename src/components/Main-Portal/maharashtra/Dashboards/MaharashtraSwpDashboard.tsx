@@ -1,7 +1,8 @@
-﻿import { MainPortalDashboardTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+import { MAHARASHTRA_MAIN_MODULES } from '../../shared/configs/maharashtraConfigs';
+﻿import { MainPortalDashboardTemplate } from '../../shared';
 
 export function MaharashtraSwpDashboard() {
-  return <MainPortalDashboardTemplate config={MAIN_PORTAL_MODULES['maharashtra.dashboard.swp']} />;
+  return <MainPortalDashboardTemplate config={MAHARASHTRA_MAIN_MODULES['maharashtra.dashboard.swp']} />;
 }
 
 export default MaharashtraSwpDashboard;

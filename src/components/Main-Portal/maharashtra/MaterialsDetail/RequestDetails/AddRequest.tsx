@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { MAHARASHTRA_MAIN_MODULES } from '../../../shared/configs/maharashtraConfigs';
 
-export function AddRequest() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['maharashtra.materials.request.add']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={MAHARASHTRA_MAIN_MODULES['maharashtra.materials.request.add']} />;
 }
-
-export default AddRequest;
-

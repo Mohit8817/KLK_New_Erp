@@ -16,7 +16,7 @@ import {
   OVERLAY_CSS,
   fmtDate,
   fmtNum,
-} from '../../../../Vendor-Management/up/Installation/upInstallationShared';
+} from '../../../shared/mainPortalUi';
 import { JHARKHAND_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { JHARKHAND_DISTRICTS } from '../../../shared/configs/sharedHelpers';
 import { mainPortalService, resolveMainPortalMediaUrl } from '../../../shared/mainPortalService';

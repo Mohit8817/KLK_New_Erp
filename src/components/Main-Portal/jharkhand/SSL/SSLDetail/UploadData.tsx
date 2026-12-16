@@ -6,7 +6,7 @@ import {
   SINGLE_CARD_FORM_CSS,
   StatusFeedbackBanners,
   UploadDropzone,
-} from '../../../../Vendor-Management/up/Installation/upInstallationShared';
+} from '../../../shared/mainPortalUi';
 import { JHARKHAND_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { mainPortalService } from '../../../shared/mainPortalService';
 import { ACTION_ICONS, ActionBadgeIcon } from '../../../shared/MainPortalActionIcons';

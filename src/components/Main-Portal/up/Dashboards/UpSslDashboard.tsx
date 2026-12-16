@@ -1,5 +1,6 @@
-﻿import { MainPortalDashboardTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+import { UP_MAIN_MODULES } from '../../shared/configs/upConfigs';
+﻿import { MainPortalDashboardTemplate } from '../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalDashboardTemplate config={MAIN_PORTAL_MODULES['up.dashboard.ssl']} />;
+  return <MainPortalDashboardTemplate config={UP_MAIN_MODULES['up.dashboard.ssl']} />;
 }

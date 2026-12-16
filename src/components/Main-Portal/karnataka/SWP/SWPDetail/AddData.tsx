@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { KARNATAKA_MAIN_MODULES } from '../../../shared/configs/karnatakaConfigs';
 
-export function AddData() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['karnataka.swp.add']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={KARNATAKA_MAIN_MODULES['karnataka.swp.add']} />;
 }
-
-export default AddData;
-

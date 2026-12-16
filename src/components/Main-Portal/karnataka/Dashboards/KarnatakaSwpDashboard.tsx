@@ -1,7 +1,8 @@
-﻿import { MainPortalDashboardTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+import { KARNATAKA_MAIN_MODULES } from '../../shared/configs/karnatakaConfigs';
+﻿import { MainPortalDashboardTemplate } from '../../shared';
 
 export function KarnatakaSwpDashboard() {
-  return <MainPortalDashboardTemplate config={MAIN_PORTAL_MODULES['karnataka.dashboard.swp']} />;
+  return <MainPortalDashboardTemplate config={KARNATAKA_MAIN_MODULES['karnataka.dashboard.swp']} />;
 }
 
 export default KarnatakaSwpDashboard;

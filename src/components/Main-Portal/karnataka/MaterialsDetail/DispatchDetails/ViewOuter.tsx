@@ -1,7 +1,8 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { KARNATAKA_MAIN_MODULES } from '../../../shared/configs/karnatakaConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export function ViewOuter() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['karnataka.materials.dispatch.view-outer']} />;
+  return <MainPortalTableTemplate config={KARNATAKA_MAIN_MODULES['karnataka.materials.dispatch.view-outer']} />;
 }
 
 export default ViewOuter;

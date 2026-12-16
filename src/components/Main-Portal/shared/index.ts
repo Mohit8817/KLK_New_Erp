@@ -1,6 +1,7 @@
 export * from './mainPortalTypes';
 export * from './mainPortalService';
-export * from './mainPortalModuleConfigs';
+export * from './mainPortalUi';
+export * from './MainPortalActionIcons';
 export { MainPortalDashboardTemplate } from './MainPortalDashboardTemplate';
 export { MainPortalFormTemplate } from './MainPortalFormTemplate';
 export { MainPortalTableTemplate } from './MainPortalTableTemplate';

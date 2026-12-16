@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { PUNJAB_MAIN_MODULES } from '../../../shared/configs/punjabConfigs';
 
-export function ProductDispatch() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['punjab.materials.dispatch.product']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={PUNJAB_MAIN_MODULES['punjab.materials.dispatch.product']} />;
 }
-
-export default ProductDispatch;
-

@@ -1,5 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { UP_MAIN_MODULES } from '../../../shared/configs/upConfigs';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['up.srt.power-pack.add']} />;
+  return <MainPortalFormTemplate config={UP_MAIN_MODULES['up.srt.power-pack.add']} />;
 }

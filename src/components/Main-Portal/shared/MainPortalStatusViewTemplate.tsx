@@ -29,10 +29,38 @@ import {
   exportRowsCSV,
   exportRowsExcel,
   exportRowsPDF,
-} from '../../Vendor-Management/up/Installation/upInstallationShared';
+} from './mainPortalUi';
 import { mainPortalService, resolveMainPortalMediaUrl } from './mainPortalService';
-import { ALL_MAIN_PORTAL_MODULES } from './mainPortalModuleConfigs';
+import { KASHMIR_MAIN_MODULES } from './configs/kashmirConfigs';
+import { JAMMU_MAIN_MODULES } from './configs/jammuConfigs';
+import { UP_MAIN_MODULES } from './configs/upConfigs';
+import { HIMACHAL_MAIN_MODULES } from './configs/himachalConfigs';
+import { BIHAR_MAIN_MODULES } from './configs/biharConfigs';
+import { ASSAM_MAIN_MODULES } from './configs/assamConfigs';
+import { PUNJAB_MAIN_MODULES } from './configs/punjabConfigs';
+import { KARNATAKA_MAIN_MODULES } from './configs/karnatakaConfigs';
+import { ARUNACHAL_MAIN_MODULES } from './configs/arunachalConfigs';
+import { GOA_MAIN_MODULES } from './configs/goaConfigs';
+import { TRIPURA_MAIN_MODULES } from './configs/tripuraConfigs';
+import { MAHARASHTRA_MAIN_MODULES } from './configs/maharashtraConfigs';
+import { JHARKHAND_MAIN_MODULES } from './configs/jharkhandConfigs';
 import type { MainPortalModuleConfig, MainPortalRecord } from './mainPortalTypes';
+
+const STATE_CONFIG_LIST: Record<string, Record<string, MainPortalModuleConfig>> = {
+  kashmir: KASHMIR_MAIN_MODULES,
+  jammu: JAMMU_MAIN_MODULES,
+  up: UP_MAIN_MODULES,
+  himachal: HIMACHAL_MAIN_MODULES,
+  bihar: BIHAR_MAIN_MODULES,
+  assam: ASSAM_MAIN_MODULES,
+  punjab: PUNJAB_MAIN_MODULES,
+  karnataka: KARNATAKA_MAIN_MODULES,
+  arunachal: ARUNACHAL_MAIN_MODULES,
+  goa: GOA_MAIN_MODULES,
+  tripura: TRIPURA_MAIN_MODULES,
+  maharashtra: MAHARASHTRA_MAIN_MODULES,
+  jharkhand: JHARKHAND_MAIN_MODULES,
+};
 
 export const MAIN_PORTAL_STATUS_OPTIONS = [
   { key: 'total', label: 'All Sites' },
@@ -222,21 +250,35 @@ const ASSAM_SWP_QUICK_PILLS = [
 
 const TRIPURA_SHL_STATUS_OPTIONS = [
   { key: 'total', label: 'All Sites' },
-  { key: 'status-yes', label: 'Status YES' },
-  { key: 'status-no', label: 'Status NO' },
-  { key: 'pay90-done', label: '90% Paid' },
-  { key: 'pay90-pending', label: '90% Pending' },
+  { key: 'material-done', label: 'Material Supplied' },
+  { key: 'material-pending', label: 'Material Pending' },
+  { key: 'status-yes', label: 'Installed (Status YES)' },
+  { key: 'status-no', label: 'Pending (Status NO)' },
+  { key: 'pay90-done', label: '90% Payment Received' },
+  { key: 'pay90-pending', label: '90% Payment Pending' },
   { key: 'y1-cmc-done', label: 'Y1 Q1 CMC Done' },
   { key: 'y1-cmc-pending', label: 'Y1 Q1 CMC Pending' },
+  { key: 'pay1-done', label: '1st Yr CMC (2%) Paid' },
+  { key: 'pay1-pending', label: '1st Yr CMC (2%) Pending' },
+  { key: 'pay2-done', label: '2nd Yr CMC (2%) Paid' },
+  { key: 'pay2-pending', label: '2nd Yr CMC (2%) Pending' },
+  { key: 'pay3-done', label: '3rd Yr CMC (2%) Paid' },
+  { key: 'pay3-pending', label: '3rd Yr CMC (2%) Pending' },
+  { key: 'pay4-done', label: '4th Yr CMC (2%) Paid' },
+  { key: 'pay4-pending', label: '4th Yr CMC (2%) Pending' },
+  { key: 'pay5-done', label: '5th Yr CMC (2%) Paid' },
+  { key: 'pay5-pending', label: '5th Yr CMC (2%) Pending' },
 ];
 
 const TRIPURA_SHL_QUICK_PILLS = [
   { key: 'total', label: 'All Sites' },
-  { key: 'status-yes', label: 'Status YES' },
-  { key: 'status-no', label: 'Status NO' },
+  { key: 'material-done', label: 'Supplied' },
+  { key: 'status-yes', label: 'Installed (YES)' },
+  { key: 'status-no', label: 'Pending (NO)' },
   { key: 'pay90-done', label: '90% Paid' },
   { key: 'pay90-pending', label: '90% Pending' },
   { key: 'y1-cmc-done', label: 'Y1 CMC Done' },
+  { key: 'pay1-done', label: '1st Yr 2%' },
 ];
 
 const GOA_SRT_STATUS_OPTIONS = [
@@ -347,6 +389,120 @@ const HIMACHAL_SHL_QUICK_PILLS = [
   { key: 'installation-payment-pending', label: 'Pay Pending' },
 ];
 
+const BIHAR_SRT_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'not-cancel-site', label: 'Feasible Sites' },
+  { key: 'cancel-site', label: 'Cancelled Sites' },
+  { key: 'material-dispatch', label: 'Material Dispatched' },
+  { key: 'material-not-dispatch', label: 'Material Not Dispatched' },
+  { key: 'material-payment', label: 'Material Payment Done' },
+  { key: 'material-not-payment', label: 'Material Payment Pending' },
+  { key: 'installed', label: 'Installed' },
+  { key: 'not-installed', label: 'Not Installed' },
+  { key: 'metering-done', label: 'Metering Done' },
+  { key: 'metering-pending', label: 'Metering Pending' },
+  { key: 'rms-done', label: 'RMS Done' },
+  { key: 'rms-pending', label: 'RMS Pending' },
+  { key: 'ic-bill-submit', label: 'I & C Bill Submitted' },
+  { key: 'ic-bill-not-submit', label: 'I & C Bill Not Submitted' },
+  { key: 'ic-payment', label: 'I & C Payment Done' },
+  { key: 'ic-not-payment', label: 'I & C Payment Pending' },
+  { key: 'abc-format', label: 'ABC Format' },
+  { key: 'geo-image', label: 'Geo Image' },
+  { key: 'insurance', label: 'Insurance' },
+  { key: 'amc-1st-2-done', label: 'AMC 1st Done' },
+  { key: 'amc-1st-2-pending', label: 'AMC 1st Pending' },
+  { key: 'amc-2nd-2-done', label: 'AMC 2nd Done' },
+  { key: 'amc-2nd-2-pending', label: 'AMC 2nd Pending' },
+  { key: 'amc-3rd-2-done', label: 'AMC 3rd Done' },
+  { key: 'amc-3rd-2-pending', label: 'AMC 3rd Pending' },
+  { key: 'amc-4th-2-done', label: 'AMC 4th Done' },
+  { key: 'amc-4th-2-pending', label: 'AMC 4th Pending' },
+  { key: 'amc-5th-2-done', label: 'AMC 5th Done' },
+  { key: 'amc-5th-2-pending', label: 'AMC 5th Pending' },
+];
+
+const BIHAR_SRT_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'material-dispatch', label: 'Dispatched' },
+  { key: 'installed', label: 'Installed' },
+  { key: 'not-installed', label: 'Pending' },
+  { key: 'metering-done', label: 'Metered' },
+  { key: 'rms-done', label: 'RMS Done' },
+  { key: 'ic-bill-submit', label: 'I & C Bill' },
+  { key: 'ic-payment', label: 'I & C Paid' },
+  { key: 'amc-1st-2-done', label: 'AMC 1st' },
+];
+
+const BIHAR_SSL_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Lights' },
+  { key: 'work-order-recieved', label: 'Work Order Received' },
+  { key: 'work-order-not-recieved', label: 'Work Order Pending' },
+  { key: 'supplied', label: 'Supplied' },
+  { key: 'not-supplied', label: 'Not Supplied' },
+  { key: 'inspection-done', label: 'Material Inspection Done' },
+  { key: 'inspection-not-done', label: 'Material Inspection Pending' },
+  { key: 'installation-done', label: 'Installation Done' },
+  { key: 'installation-not-done', label: 'Installation Pending' },
+  { key: 'installation-inspection-done', label: 'BREDA Inspected' },
+  { key: 'installation-inspection-not-done', label: 'BREDA Inspect Pending' },
+  { key: 'payment-40', label: '40% Paid' },
+  { key: 'payment-not-40', label: '40% Pending' },
+  { key: 'payment-5', label: '5% Paid' },
+  { key: 'payment-not-5', label: '5% Pending' },
+  { key: 'payment-25', label: '25% Paid' },
+  { key: 'payment-not-25', label: '25% Pending' },
+  { key: 'amc-1st-6', label: '1st AMC 6M Done' },
+  { key: 'amc-not-1st-6', label: '1st AMC 6M Pending' },
+  { key: 'amc-2nd-6', label: '2nd AMC 6M Done' },
+  { key: 'amc-not-2nd-6', label: '2nd AMC 6M Pending' },
+  { key: 'amc-3rd-6', label: '3rd AMC 6M Done' },
+  { key: 'amc-not-3rd-6', label: '3rd AMC 6M Pending' },
+  { key: 'amc-4th-6', label: '4th AMC 6M Done' },
+  { key: 'amc-not-4th-6', label: '4th AMC 6M Pending' },
+  { key: 'amc-5th-6', label: '5th AMC 6M Done' },
+  { key: 'amc-not-5th-6', label: '5th AMC 6M Pending' },
+];
+
+const BIHAR_SSL_QUICK_PILLS = [
+  { key: 'total', label: 'All Lights' },
+  { key: 'work-order-recieved', label: 'WO Received' },
+  { key: 'supplied', label: 'Supplied' },
+  { key: 'installation-done', label: 'Installed' },
+  { key: 'installation-not-done', label: 'Not Installed' },
+  { key: 'installation-inspection-done', label: 'BREDA Inspected' },
+  { key: 'payment-40', label: '40% Paid' },
+  { key: 'payment-25', label: '25% Paid' },
+];
+
+const BIHAR_ULA_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'feasible-site', label: 'Feasible Sites' },
+  { key: 'cancel-site', label: 'Cancelled Sites' },
+  { key: 'dispatched', label: 'Dispatched' },
+  { key: 'not-dispatched', label: 'Not Dispatched' },
+  { key: 'material-payment', label: 'Material Payment Done' },
+  { key: 'not-material-payment', label: 'Material Payment Pending' },
+  { key: 'install', label: 'Installed' },
+  { key: 'not-install', label: 'Not Installed' },
+  { key: 'meter-install', label: 'Meter Installed' },
+  { key: 'meter-not-install', label: 'Meter Not Installed' },
+  { key: 'rms-working', label: 'RMS Working' },
+  { key: 'not-rms-working', label: 'RMS Not Working' },
+  { key: 'ic-bill-submit', label: 'I & C Bill Submitted' },
+  { key: 'not-ic-bill-submit', label: 'I & C Bill Pending' },
+];
+
+const BIHAR_ULA_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'dispatched', label: 'Dispatched' },
+  { key: 'install', label: 'Installed' },
+  { key: 'not-install', label: 'Not Installed' },
+  { key: 'meter-install', label: 'Meter Done' },
+  { key: 'rms-working', label: 'RMS Working' },
+  { key: 'ic-bill-submit', label: 'I & C Bill' },
+];
+
 function normalizeStatusKey(raw: string, useHyphen = false): string {
   const s = (raw || 'total').trim().toLowerCase();
   if (s === 'ncheck_received_status') return 'ncheck_received_status';
@@ -398,7 +554,8 @@ function matchesStatusFilter(row: MainPortalRecord, normStatus: string): boolean
   const pay20 = Number(row.inst_pay20_status ?? 0);
   const hasVendor = Boolean(row.inst_vendor || row.vendor_name || row.vendors?.name || row.assigned_to);
   const hasMat =
-    Number(row.material_dispatch_status ?? row.dispatch_status ?? row.material_supply ?? row.material_status ?? row.material ?? 0) === 1;
+    Number(row.material_dispatch_status ?? row.dispatch_status ?? row.material_supply ?? row.material_status ?? row.material ?? 0) === 1 ||
+    (String(row.state ?? '').toLowerCase() === 'tripura' && Boolean(row.luminiary_no || row.panel_no || row.battery_no));
 
   switch (normStatus) {
     case 'site_assigned':
@@ -490,6 +647,26 @@ function matchesStatusFilter(row: MainPortalRecord, normStatus: string): boolean
       return String(row.y1_1q_cmc ?? '').toUpperCase() === 'YES';
     case 'y1_cmc_pending':
       return String(row.y1_1q_cmc ?? '').toUpperCase() !== 'YES';
+    case 'pay1_done':
+      return String(row.pay1_2 ?? '').toUpperCase() === 'YES';
+    case 'pay1_pending':
+      return String(row.pay1_2 ?? '').toUpperCase() !== 'YES';
+    case 'pay2_done':
+      return String(row.pay2_2 ?? '').toUpperCase() === 'YES';
+    case 'pay2_pending':
+      return String(row.pay2_2 ?? '').toUpperCase() !== 'YES';
+    case 'pay3_done':
+      return String(row.pay3_2 ?? '').toUpperCase() === 'YES';
+    case 'pay3_pending':
+      return String(row.pay3_2 ?? '').toUpperCase() !== 'YES';
+    case 'pay4_done':
+      return String(row.pay4_2 ?? '').toUpperCase() === 'YES';
+    case 'pay4_pending':
+      return String(row.pay4_2 ?? '').toUpperCase() !== 'YES';
+    case 'pay5_done':
+      return String(row.pay5_2 ?? '').toUpperCase() === 'YES';
+    case 'pay5_pending':
+      return String(row.pay5_2 ?? '').toUpperCase() !== 'YES';
     case 'inst_pay20_complete':
       return pay20 === 1;
     case 'inst_pay20_pending':
@@ -507,7 +684,8 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
   const config = useMemo<MainPortalModuleConfig>(() => {
     if (propConfig) return propConfig;
     const expectedRoute = `/main-portal/${state}/dashboard/${scheme}`;
-    const found = ALL_MAIN_PORTAL_MODULES.find((m) => m.route === expectedRoute);
+    const stateMods = Object.values(STATE_CONFIG_LIST[state] || {});
+    const found = stateMods.find((m) => m.route === expectedRoute);
     if (found) return found;
     const stateLabel = state === 'up' ? 'Uttar Pradesh' : state.charAt(0).toUpperCase() + state.slice(1);
     const schemeTitle = scheme.replace(/-/g, ' ').toUpperCase();
@@ -541,6 +719,9 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
   const isMaharashtraSwp = state === 'maharashtra' && scheme === 'swp';
   const isTripuraShl = state === 'tripura' && scheme === 'shl';
   const isGoaSrt = state === 'goa' && scheme === 'srt';
+  const isBiharSrt = state === 'bihar' && scheme === 'srt';
+  const isBiharSsl = state === 'bihar' && scheme === 'ssl';
+  const isBiharUla = state === 'bihar' && scheme === 'ula';
   const isHimachalSsl = state === 'himachal' && scheme === 'ssl';
   const isHimachalShl = state === 'himachal' && scheme === 'shl';
   const isHimachal = isHimachalSsl || isHimachalShl;
@@ -558,6 +739,12 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     ? TRIPURA_SHL_STATUS_OPTIONS
     : isGoaSrt
     ? GOA_SRT_STATUS_OPTIONS
+    : isBiharSrt
+    ? BIHAR_SRT_STATUS_OPTIONS
+    : isBiharSsl
+    ? BIHAR_SSL_STATUS_OPTIONS
+    : isBiharUla
+    ? BIHAR_ULA_STATUS_OPTIONS
     : isHimachalSsl
     ? HIMACHAL_SSL_STATUS_OPTIONS
     : isHimachalShl
@@ -581,10 +768,16 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     ? HIMACHAL_SSL_QUICK_PILLS
     : isHimachalShl
     ? HIMACHAL_SHL_QUICK_PILLS
+    : isBiharSrt
+    ? BIHAR_SRT_QUICK_PILLS
+    : isBiharSsl
+    ? BIHAR_SSL_QUICK_PILLS
+    : isBiharUla
+    ? BIHAR_ULA_QUICK_PILLS
     : QUICK_STATUS_PILLS;
 
   const rawStatus = searchParams.get('status') || 'total';
-  const status = normalizeStatusKey(rawStatus, isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isHimachal);
+  const status = normalizeStatusKey(rawStatus, isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal);
   const mode =
     (searchParams.get('mode') as 'vendor' | 'district' | 'block' | 'phase' | 'lot' | 'division' | 'volume' | null) ||
     (searchParams.get('district') ? 'district' : searchParams.get('block') ? 'block' : searchParams.get('lot') ? 'lot' : null);
@@ -627,6 +820,12 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     ? '/main-portal/tripura/shl/add'
     : isGoaSrt
     ? '/main-portal/goa/srt/add'
+    : isBiharSrt
+    ? '/main-portal/bihar/srt/add'
+    : isBiharSsl
+    ? '/main-portal/bihar/ssl/add'
+    : isBiharUla
+    ? '/main-portal/bihar/ula/add'
     : isHimachalSsl
     ? '/main-portal/himachal/ssl/add'
     : isHimachalShl
@@ -641,9 +840,14 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
       try {
         const full = await mainPortalService.fetchRecord(config.apis.viewFullData(String(rowId)));
         if (full && typeof full === 'object') {
-          const flattened = full.srt && typeof full.srt === 'object'
-            ? { ...full.srt, _amcs: Array.isArray(full.amcs) ? full.amcs : [] }
-            : full;
+          const flattened =
+            full.srt && typeof full.srt === 'object'
+              ? { ...full.srt, _amcs: Array.isArray(full.amcs) ? full.amcs : [] }
+              : full.ula && typeof full.ula === 'object'
+              ? full.ula
+              : full.ssl && typeof full.ssl === 'object'
+              ? full.ssl
+              : full;
           setViewRow({ ...row, ...flattened });
         }
       } catch {
@@ -831,7 +1035,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     let docApproved = 0;
     let paid = 0;
     rows.forEach((r) => {
-      const isInst = isHimachal
+      const isInst = isHimachal || isBiharSsl
         ? String(r.installation ?? '').toUpperCase() === 'YES'
         : isTripuraShl
         ? String(r.status ?? '').toUpperCase() === 'YES'
@@ -883,7 +1087,23 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
         else verifyPending += 1;
         if (Number(r.inst_doc_status ?? 0) === 1 || Number(r.inst_doc_status ?? 0) === 2) docApproved += 1;
         if (Number(r.pay90_status ?? 0) === 1 || Number(r.pay10_status ?? 0) === 1) paid += 1;
-      } else if (isGoaSrt) {
+      } else if (isGoaSrt || isBiharSrt) {
+        if (Number(r.metering_status ?? 0) === 1) verifyApproved += 1;
+        else verifyPending += 1;
+        if (Number(r.material_dispatch_status ?? 0) === 1) docApproved += 1;
+        if (Number(r.ic_payment ?? 0) === 1 || String(r.ic_payment ?? '').toUpperCase() === 'YES') paid += 1;
+      } else if (isBiharSsl) {
+        if (String(r.inspected_by_breda ?? '').toUpperCase() === 'YES') verifyApproved += 1;
+        else verifyPending += 1;
+        if (String(r.supply ?? '').toUpperCase() === 'YES') docApproved += 1;
+        if (
+          String(r.payment_40 ?? '').toUpperCase() === 'YES' ||
+          String(r.payment_5 ?? '').toUpperCase() === 'YES' ||
+          String(r.payment_25 ?? '').toUpperCase() === 'YES'
+        ) {
+          paid += 1;
+        }
+      } else if (isBiharUla) {
         if (Number(r.metering_status ?? 0) === 1) verifyApproved += 1;
         else verifyPending += 1;
         if (Number(r.material_dispatch_status ?? 0) === 1) docApproved += 1;
@@ -905,7 +1125,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
       docApproved,
       paid,
     };
-  }, [rows, isKarnatakaSwp, isArunachalShl, isTripuraShl, isAssamSwp, isGoaSrt, isHimachal, isHimachalSsl]);
+  }, [rows, isKarnatakaSwp, isArunachalShl, isTripuraShl, isAssamSwp, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, isHimachal, isHimachalSsl]);
 
   const exportCols = useMemo<ExportColumn<MainPortalRecord>[]>(() => {
     if (isMaharashtraSwp) {
@@ -1171,7 +1391,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
         { header: 'Pump Sub Type', accessor: (r) => r.pump_sub_type || DASH },
       ];
     }
-    if (isGoaSrt) {
+    if (isGoaSrt || isBiharSrt) {
       const yn = (v: unknown) => (Number(v ?? 0) === 1 || String(v ?? '').toLowerCase() === 'yes' ? 'YES' : 'NO');
       return [
         { header: 'Sr. No.', accessor: ((_r: MainPortalRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
@@ -1227,6 +1447,64 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
         { header: 'Pay from State', accessor: (r) => yn(r.pay_from_state) },
       ];
     }
+    if (isBiharSsl) {
+      return [
+        { header: 'Sr. No.', accessor: ((_r: MainPortalRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
+        { header: 'Unique ID', accessor: (r) => r.unique_id ?? r.id ?? DASH },
+        { header: 'Volume', accessor: (r) => r.volume ?? DASH },
+        { header: 'WO No.', accessor: (r) => r.wo_no || DASH },
+        { header: 'WO Received', accessor: (r) => r.wo_recieved || DASH },
+        { header: 'Phase', accessor: (r) => r.phase || DASH },
+        { header: 'District', accessor: (r) => r.district || DASH },
+        { header: 'Block', accessor: (r) => r.block || DASH },
+        { header: 'Panchayat', accessor: (r) => r.panchyat || DASH },
+        { header: 'Ward No.', accessor: (r) => r.ward_no || DASH },
+        { header: 'Pole No.', accessor: (r) => r.pole_no || DASH },
+        { header: 'Beneficiary Name', accessor: (r) => r.beneficiary_name || DASH },
+        { header: 'Contact No.', accessor: (r) => r.contact_no || DASH },
+        { header: 'UUID No.', accessor: (r) => r.uuid_no || DASH },
+        { header: 'Light No.', accessor: (r) => r.light_no || DASH },
+        { header: 'Luminary No.', accessor: (r) => r.luminary_no || DASH },
+        { header: 'SIM No.', accessor: (r) => r.sim_no || DASH },
+        { header: 'Battery Serial', accessor: (r) => r.battery_serial_no || DASH },
+        { header: 'Module No.', accessor: (r) => r.module_no || DASH },
+        { header: 'Supply', accessor: (r) => r.supply || DASH },
+        { header: 'Mat. Inspection', accessor: (r) => r.material_inspection || DASH },
+        { header: 'Installation', accessor: (r) => r.installation || DASH },
+        { header: 'Install Date', accessor: (r) => fmtDate(r.date_of_installation) },
+        { header: 'BREDA Inspected', accessor: (r) => r.inspected_by_breda || DASH },
+        { header: '40% Paid', accessor: (r) => r.payment_40 || DASH },
+        { header: '5% Paid', accessor: (r) => r.payment_5 || DASH },
+        { header: '25% Paid', accessor: (r) => r.payment_25 || DASH },
+        { header: 'Status', accessor: (r) => r.status || DASH },
+      ];
+    }
+    if (isBiharUla) {
+      const yn = (v: unknown) => (Number(v ?? 0) === 1 ? 'YES' : 'NO');
+      return [
+        { header: 'Sr. No.', accessor: ((_r: MainPortalRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
+        { header: 'Unique ID', accessor: (r) => r.unique_id ?? r.id ?? DASH },
+        { header: 'Volume', accessor: (r) => r.volume ?? DASH },
+        { header: 'Phase', accessor: (r) => r.phase ?? DASH },
+        { header: 'DISCOM', accessor: (r) => r.discom || DASH },
+        { header: 'District', accessor: (r) => r.district || DASH },
+        { header: 'Block', accessor: (r) => r.block || DASH },
+        { header: 'Village', accessor: (r) => r.village || DASH },
+        { header: 'Beneficiary Name', accessor: (r) => r.beneficiary_name || DASH },
+        { header: 'Contact No.', accessor: (r) => r.contact_no || DASH },
+        { header: 'Firm Name', accessor: (r) => r.firm_name || DASH },
+        { header: 'CA No.', accessor: (r) => r.ca_no || DASH },
+        { header: 'WO No.', accessor: (r) => r.wo_no || DASH },
+        { header: 'Sanction Load', accessor: (r) => r.sanction_load ?? DASH },
+        { header: 'Plant SC', accessor: (r) => r.plant_sc ?? DASH },
+        { header: 'Material Dispatch', accessor: (r) => yn(r.material_dispatch_status) },
+        { header: 'Material Payment', accessor: (r) => yn(r.material_payment) },
+        { header: 'Installation', accessor: (r) => yn(r.inst_status) },
+        { header: 'I & C Bill', accessor: (r) => yn(r.ic_bill_submit) },
+        { header: 'Metering', accessor: (r) => yn(r.metering_status) },
+        { header: 'RMS', accessor: (r) => yn(r.rms_status) },
+      ];
+    }
     return [
       { header: 'Sr. No.', accessor: ((_r: MainPortalRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : config.stateLabel.toUpperCase()) },
@@ -1254,7 +1532,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
       { header: 'Payment 80%', accessor: (r) => getPaymentStatusLabel(r.inst_pay80_status) },
       { header: 'Payment 20%', accessor: (r) => getPaymentStatusLabel(r.inst_pay20_status) },
     ];
-  }, [config.stateLabel, isArunachalShl, isAssamSwp, isGoaSrt, isKarnatakaSwp, isTripuraShl]);
+  }, [config.stateLabel, isArunachalShl, isAssamSwp, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, isKarnatakaSwp, isTripuraShl]);
 
   const handleStatusChange = (nextStatus: string) => {
     const next = new URLSearchParams(searchParams);
@@ -1360,12 +1638,14 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
               ? 'Inspection Status'
               : isTripuraShl
               ? 'Y1 Q1 CMC Status'
-              : isGoaSrt
+              : isGoaSrt || isBiharSrt || isBiharUla
               ? 'Metering Status'
+              : isBiharSsl
+              ? 'BREDA Inspection'
               : 'Verification Status'
           }
           value={`${fmtNum(metrics.verifyApproved)} / ${fmtNum(metrics.verifyPending)}`}
-          sub={isKarnatakaSwp || isAssamSwp || isArunachalShl || isMaharashtraSwp || isTripuraShl || isGoaSrt || isHimachal ? 'Done / Pending' : 'Approved / Pending'}
+          sub={isKarnatakaSwp || isAssamSwp || isArunachalShl || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal ? 'Done / Pending' : 'Approved / Pending'}
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="5" width="18" height="14" rx="3" /><line x1="3" y1="10" x2="21" y2="10" /></svg>}
@@ -1381,8 +1661,10 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
               ? 'Supply & Payments'
               : isTripuraShl
               ? 'Equipment & 90% Pay'
-              : isGoaSrt
+              : isGoaSrt || isBiharSrt || isBiharUla
               ? 'Dispatch & I&C Pay'
+              : isBiharSsl
+              ? 'Supply & Billing Paid'
               : 'Docs & Payment'
           }
           value={`${fmtNum(metrics.docApproved)} / ${fmtNum(metrics.paid)}`}
@@ -1399,8 +1681,10 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
               ? 'Supplied / Paid'
               : isTripuraShl
               ? 'Equip. Mapped / 90% Paid'
-              : isGoaSrt
+              : isGoaSrt || isBiharSrt || isBiharUla
               ? 'Dispatched / I&C Paid'
+              : isBiharSsl
+              ? 'Supplied / Any Tranche Paid'
               : 'Docs Approved / Paid'
           }
         />
@@ -1499,11 +1783,11 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
             className="ax-table ax-table--hover ula-table--wide"
             style={{
               whiteSpace: 'nowrap',
-              minWidth: isGoaSrt ? 4400 : isTripuraShl ? 5200 : isAssamSwp ? 3000 : isArunachalShl ? 2600 : isHimachal ? 2550 : isKarnatakaSwp ? 2400 : 2600,
+              minWidth: isGoaSrt || isBiharSrt ? 4400 : isBiharSsl ? 3600 : isBiharUla ? 2800 : isTripuraShl ? 5200 : isAssamSwp ? 3000 : isArunachalShl ? 2600 : isHimachal ? 2550 : isKarnatakaSwp ? 2400 : 2600,
             }}
           >
             <thead className="ax-table__head">
-              {isGoaSrt ? (
+              {isGoaSrt || isBiharSrt ? (
                 <tr>
                   <th className="ax-table__th">Sr. No.</th>
                   <th className="ax-table__th">Unique Id</th>
@@ -1558,6 +1842,67 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
                   <th className="ax-table__th">NDC</th>
                   <th className="ax-table__th">Pay from Center</th>
                   <th className="ax-table__th">Pay from State</th>
+                  <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
+                </tr>
+              ) : isBiharSsl ? (
+                <tr>
+                  <th className="ax-table__th">Sr. No.</th>
+                  <th className="ax-table__th">Unique ID</th>
+                  <th className="ax-table__th">Volume</th>
+                  <th className="ax-table__th">WO No.</th>
+                  <th className="ax-table__th">WO Received</th>
+                  <th className="ax-table__th">Phase</th>
+                  <th className="ax-table__th">District</th>
+                  <th className="ax-table__th">Block</th>
+                  <th className="ax-table__th">Panchayat</th>
+                  <th className="ax-table__th">Ward No.</th>
+                  <th className="ax-table__th">Pole No.</th>
+                  <th className="ax-table__th">Beneficiary</th>
+                  <th className="ax-table__th">Contact</th>
+                  <th className="ax-table__th">UUID No.</th>
+                  <th className="ax-table__th">Light No.</th>
+                  <th className="ax-table__th">Luminary No.</th>
+                  <th className="ax-table__th">SIM No.</th>
+                  <th className="ax-table__th">Battery Serial</th>
+                  <th className="ax-table__th">Module No.</th>
+                  <th className="ax-table__th">Supply</th>
+                  <th className="ax-table__th">Mat. Inspect</th>
+                  <th className="ax-table__th">Install</th>
+                  <th className="ax-table__th">Install Date</th>
+                  <th className="ax-table__th">BREDA Inspect</th>
+                  <th className="ax-table__th">40% Paid</th>
+                  <th className="ax-table__th">5% Paid</th>
+                  <th className="ax-table__th">25% Paid</th>
+                  <th className="ax-table__th">1st-5th AMC</th>
+                  <th className="ax-table__th">RMS Portal</th>
+                  <th className="ax-table__th">Photo</th>
+                  <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
+                </tr>
+              ) : isBiharUla ? (
+                <tr>
+                  <th className="ax-table__th">Sr. No.</th>
+                  <th className="ax-table__th">Unique ID</th>
+                  <th className="ax-table__th">Volume</th>
+                  <th className="ax-table__th">Phase</th>
+                  <th className="ax-table__th">DISCOM</th>
+                  <th className="ax-table__th">District</th>
+                  <th className="ax-table__th">Block</th>
+                  <th className="ax-table__th">Village</th>
+                  <th className="ax-table__th">Beneficiary</th>
+                  <th className="ax-table__th">Contact</th>
+                  <th className="ax-table__th">Firm</th>
+                  <th className="ax-table__th">CA No.</th>
+                  <th className="ax-table__th">WO No.</th>
+                  <th className="ax-table__th">WO Date</th>
+                  <th className="ax-table__th">Sanction Load</th>
+                  <th className="ax-table__th">Plant SC</th>
+                  <th className="ax-table__th">Mat. Dispatch</th>
+                  <th className="ax-table__th">Mat. Payment</th>
+                  <th className="ax-table__th">Installation</th>
+                  <th className="ax-table__th">I &amp; C Bill</th>
+                  <th className="ax-table__th">I &amp; C Pay</th>
+                  <th className="ax-table__th">Metering</th>
+                  <th className="ax-table__th">RMS</th>
                   <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
                 </tr>
               ) : isKarnatakaSwp ? (
@@ -1859,13 +2204,13 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={isGoaSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : 29} style={centerCell}>
+                  <td colSpan={isGoaSrt || isBiharSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl || isBiharSsl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : isBiharUla ? 24 : 29} style={centerCell}>
                     <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading {schemeLabel} records...
                   </td>
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={isGoaSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : 29} style={centerCell}>
+                  <td colSpan={isGoaSrt || isBiharSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl || isBiharSsl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : isBiharUla ? 24 : 29} style={centerCell}>
                     <TableEmptyState
                       title="No sites found"
                       message={`No ${schemeLabel} sites match this status or search filter.`}
@@ -1917,7 +2262,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
                     );
                   }
 
-                  if (isGoaSrt) {
+                  if (isGoaSrt || isBiharSrt) {
                     const ynBadge = (v: unknown) =>
                       Number(v ?? 0) === 1 || String(v ?? '').toLowerCase() === 'yes' ? (
                         <span className="ax-badge ax-badge--soft ax-badge--success">YES</span>
@@ -1991,8 +2336,107 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
                               icon={ACTION_ICONS.amc}
                               tone="success"
                               title="AMC"
-                              onClick={() => navigate(`/main-portal/goa/srt/amc?id=${encodeURIComponent(String(row.id))}`)}
+                              onClick={() => navigate(`/main-portal/${state}/srt/amc?id=${encodeURIComponent(String(row.id))}`)}
                             />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+
+                  if (isBiharSsl) {
+                    const ynB = (v: unknown) =>
+                      String(v ?? '').toUpperCase() === 'YES' || Number(v ?? 0) === 1 ? (
+                        <span className="ax-badge ax-badge--soft ax-badge--success">YES</span>
+                      ) : (
+                        <span className="ax-badge ax-badge--soft ax-badge--warning">NO</span>
+                      );
+                    const amcDone = ['amc_1st_6', 'amc_2nd_6', 'amc_3rd_6', 'amc_4th_6', 'amc_5th_6'].filter(
+                      (k) => String(row[k] ?? '').toUpperCase() === 'YES'
+                    ).length;
+                    const imgUrl = row.image_url || row.image;
+                    return (
+                      <tr key={row.id || idx}>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: '#2559bf' }}>{row.unique_id ?? row.id ?? DASH}</td>
+                        <td className="ax-table__td">{row.volume ?? DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.wo_no || DASH}</td>
+                        <td className="ax-table__td">{ynB(row.wo_recieved)}</td>
+                        <td className="ax-table__td">{row.phase || DASH}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.district || DASH}</td>
+                        <td className="ax-table__td">{row.block || DASH}</td>
+                        <td className="ax-table__td">{row.panchyat || DASH}</td>
+                        <td className="ax-table__td">{row.ward_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.pole_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.beneficiary_name || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.contact_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.uuid_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.light_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.luminary_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.sim_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.battery_serial_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.module_no || DASH}</td>
+                        <td className="ax-table__td">{ynB(row.supply)}</td>
+                        <td className="ax-table__td">{ynB(row.material_inspection)}</td>
+                        <td className="ax-table__td">{ynB(row.installation)}</td>
+                        <td className="ax-table__td">{fmtDate(row.date_of_installation)}</td>
+                        <td className="ax-table__td">{ynB(row.inspected_by_breda)}</td>
+                        <td className="ax-table__td">{ynB(row.payment_40)}</td>
+                        <td className="ax-table__td">{ynB(row.payment_5)}</td>
+                        <td className="ax-table__td">{ynB(row.payment_25)}</td>
+                        <td className="ax-table__td"><span className="ax-badge ax-badge--soft ax-badge--info">{amcDone}/5</span></td>
+                        <td className="ax-table__td">{ynB(row.rms_in_portal)}</td>
+                        <td className="ax-table__td"><MediaFileThumbnail url={imgUrl ? resolveMainPortalMediaUrl(imgUrl) || null : null} alt="SSL Photo" onClick={(url, title) => setLightbox({ url, title: title || 'SSL Photo' })} /></td>
+                        <td className="ax-table__td">
+                          <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                            <ActionBadgeIcon icon={ACTION_ICONS.view} tone="accent" title="View Details" onClick={() => void handleOpenViewRow(row)} />
+                            {editBaseRoute && (
+                              <ActionBadgeIcon icon={ACTION_ICONS.edit} tone="warning" title="Edit" onClick={() => navigate(`${editBaseRoute}?edit=${encodeURIComponent(String(row.id))}`)} />
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+
+                  if (isBiharUla) {
+                    const ynB = (v: unknown) =>
+                      Number(v ?? 0) === 1 ? (
+                        <span className="ax-badge ax-badge--soft ax-badge--success">YES</span>
+                      ) : (
+                        <span className="ax-badge ax-badge--soft ax-badge--warning">NO</span>
+                      );
+                    return (
+                      <tr key={row.id || idx}>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: '#2559bf' }}>{row.unique_id ?? row.id ?? DASH}</td>
+                        <td className="ax-table__td">{row.volume ?? DASH}</td>
+                        <td className="ax-table__td">{row.phase ?? DASH}</td>
+                        <td className="ax-table__td">{row.discom || DASH}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.district || DASH}</td>
+                        <td className="ax-table__td">{row.block || DASH}</td>
+                        <td className="ax-table__td">{row.village || DASH}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.beneficiary_name || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.contact_no || DASH}</td>
+                        <td className="ax-table__td">{row.firm_name || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.ca_no || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.wo_no || DASH}</td>
+                        <td className="ax-table__td">{fmtDate(row.wo_date)}</td>
+                        <td className="ax-table__td">{row.sanction_load ?? DASH}</td>
+                        <td className="ax-table__td">{row.plant_sc ?? DASH}</td>
+                        <td className="ax-table__td">{ynB(row.material_dispatch_status)}</td>
+                        <td className="ax-table__td">{ynB(row.material_payment)}</td>
+                        <td className="ax-table__td">{ynB(row.inst_status)}</td>
+                        <td className="ax-table__td">{ynB(row.ic_bill_submit)}</td>
+                        <td className="ax-table__td">{ynB(row.ic_payment)}</td>
+                        <td className="ax-table__td">{ynB(row.metering_status)}</td>
+                        <td className="ax-table__td">{ynB(row.rms_status)}</td>
+                        <td className="ax-table__td">
+                          <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                            <ActionBadgeIcon icon={ACTION_ICONS.view} tone="accent" title="View Details" onClick={() => void handleOpenViewRow(row)} />
+                            {editBaseRoute && (
+                              <ActionBadgeIcon icon={ACTION_ICONS.edit} tone="warning" title="Edit" onClick={() => navigate(`${editBaseRoute}?edit=${encodeURIComponent(String(row.id))}`)} />
+                            )}
                           </div>
                         </td>
                       </tr>

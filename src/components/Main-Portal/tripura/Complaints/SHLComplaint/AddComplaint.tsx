@@ -1,8 +1,6 @@
-﻿import { MainPortalFormTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { MainPortalFormTemplate } from '../../../shared';
+import { TRIPURA_MAIN_MODULES } from '../../../shared/configs/tripuraConfigs';
 
-export function AddComplaint() {
-  return <MainPortalFormTemplate config={MAIN_PORTAL_MODULES['tripura.complaints.shl.add']} />;
+export default function MainPortalPage() {
+  return <MainPortalFormTemplate config={TRIPURA_MAIN_MODULES['tripura.complaints.shl.add']} />;
 }
-
-export default AddComplaint;
-

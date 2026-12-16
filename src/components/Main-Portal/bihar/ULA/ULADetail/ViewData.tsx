@@ -1,6 +1,7 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { BIHAR_MAIN_MODULES } from '../../../shared/configs/biharConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['bihar.ula.view']} />;
+  return <MainPortalTableTemplate config={BIHAR_MAIN_MODULES['bihar.ula.view']} />;
 }
 

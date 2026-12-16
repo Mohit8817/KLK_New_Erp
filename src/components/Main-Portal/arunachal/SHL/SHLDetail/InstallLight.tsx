@@ -8,7 +8,7 @@ import {
   StatusFeedbackBanners,
   fmtDate,
   DASH,
-} from '../../../../Vendor-Management/up/Installation/upInstallationShared';
+} from '../../../shared/mainPortalUi';
 import { mainPortalService, resolveMainPortalMediaUrl } from '../../../shared/mainPortalService';
 import { ARUNACHAL_MAIN_APIS } from '../../../Main_Portal_APIS/Arunachal_Main_API';
 

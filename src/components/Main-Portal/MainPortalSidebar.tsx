@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import '../V-Portal/v-portal-sidebar.css';
+import './main-portal-sidebar.css';
 
 interface NavLeaf {
   id: string;
@@ -752,6 +752,7 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'br.srt.add', title: 'Add Data', to: '/main-portal/bihar/srt/add' },
               { id: 'br.srt.view', title: 'View Data', to: '/main-portal/bihar/srt/view' },
               { id: 'br.srt.upload', title: 'Upload Data', to: '/main-portal/bihar/srt/upload' },
+              { id: 'br.srt.amc', title: 'AMC Documents', to: '/main-portal/bihar/srt/amc' },
             ],
           },
           {
@@ -761,6 +762,15 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'br.srt.task.add', title: 'Add SRT Task', to: '/main-portal/bihar/srt/task-assign/add' },
               { id: 'br.srt.task.vc', title: 'View Created Task', to: '/main-portal/bihar/srt/task-assign/view-created' },
               { id: 'br.srt.task.va', title: 'View Assign Task', to: '/main-portal/bihar/srt/task-assign/view-assign' },
+            ],
+          },
+          {
+            id: 'br.srt.reports',
+            title: 'Reports',
+            children: [
+              { id: 'br.srt.rep.phase', title: 'Phase Wise', to: '/main-portal/bihar/srt/reports/phase-wise' },
+              { id: 'br.srt.rep.district', title: 'District Wise', to: '/main-portal/bihar/srt/reports/district-wise' },
+              { id: 'br.srt.rep.vendor', title: 'Vendor Wise', to: '/main-portal/bihar/srt/reports/vendor-wise' },
             ],
           },
         ],
@@ -801,37 +811,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
             children: [
               { id: 'br.ula.add', title: 'Add Data', to: '/main-portal/bihar/ula/add' },
               { id: 'br.ula.view', title: 'View Data', to: '/main-portal/bihar/ula/view' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'br.complaints',
-        title: 'Complaint Detail',
-        icon: 'complaints',
-        children: [
-          {
-            id: 'br.cmp.gen',
-            title: 'Complaints',
-            children: [
-              { id: 'br.cmp.add', title: 'Add Complaint', to: '/main-portal/bihar/complaints/add' },
-              { id: 'br.cmp.view', title: 'View Complaint', to: '/main-portal/bihar/complaints/view' },
-            ],
-          },
-          {
-            id: 'br.cmp.ssl',
-            title: 'SSL Complaints',
-            children: [
-              { id: 'br.cmp.ssl.add', title: 'Add SSL Complaint', to: '/main-portal/bihar/complaints/ssl/add' },
-              { id: 'br.cmp.ssl.view', title: 'View SSL Complaint', to: '/main-portal/bihar/complaints/ssl/view' },
-            ],
-          },
-          {
-            id: 'br.cmp.srt',
-            title: 'SRT Complaints',
-            children: [
-              { id: 'br.cmp.srt.add', title: 'Add SRT Complaint', to: '/main-portal/bihar/complaints/srt/add' },
-              { id: 'br.cmp.srt.view', title: 'View SRT Complaint', to: '/main-portal/bihar/complaints/srt/view' },
             ],
           },
         ],

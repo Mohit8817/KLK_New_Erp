@@ -1,7 +1,8 @@
-﻿import { MainPortalTableTemplate, MAIN_PORTAL_MODULES } from '../../../shared';
+import { KARNATAKA_MAIN_MODULES } from '../../../shared/configs/karnatakaConfigs';
+﻿import { MainPortalTableTemplate } from '../../../shared';
 
 export function ViewData() {
-  return <MainPortalTableTemplate config={MAIN_PORTAL_MODULES['karnataka.swp.view']} />;
+  return <MainPortalTableTemplate config={KARNATAKA_MAIN_MODULES['karnataka.swp.view']} />;
 }
 
 export default ViewData;

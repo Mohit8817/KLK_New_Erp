@@ -6,7 +6,7 @@ import {
   FloatingInput,
   UploadDropzone,
   StatusFeedbackBanners,
-} from '../../Vendor-Management/up/Installation/upInstallationShared';
+} from './mainPortalUi';
 import { mainPortalService, normalizeOptions } from './mainPortalService';
 import type {
   MainPortalFormFieldConfig,
@@ -109,7 +109,6 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
     sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Initial Load: Master Options & Edit Record Hydration
   useEffect(() => {
     let cancelled = false;
     const defaults: Record<string, any> = {};
@@ -177,6 +176,10 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
             initData.swp ||
             initData.ssl ||
             initData.shl ||
+            initData.ula ||
+            initData.product ||
+            initData.complaint ||
+            initData.amcsrt ||
             initData.treda ||
             initData.data ||
             initData;
@@ -238,7 +241,6 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
     };
   }, [config.apis, config.title, editId, isEditing, sections]);
 
-  // Dependent loadOptions trigger when watched values change
   const depFields = useMemo(
     () => sections.flatMap((s) => s.fields).filter((f) => typeof f.loadOptions === 'function'),
     [sections]
@@ -270,7 +272,6 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [depKey]);
 
-  // Revoke object URLs on unmount
   useEffect(() => {
     return () => {
       Object.values(filePreviews).forEach((url) => {

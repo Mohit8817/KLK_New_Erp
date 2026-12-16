@@ -1,5 +1,6 @@
-﻿import { MainPortalDashboardTemplate, MAIN_PORTAL_MODULES } from '../../shared';
+import { JAMMU_MAIN_MODULES } from '../../shared/configs/jammuConfigs';
+﻿import { MainPortalDashboardTemplate } from '../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalDashboardTemplate config={MAIN_PORTAL_MODULES['jammu.dashboard.srt70mw']} />;
+  return <MainPortalDashboardTemplate config={JAMMU_MAIN_MODULES['jammu.dashboard.srt70mw']} />;
 }
