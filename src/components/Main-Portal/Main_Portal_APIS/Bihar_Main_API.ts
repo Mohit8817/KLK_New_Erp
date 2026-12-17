@@ -131,13 +131,13 @@ export const BIHAR_MAIN_APIS = {
   },
   SRT_REPORTS: {
     PHASE_WISE: {
-      list: `${BR_SRT_BASE}/report/phasewise`,
+      list: `${BR_BASE}/srt-report/phasewise`,
     } satisfies MainPortalApiEndpoints,
     DISTRICT_WISE: {
-      list: `${BR_SRT_BASE}/report/districtwise`,
+      list: `${BR_BASE}/srt-report/districtwise`,
     } satisfies MainPortalApiEndpoints,
     VENDOR_WISE: {
-      list: `${BR_SRT_BASE}/report/vendorwise`,
+      list: `${BR_BASE}/srt-report/vendorwise`,
     } satisfies MainPortalApiEndpoints,
   },
 

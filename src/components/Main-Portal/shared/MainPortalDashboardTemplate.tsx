@@ -608,6 +608,10 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const isHimachalSsl = config.key === 'himachal.dashboard.ssl';
   const isHimachalShl = config.key === 'himachal.dashboard.shl';
   const isHimachal = isHimachalSsl || isHimachalShl;
+  const isUpSsl = config.key === 'up.dashboard.ssl';
+  const isUpKusumB = config.key === 'up.dashboard.kusum-b';
+  const isUpKusumC = config.key === 'up.dashboard.kusum-c';
+  const isUpResco = config.key === 'up.dashboard.resco';
   const completeStatusKey =
     isGoaSrt || isBiharUla
       ? 'install'
@@ -1608,6 +1612,125 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     const q = deferredPhaseQuery.trim().toLowerCase();
     return phasewise.filter((p) => !q || p.phase.toLowerCase().includes(q));
   }, [phasewise, deferredPhaseQuery]);
+
+  const {
+    paged: pagedPhases,
+    curPage: phaseCurrentPage,
+    pageSize: phasePageSize,
+    totalItems: phaseTotalItems,
+    setPage: setPhasePage,
+    setPageSize: setPhasePageSize,
+  } = usePagination({ data: tablePhases, initialPageSize: 25 });
+
+  useEffect(() => {
+    setPhasePage(1);
+  }, [phaseTableQuery, setPhasePage]);
+
+  const [upKusumTab, setUpKusumTab] = useState<'vendor' | 'district' | 'phase' | 'kc'>('vendor');
+  const [upRescoOpsTab, setUpRescoOpsTab] = useState<'district' | 'finance' | 'vendor' | 'phase'>('district');
+  const [upRescoBillingTab, setUpRescoBillingTab] = useState<
+    'district_readings' | 'site_readings' | 'monthly_billing' | 'site_yearly' | 'bank_comparison' | 'district_collection'
+  >('district_readings');
+
+  const upMergedQuery = useMemo<Record<string, any>>(
+    () => ({
+      ...(rawPayload && typeof rawPayload === 'object' ? rawPayload : {}),
+      ...(rawPayload?.query && typeof rawPayload.query === 'object' ? rawPayload.query : {}),
+      ...(rawPayload?.total_bar && typeof rawPayload.total_bar === 'object' ? rawPayload.total_bar : {}),
+    }),
+    [rawPayload]
+  );
+
+  const upSslRawDistricts = useMemo<any[]>(
+    () => (Array.isArray(rawPayload?.districts) ? rawPayload.districts : []),
+    [rawPayload?.districts]
+  );
+  const upSslFilteredDistricts = useMemo(() => {
+    const q = deferredQuery.trim().toLowerCase();
+    return upSslRawDistricts.filter((r) => !q || String(r.district || '').toLowerCase().includes(q));
+  }, [upSslRawDistricts, deferredQuery]);
+  const upSslPag = usePagination({ data: upSslFilteredDistricts, initialPageSize: 25 });
+
+  const upKusumRawRows = useMemo<any[]>(() => {
+    if (upKusumTab === 'vendor') {
+      return Array.isArray(rawPayload?.vendorwise)
+        ? rawPayload.vendorwise
+        : Array.isArray(rawPayload?.vendors)
+        ? rawPayload.vendors
+        : [];
+    }
+    if (upKusumTab === 'district') {
+      return Array.isArray(rawPayload?.districtwise)
+        ? rawPayload.districtwise
+        : Array.isArray(rawPayload?.districts)
+        ? rawPayload.districts
+        : [];
+    }
+    if (upKusumTab === 'phase') {
+      return Array.isArray(rawPayload?.phasewise)
+        ? rawPayload.phasewise
+        : Array.isArray(rawPayload?.phases)
+        ? rawPayload.phases
+        : [];
+    }
+    return Array.isArray(rawPayload?.kcwise) ? rawPayload.kcwise : [];
+  }, [rawPayload, upKusumTab]);
+  const upKusumFiltered = useMemo(() => {
+    const q = deferredQuery.trim().toLowerCase();
+    if (!q) return upKusumRawRows;
+    return upKusumRawRows.filter((r) =>
+      String(
+        r.c_contractor_name ?? r.vendor_name ?? r.vendor ?? r.f_district ?? r.installation_dsitrict ?? r.district ?? r.phase ?? r.kc_wise ?? ''
+      )
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [upKusumRawRows, deferredQuery]);
+  const upKusumPag = usePagination({ data: upKusumFiltered, initialPageSize: 25 });
+
+  const upRescoOpsSource = useMemo<any[]>(() => {
+    if (upRescoOpsTab === 'finance') return Array.isArray(rawPayload?.financewise) ? rawPayload.financewise : [];
+    if (upRescoOpsTab === 'vendor') return Array.isArray(rawPayload?.vendorwise) ? rawPayload.vendorwise : [];
+    if (upRescoOpsTab === 'phase') return Array.isArray(rawPayload?.phasewise) ? rawPayload.phasewise : [];
+    return Array.isArray(rawPayload?.districtwise) ? rawPayload.districtwise : [];
+  }, [rawPayload, upRescoOpsTab]);
+  const upRescoOpsFiltered = useMemo(() => {
+    const q = deferredQuery.trim().toLowerCase();
+    if (!q) return upRescoOpsSource;
+    return upRescoOpsSource.filter((r) =>
+      String(r.finance_by ?? r.district ?? r.vendor_name ?? r.inst_vendor ?? r.phase ?? '')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [upRescoOpsSource, deferredQuery]);
+  const upRescoOpsPag = usePagination({ data: upRescoOpsFiltered, initialPageSize: 25 });
+
+  const upRescoBillingSource = useMemo<any[]>(() => {
+    if (upRescoBillingTab === 'site_readings') {
+      return Array.isArray(rawPayload?.sitewise_bill_readings) ? rawPayload.sitewise_bill_readings : [];
+    }
+    if (upRescoBillingTab === 'monthly_billing') {
+      return Array.isArray(rawPayload?.months) ? rawPayload.months : [];
+    }
+    if (upRescoBillingTab === 'site_yearly') {
+      return Array.isArray(rawPayload?.sitewise_yearly_readings) ? rawPayload.sitewise_yearly_readings : [];
+    }
+    if (upRescoBillingTab === 'bank_comparison') {
+      return Array.isArray(rawPayload?.bankwise) ? rawPayload.bankwise : [];
+    }
+    if (upRescoBillingTab === 'district_collection') {
+      return Array.isArray(rawPayload?.billing_districtwise) ? rawPayload.billing_districtwise : [];
+    }
+    return Array.isArray(rawPayload?.districtwise_bill_readings) ? rawPayload.districtwise_bill_readings : [];
+  }, [rawPayload, upRescoBillingTab]);
+  const upRescoBillingFiltered = useMemo(() => {
+    const q = deferredVendorQuery.trim().toLowerCase();
+    if (!q) return upRescoBillingSource;
+    return upRescoBillingSource.filter((r) =>
+      Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))
+    );
+  }, [upRescoBillingSource, deferredVendorQuery]);
+  const upRescoBillingPag = usePagination({ data: upRescoBillingFiltered, initialPageSize: 25 });
 
   const deferredLotQuery = useDeferredValue(lotTableQuery);
   const tableLots = useMemo(() => {
@@ -2678,89 +2801,6 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CLOCK} tone="amber" label="Pay 10% Pending" value={num(srt.inst_pay20_pending)} unit="Sites" sub="10% tranche pending" onClick={() => openDrillDown('pay10-pending', '10% Payment Pending')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Docs Pending" value={num(srt.inst_doc_pending)} unit="Sites" sub="Documentation awaiting" onClick={() => openDrillDown('doc-pending', 'Documents Pending')} />
           </>
-        ) : isBiharSrt ? (
-          <>
-            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(goaQuery.site_count)} sub="Active Sites" spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar SRT Sites')} />
-            <KpiCard icon={I_BOLT} tone="cyan" label="Total Capacity" value={`${num(goaQuery.sanction_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('total', 'Total Capacity')} />
-            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} sub="Cancelled Sites" onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
-            <KpiCard icon={I_X} tone="red" label="Cancel Capacity" value={`${num(goaQuery.cancel_load)} KW`} sub="Cancelled Capacity" onClick={() => openDrillDown('cancel-site', 'Cancelled Capacity')} />
-            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel)} sub="Active Sites" onClick={() => openDrillDown('not-cancel-site', 'Feasible Sites')} />
-            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Capacity" value={`${num(goaQuery.not_cancel_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('not-cancel-site', 'Feasible Capacity')} />
-
-            <KpiCard
-              icon={I_TRUCK}
-              tone="cyan"
-              label="Material Dispatch Status"
-              value={`${num(goaQuery.material_i_date)} / ${num(goaQuery.material_ni_date)} KW`}
-              sub="Dispatched / Pending"
-              onClick={() => openDrillDown('material-dispatch', 'Material Dispatched')}
-            />
-            <KpiCard
-              icon={I_DONE}
-              tone="emerald"
-              label="Installation Status"
-              value={`${num(goaQuery.count_install)} / ${num(goaQuery.count_not_install)}`}
-              sub="Installed / Pending"
-              spark={completeSpark}
-              onClick={() => openDrillDown('installed', 'Installation Status')}
-            />
-            <KpiCard
-              icon={I_BOLT}
-              tone="violet"
-              label="Installation Capacity"
-              value={`${num(goaQuery.installation_status)} KW / ${num(goaQuery.installation_nstatus)} KW`}
-              sub="Installed / Pending"
-              onClick={() => openDrillDown('installed', 'Installation Capacity')}
-            />
-            <KpiCard
-              icon={I_BOLT}
-              tone="violet"
-              label="Meter Installation Status"
-              value={`${num(goaQuery.metering_status)} / ${num(goaQuery.metering_nstatus)} Nos.`}
-              sub="Installed / Pending"
-              onClick={() => openDrillDown('metering-done', 'Meter Installation Status')}
-            />
-            <KpiCard
-              icon={I_SHIELD}
-              tone="cyan"
-              label="RMS Installation Status"
-              value={`${num(goaQuery.rms_status)} / ${num(goaQuery.rms_nstatus)} Nos.`}
-              sub="Installed / Pending"
-              onClick={() => openDrillDown('rms-done', 'RMS Installation Status')}
-            />
-            <KpiCard
-              icon={I_CREDIT}
-              tone="emerald"
-              label="Material Payment Status"
-              value={`${num(goaQuery.count_material_payment)} (${num(goaQuery.material_payment)}) / ${num(goaQuery.count_material_npayment)} (${num(goaQuery.material_npayment)} KW)`}
-              sub="Done / Pending"
-              onClick={() => openDrillDown('material-payment', 'Material Payment Status')}
-            />
-            <KpiCard
-              icon={I_CREDIT}
-              tone="emerald"
-              label="Installation Payment Status"
-              value={`${num(goaQuery.ic_payment)} / ${num(goaQuery.ic_npayment)} KW`}
-              sub="Done / Pending"
-              onClick={() => openDrillDown('ic-payment', 'Installation Payment Status')}
-            />
-            <KpiCard
-              icon={I_AWARD}
-              tone="emerald"
-              label="AMC Done Status"
-              value={`${num(goaQuery.amc_1st_2_done)} / ${num(goaQuery.amc_2nd_2_done)} / ${num(goaQuery.amc_3rd_2_done)} / ${num(goaQuery.amc_4th_2_done)} / ${num(goaQuery.amc_5th_2_done)}`}
-              sub="1st / 2nd / 3rd / 4th / 5th"
-              onClick={() => openDrillDown('amc-1st-2-done', 'AMC Done Status')}
-            />
-            <KpiCard
-              icon={I_CLOCK}
-              tone="amber"
-              label="AMC Pending Status"
-              value={`${num(goaQuery.amc_1st_2_pending)} / ${num(goaQuery.amc_2nd_2_pending)} / ${num(goaQuery.amc_3rd_2_pending)} / ${num(goaQuery.amc_4th_2_pending)} / ${num(goaQuery.amc_5th_2_pending)}`}
-              sub="1st / 2nd / 3rd / 4th / 5th"
-              onClick={() => openDrillDown('amc-1st-2-pending', 'AMC Pending Status')}
-            />
-          </>
         ) : isSrtWithMetrics ? (
           <>
             <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Sanctioned`} spark={siteSpark} onClick={() => openDrillDown('total', `All ${config.stateLabel} SRT Sites`)} />
@@ -2804,80 +2844,49 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           </>
         ) : isBiharSsl ? (
           <>
-            <KpiCard icon={I_PIN} tone="accent" label="Total Target" value={num(srt.site_count)} sub="Active Targets" spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar SSL Targets')} />
-            <KpiCard icon={I_DOC} tone="cyan" label="Total Workorder Status" value={`${num(goaQuery.wo_recieved)} / ${num(goaQuery.wo_not_recieved)}`} sub="Received / Pending" onClick={() => openDrillDown('work-order-recieved', 'Work Order Status')} />
-            <KpiCard icon={I_TRUCK} tone="cyan" label="Total Supply Status" value={`${num(srt.supply_done)} / ${num(srt.supply_not_done)}`} sub="Supplied / Pending" onClick={() => openDrillDown('supplied', 'Total Supply Status')} />
-            <KpiCard icon={I_SHIELD} tone="violet" label="Material Inspect Status" value={`${num(srt.inspection_done)} / ${num(srt.inspection_pending)}`} sub="Done / Pending" onClick={() => openDrillDown('inspection-done', 'Material Inspect Status')} />
-            <KpiCard icon={I_DONE} tone="emerald" label="Installation Status" value={`${num(srt.complete)} / ${num(srt.pending)}`} sub="Done / Pending" spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Status')} />
-            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Installation Inspection Status" value={`${num(goaQuery.installation_inspect)} / ${num(goaQuery.installation_not_inspect)}`} sub="Done / Pending" onClick={() => openDrillDown('installation-inspection-done', 'Installation Inspection Status')} />
+            <KpiCard icon={I_PIN} tone="accent" label="Total Target" value={num(srt.site_count)} unit="Targets" sub="Active Targets" spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar SSL Targets')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="WO Received" value={num(goaQuery.wo_recieved)} unit="Targets" sub={`${num(goaQuery.wo_not_recieved)} WO pending`} onClick={() => openDrillDown('work-order-recieved', 'Work Order Received')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="WO Pending" value={num(goaQuery.wo_not_recieved)} unit="Targets" sub="Work order awaiting" onClick={() => openDrillDown('work-order-not-recieved', 'Work Order Pending')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Supplied" value={num(srt.supply_done)} unit="Targets" sub={`${num(srt.supply_not_done)} supply pending`} onClick={() => openDrillDown('supplied', 'Material Supplied')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Supply Pending" value={num(srt.supply_not_done)} unit="Targets" sub="Supply awaiting" onClick={() => openDrillDown('not-supplied', 'Supply Pending')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Material Inspected" value={num(srt.inspection_done)} unit="Targets" sub={`${num(srt.inspection_pending)} pending`} onClick={() => openDrillDown('inspection-done', 'Material Inspected')} />
 
-            <KpiCard icon={I_CREDIT} tone="emerald" label="40% Payment Status" value={`${num(goaQuery.pay_40)} / ${num(goaQuery.pay_not_40)}`} sub="Done / Pending" onClick={() => openDrillDown('payment-40', '40% Payment Status')} />
-            <KpiCard icon={I_CREDIT} tone="cyan" label="5% Payment Status" value={`${num(goaQuery.pay_5)} / ${num(goaQuery.pay_not_5)}`} sub="Done / Pending" onClick={() => openDrillDown('payment-5', '5% Payment Status')} />
-            <KpiCard icon={I_CREDIT} tone="violet" label="25% Payment Status" value={`${num(goaQuery.pay_25)} / ${num(goaQuery.pay_not_25)}`} sub="Received / Pending" onClick={() => openDrillDown('payment-25', '25% Payment Status')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Inspect Pending" value={num(srt.inspection_pending)} unit="Targets" sub="Material inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Material Inspect Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Targets" value={num(srt.complete)} unit="Targets" sub={`${num(srt.pending)} install pending`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installed Targets')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(srt.pending)} unit="Targets" sub="Installation pending" spark={pendingSpark} onClick={() => openDrillDown('installation-not-done', 'Installation Pending')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="BREDA Inspected" value={num(goaQuery.installation_inspect)} unit="Targets" sub={`${num(goaQuery.installation_not_inspect)} pending`} onClick={() => openDrillDown('installation-inspection-done', 'BREDA Inspected')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="BREDA Pending" value={num(goaQuery.installation_not_inspect)} unit="Targets" sub="BREDA inspection pending" onClick={() => openDrillDown('installation-inspection-not-done', 'BREDA Inspect Pending')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="40% Pay Done" value={num(goaQuery.pay_40)} unit="Targets" sub={`${num(goaQuery.pay_not_40)} pending`} onClick={() => openDrillDown('payment-40', '40% Payment Done')} />
 
-            <KpiCard icon={I_AWARD} tone="emerald" label="AMC Done Status" value={`${num(goaQuery.amc_1st_6)} / ${num(goaQuery.amc_2nd_6)} / ${num(goaQuery.amc_3rd_6)}`} sub="1st / 2nd / 3rd" onClick={() => openDrillDown('amc-1st-6', 'AMC Done Status (1st - 3rd)')} />
-            <KpiCard icon={I_AWARD} tone="cyan" label="AMC Done Status" value={`${num(goaQuery.amc_4th_6)} / ${num(goaQuery.amc_5th_6)}`} sub="4th / 5th" onClick={() => openDrillDown('amc-4th-6', 'AMC Done Status (4th - 5th)')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="AMC Pending Status" value={`${num(goaQuery.amc_not_1st_6)} / ${num(goaQuery.amc_not_2nd_6)} / ${num(goaQuery.amc_not_3rd_6)}`} sub="1st / 2nd / 3rd" onClick={() => openDrillDown('amc-not-1st-6', 'AMC Pending Status (1st - 3rd)')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="AMC Pending Status" value={`${num(goaQuery.amc_not_4th_6)} / ${num(goaQuery.amc_not_5th_6)}`} sub="4th / 5th" onClick={() => openDrillDown('amc-not-4th-6', 'AMC Pending Status (4th - 5th)')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="40% Pay Pending" value={num(goaQuery.pay_not_40)} unit="Targets" sub="40% tranche pending" onClick={() => openDrillDown('payment-not-40', '40% Payment Pending')} />
+            <KpiCard icon={I_CREDIT} tone="cyan" label="5% Pay Done" value={num(goaQuery.pay_5)} unit="Targets" sub={`${num(goaQuery.pay_not_5)} pending`} onClick={() => openDrillDown('payment-5', '5% Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="5% Pay Pending" value={num(goaQuery.pay_not_5)} unit="Targets" sub="5% tranche pending" onClick={() => openDrillDown('payment-not-5', '5% Payment Pending')} />
+            <KpiCard icon={I_CREDIT} tone="violet" label="25% Pay Done" value={num(goaQuery.pay_25)} unit="Targets" sub={`${num(goaQuery.pay_not_25)} pending`} onClick={() => openDrillDown('payment-25', '25% Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="25% Pay Pending" value={num(goaQuery.pay_not_25)} unit="Targets" sub="25% tranche pending" onClick={() => openDrillDown('payment-not-25', '25% Payment Pending')} />
+
+            <KpiCard icon={I_AWARD} tone="emerald" label="AMC 1st Done" value={num(goaQuery.amc_1st_6)} unit="Targets" sub={`${num(goaQuery.amc_not_1st_6)} pending`} onClick={() => openDrillDown('amc-1st-6', 'AMC 1st Done')} />
+            <KpiCard icon={I_AWARD} tone="cyan" label="AMC 2nd Done" value={num(goaQuery.amc_2nd_6)} unit="Targets" sub={`${num(goaQuery.amc_not_2nd_6)} pending`} onClick={() => openDrillDown('amc-2nd-6', 'AMC 2nd Done')} />
+            <KpiCard icon={I_AWARD} tone="violet" label="AMC 3rd Done" value={num(goaQuery.amc_3rd_6)} unit="Targets" sub={`${num(goaQuery.amc_not_3rd_6)} pending`} onClick={() => openDrillDown('amc-3rd-6', 'AMC 3rd Done')} />
+            <KpiCard icon={I_AWARD} tone="pink" label="AMC 4th Done" value={num(goaQuery.amc_4th_6)} unit="Targets" sub={`${num(goaQuery.amc_not_4th_6)} pending`} onClick={() => openDrillDown('amc-4th-6', 'AMC 4th Done')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="AMC 5th Done" value={num(goaQuery.amc_5th_6)} unit="Targets" sub={`${num(goaQuery.amc_not_5th_6)} pending`} onClick={() => openDrillDown('amc-5th-6', 'AMC 5th Done')} />
           </>
         ) : isBiharUla ? (
           <>
-            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} sub="Active Sites" spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar ULA Sites')} />
-            <KpiCard icon={I_BOLT} tone="cyan" label="Total Capacity" value={`${num(goaQuery.sanction_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('total', 'Total Capacity')} />
-            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} sub="Cancelled Sites" onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
-            <KpiCard icon={I_X} tone="red" label="Cancel Capacity" value={`${num(goaQuery.cancel_load)} KW`} sub="Cancelled Capacity" onClick={() => openDrillDown('cancel-site', 'Cancelled Capacity')} />
-            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel ?? srt.site_count)} sub="Active Sites" onClick={() => openDrillDown('feasible-site', 'Feasible Sites')} />
-            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Capacity" value={`${num(goaQuery.not_cancel_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('feasible-site', 'Feasible Capacity')} />
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Active`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar ULA Sites')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel ?? srt.site_count)} unit="Sites" sub={`${num(goaQuery.not_cancel_load)} kW`} onClick={() => openDrillDown('feasible-site', 'Feasible Sites')} />
+            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} unit="Sites" sub={`${num(goaQuery.cancel_load)} kW cancelled`} onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Dispatched" value={num(goaQuery.material_dispatch ?? srt.material_dispatch)} unit="Sites" sub="Dispatched sites" onClick={() => openDrillDown('dispatched', 'Material Dispatched')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(goaQuery.material_not_dispatch ?? srt.material_pending)} unit="Sites" sub="Dispatch pending" onClick={() => openDrillDown('not-dispatched', 'Material Pending')} />
 
-            <KpiCard
-              icon={I_TRUCK}
-              tone="cyan"
-              label="Material Dispatch Status"
-              value={`${num(goaQuery.material_dispatch ?? srt.material_dispatch)} / ${num(goaQuery.material_not_dispatch ?? srt.material_pending)}`}
-              sub="Dispatched / Pending"
-              onClick={() => openDrillDown('dispatched', 'Material Dispatch Status')}
-            />
-            <KpiCard
-              icon={I_DONE}
-              tone="emerald"
-              label="Installation Status"
-              value={`${num(srt.complete)} / ${num(srt.pending)}`}
-              sub="Installed / Pending"
-              spark={completeSpark}
-              onClick={() => openDrillDown('install', 'Installation Status')}
-            />
-            <KpiCard
-              icon={I_BOLT}
-              tone="violet"
-              label="Installation Capacity"
-              value={`${num(goaQuery.inst_status)} KW / ${num(goaQuery.inst_nstatus)} KW`}
-              sub="Installed / Pending"
-              onClick={() => openDrillDown('install', 'Installation Capacity')}
-            />
-            <KpiCard
-              icon={I_BOLT}
-              tone="violet"
-              label="Meter Installation Status"
-              value={`${num(goaQuery.metering_status)} / ${num(goaQuery.metering_nstatus)} Nos.`}
-              sub="Installed / Pending"
-              onClick={() => openDrillDown('meter-install', 'Meter Installation Status')}
-            />
-            <KpiCard
-              icon={I_SHIELD}
-              tone="cyan"
-              label="RMS Installation Status"
-              value={`${num(goaQuery.rms_status)} / ${num(goaQuery.rms_nstatus)} Nos.`}
-              sub="Installed / Pending"
-              onClick={() => openDrillDown('rms-working', 'RMS Installation Status')}
-            />
-            <KpiCard
-              icon={I_CREDIT}
-              tone="emerald"
-              label="Material Payment Status"
-              value={`${num(goaQuery.count_material_payment)} (${num(goaQuery.material_payment)}) / ${num(goaQuery.count_material_npayment)} (${num(goaQuery.material_npayment)} KW)`}
-              sub="Done / Pending"
-              onClick={() => openDrillDown('material-payment', 'Material Payment Status')}
-            />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(goaQuery.inst_status)} kW installed`} spark={completeSpark} onClick={() => openDrillDown('install', 'Installed Sites')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(srt.pending)} unit="Sites" sub={`${num(goaQuery.inst_nstatus)} kW pending`} spark={pendingSpark} onClick={() => openDrillDown('not-install', 'Not Installed')} />
+            <KpiCard icon={I_BOLT} tone="violet" label="Meter Installed" value={num(goaQuery.metering_status)} unit="Nos." sub="Meter installed" onClick={() => openDrillDown('meter-install', 'Meter Installed')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Meter Pending" value={num(goaQuery.metering_nstatus)} unit="Nos." sub="Meter pending" onClick={() => openDrillDown('meter-not-install', 'Meter Pending')} />
+            <KpiCard icon={I_SHIELD} tone="cyan" label="RMS Working" value={num(goaQuery.rms_status)} unit="Nos." sub="RMS working" onClick={() => openDrillDown('rms-working', 'RMS Working')} />
+
+            <KpiCard icon={I_X} tone="amber" label="RMS Pending" value={num(goaQuery.rms_nstatus)} unit="Nos." sub="RMS pending" onClick={() => openDrillDown('not-rms-working', 'RMS Pending')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Material Paid" value={num(goaQuery.count_material_payment)} unit="Sites" sub={`${num(goaQuery.material_payment)} kW`} onClick={() => openDrillDown('material-payment', 'Material Paid')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Mat. Pay Pending" value={num(goaQuery.count_material_npayment)} unit="Sites" sub={`${num(goaQuery.material_npayment)} kW`} onClick={() => openDrillDown('not-material-payment', 'Material Payment Pending')} />
           </>
         ) : isHimachalSsl ? (
           <>
@@ -2908,6 +2917,74 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CREDIT} tone="emerald" label="Install Pay Done" value={num(srt.installation_payment_done)} unit="Sites" sub="Installation payment done" badge={`${pctOf(srt.installation_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('installation-payment-done', 'Installation Payment Done')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Install Pay Pending" value={num(srt.installation_payment_not_done)} unit="Sites" sub="Installation payment pending" onClick={() => openDrillDown('installation-payment-pending', 'Installation Payment Pending')} />
             <KpiCard icon={I_AWARD} tone="cyan" label="Districts & Blocks" value={num(districtOptions.length)} unit="Districts" sub={`${num(blockwise.length)} Blocks tracked`} onClick={() => openDrillDown('total', 'All Himachal SHL Sites')} />
+          </>
+        ) : isUpSsl ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Target" value={num(upMergedQuery.site_count)} unit="Sites" sub="All UP SSL Sites" onClick={() => navigate('/main-portal/up/ssl/view')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Supplied" value={num(upMergedQuery.supply_done)} unit="Sites" sub={`${num(upMergedQuery.supply_not_done)} supply pending`} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Supply Pending" value={num(upMergedQuery.supply_not_done)} unit="Sites" sub="Material supply awaiting" />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(upMergedQuery.installation_done)} unit="Sites" sub={`${num(upMergedQuery.installation_not_done)} install pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(upMergedQuery.installation_not_done)} unit="Sites" sub="Installation awaiting" />
+            <KpiCard icon={I_CREDIT} tone="violet" label="85% Pay Received" value={num(upMergedQuery.pay_85)} unit="Sites" sub={`${num(upMergedQuery.pay_not_85)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="85% Pay Pending" value={num(upMergedQuery.pay_not_85)} unit="Sites" sub="85% payment awaiting" />
+            <KpiCard icon={I_AWARD} tone="emerald" label="AMC Visits Done" value={num(upMergedQuery.amc_visit)} unit="Sites" sub={`${num(upMergedQuery.amc_pending)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="AMC Visits Pending" value={num(upMergedQuery.amc_pending)} unit="Sites" sub="AMC visits awaiting" />
+          </>
+        ) : isUpKusumB ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(upMergedQuery.jk_count ?? upMergedQuery.allocate ?? upMergedQuery.site_count)} unit="Sites" sub="All Kusum B Sites" onClick={() => navigate('/main-portal/up/swp/kusum-b/view')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Supplied" value={num(upMergedQuery.material_supply ?? upMergedQuery.material_supplied)} unit="Sites" sub={`${num(upMergedQuery.material_not_supply ?? upMergedQuery.not_supplied)} pending`} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Supply Pending" value={num(upMergedQuery.material_not_supply ?? upMergedQuery.not_supplied)} unit="Sites" sub="Material supply pending" />
+            <KpiCard icon={I_DONE} tone="emerald" label="Total Installed" value={num(upMergedQuery.total_install ?? upMergedQuery.total_installed)} unit="Sites" sub={`${num(upMergedQuery.total_not_install ?? upMergedQuery.pending_installed)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(upMergedQuery.total_not_install ?? upMergedQuery.pending_installed)} unit="Sites" sub="Installation awaiting" />
+            <KpiCard icon={I_DOC} tone="violet" label="JCR Submitted" value={num(upMergedQuery.file_submit)} unit="Sites" sub={`${num(upMergedQuery.file_not_submit)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="JCR Pending" value={num(upMergedQuery.file_not_submit)} unit="Sites" sub="JCR awaiting" />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="40% Pay Done" value={num(upMergedQuery.pay40)} unit="Sites" sub={`${num(upMergedQuery.notpay40)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="40% Pay Pending" value={num(upMergedQuery.notpay40)} unit="Sites" sub="40% tranche pending" />
+            <KpiCard icon={I_CREDIT} tone="cyan" label="35% Pay Done" value={num(upMergedQuery.pay35)} unit="Sites" sub={`${num(upMergedQuery.notpay35)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="35% Pay Pending" value={num(upMergedQuery.notpay35)} unit="Sites" sub="35% tranche pending" />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="15% Pay Done" value={num(upMergedQuery.pay15)} unit="Sites" sub={`${num(upMergedQuery.notpay15)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="15% Pay Pending" value={num(upMergedQuery.notpay15)} unit="Sites" sub="15% tranche pending" />
+            <KpiCard icon={I_CREDIT} tone="violet" label="10% Pay Done" value={num(upMergedQuery.pay10)} unit="Sites" sub={`${num(upMergedQuery.notpay10)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="10% Pay Pending" value={num(upMergedQuery.notpay10)} unit="Sites" sub="10% tranche pending" />
+            <KpiCard icon={I_BOLT} tone="accent" label="SCADA Done" value={num(upMergedQuery.scada_data ?? upMergedQuery.data_upload_scada)} unit="Sites" sub={`${num(upMergedQuery.scada_pending ?? upMergedQuery.data_pending_scada)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="SCADA Pending" value={num(upMergedQuery.scada_pending ?? upMergedQuery.data_pending_scada)} unit="Sites" sub="SCADA upload awaiting" />
+          </>
+        ) : isUpKusumC ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Allocate" value={num(upMergedQuery.allocate)} unit="Sites" sub="Total Allocated" onClick={() => navigate('/main-portal/up/swp/kusum-c/view')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Supplied" value={num(upMergedQuery.material_supplied)} unit="Sites" sub={`${num(upMergedQuery.not_supplied)} pending`} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Supply Pending" value={num(upMergedQuery.not_supplied)} unit="Sites" sub="Material supply pending" />
+            <KpiCard icon={I_DONE} tone="emerald" label="Total Installed" value={num(upMergedQuery.total_installed)} unit="Sites" sub={`${num(upMergedQuery.pending_installed)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(upMergedQuery.pending_installed)} unit="Sites" sub="Installation pending" />
+            <KpiCard icon={I_DOC} tone="violet" label="Docs Submitted" value={num(upMergedQuery.file_submit)} unit="Sites" sub={`${num(upMergedQuery.file_not_submit)} pending`} />
+            <KpiCard icon={I_BOLT} tone="cyan" label="Net Metering Done" value={num(upMergedQuery.net_metering_slip_done)} unit="Sites" sub={`${num(upMergedQuery.net_metering_slip_pending)} pending`} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Sealing Slip Done" value={num(upMergedQuery.sealing_slip_done)} unit="Sites" sub={`${num(upMergedQuery.sealing_slip_pending)} pending`} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="BOS Done" value={num(upMergedQuery.mt_bos_done)} unit="Sites" sub={`${num(upMergedQuery.mt_bos_pending)} pending`} />
+            <KpiCard icon={I_BOLT} tone="violet" label="VFD Done" value={num(upMergedQuery.vfd_done)} unit="Sites" sub={`${num(upMergedQuery.vfd_pending)} pending`} />
+            <KpiCard icon={I_BOLT} tone="cyan" label="Inverter Done" value={num(upMergedQuery.mt_inverter_done)} unit="Sites" sub={`${num(upMergedQuery.mt_inverter_pending)} pending`} />
+            <KpiCard icon={I_SHIELD} tone="amber" label="Structure Done" value={num(upMergedQuery.mt_structure_done)} unit="Sites" sub={`${num(upMergedQuery.mt_structure_pending)} pending`} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="70% Pay Done" value={num(upMergedQuery.pay1)} unit="Sites" sub={`${num(upMergedQuery.notpay1)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="70% Pay Pending" value={num(upMergedQuery.notpay1)} unit="Sites" sub="70% payment awaiting" />
+            <KpiCard icon={I_CREDIT} tone="accent" label="15% Pay Done" value={num(upMergedQuery.pay2)} unit="Sites" sub={`${num(upMergedQuery.notpay2)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="15% Pay Pending" value={num(upMergedQuery.notpay2)} unit="Sites" sub="15% payment awaiting" />
+          </>
+        ) : isUpResco ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(rawPayload?.total_resco_sites ?? upMergedQuery.total_site)} unit="Sites" sub="All Volume Total Sites" onClick={() => navigate('/main-portal/up/srt/resco/view')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="Survey Done" value={num(upMergedQuery.survey_done)} unit="Sites" sub={`${num(upMergedQuery.survey_load_done)} KW Survey Done`} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed" value={num(upMergedQuery.installed)} unit="Sites" sub={`${num(upMergedQuery.install_load_done)} KW Installed`} />
+            <KpiCard icon={I_BOLT} tone="violet" label="Workable Site" value={num(rawPayload?.workableSites)} unit="Sites" sub={`${num(upMergedQuery.install_load_done)} KW Ready`} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="Commissioned" value={num(upMergedQuery.commissioned_done)} unit="Sites" sub={`${num(upMergedQuery.commissioned_done_capacity)} KW of Installed`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Handover Pending" value={num(upMergedQuery.doc_pending)} unit="Sites" sub={`${num(upMergedQuery.doc_load_pending)} KW of Installed`} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Supplied" value={num(upMergedQuery.material_done)} unit="Sites" sub={`${num(upMergedQuery.material_pending)} pending`} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(upMergedQuery.material_pending)} unit="Sites" sub="Supply awaiting" />
+            <KpiCard icon={I_DOC} tone="violet" label="DOC Submitted" value={num(upMergedQuery.doc_submit)} unit="Sites" sub={`${num(upMergedQuery.doc_pending)} pending`} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="DOC Pending" value={num(upMergedQuery.doc_pending)} unit="Sites" sub="DOC awaiting" />
+            <KpiCard icon={I_CREDIT} tone="accent" label="Total Billed" value={inr(rawPayload?.total_amount)} sub={`${num(rawPayload?.sites_billed)} Sites billed`} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Payment Received" value={inr(rawPayload?.total_paid)} sub="Collected amount" />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Outstanding" value={inr(Math.max(0, num(rawPayload?.total_amount) - num(rawPayload?.total_paid)))} sub="Billed, not yet paid" />
+            <KpiCard icon={I_SHIELD} tone="cyan" label="Bills Verified" value={num(rawPayload?.total_resco_bill_generate)} unit="Bills" sub={`Monthly: ${num(rawPayload?.monthly_resco_bill_generate)}`} />
           </>
         ) : (
           <>
@@ -4389,14 +4466,14 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 searchVal: phaseTableQuery,
                 onSearch: setPhaseTableQuery,
                 searchPlaceholder: 'Search phase…',
-                rows: tablePhases as (DistrictSummaryRow & { phase?: string; name?: string })[],
+                rows: pagedPhases as (DistrictSummaryRow & { phase?: string; name?: string })[],
                 exportCols: goaPhaseCols as ExportColumn<any>[],
                 exportName: `${safeBase}_Phase_Wise_${stamp}`,
                 exportTitle: `${config.title} — Phase Wise`,
                 drillMode: 'phase' as const,
                 getLabel: (r: any) => String(r.phase || 'N/A'),
                 getDrillValue: (r: any) => String(r.phase || 'N/A'),
-                offset: 0,
+                offset: (phaseCurrentPage - 1) * phasePageSize,
               },
               {
                 key: 'district',
@@ -4559,6 +4636,13 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     </tbody>
                   </table>
                 </div>
+                {tbl.key === 'phase' && (
+                  <div className="ax-card__footer" style={footerStyle}>
+                    <div className="ula-pagination-left">
+                      <Pagination currentPage={phaseCurrentPage} totalItems={phaseTotalItems} pageSize={phasePageSize} onPageChange={setPhasePage} onPageSizeChange={setPhasePageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                    </div>
+                  </div>
+                )}
                 {tbl.key === 'district' && (
                   <div className="ax-card__footer" style={footerStyle}>
                     <div className="ula-pagination-left">
@@ -5998,6 +6082,427 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               <div className="ax-card__footer" style={footerStyle}>
                 <div className="ula-pagination-left">
                   <Pagination currentPage={tripuraCurrentPage} totalItems={tripuraTotalItems} pageSize={tripuraPageSize} onPageChange={setTripuraPage} onPageSizeChange={setTripuraPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+                </div>
+              </div>
+            </section>
+          </>
+        ) : isUpSsl ? (
+          <section className="ax-card ax-col--12" role="region" aria-label="UP SSL District Breakdown">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">District Breakdown</span>
+                <h2 className="ax-card__title">
+                  {sslPhaseTab === 'progress' ? 'District Wise Progress' : 'District Wise Pendences'} ({upSslFilteredDistricts.length} Districts)
+                </h2>
+              </div>
+              <div className="ax-card__actions">
+                <div className="ax-cluster" style={actionsRowStyle}>
+                  <button
+                    type="button"
+                    className={`ax-btn ax-btn--sm ${sslPhaseTab === 'progress' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                    onClick={() => { setSslPhaseTab('progress'); upSslPag.setPage(1); }}
+                  >
+                    District Wise Progress
+                  </button>
+                  <button
+                    type="button"
+                    className={`ax-btn ax-btn--sm ${sslPhaseTab === 'pendencies' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                    onClick={() => { setSslPhaseTab('pendencies'); upSslPag.setPage(1); }}
+                  >
+                    District Wise Pendences
+                  </button>
+                  <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search district…" ariaLabel="Search district" />
+                </div>
+              </div>
+            </div>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th">Sr. No.</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th ax-table__th--num">Total Target</th>
+                    <th className="ax-table__th ax-table__th--num">Total supply</th>
+                    <th className="ax-table__th ax-table__th--num">Total Installed</th>
+                    <th className="ax-table__th ax-table__th--num">85% Payment Recieved</th>
+                    <th className="ax-table__th ax-table__th--num">AMC 1st Recieved</th>
+                    <th className="ax-table__th ax-table__th--num">AMC 2nd Recieved</th>
+                    <th className="ax-table__th ax-table__th--num">AMC 3rd Recieved</th>
+                    <th className="ax-table__th ax-table__th--num">AMC 4th Recieved</th>
+                    <th className="ax-table__th ax-table__th--num">AMC 5th Recieved</th>
+                    <th className="ax-table__th ax-table__th--num">AMC Visit Done</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {upSslPag.paged.map((r: any, idx: number) => {
+                    const isProg = sslPhaseTab === 'progress';
+                    return (
+                      <tr key={idx} className="ax-table__row">
+                        <td className="ax-table__td ax-num">{(upSslPag.curPage - 1) * upSslPag.pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700 }}>{r.district || 'Unknown'}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.site_count)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.supply_done : r.supply_not_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.installation_done : r.installation_not_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.pay_85 : r.pay_not_85)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.amc1 : r.amc_not_1)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.amc2 : r.amc_not_2)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.amc3 : r.amc_not_3)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.amc4 : r.amc_not_4)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.amc5 : r.amc_not_5)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(isProg ? r.amc_visit : r.amc_pending)}</td>
+                      </tr>
+                    );
+                  })}
+                  {upSslPag.paged.length === 0 && (
+                    <tr><td colSpan={12} className="ax-table__td" style={{ textAlign: 'center', padding: 24 }}>No UP SSL district records found.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination currentPage={upSslPag.curPage} totalItems={upSslPag.totalItems} pageSize={upSslPag.pageSize} onPageChange={upSslPag.setPage} onPageSizeChange={upSslPag.setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+              </div>
+            </div>
+          </section>
+        ) : isUpKusumB ? (
+          <section className="ax-card ax-col--12" role="region" aria-label="UP Kusum B Bifurcation">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">Bifurcation</span>
+                <h2 className="ax-card__title">
+                  {upKusumTab === 'vendor' ? 'Vendor' : upKusumTab === 'district' ? 'District' : 'Phase'} Wise Bifurcation ({upKusumFiltered.length})
+                </h2>
+              </div>
+              <div className="ax-card__actions">
+                <div className="ax-cluster" style={actionsRowStyle}>
+                  {(['vendor', 'district', 'phase'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`ax-btn ax-btn--sm ${upKusumTab === t ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                      onClick={() => { setUpKusumTab(t); upKusumPag.setPage(1); }}
+                    >
+                      {t === 'vendor' ? 'Vendor Wise' : t === 'district' ? 'District Wise' : 'Phase Wise'}
+                    </button>
+                  ))}
+                  <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search…" ariaLabel="Search Kusum B" />
+                </div>
+              </div>
+            </div>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th">Sr. No.</th>
+                    <th className="ax-table__th">{upKusumTab === 'vendor' ? 'Vendor' : upKusumTab === 'district' ? 'District' : 'Phase'}</th>
+                    <th className="ax-table__th ax-table__th--num">Total allocation</th>
+                    <th className="ax-table__th ax-table__th--num">Material Supplied</th>
+                    <th className="ax-table__th ax-table__th--num">Pending Supplied</th>
+                    <th className="ax-table__th ax-table__th--num">Total Installed</th>
+                    <th className="ax-table__th ax-table__th--num">Pending Installation</th>
+                    <th className="ax-table__th ax-table__th--num">Inspection Done</th>
+                    <th className="ax-table__th ax-table__th--num">Inspection Pending</th>
+                    <th className="ax-table__th ax-table__th--num">40 %Payment Done</th>
+                    <th className="ax-table__th ax-table__th--num">40% Payment Pending</th>
+                    <th className="ax-table__th ax-table__th--num">35% Payment Done</th>
+                    <th className="ax-table__th ax-table__th--num">35% Payment Pending</th>
+                    <th className="ax-table__th ax-table__th--num">15% Payment Done</th>
+                    <th className="ax-table__th ax-table__th--num">15% Payment Pending</th>
+                    <th className="ax-table__th ax-table__th--num">10 %Payment Done</th>
+                    <th className="ax-table__th ax-table__th--num">10% Payment Pending</th>
+                    <th className="ax-table__th ax-table__th--num">Data Upload Scada</th>
+                    <th className="ax-table__th ax-table__th--num">Data Pending Scada</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {upKusumPag.paged.map((r: any, idx: number) => (
+                    <tr key={idx} className="ax-table__row">
+                      <td className="ax-table__td ax-num">{(upKusumPag.curPage - 1) * upKusumPag.pageSize + idx + 1}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 700 }}>
+                        {String(upKusumTab === 'vendor' ? r.vendor_name ?? r.vendor ?? 'NA' : upKusumTab === 'district' ? r.installation_dsitrict ?? r.district ?? 'NA' : r.phase ?? 'NA')}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.allocate ?? r.site_count)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.material_supplied)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.not_supplied)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.total_installed)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pending_installed)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.inspect_done)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pending_inspection)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay40)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay40)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay35)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay35)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay15)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay15)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay10)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay10)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.data_upload_scada)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.data_pending_scada)}</td>
+                    </tr>
+                  ))}
+                  {upKusumPag.paged.length === 0 && (
+                    <tr><td colSpan={19} className="ax-table__td" style={{ textAlign: 'center', padding: 24 }}>No UP Kusum B records found.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination currentPage={upKusumPag.curPage} totalItems={upKusumPag.totalItems} pageSize={upKusumPag.pageSize} onPageChange={upKusumPag.setPage} onPageSizeChange={upKusumPag.setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+              </div>
+            </div>
+          </section>
+        ) : isUpKusumC ? (
+          <section className="ax-card ax-col--12" role="region" aria-label="UP Kusum C Bifurcation">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <span className="ax-card__eyebrow">Bifurcation</span>
+                <h2 className="ax-card__title">
+                  {upKusumTab === 'kc' ? 'Data Bifurcation KC Wise' : `${upKusumTab === 'vendor' ? 'Vendor' : upKusumTab === 'district' ? 'District' : 'Phase'} Wise Bifurcation`} ({upKusumFiltered.length})
+                </h2>
+              </div>
+              <div className="ax-card__actions">
+                <div className="ax-cluster" style={actionsRowStyle}>
+                  {(['vendor', 'district', 'phase', 'kc'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`ax-btn ax-btn--sm ${upKusumTab === t ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                      onClick={() => { setUpKusumTab(t); upKusumPag.setPage(1); }}
+                    >
+                      {t === 'vendor' ? 'Vendor Wise' : t === 'district' ? 'District Wise' : t === 'phase' ? 'Phase Wise' : 'KC Wise'}
+                    </button>
+                  ))}
+                  <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search…" ariaLabel="Search Kusum C" />
+                </div>
+              </div>
+            </div>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th">Sr. No.</th>
+                    <th className="ax-table__th">{upKusumTab === 'vendor' ? 'Vendor' : upKusumTab === 'district' ? 'District' : upKusumTab === 'phase' ? 'Phase' : 'KC Wise'}</th>
+                    <th className="ax-table__th ax-table__th--num">Total Sites</th>
+                    <th className="ax-table__th ax-table__th--num">Material Supplied</th>
+                    <th className="ax-table__th ax-table__th--num">Pending Supplied</th>
+                    <th className="ax-table__th ax-table__th--num">Total Installed</th>
+                    <th className="ax-table__th ax-table__th--num">Pending Installation</th>
+                    <th className="ax-table__th ax-table__th--num">Inspection Done</th>
+                    <th className="ax-table__th ax-table__th--num">Inspection Pending</th>
+                    {upKusumTab === 'kc' && (
+                      <>
+                        <th className="ax-table__th ax-table__th--num">Net Metering Slip Done</th>
+                        <th className="ax-table__th ax-table__th--num">Net Metering Slip Pending</th>
+                        <th className="ax-table__th ax-table__th--num">Sealing Slip Done</th>
+                        <th className="ax-table__th ax-table__th--num">Sealing Slip Pending</th>
+                      </>
+                    )}
+                    <th className="ax-table__th ax-table__th--num">BOS Done</th>
+                    <th className="ax-table__th ax-table__th--num">BOS Pending</th>
+                    <th className="ax-table__th ax-table__th--num">VFD Done</th>
+                    <th className="ax-table__th ax-table__th--num">VFD Pending</th>
+                    <th className="ax-table__th ax-table__th--num">Inverter Done</th>
+                    <th className="ax-table__th ax-table__th--num">Inverter Pending</th>
+                    <th className="ax-table__th ax-table__th--num">Structure Done</th>
+                    <th className="ax-table__th ax-table__th--num">Structure Pending</th>
+                    <th className="ax-table__th ax-table__th--num">70% Payment Done</th>
+                    <th className="ax-table__th ax-table__th--num">70% Payment Pending</th>
+                    <th className="ax-table__th ax-table__th--num">15% Payment Done</th>
+                    <th className="ax-table__th ax-table__th--num">15% Payment Pending</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-1 Done</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-1 Pending</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-2 Done</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-2 Pending</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-3 Done</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-3 Pending</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-4 Done</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-4 Pending</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-5 Done</th>
+                    <th className="ax-table__th ax-table__th--num">AMC-5 Pending</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {upKusumPag.paged.map((r: any, idx: number) => (
+                    <tr key={idx} className="ax-table__row">
+                      <td className="ax-table__td ax-num">{(upKusumPag.curPage - 1) * upKusumPag.pageSize + idx + 1}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 700 }}>
+                        {String(upKusumTab === 'vendor' ? r.c_contractor_name ?? 'NA' : upKusumTab === 'district' ? r.f_district || 'NA' : upKusumTab === 'phase' ? r.phase || 'NA' : r.kc_wise || 'NA')}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.allocate)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.material_supplied)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.not_supplied)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.total_installed)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pending_installed)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.inspect_done)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pending_inspection)}</td>
+                      {upKusumTab === 'kc' && (
+                        <>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(r.net_metering_slip_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(r.net_metering_slip_pending)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(r.sealing_slip_done)}</td>
+                          <td className="ax-table__td ax-table__td--num ax-num">{num(r.sealing_slip_pending)}</td>
+                        </>
+                      )}
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.mt_bos_done)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.mt_bos_pending)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.vfd_done)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.vfd_pending)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.mt_inverter_done)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.mt_inverter_pending)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.mt_structure_done)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.mt_structure_pending)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay1)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay1)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay2)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay2)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay3)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay3)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay4)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay4)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay5)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay5)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay6)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay6)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.pay7)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(r.notpay7)}</td>
+                    </tr>
+                  ))}
+                  {upKusumPag.paged.length === 0 && (
+                    <tr><td colSpan={34} className="ax-table__td" style={{ textAlign: 'center', padding: 24 }}>No UP Kusum C records found.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination currentPage={upKusumPag.curPage} totalItems={upKusumPag.totalItems} pageSize={upKusumPag.pageSize} onPageChange={upKusumPag.setPage} onPageSizeChange={upKusumPag.setPageSize} pageSizeOptions={[10, 25, 50, 100]} />
+              </div>
+            </div>
+          </section>
+        ) : isUpResco ? (
+          <>
+            <section className="ax-card ax-col--12" role="region" aria-label="UP Resco Operations">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Operations Breakdown</span>
+                  <h2 className="ax-card__title">
+                    {upRescoOpsTab === 'district' ? 'District Wise' : upRescoOpsTab === 'finance' ? 'Finance Wise' : upRescoOpsTab === 'vendor' ? 'Vendor Wise' : 'Phase Wise'} ({upRescoOpsFiltered.length})
+                  </h2>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    {(['district', 'finance', 'vendor', 'phase'] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className={`ax-btn ax-btn--sm ${upRescoOpsTab === t ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                        onClick={() => { setUpRescoOpsTab(t); upRescoOpsPag.setPage(1); }}
+                      >
+                        {t.charAt(0).toUpperCase() + t.slice(1)} Wise
+                      </button>
+                    ))}
+                    <SearchInput value={tableQuery} onChange={setTableQuery} placeholder="Search…" ariaLabel="Search Resco" />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th">Sr. No.</th>
+                      <th className="ax-table__th">{upRescoOpsTab === 'finance' ? 'Finance By' : upRescoOpsTab === 'vendor' ? 'Vendor Name' : upRescoOpsTab === 'phase' ? 'Phase' : 'District'}</th>
+                      <th className="ax-table__th ax-table__th--num">Installed</th>
+                      <th className="ax-table__th ax-table__th--num">Material Supplied</th>
+                      <th className="ax-table__th ax-table__th--num">Material Pending</th>
+                      <th className="ax-table__th ax-table__th--num">DOC Submit</th>
+                      <th className="ax-table__th ax-table__th--num">DOC Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {upRescoOpsPag.paged.map((r: any, idx: number) => (
+                      <tr key={idx} className="ax-table__row">
+                        <td className="ax-table__td ax-num">{(upRescoOpsPag.curPage - 1) * upRescoOpsPag.pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700 }}>{String(r.finance_by ?? r.district ?? r.vendor_name ?? r.inst_vendor ?? r.phase ?? 'NA')}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.installed)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.material_done)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.material_pending)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.doc_submit)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.doc_pending)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination currentPage={upRescoOpsPag.curPage} totalItems={upRescoOpsPag.totalItems} pageSize={upRescoOpsPag.pageSize} onPageChange={upRescoOpsPag.setPage} onPageSizeChange={upRescoOpsPag.setPageSize} pageSizeOptions={[10, 25, 50]} />
+                </div>
+              </div>
+            </section>
+
+            <section className="ax-card ax-col--12" role="region" aria-label="UP Resco Billing">
+              <div className="ax-card__header">
+                <div className="ax-card__titles">
+                  <span className="ax-card__eyebrow">Billing &amp; Readings</span>
+                  <h2 className="ax-card__title">Resco Billing Summary ({upRescoBillingFiltered.length})</h2>
+                </div>
+                <div className="ax-card__actions">
+                  <div className="ax-cluster" style={actionsRowStyle}>
+                    {(
+                      [
+                        { k: 'district_readings', l: 'District Bill Readings' },
+                        { k: 'site_readings', l: 'Site Bill Readings' },
+                        { k: 'monthly_billing', l: 'Monthly Billing' },
+                        { k: 'bank_comparison', l: 'Funding Bank' },
+                        { k: 'district_collection', l: 'District Collection' },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.k}
+                        type="button"
+                        className={`ax-btn ax-btn--sm ${upRescoBillingTab === t.k ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                        onClick={() => { setUpRescoBillingTab(t.k); upRescoBillingPag.setPage(1); }}
+                      >
+                        {t.l}
+                      </button>
+                    ))}
+                    <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search billing…" ariaLabel="Search Resco billing" />
+                  </div>
+                </div>
+              </div>
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th">Sr. No.</th>
+                      <th className="ax-table__th">{upRescoBillingTab === 'site_readings' ? 'Site' : upRescoBillingTab === 'monthly_billing' ? 'Month' : upRescoBillingTab === 'bank_comparison' ? 'Bank' : 'District'}</th>
+                      <th className="ax-table__th ax-table__th--num">Installed / Sites</th>
+                      <th className="ax-table__th ax-table__th--num">Bills</th>
+                      <th className="ax-table__th ax-table__th--num">Readings</th>
+                      <th className="ax-table__th ax-table__th--num">Generated</th>
+                      <th className="ax-table__th ax-table__th--num">Amount / Payment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {upRescoBillingPag.paged.map((r: any, idx: number) => (
+                      <tr key={idx} className="ax-table__row">
+                        <td className="ax-table__td ax-num">{(upRescoBillingPag.curPage - 1) * upRescoBillingPag.pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700 }}>{String(r.site_name ?? r.label ?? r.finance_by ?? r.district ?? '—')}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.total_site ?? r.installed_sites ?? r.sites)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.total_bills ?? r.bills)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.total_readings ?? r.readings)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.total_generated_reading ?? r.generated)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">{num(r.total_reading_amount ?? r.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ax-card__footer" style={footerStyle}>
+                <div className="ula-pagination-left">
+                  <Pagination currentPage={upRescoBillingPag.curPage} totalItems={upRescoBillingPag.totalItems} pageSize={upRescoBillingPag.pageSize} onPageChange={upRescoBillingPag.setPage} onPageSizeChange={upRescoBillingPag.setPageSize} pageSizeOptions={[10, 25, 50]} />
                 </div>
               </div>
             </section>
