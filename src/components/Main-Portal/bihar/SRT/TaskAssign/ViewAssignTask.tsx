@@ -13,6 +13,7 @@ import {
   MediaFileThumbnail,
   MediaLightbox,
   StatusFeedbackBanners,
+  UploadDropzone,
   fmtDate,
   DASH,
 } from '../../../shared/mainPortalUi';
@@ -69,6 +70,7 @@ export function ViewAssignTask() {
   const [taskStatus, setTaskStatus] = useState('');
   const [remarks, setRemarks] = useState('');
   const [respImages, setRespImages] = useState<(File | null)[]>([null, null, null, null]);
+  const [respPreviews, setRespPreviews] = useState<(string | undefined)[]>([undefined, undefined, undefined, undefined]);
   const [busy, setBusy] = useState(false);
 
   // Add Payment (Claim) Modal
@@ -76,12 +78,66 @@ export function ViewAssignTask() {
   const [claimRows, setClaimRows] = useState<Array<{ taskId: string; amount: string }>>([{ taskId: '', amount: '' }]);
   const [claimRemarks, setClaimRemarks] = useState('');
   const [claimFile, setClaimFile] = useState<File | null>(null);
+  const [claimFilePreview, setClaimFilePreview] = useState<string | undefined>(undefined);
+
+  // Claim Approval Modal (from View Task Claim)
+  const [approveClaimRow, setApproveClaimRow] = useState<any | null>(null);
+  const [approveDecision, setApproveDecision] = useState<'1' | '2' | '0'>('1');
+  const [approveRemarks, setApproveRemarks] = useState('');
+
+  const pickRespImage = (idx: number, file: File) => {
+    if (file.size > 5 * 1024 * 1024) {
+      setModalError(`Image${idx + 1} exceeds 5 MB limit.`);
+      return;
+    }
+    setModalError('');
+    setRespImages((prev) => prev.map((x, i) => (i === idx ? file : x)));
+    setRespPreviews((prev) =>
+      prev.map((u, i) => {
+        if (i !== idx) return u;
+        if (u?.startsWith('blob:')) URL.revokeObjectURL(u);
+        return file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+      })
+    );
+  };
+
+  const clearRespImage = (idx: number) => {
+    setRespImages((prev) => prev.map((x, i) => (i === idx ? null : x)));
+    setRespPreviews((prev) =>
+      prev.map((u, i) => {
+        if (i !== idx) return u;
+        if (u?.startsWith('blob:')) URL.revokeObjectURL(u);
+        return undefined;
+      })
+    );
+  };
+
+  const pickClaimFile = (file: File) => {
+    if (file.size > 10 * 1024 * 1024) {
+      setModalError('Invoice file exceeds maximum size of 10 MB.');
+      return;
+    }
+    setModalError('');
+    setClaimFile(file);
+    setClaimFilePreview((prev) => {
+      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+    });
+  };
+
+  const clearClaimFile = () => {
+    setClaimFile(null);
+    setClaimFilePreview((prev) => {
+      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return undefined;
+    });
+  };
 
   const openAddPaymentModal = () => {
     setModalError('');
     setClaimRows([{ taskId: '', amount: '' }]);
     setClaimRemarks('');
-    setClaimFile(null);
+    clearClaimFile();
     setClaimModalOpen(true);
   };
 
@@ -297,10 +353,40 @@ export function ViewAssignTask() {
       setClaimModalOpen(false);
       setClaimRows([{ taskId: '', amount: '' }]);
       setClaimRemarks('');
-      setClaimFile(null);
-      void loadAll();
+      clearClaimFile();
+      void loadClaims();
     } catch (err: any) {
       setModalError(err?.message || 'Failed to raise task claim.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleApproveClaim = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!approveClaimRow) return;
+    setBusy(true);
+    setModalError('');
+    setErrorMsg('');
+    try {
+      const res = await mainPortalService.submitForm(
+        BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.claimApprovals as string,
+        {
+          id: approveClaimRow.id,
+          claim_id: approveClaimRow.id,
+          approve_status: approveDecision,
+          status: approveDecision,
+          approve_remarks: approveRemarks.trim(),
+          remarks: approveRemarks.trim(),
+        },
+        'POST'
+      );
+      setSuccessMsg(res?.message || 'Claim approval updated successfully.');
+      setApproveClaimRow(null);
+      setApproveRemarks('');
+      void loadClaims();
+    } catch (err: any) {
+      setModalError(err?.message || 'Failed to update claim approval.');
     } finally {
       setBusy(false);
     }
@@ -610,12 +696,25 @@ export function ViewAssignTask() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <ActionBadgeIcon
-                          icon={ACTION_ICONS.pdf}
-                          tone="info"
-                          title="Download Claim PDF"
-                          onClick={() => void handleDownloadClaimPdf(p.id)}
-                        />
+                        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                          <ActionBadgeIcon
+                            icon={ACTION_ICONS.approve}
+                            tone="success"
+                            title="Approve / Reject Claim"
+                            onClick={() => {
+                              setModalError('');
+                              setApproveDecision(String(p.approve_status ?? '1') as '1' | '2' | '0');
+                              setApproveRemarks(p.approve_remarks || '');
+                              setApproveClaimRow(p);
+                            }}
+                          />
+                          <ActionBadgeIcon
+                            icon={ACTION_ICONS.pdf}
+                            tone="info"
+                            title="Download Claim PDF"
+                            onClick={() => void handleDownloadClaimPdf(p.id)}
+                          />
+                        </div>
                       </td>
                     </tr>
                     );
@@ -700,27 +799,23 @@ export function ViewAssignTask() {
               <option value="0">Pending</option>
             </select>
           </div>
-          {[0, 1, 2, 3].map((idx) => (
-            <div key={idx}>
-              <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Image{idx + 1} * (Max 5 MB)</label>
-              <input
-                type="file"
-                required
-                accept=".jpg,.jpeg,.png,.pdf,.webp"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] || null;
-                  if (file && file.size > 5 * 1024 * 1024) {
-                    setModalError(`Image${idx + 1} exceeds 5 MB limit.`);
-                    e.target.value = '';
-                    setRespImages((prev) => prev.map((x, i) => (i === idx ? null : x)));
-                    return;
-                  }
-                  setModalError('');
-                  setRespImages((prev) => prev.map((x, i) => (i === idx ? file : x)));
-                }}
-              />
-            </div>
-          ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx}>
+                <UploadDropzone
+                  label={`Image ${idx + 1} *`}
+                  name={`image${idx + 1}`}
+                  required
+                  accept=".jpg,.jpeg,.png,.pdf,.webp"
+                  helperText="JPG, PNG, WEBP or PDF (Max 5 MB)"
+                  file={respImages[idx]}
+                  previewUrl={respPreviews[idx]}
+                  onFileSelect={(f) => pickRespImage(idx, f)}
+                  onClear={() => clearRespImage(idx)}
+                />
+              </div>
+            ))}
+          </div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Remarks *</label>
             <textarea rows={3} className="ax-input" required maxLength={2000} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Enter remarks..." style={{ width: '100%' }} />
@@ -849,27 +944,83 @@ export function ViewAssignTask() {
             />
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Invoice * (Max 10 MB)</label>
-            <input
-              type="file"
+            <UploadDropzone
+              label="Invoice *"
+              name="file"
               required
               accept=".jpg,.jpeg,.png,.pdf,.webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0] || null;
-                if (file && file.size > 10 * 1024 * 1024) {
-                  setModalError('Invoice file exceeds maximum size of 10 MB.');
-                  e.target.value = '';
-                  setClaimFile(null);
-                  return;
-                }
-                setModalError('');
-                setClaimFile(file);
-              }}
+              helperText="JPG, PNG, WEBP or PDF (Max 10 MB)"
+              file={claimFile}
+              previewUrl={claimFilePreview}
+              onFileSelect={pickClaimFile}
+              onClear={clearClaimFile}
             />
           </div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Remarks *</label>
             <textarea rows={2} className="ax-input" required maxLength={2000} value={claimRemarks} onChange={(e) => setClaimRemarks(e.target.value)} placeholder="Enter remarks..." style={{ width: '100%' }} />
+          </div>
+        </form>
+      </Modal>
+
+      {/* Claim Approval Modal */}
+      <Modal
+        open={Boolean(approveClaimRow)}
+        onClose={() => {
+          setApproveClaimRow(null);
+          setModalError('');
+        }}
+        title="Claim Approval"
+        subtitle={approveClaimRow ? `Claim #${approveClaimRow.id} — ₹${approveClaimRow.claim_amount}` : undefined}
+        footer={
+          <>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              onClick={() => {
+                setApproveClaimRow(null);
+                setModalError('');
+              }}
+            >
+              Cancel
+            </button>
+            <button type="submit" form="bihar-srt-claim-approve-form" className="ax-btn ax-btn--primary" disabled={busy}>
+              {busy ? 'Saving...' : 'Submit'}
+            </button>
+          </>
+        }
+      >
+        <form id="bihar-srt-claim-approve-form" onSubmit={handleApproveClaim} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {modalError && (
+            <div style={{ padding: '8px 12px', borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: 12.5, fontWeight: 600 }}>
+              {modalError}
+            </div>
+          )}
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Approval Status *</label>
+            <select
+              className="ax-input"
+              required
+              value={approveDecision}
+              onChange={(e) => setApproveDecision(e.target.value as '1' | '2' | '0')}
+              style={{ width: '100%' }}
+            >
+              <option value="1">Approve</option>
+              <option value="2">Reject</option>
+              <option value="0">Pending</option>
+            </select>
+          </div>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Approval Remarks</label>
+            <textarea
+              rows={3}
+              className="ax-input"
+              maxLength={1000}
+              value={approveRemarks}
+              onChange={(e) => setApproveRemarks(e.target.value)}
+              placeholder="Enter claim approval remarks..."
+              style={{ width: '100%' }}
+            />
           </div>
         </form>
       </Modal>

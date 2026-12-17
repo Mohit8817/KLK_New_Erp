@@ -7,6 +7,7 @@ import {
 
 const BR_BASE = `${MAIN_PORTAL_API_BASE_URL}/bihar`;
 const BR_SRT_BASE = `${MAIN_API_ROOT}/bihar/srt`;
+const BR_SRT_TASK_BASE = `${MAIN_API_ROOT}/bihar/srt-task`;
 const BR_SSL_BASE = `${MAIN_API_ROOT}/bihar/ssl`;
 const BR_SSL_AMC_BASE = `${MAIN_API_ROOT}/bihar/ssl/amcssl`;
 const BR_ULA_BASE = `${MAIN_API_ROOT}/bihar/ula`;
@@ -111,7 +112,7 @@ export const BIHAR_MAIN_APIS = {
       list: `${BR_SRT_BASE}/task/view`,
       actions: {
         approvalStatus: `${BR_BASE}/srt-task/approval-status`,
-        viewClaimApproval: `${BR_SRT_BASE}/task/view-claim-approval`,
+        viewClaimApproval: `${BR_SRT_TASK_BASE}/claim-approvals`,
         claimApprovalStatus: `${BR_SRT_BASE}/task/claim-approval-status`,
         claimPaymentStatus: `${BR_SRT_BASE}/task/claim-payment-status`,
         downloadClaimPdf: (id: string) => `${BR_SRT_BASE}/task/download-claim-pdf?id=${encodeURIComponent(id)}`,
@@ -120,9 +121,10 @@ export const BIHAR_MAIN_APIS = {
     VIEW_ASSIGN: {
       list: `${BR_SRT_BASE}/task/assigned`,
       actions: {
-        statusStore: `${BR_SRT_BASE}/task/status-store`,
-        viewClaim: `${BR_SRT_BASE}/task/view-claim`,
-        claimStore: `${BR_SRT_BASE}/task/claim-store`,
+        statusStore: `${BR_SRT_TASK_BASE}/status-store`,
+        viewClaim: `${BR_SRT_TASK_BASE}/claim`,
+        claimStore: `${BR_SRT_TASK_BASE}/claim-store`,
+        claimApprovals: `${BR_SRT_TASK_BASE}/claim-approvals`,
         downloadClaimPdf: (id: string) => `${BR_SRT_BASE}/task/download-claim-pdf?id=${encodeURIComponent(id)}`,
       },
     } satisfies MainPortalApiEndpoints,
