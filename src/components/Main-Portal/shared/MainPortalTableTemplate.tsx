@@ -46,18 +46,18 @@ const PAGE_CSS = `
 
   .solar-erp-page .asw-cards-row {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--asw-kpi-cols, 5), minmax(0, 1fr));
     gap: var(--ax-space-4, 16px);
     margin-bottom: var(--ax-space-5, 20px);
   }
   @media (max-width: 1280px) {
     .solar-erp-page .asw-cards-row {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(min(var(--asw-kpi-cols, 5), 3), minmax(0, 1fr));
     }
   }
   @media (max-width: 768px) {
     .solar-erp-page .asw-cards-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(min(var(--asw-kpi-cols, 5), 2), minmax(0, 1fr));
     }
   }
   @media (max-width: 480px) {
@@ -521,7 +521,17 @@ const DEFAULT_TABS: MainPortalTabConfig[] = [
   },
 ];
 
-export function MainPortalTableTemplate({ config, topFilterSlot }: { config: MainPortalModuleConfig; topFilterSlot?: ReactNode }) {
+export function MainPortalTableTemplate({
+  config,
+  aboveKpiSlot,
+  topFilterSlot,
+  embedded = false,
+}: {
+  config: MainPortalModuleConfig;
+  aboveKpiSlot?: ReactNode;
+  topFilterSlot?: ReactNode;
+  embedded?: boolean;
+}) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [rows, setRows] = useState<MainPortalRecord[]>([]);
@@ -874,45 +884,47 @@ export function MainPortalTableTemplate({ config, topFilterSlot }: { config: Mai
   }, [viewRow]);
 
   return (
-    <div className="solar-erp-page ax-page">
+    <div className={embedded ? 'solar-erp-page' : 'solar-erp-page ax-page'}>
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
       {/* ── Page Header ── */}
-      <PageHead
-        title={`${config.stateLabel} ${config.category} - ${config.title}`}
-        subtitle={config.subtitle}
-        breadcrumbs={config.breadcrumbs}
-        actions={
-          <div style={{ display: 'inline-flex', gap: 'var(--ax-space-2, 8px)', flexWrap: 'wrap' }}>
-            {typeof config.apis.actions?.downloadAllImages === 'string' && (
-              <button
-                type="button"
-                className="ax-btn ax-btn--secondary ax-btn--sm"
-                onClick={() => void handleDownloadAllImages()}
-                disabled={downloadingImages}
-              >
-                {downloadingImages ? 'Preparing ZIP...' : 'Download All Images (ZIP)'}
-              </button>
-            )}
-            {config.dashboardRoute && (
-              <Link to={config.dashboardRoute} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                Dashboard
-              </Link>
-            )}
-            {config.uploadRoute && (
-              <Link to={config.uploadRoute} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                Upload Data
-              </Link>
-            )}
-            {config.addRoute && (
-              <Link to={config.addRoute} className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                + Add Data
-              </Link>
-            )}
-          </div>
-        }
-      />
+      {!embedded && (
+        <PageHead
+          title={`${config.stateLabel} ${config.category} - ${config.title}`}
+          subtitle={config.subtitle}
+          breadcrumbs={config.breadcrumbs}
+          actions={
+            <div style={{ display: 'inline-flex', gap: 'var(--ax-space-2, 8px)', flexWrap: 'wrap' }}>
+              {typeof config.apis.actions?.downloadAllImages === 'string' && (
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary ax-btn--sm"
+                  onClick={() => void handleDownloadAllImages()}
+                  disabled={downloadingImages}
+                >
+                  {downloadingImages ? 'Preparing ZIP...' : 'Download All Images (ZIP)'}
+                </button>
+              )}
+              {config.dashboardRoute && (
+                <Link to={config.dashboardRoute} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  Dashboard
+                </Link>
+              )}
+              {config.uploadRoute && (
+                <Link to={config.uploadRoute} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  Upload Data
+                </Link>
+              )}
+              {config.addRoute && (
+                <Link to={config.addRoute} className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
+                  + Add Data
+                </Link>
+              )}
+            </div>
+          }
+        />
+      )}
 
       <StatusFeedbackBanners
         errorMsg={errorMsg}
@@ -991,9 +1003,14 @@ export function MainPortalTableTemplate({ config, topFilterSlot }: { config: Mai
         </div>
       )}
 
-      {/* ── Top 5 KPI Metric Cards in .asw-cards-row ── */}
+      {aboveKpiSlot}
+
+      {/* ── Top KPI Metric Cards in .asw-cards-row ── */}
       {kpis.length > 0 && (
-        <div className="asw-cards-row">
+        <div
+          className="asw-cards-row"
+          style={{ ['--asw-kpi-cols' as any]: Math.max(1, Math.min(kpis.length, 5)) }}
+        >
           {kpis.map((k, idx) => {
             const defaultTones: (keyof typeof TONE)[] = ['accent', 'cyan', 'amber', 'emerald', 'violet'];
             const defaultIcons: NonNullable<MainPortalKpiConfig['icon']>[] = ['total', 'completed', 'pending', 'active', 'alert'];
@@ -1310,12 +1327,23 @@ export function MainPortalTableTemplate({ config, topFilterSlot }: { config: Mai
                             />
                           )}
                           {typeof config.apis.actions?.amcCreate === 'function' && (
-                            <ActionBadgeIcon
-                              icon={ACTION_ICONS.amc}
-                              tone="success"
-                              title="AMC"
-                              onClick={() => navigate(`/main-portal/${config.state}/srt/amc?id=${encodeURIComponent(String(rowId))}`)}
-                            />
+                            config.key === 'bihar.srt.view' ? (
+                              <button
+                                type="button"
+                                className="ax-btn ax-btn--success ax-btn--xs"
+                                style={{ whiteSpace: 'nowrap' }}
+                                onClick={() => navigate(`/main-portal/${config.state}/srt/amc-form?id=${encodeURIComponent(String(rowId))}`)}
+                              >
+                                Add AMC
+                              </button>
+                            ) : (
+                              <ActionBadgeIcon
+                                icon={ACTION_ICONS.amc}
+                                tone="success"
+                                title="AMC"
+                                onClick={() => navigate(`/main-portal/${config.state}/srt/amc?id=${encodeURIComponent(String(rowId))}`)}
+                              />
+                            )
                           )}
                           {typeof config.apis.actions?.billingDocument === 'function' && !hasBillingDocColumn && (
                             <ActionBadgeIcon

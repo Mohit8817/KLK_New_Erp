@@ -4,6 +4,8 @@ import { PageHead } from '../../../../shell/PageHead';
 import { BIHAR_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { mainPortalService } from '../../../shared/mainPortalService';
 import { SearchInput, Pagination, TableEmptyState } from '../../../../../common';
+import { ACTION_ICONS, ActionBadgeIcon } from '../../../shared/MainPortalActionIcons';
+import { OVERLAY_CSS, StatusFeedbackBanners } from '../../../shared/mainPortalUi';
 
 const DASH = '—';
 const txt = (v: unknown) => (v === null || v === undefined || String(v).trim() === '' ? DASH : String(v).trim());
@@ -23,8 +25,13 @@ export function AmcDocuments() {
   const [rows, setRows] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
+
+  const [markModalRow, setMarkModalRow] = useState<any | null>(null);
+  const [markAmcNum, setMarkAmcNum] = useState('1');
+  const [marking, setMarking] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -58,8 +65,47 @@ export function AmcDocuments() {
     return filtered.slice(start, start + pageSize);
   }, [filtered, currentPage, pageSize]);
 
+  const handleOpenMarkDone = (row: any) => {
+    setError('');
+    setSuccess('');
+    setMarkAmcNum('1');
+    setMarkModalRow(row);
+  };
+
+  const handleConfirmMarkDone = async () => {
+    if (!markModalRow) return;
+    const hasInstallDate = Boolean(
+      markModalRow.installation_date && String(markModalRow.installation_date).trim() !== ''
+    );
+    if (!hasInstallDate) return;
+
+    setMarking(true);
+    setError('');
+    try {
+      const res = await mainPortalService.submitForm(
+        BIHAR_MAIN_APIS.SRT_DETAIL.actions.amcMarkDone,
+        { id: markModalRow.id, site_id: markModalRow.id, amc: markAmcNum },
+        'POST'
+      );
+      setSuccess(res?.message || `AMC ${markAmcNum} marked as done.`);
+      setMarkModalRow(null);
+      await loadData();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to mark AMC as done.');
+      setMarkModalRow(null);
+    } finally {
+      setMarking(false);
+    }
+  };
+
+  const hasModalInstallDate = Boolean(
+    markModalRow?.installation_date && String(markModalRow.installation_date).trim() !== ''
+  );
+
   return (
     <div className="ax-page">
+      <style>{OVERLAY_CSS}</style>
+
       <PageHead
         title="Bihar SRT AMC Sites"
         subtitle="Installed Sites - AMC"
@@ -76,11 +122,12 @@ export function AmcDocuments() {
         }
       />
 
-      {error && (
-        <div className="ax-alert ax-alert--danger" style={{ marginBottom: 16 }}>
-          <div className="ax-alert__text">{error}</div>
-        </div>
-      )}
+      <StatusFeedbackBanners
+        errorMsg={error}
+        successMsg={success}
+        onClearError={() => setError('')}
+        onClearSuccess={() => setSuccess('')}
+      />
 
       <section className="ax-card" role="region" aria-label="Bihar SRT AMC Sites">
         <div className="ax-card__header">
@@ -150,13 +197,32 @@ export function AmcDocuments() {
                       <span className="ax-badge ax-badge--soft ax-badge--info">{countCompletedAmcs(r)}</span>
                     </td>
                     <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                      <button
-                        type="button"
-                        className="ax-btn ax-btn--primary ax-btn--sm"
-                        onClick={() => navigate(`/main-portal/bihar/srt/amc-form?id=${encodeURIComponent(String(r.id))}`)}
-                      >
-                        Generate AMC Schedule
-                      </button>
+                      <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                        <ActionBadgeIcon
+                          icon={ACTION_ICONS.amc}
+                          tone="success"
+                          title="Mark AMC Done"
+                          onClick={() => handleOpenMarkDone(r)}
+                        />
+                        <ActionBadgeIcon
+                          icon={ACTION_ICONS.view}
+                          tone="accent"
+                          title="AMC Details"
+                          onClick={() => navigate(`/main-portal/bihar/srt/amc/details?id=${encodeURIComponent(String(r.id))}`)}
+                        />
+                        <ActionBadgeIcon
+                          icon={ACTION_ICONS.pdf}
+                          tone="warning"
+                          title="AMC Invoices"
+                          onClick={() => navigate(`/main-portal/bihar/srt/amc/invoices?id=${encodeURIComponent(String(r.id))}`)}
+                        />
+                        <ActionBadgeIcon
+                          icon={ACTION_ICONS.install}
+                          tone="info"
+                          title="View Site"
+                          onClick={() => navigate(`/main-portal/bihar/srt/view-site?id=${encodeURIComponent(String(r.id))}`)}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -176,6 +242,75 @@ export function AmcDocuments() {
           />
         </div>
       </section>
+
+      {markModalRow && (
+        <div
+          className="ax-modal-backdrop"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          onClick={() => !marking && setMarkModalRow(null)}
+        >
+          <div
+            className="ax-card"
+            style={{ width: '100%', maxWidth: 460, background: '#fff', borderRadius: 12, overflow: 'hidden' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="ax-card__header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 className="ax-card__title" style={{ margin: 0 }}>
+                Mark AMC Done - {txt(markModalRow.unique_id ?? markModalRow.id)} ({txt(markModalRow.id)})
+              </h3>
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary ax-btn--xs"
+                onClick={() => setMarkModalRow(null)}
+                disabled={marking}
+              >
+                ×
+              </button>
+            </div>
+            <div className="ax-card__body" style={{ padding: '18px 20px' }}>
+              {!hasModalInstallDate ? (
+                <div className="ax-alert ax-alert--warning" style={{ marginBottom: 0 }}>
+                  <div className="ax-alert__text">
+                    The installation date is missing for this site, so AMC cannot be recorded.
+                  </div>
+                </div>
+              ) : (
+                <div className="ax-field">
+                  <label className="ax-label" htmlFor="mark-amc-year">Select AMC Year</label>
+                  <select
+                    id="mark-amc-year"
+                    className="ax-input"
+                    value={markAmcNum}
+                    onChange={(e) => setMarkAmcNum(e.target.value)}
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={String(n)}>AMC {n}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+            <div className="ax-card__footer" style={{ padding: '12px 20px', display: 'flex', justifyContent: 'flex-end', gap: 10, borderTop: '1px solid #e2e8f0' }}>
+              <button
+                type="button"
+                className="ax-btn ax-btn--secondary ax-btn--sm"
+                onClick={() => setMarkModalRow(null)}
+                disabled={marking}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="ax-btn ax-btn--primary ax-btn--sm"
+                disabled={!hasModalInstallDate || marking}
+                onClick={() => void handleConfirmMarkDone()}
+              >
+                {marking ? 'Saving…' : 'Mark as Done'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -117,10 +117,7 @@ export function ViewCreatedTask() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const [taskRes, claimRes] = await Promise.all([
-        mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_CREATED.list!),
-        mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_CREATED.actions!.viewClaimApproval as string).catch(() => null),
-      ]);
+      const taskRes = await mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_CREATED.list!);
       const td = taskRes?.data ?? taskRes ?? {};
       const loadedTasks = Array.isArray(td.tasks) ? td.tasks : [];
       setTasks(loadedTasks);
@@ -136,10 +133,6 @@ export function ViewCreatedTask() {
 
       if (Array.isArray(td.user) && td.user.length > 0) {
         addUsers(td.user);
-      } else {
-        const metaRes = await mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.ADD.formInit!).catch(() => null);
-        const metaUsers = metaRes?.data?.user ?? metaRes?.user ?? [];
-        if (Array.isArray(metaUsers)) addUsers(metaUsers);
       }
       loadedTasks.forEach((t: any) => {
         if (t?.user && t.user.id != null && !userMap.has(String(t.user.id))) {
@@ -150,8 +143,6 @@ export function ViewCreatedTask() {
         }
       });
       setUsers(Array.from(userMap.values()));
-      const cd = claimRes?.data ?? claimRes ?? {};
-      setClaims(Array.isArray(cd.payments) ? cd.payments : []);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to load Bihar SRT created tasks.');
     } finally {
@@ -159,9 +150,27 @@ export function ViewCreatedTask() {
     }
   }, []);
 
+  const loadClaims = useCallback(async () => {
+    try {
+      const claimRes = await mainPortalService
+        .fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_CREATED.actions!.viewClaimApproval as string)
+        .catch(() => null);
+      const cd = claimRes?.data ?? claimRes ?? {};
+      setClaims(Array.isArray(cd.payments) ? cd.payments : []);
+    } catch {
+      setClaims([]);
+    }
+  }, []);
+
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (activeTab === 'claims' && claims.length === 0) {
+      void loadClaims();
+    }
+  }, [activeTab, claims.length, loadClaims]);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();

@@ -271,6 +271,9 @@ const BrSrtAdd = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetai
 const BrSrtView = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/ViewData'));
 const BrSrtUpload = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/UploadData'));
 const BrSrtAmcDocs = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/AmcDocuments'));
+const BrSrtAmcDetails = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/AmcDetails'));
+const BrSrtAmcInvoices = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/AmcInvoices'));
+const BrSrtViewSite = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/ViewSrtSite'));
 const BrSrtAmcForm = lazy(() => import('../components/Main-Portal/bihar/SRT/SRTDetail/SrtAmcPage'));
 const BrSrtTaskAdd = lazy(() => import('../components/Main-Portal/bihar/SRT/TaskAssign/AddSrtTask'));
 const BrSrtTaskVC = lazy(() => import('../components/Main-Portal/bihar/SRT/TaskAssign/ViewCreatedTask'));
@@ -676,6 +679,9 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/bihar/srt/upload': BrSrtUpload,
   'main-portal/bihar/srt/amc': BrSrtAmcDocs,
   'main-portal/bihar/srt/amc/document': BrSrtAmcDocs,
+  'main-portal/bihar/srt/amc/invoices': BrSrtAmcInvoices,
+  'main-portal/bihar/srt/amc/details': BrSrtAmcDetails,
+  'main-portal/bihar/srt/view-site': BrSrtViewSite,
   'main-portal/bihar/srt/amc-form': BrSrtAmcForm,
   'main-portal/bihar/srt/task-assign/add': BrSrtTaskAdd,
   'main-portal/bihar/srt/task-assign/view-created': BrSrtTaskVC,

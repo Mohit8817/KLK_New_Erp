@@ -519,15 +519,25 @@ function mapBreakdownMetrics(d: any, separateScada = false) {
     amc_4th_2_done: Number(d.amc_4th_2_done ?? 0),
     amc_5th_2_done: Number(d.amc_5th_2_done ?? 0),
     ssl_wo_recieved: Number(d.wo_recieved ?? 0),
+    ssl_wo_not_recieved: Number(d.wo_not_recieved ?? Math.max(0, siteCount - Number(d.wo_recieved ?? 0))),
     ssl_inst_inspect: Number(d.installation_inspect ?? 0),
+    ssl_inst_not_inspect: Number(d.installation_not_inspect ?? Math.max(0, siteCount - Number(d.installation_inspect ?? 0))),
     pay_40: Number(d.pay_40 ?? 0),
+    pay_not_40: Number(d.pay_not_40 ?? Math.max(0, siteCount - Number(d.pay_40 ?? 0))),
     pay_5: Number(d.pay_5 ?? 0),
+    pay_not_5: Number(d.pay_not_5 ?? Math.max(0, siteCount - Number(d.pay_5 ?? 0))),
     pay_25: Number(d.pay_25 ?? 0),
+    pay_not_25: Number(d.pay_not_25 ?? Math.max(0, siteCount - Number(d.pay_25 ?? 0))),
     amc_1st_6: Number(d.amc_1st_6 ?? 0),
+    amc_not_1st_6: Number(d.amc_not_1st_6 ?? Math.max(0, siteCount - Number(d.amc_1st_6 ?? 0))),
     amc_2nd_6: Number(d.amc_2nd_6 ?? 0),
+    amc_not_2nd_6: Number(d.amc_not_2nd_6 ?? Math.max(0, siteCount - Number(d.amc_2nd_6 ?? 0))),
     amc_3rd_6: Number(d.amc_3rd_6 ?? 0),
+    amc_not_3rd_6: Number(d.amc_not_3rd_6 ?? Math.max(0, siteCount - Number(d.amc_3rd_6 ?? 0))),
     amc_4th_6: Number(d.amc_4th_6 ?? 0),
+    amc_not_4th_6: Number(d.amc_not_4th_6 ?? Math.max(0, siteCount - Number(d.amc_4th_6 ?? 0))),
     amc_5th_6: Number(d.amc_5th_6 ?? 0),
+    amc_not_5th_6: Number(d.amc_not_5th_6 ?? Math.max(0, siteCount - Number(d.amc_5th_6 ?? 0))),
   };
 }
 
@@ -761,6 +771,9 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       setZipDownloading(false);
     }
   };
+
+  const [sslBlockTab, setSslBlockTab] = useState<'progress' | 'pendencies'>('progress');
+  const [sslPhaseTab, setSslPhaseTab] = useState<'progress' | 'pendencies'>('progress');
 
   const openDrillDown = (
     statusKey: string,
@@ -2665,6 +2678,89 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CLOCK} tone="amber" label="Pay 10% Pending" value={num(srt.inst_pay20_pending)} unit="Sites" sub="10% tranche pending" onClick={() => openDrillDown('pay10-pending', '10% Payment Pending')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Docs Pending" value={num(srt.inst_doc_pending)} unit="Sites" sub="Documentation awaiting" onClick={() => openDrillDown('doc-pending', 'Documents Pending')} />
           </>
+        ) : isBiharSrt ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(goaQuery.site_count)} sub="Active Sites" spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar SRT Sites')} />
+            <KpiCard icon={I_BOLT} tone="cyan" label="Total Capacity" value={`${num(goaQuery.sanction_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('total', 'Total Capacity')} />
+            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} sub="Cancelled Sites" onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
+            <KpiCard icon={I_X} tone="red" label="Cancel Capacity" value={`${num(goaQuery.cancel_load)} KW`} sub="Cancelled Capacity" onClick={() => openDrillDown('cancel-site', 'Cancelled Capacity')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel)} sub="Active Sites" onClick={() => openDrillDown('not-cancel-site', 'Feasible Sites')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Capacity" value={`${num(goaQuery.not_cancel_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('not-cancel-site', 'Feasible Capacity')} />
+
+            <KpiCard
+              icon={I_TRUCK}
+              tone="cyan"
+              label="Material Dispatch Status"
+              value={`${num(goaQuery.material_i_date)} / ${num(goaQuery.material_ni_date)} KW`}
+              sub="Dispatched / Pending"
+              onClick={() => openDrillDown('material-dispatch', 'Material Dispatched')}
+            />
+            <KpiCard
+              icon={I_DONE}
+              tone="emerald"
+              label="Installation Status"
+              value={`${num(goaQuery.count_install)} / ${num(goaQuery.count_not_install)}`}
+              sub="Installed / Pending"
+              spark={completeSpark}
+              onClick={() => openDrillDown('installed', 'Installation Status')}
+            />
+            <KpiCard
+              icon={I_BOLT}
+              tone="violet"
+              label="Installation Capacity"
+              value={`${num(goaQuery.installation_status)} KW / ${num(goaQuery.installation_nstatus)} KW`}
+              sub="Installed / Pending"
+              onClick={() => openDrillDown('installed', 'Installation Capacity')}
+            />
+            <KpiCard
+              icon={I_BOLT}
+              tone="violet"
+              label="Meter Installation Status"
+              value={`${num(goaQuery.metering_status)} / ${num(goaQuery.metering_nstatus)} Nos.`}
+              sub="Installed / Pending"
+              onClick={() => openDrillDown('metering-done', 'Meter Installation Status')}
+            />
+            <KpiCard
+              icon={I_SHIELD}
+              tone="cyan"
+              label="RMS Installation Status"
+              value={`${num(goaQuery.rms_status)} / ${num(goaQuery.rms_nstatus)} Nos.`}
+              sub="Installed / Pending"
+              onClick={() => openDrillDown('rms-done', 'RMS Installation Status')}
+            />
+            <KpiCard
+              icon={I_CREDIT}
+              tone="emerald"
+              label="Material Payment Status"
+              value={`${num(goaQuery.count_material_payment)} (${num(goaQuery.material_payment)}) / ${num(goaQuery.count_material_npayment)} (${num(goaQuery.material_npayment)} KW)`}
+              sub="Done / Pending"
+              onClick={() => openDrillDown('material-payment', 'Material Payment Status')}
+            />
+            <KpiCard
+              icon={I_CREDIT}
+              tone="emerald"
+              label="Installation Payment Status"
+              value={`${num(goaQuery.ic_payment)} / ${num(goaQuery.ic_npayment)} KW`}
+              sub="Done / Pending"
+              onClick={() => openDrillDown('ic-payment', 'Installation Payment Status')}
+            />
+            <KpiCard
+              icon={I_AWARD}
+              tone="emerald"
+              label="AMC Done Status"
+              value={`${num(goaQuery.amc_1st_2_done)} / ${num(goaQuery.amc_2nd_2_done)} / ${num(goaQuery.amc_3rd_2_done)} / ${num(goaQuery.amc_4th_2_done)} / ${num(goaQuery.amc_5th_2_done)}`}
+              sub="1st / 2nd / 3rd / 4th / 5th"
+              onClick={() => openDrillDown('amc-1st-2-done', 'AMC Done Status')}
+            />
+            <KpiCard
+              icon={I_CLOCK}
+              tone="amber"
+              label="AMC Pending Status"
+              value={`${num(goaQuery.amc_1st_2_pending)} / ${num(goaQuery.amc_2nd_2_pending)} / ${num(goaQuery.amc_3rd_2_pending)} / ${num(goaQuery.amc_4th_2_pending)} / ${num(goaQuery.amc_5th_2_pending)}`}
+              sub="1st / 2nd / 3rd / 4th / 5th"
+              onClick={() => openDrillDown('amc-1st-2-pending', 'AMC Pending Status')}
+            />
+          </>
         ) : isSrtWithMetrics ? (
           <>
             <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Sanctioned`} spark={siteSpark} onClick={() => openDrillDown('total', `All ${config.stateLabel} SRT Sites`)} />
@@ -2708,38 +2804,80 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           </>
         ) : isBiharSsl ? (
           <>
-            <KpiCard icon={I_PIN} tone="accent" label="Total Lights" value={num(srt.site_count)} unit="Lights" sub={`${districtOptions.length} Districts · ${blockwise.length} Blocks`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar SSL Lights')} />
-            <KpiCard icon={I_DOC} tone="cyan" label="WO Received" value={num(goaQuery.wo_recieved)} unit="Lights" sub={`${num(goaQuery.wo_not_recieved)} WO pending`} badge={`${pctOf(Number(goaQuery.wo_recieved || 0), srt.site_count)}%`} onClick={() => openDrillDown('work-order-recieved', 'Work Order Received')} />
-            <KpiCard icon={I_TRUCK} tone="cyan" label="Supply Done" value={num(srt.supply_done)} unit="Lights" sub={`${num(srt.supply_not_done)} supply pending`} badge={`${pctOf(srt.supply_done, srt.site_count)}%`} onClick={() => openDrillDown('supplied', 'Material Supplied')} />
-            <KpiCard icon={I_SHIELD} tone="violet" label="Material Inspected" value={num(srt.inspection_done)} unit="Lights" sub={`${num(srt.inspection_pending)} inspect pending`} onClick={() => openDrillDown('inspection-done', 'Material Inspection Done')} />
-            <KpiCard icon={I_DONE} tone="emerald" label="Installed Lights" value={num(srt.complete)} unit="Lights" sub={`${num(srt.pending)} install pending`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="Install Pending" value={num(srt.pending)} unit="Lights" sub="Awaiting installation" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('installation-not-done', 'Installation Not Done')} />
+            <KpiCard icon={I_PIN} tone="accent" label="Total Target" value={num(srt.site_count)} sub="Active Targets" spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar SSL Targets')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="Total Workorder Status" value={`${num(goaQuery.wo_recieved)} / ${num(goaQuery.wo_not_recieved)}`} sub="Received / Pending" onClick={() => openDrillDown('work-order-recieved', 'Work Order Status')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Total Supply Status" value={`${num(srt.supply_done)} / ${num(srt.supply_not_done)}`} sub="Supplied / Pending" onClick={() => openDrillDown('supplied', 'Total Supply Status')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Material Inspect Status" value={`${num(srt.inspection_done)} / ${num(srt.inspection_pending)}`} sub="Done / Pending" onClick={() => openDrillDown('inspection-done', 'Material Inspect Status')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installation Status" value={`${num(srt.complete)} / ${num(srt.pending)}`} sub="Done / Pending" spark={completeSpark} onClick={() => openDrillDown('installation-done', 'Installation Status')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Installation Inspection Status" value={`${num(goaQuery.installation_inspect)} / ${num(goaQuery.installation_not_inspect)}`} sub="Done / Pending" onClick={() => openDrillDown('installation-inspection-done', 'Installation Inspection Status')} />
 
-            <KpiCard icon={I_USER_CHECK} tone="emerald" label="BREDA Inspected" value={num(goaQuery.installation_inspect)} unit="Lights" sub={`${num(goaQuery.installation_not_inspect)} BREDA pending`} badge={`${pctOf(Number(goaQuery.installation_inspect || 0), srt.site_count)}%`} onClick={() => openDrillDown('installation-inspection-done', 'BREDA Inspection Done')} />
-            <KpiCard icon={I_CREDIT} tone="emerald" label="40% Paid" value={num(goaQuery.pay_40)} unit="Lights" sub={`${num(goaQuery.pay_not_40)} pending`} onClick={() => openDrillDown('payment-40', '40% Payment Done')} />
-            <KpiCard icon={I_CREDIT} tone="cyan" label="5% Paid" value={num(goaQuery.pay_5)} unit="Lights" sub={`${num(goaQuery.pay_not_5)} pending`} onClick={() => openDrillDown('payment-5', '5% Payment Done')} />
-            <KpiCard icon={I_CREDIT} tone="violet" label="25% Paid" value={num(goaQuery.pay_25)} unit="Lights" sub={`${num(goaQuery.pay_not_25)} pending`} onClick={() => openDrillDown('payment-25', '25% Payment Done')} />
-            <KpiCard icon={I_AWARD} tone="emerald" label="1st AMC 6M" value={num(goaQuery.amc_1st_6)} unit="Lights" sub={`${num(goaQuery.amc_not_1st_6)} pending`} onClick={() => openDrillDown('amc-1st-6', '1st AMC 6M Done')} />
-            <KpiCard icon={I_AWARD} tone="cyan" label="2nd AMC 6M" value={num(goaQuery.amc_2nd_6)} unit="Lights" sub={`${num(goaQuery.amc_not_2nd_6)} pending`} onClick={() => openDrillDown('amc-2nd-6', '2nd AMC 6M Done')} />
-            <KpiCard icon={I_AWARD} tone="violet" label="3rd AMC 6M" value={num(goaQuery.amc_3rd_6)} unit="Lights" sub={`${num(goaQuery.amc_not_3rd_6)} pending`} onClick={() => openDrillDown('amc-3rd-6', '3rd AMC 6M Done')} />
-            <KpiCard icon={I_AWARD} tone="pink" label="4th AMC 6M" value={num(goaQuery.amc_4th_6)} unit="Lights" sub={`${num(goaQuery.amc_not_4th_6)} pending`} onClick={() => openDrillDown('amc-4th-6', '4th AMC 6M Done')} />
-            <KpiCard icon={I_AWARD} tone="emerald" label="5th AMC 6M" value={num(goaQuery.amc_5th_6)} unit="Lights" sub={`${num(goaQuery.amc_not_5th_6)} pending`} onClick={() => openDrillDown('amc-5th-6', '5th AMC 6M Done')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="40% Payment Status" value={`${num(goaQuery.pay_40)} / ${num(goaQuery.pay_not_40)}`} sub="Done / Pending" onClick={() => openDrillDown('payment-40', '40% Payment Status')} />
+            <KpiCard icon={I_CREDIT} tone="cyan" label="5% Payment Status" value={`${num(goaQuery.pay_5)} / ${num(goaQuery.pay_not_5)}`} sub="Done / Pending" onClick={() => openDrillDown('payment-5', '5% Payment Status')} />
+            <KpiCard icon={I_CREDIT} tone="violet" label="25% Payment Status" value={`${num(goaQuery.pay_25)} / ${num(goaQuery.pay_not_25)}`} sub="Received / Pending" onClick={() => openDrillDown('payment-25', '25% Payment Status')} />
+
+            <KpiCard icon={I_AWARD} tone="emerald" label="AMC Done Status" value={`${num(goaQuery.amc_1st_6)} / ${num(goaQuery.amc_2nd_6)} / ${num(goaQuery.amc_3rd_6)}`} sub="1st / 2nd / 3rd" onClick={() => openDrillDown('amc-1st-6', 'AMC Done Status (1st - 3rd)')} />
+            <KpiCard icon={I_AWARD} tone="cyan" label="AMC Done Status" value={`${num(goaQuery.amc_4th_6)} / ${num(goaQuery.amc_5th_6)}`} sub="4th / 5th" onClick={() => openDrillDown('amc-4th-6', 'AMC Done Status (4th - 5th)')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="AMC Pending Status" value={`${num(goaQuery.amc_not_1st_6)} / ${num(goaQuery.amc_not_2nd_6)} / ${num(goaQuery.amc_not_3rd_6)}`} sub="1st / 2nd / 3rd" onClick={() => openDrillDown('amc-not-1st-6', 'AMC Pending Status (1st - 3rd)')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="AMC Pending Status" value={`${num(goaQuery.amc_not_4th_6)} / ${num(goaQuery.amc_not_5th_6)}`} sub="4th / 5th" onClick={() => openDrillDown('amc-not-4th-6', 'AMC Pending Status (4th - 5th)')} />
           </>
         ) : isBiharUla ? (
           <>
-            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub={`${num(goaQuery.sanction_load)} kW Sanctioned`} spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar ULA Sites')} />
-            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel ?? srt.site_count)} unit="Sites" sub={`${num(goaQuery.not_cancel_load)} kW`} onClick={() => openDrillDown('feasible-site', 'Feasible Sites')} />
-            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} unit="Sites" sub={`${num(goaQuery.cancel_load)} kW cancelled`} onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
-            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Dispatched" value={num(goaQuery.material_dispatch ?? srt.material_dispatch)} unit="Sites" sub={`${num(goaQuery.material_not_dispatch ?? srt.material_pending)} pending`} badge={`${pctMaterialDispatch}%`} onClick={() => openDrillDown('dispatched', 'Material Dispatched')} />
-            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(goaQuery.material_not_dispatch ?? srt.material_pending)} unit="Sites" sub="Awaiting dispatch" onClick={() => openDrillDown('not-dispatched', 'Material Not Dispatched')} />
-            <KpiCard icon={I_CREDIT} tone="emerald" label="Material Paid" value={num(goaQuery.count_material_payment)} unit="Sites" sub={`${num(goaQuery.material_payment)} kW`} onClick={() => openDrillDown('material-payment', 'Material Payment Done')} />
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} sub="Active Sites" spark={siteSpark} onClick={() => openDrillDown('total', 'All Bihar ULA Sites')} />
+            <KpiCard icon={I_BOLT} tone="cyan" label="Total Capacity" value={`${num(goaQuery.sanction_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('total', 'Total Capacity')} />
+            <KpiCard icon={I_X} tone="red" label="Cancel Sites" value={num(goaQuery.site_cancel)} sub="Cancelled Sites" onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
+            <KpiCard icon={I_X} tone="red" label="Cancel Capacity" value={`${num(goaQuery.cancel_load)} KW`} sub="Cancelled Capacity" onClick={() => openDrillDown('cancel-site', 'Cancelled Capacity')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Sites" value={num(goaQuery.site_not_cancel ?? srt.site_count)} sub="Active Sites" onClick={() => openDrillDown('feasible-site', 'Feasible Sites')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="Feasible Capacity" value={`${num(goaQuery.not_cancel_load)} KW`} sub="Active Capacity" onClick={() => openDrillDown('feasible-site', 'Feasible Capacity')} />
 
-            <KpiCard icon={I_CLOCK} tone="amber" label="Mat. Pay Pending" value={num(goaQuery.count_material_npayment)} unit="Sites" sub={`${num(goaQuery.material_npayment)} kW`} onClick={() => openDrillDown('not-material-payment', 'Material Payment Pending')} />
-            <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(srt.complete)} unit="Sites" sub={`${num(goaQuery.inst_status)} kW installed`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('install', 'Installed Sites')} />
-            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(srt.pending)} unit="Sites" sub={`${num(goaQuery.inst_nstatus)} kW pending`} badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('not-install', 'Not Installed Sites')} />
-            <KpiCard icon={I_BOLT} tone="violet" label="Meter Installed" value={num(goaQuery.metering_status)} unit="Sites" sub={`${num(goaQuery.metering_nstatus)} pending`} onClick={() => openDrillDown('meter-install', 'Meter Installed')} />
-            <KpiCard icon={I_SHIELD} tone="cyan" label="RMS Working" value={num(goaQuery.rms_status)} unit="Sites" sub={`${num(goaQuery.rms_nstatus)} pending`} onClick={() => openDrillDown('rms-working', 'RMS Working')} />
-            <KpiCard icon={I_AWARD} tone="pink" label="Blocks Covered" value={num(blockwise.length)} unit="Blocks" sub={`${districtOptions.length} Districts tracked`} onClick={() => openDrillDown('total', 'All Bihar ULA Sites')} />
+            <KpiCard
+              icon={I_TRUCK}
+              tone="cyan"
+              label="Material Dispatch Status"
+              value={`${num(goaQuery.material_dispatch ?? srt.material_dispatch)} / ${num(goaQuery.material_not_dispatch ?? srt.material_pending)}`}
+              sub="Dispatched / Pending"
+              onClick={() => openDrillDown('dispatched', 'Material Dispatch Status')}
+            />
+            <KpiCard
+              icon={I_DONE}
+              tone="emerald"
+              label="Installation Status"
+              value={`${num(srt.complete)} / ${num(srt.pending)}`}
+              sub="Installed / Pending"
+              spark={completeSpark}
+              onClick={() => openDrillDown('install', 'Installation Status')}
+            />
+            <KpiCard
+              icon={I_BOLT}
+              tone="violet"
+              label="Installation Capacity"
+              value={`${num(goaQuery.inst_status)} KW / ${num(goaQuery.inst_nstatus)} KW`}
+              sub="Installed / Pending"
+              onClick={() => openDrillDown('install', 'Installation Capacity')}
+            />
+            <KpiCard
+              icon={I_BOLT}
+              tone="violet"
+              label="Meter Installation Status"
+              value={`${num(goaQuery.metering_status)} / ${num(goaQuery.metering_nstatus)} Nos.`}
+              sub="Installed / Pending"
+              onClick={() => openDrillDown('meter-install', 'Meter Installation Status')}
+            />
+            <KpiCard
+              icon={I_SHIELD}
+              tone="cyan"
+              label="RMS Installation Status"
+              value={`${num(goaQuery.rms_status)} / ${num(goaQuery.rms_nstatus)} Nos.`}
+              sub="Installed / Pending"
+              onClick={() => openDrillDown('rms-working', 'RMS Installation Status')}
+            />
+            <KpiCard
+              icon={I_CREDIT}
+              tone="emerald"
+              label="Material Payment Status"
+              value={`${num(goaQuery.count_material_payment)} (${num(goaQuery.material_payment)}) / ${num(goaQuery.count_material_npayment)} (${num(goaQuery.material_npayment)} KW)`}
+              sub="Done / Pending"
+              onClick={() => openDrillDown('material-payment', 'Material Payment Status')}
+            />
           </>
         ) : isHimachalSsl ? (
           <>
@@ -4519,6 +4657,42 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                   </div>
                   <div className="ax-card__actions">
                     <div className="ax-cluster" style={actionsRowStyle}>
+                      {tbl.key === 'block' && (
+                        <div style={{ display: 'inline-flex', gap: 4 }}>
+                          <button
+                            type="button"
+                            className={`ax-btn ax-btn--sm ${sslBlockTab === 'progress' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                            onClick={() => setSslBlockTab('progress')}
+                          >
+                            Block Wise Progress
+                          </button>
+                          <button
+                            type="button"
+                            className={`ax-btn ax-btn--sm ${sslBlockTab === 'pendencies' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                            onClick={() => setSslBlockTab('pendencies')}
+                          >
+                            Block Wise Pendencies
+                          </button>
+                        </div>
+                      )}
+                      {tbl.key === 'phase' && (
+                        <div style={{ display: 'inline-flex', gap: 4 }}>
+                          <button
+                            type="button"
+                            className={`ax-btn ax-btn--sm ${sslPhaseTab === 'progress' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                            onClick={() => setSslPhaseTab('progress')}
+                          >
+                            Phase Wise Progress
+                          </button>
+                          <button
+                            type="button"
+                            className={`ax-btn ax-btn--sm ${sslPhaseTab === 'pendencies' ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                            onClick={() => setSslPhaseTab('pendencies')}
+                          >
+                            Phase Wise Pendencies
+                          </button>
+                        </div>
+                      )}
                       <SearchInput value={tbl.searchVal} onChange={tbl.onSearch} placeholder={tbl.searchPlaceholder} ariaLabel={tbl.searchPlaceholder} />
                       <TableExportToolbar
                         onCopy={() => { void copyToClipboard(tbl.rows, tbl.exportCols); }}
@@ -4532,25 +4706,95 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 <div className="ax-table-wrap">
                   <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1650 }}>
                     <thead className="ax-table__head">
-                      <tr>
-                        <th className="ax-table__th">Sr. No.</th>
-                        <th className="ax-table__th">{tbl.colLabel}</th>
-                        <th className="ax-table__th ax-table__th--num">Lights</th>
-                        <th className="ax-table__th ax-table__th--num">WO Received</th>
-                        <th className="ax-table__th ax-table__th--num">Supply Done</th>
-                        <th className="ax-table__th ax-table__th--num">Mat. Inspected</th>
-                        <th className="ax-table__th ax-table__th--num">Installed</th>
-                        <th className="ax-table__th ax-table__th--num">Not Installed</th>
-                        <th className="ax-table__th ax-table__th--num">BREDA Inspected</th>
-                        <th className="ax-table__th ax-table__th--num">40% Paid</th>
-                        <th className="ax-table__th ax-table__th--num">5% Paid</th>
-                        <th className="ax-table__th ax-table__th--num">25% Paid</th>
-                        <th className="ax-table__th ax-table__th--num">1st AMC 6M</th>
-                        <th className="ax-table__th ax-table__th--num">2nd AMC 6M</th>
-                        <th className="ax-table__th ax-table__th--num">3rd AMC 6M</th>
-                        <th className="ax-table__th ax-table__th--num">4th AMC 6M</th>
-                        <th className="ax-table__th ax-table__th--num">5th AMC 6M</th>
-                      </tr>
+                      {tbl.key === 'block' && sslBlockTab === 'progress' ? (
+                        <tr>
+                          <th className="ax-table__th">Sr. No.</th>
+                          <th className="ax-table__th">Block</th>
+                          <th className="ax-table__th ax-table__th--num">Total Target</th>
+                          <th className="ax-table__th ax-table__th--num">Work Order Received</th>
+                          <th className="ax-table__th ax-table__th--num">Total supply</th>
+                          <th className="ax-table__th ax-table__th--num">40% Payment Received</th>
+                          <th className="ax-table__th ax-table__th--num">5% Payment Received</th>
+                          <th className="ax-table__th ax-table__th--num">25% Payment Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 1st Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 2nd Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 3rd Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 4th Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 5th Received</th>
+                        </tr>
+                      ) : tbl.key === 'block' && sslBlockTab === 'pendencies' ? (
+                        <tr>
+                          <th className="ax-table__th">Sr. No.</th>
+                          <th className="ax-table__th">Block</th>
+                          <th className="ax-table__th ax-table__th--num">Total Target</th>
+                          <th className="ax-table__th ax-table__th--num">Work Order Pending</th>
+                          <th className="ax-table__th ax-table__th--num">Total Supply Pending</th>
+                          <th className="ax-table__th ax-table__th--num">40% Payment Received Pending</th>
+                          <th className="ax-table__th ax-table__th--num">5% Payment Received Pending</th>
+                          <th className="ax-table__th ax-table__th--num">25% Payment Received Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 1st Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 2nd Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 3rd Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 4th Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 5th Pending</th>
+                        </tr>
+                      ) : tbl.key === 'phase' && sslPhaseTab === 'progress' ? (
+                        <tr>
+                          <th className="ax-table__th">Sr. No.</th>
+                          <th className="ax-table__th">Phase</th>
+                          <th className="ax-table__th ax-table__th--num">Total Target</th>
+                          <th className="ax-table__th ax-table__th--num">Work Order Received</th>
+                          <th className="ax-table__th ax-table__th--num">Total supply</th>
+                          <th className="ax-table__th ax-table__th--num">Installation Done</th>
+                          <th className="ax-table__th ax-table__th--num">Installation Inspection Done</th>
+                          <th className="ax-table__th ax-table__th--num">40% Payment Received</th>
+                          <th className="ax-table__th ax-table__th--num">5% Payment Received</th>
+                          <th className="ax-table__th ax-table__th--num">25% Payment Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 1st Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 2nd Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 3rd Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 4th Received</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 5th Received</th>
+                        </tr>
+                      ) : tbl.key === 'phase' && sslPhaseTab === 'pendencies' ? (
+                        <tr>
+                          <th className="ax-table__th">Sr. No.</th>
+                          <th className="ax-table__th">Phase</th>
+                          <th className="ax-table__th ax-table__th--num">Total Target</th>
+                          <th className="ax-table__th ax-table__th--num">Work Order Pending</th>
+                          <th className="ax-table__th ax-table__th--num">Total Supply Pending</th>
+                          <th className="ax-table__th ax-table__th--num">Installation Pending</th>
+                          <th className="ax-table__th ax-table__th--num">Installation Inspection Pending</th>
+                          <th className="ax-table__th ax-table__th--num">40% Payment Received Pending</th>
+                          <th className="ax-table__th ax-table__th--num">5% Payment Received Pending</th>
+                          <th className="ax-table__th ax-table__th--num">25% Payment Received Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 1st Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 2nd Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 3rd Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 4th Pending</th>
+                          <th className="ax-table__th ax-table__th--num">AMC 5th Pending</th>
+                        </tr>
+                      ) : (
+                        <tr>
+                          <th className="ax-table__th">Sr. No.</th>
+                          <th className="ax-table__th">{tbl.colLabel}</th>
+                          <th className="ax-table__th ax-table__th--num">Lights</th>
+                          <th className="ax-table__th ax-table__th--num">WO Received</th>
+                          <th className="ax-table__th ax-table__th--num">Supply Done</th>
+                          <th className="ax-table__th ax-table__th--num">Mat. Inspected</th>
+                          <th className="ax-table__th ax-table__th--num">Installed</th>
+                          <th className="ax-table__th ax-table__th--num">Not Installed</th>
+                          <th className="ax-table__th ax-table__th--num">BREDA Inspected</th>
+                          <th className="ax-table__th ax-table__th--num">40% Paid</th>
+                          <th className="ax-table__th ax-table__th--num">5% Paid</th>
+                          <th className="ax-table__th ax-table__th--num">25% Paid</th>
+                          <th className="ax-table__th ax-table__th--num">1st AMC 6M</th>
+                          <th className="ax-table__th ax-table__th--num">2nd AMC 6M</th>
+                          <th className="ax-table__th ax-table__th--num">3rd AMC 6M</th>
+                          <th className="ax-table__th ax-table__th--num">4th AMC 6M</th>
+                          <th className="ax-table__th ax-table__th--num">5th AMC 6M</th>
+                        </tr>
+                      )}
                     </thead>
                     <tbody>
                       {tbl.rows.map((r, idx) => {
@@ -4568,6 +4812,86 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                             {val}
                           </td>
                         );
+                        if (tbl.key === 'block' && sslBlockTab === 'progress') {
+                          return (
+                            <tr key={`${tbl.key}-${dVal}-${idx}`} className="ax-table__row" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('total', `${tbl.colLabel}: ${rowLabel}`, undefined, tbl.drillMode, dVal)}>
+                              <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
+                              <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
+                              {dc('total', 'Total Target', num(r.site_count), 'var(--asw-primary)')}
+                              {dc('work-order-recieved', 'Work Order Received', num(r.ssl_wo_recieved), LIGHT_CYAN)}
+                              {dc('supplied', 'Total supply', num(r.supply_done), LIGHT_BLUE)}
+                              {dc('payment-40', '40% Payment Received', num(r.pay_40), LIGHT_CYAN)}
+                              {dc('payment-5', '5% Payment Received', num(r.pay_5), LIGHT_BLUE)}
+                              {dc('payment-25', '25% Payment Received', num(r.pay_25), LIGHT_VIOLET)}
+                              {dc('amc-1st-6', 'AMC 1st Received', num(r.amc_1st_6), LIGHT_GREEN)}
+                              {dc('amc-2nd-6', 'AMC 2nd Received', num(r.amc_2nd_6), LIGHT_CYAN)}
+                              {dc('amc-3rd-6', 'AMC 3rd Received', num(r.amc_3rd_6), LIGHT_VIOLET)}
+                              {dc('amc-4th-6', 'AMC 4th Received', num(r.amc_4th_6), LIGHT_AMBER)}
+                              {dc('amc-5th-6', 'AMC 5th Received', num(r.amc_5th_6), LIGHT_GREEN)}
+                            </tr>
+                          );
+                        }
+                        if (tbl.key === 'block' && sslBlockTab === 'pendencies') {
+                          return (
+                            <tr key={`${tbl.key}-${dVal}-${idx}`} className="ax-table__row" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('total', `${tbl.colLabel}: ${rowLabel}`, undefined, tbl.drillMode, dVal)}>
+                              <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
+                              <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
+                              {dc('total', 'Total Target', num(r.site_count), 'var(--asw-primary)')}
+                              {dc('work-order-not-recieved', 'Work Order Pending', num(r.ssl_wo_not_recieved), LIGHT_AMBER)}
+                              {dc('not-supplied', 'Total Supply Pending', num(r.supply_not_done), LIGHT_AMBER)}
+                              {dc('payment-not-40', '40% Payment Received Pending', num(r.pay_not_40), LIGHT_RED)}
+                              {dc('payment-not-5', '5% Payment Received Pending', num(r.pay_not_5), LIGHT_RED)}
+                              {dc('payment-not-25', '25% Payment Received Pending', num(r.pay_not_25), LIGHT_RED)}
+                              {dc('amc-not-1st-6', 'AMC 1st Pending', num(r.amc_not_1st_6), LIGHT_AMBER)}
+                              {dc('amc-not-2nd-6', 'AMC 2nd Pending', num(r.amc_not_2nd_6), LIGHT_AMBER)}
+                              {dc('amc-not-3rd-6', 'AMC 3rd Pending', num(r.amc_not_3rd_6), LIGHT_AMBER)}
+                              {dc('amc-not-4th-6', 'AMC 4th Pending', num(r.amc_not_4th_6), LIGHT_AMBER)}
+                              {dc('amc-not-5th-6', 'AMC 5th Pending', num(r.amc_not_5th_6), LIGHT_AMBER)}
+                            </tr>
+                          );
+                        }
+                        if (tbl.key === 'phase' && sslPhaseTab === 'progress') {
+                          return (
+                            <tr key={`${tbl.key}-${dVal}-${idx}`} className="ax-table__row" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('total', `${tbl.colLabel}: ${rowLabel}`, undefined, tbl.drillMode, dVal)}>
+                              <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
+                              <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
+                              {dc('total', 'Total Target', num(r.site_count), 'var(--asw-primary)')}
+                              {dc('work-order-recieved', 'Work Order Received', num(r.ssl_wo_recieved), LIGHT_CYAN)}
+                              {dc('supplied', 'Total supply', num(r.supply_done), LIGHT_BLUE)}
+                              {dc('installation-done', 'Installation Done', num(r.inst_complete), LIGHT_GREEN)}
+                              {dc('installation-inspection-done', 'Installation Inspection Done', num(r.ssl_inst_inspect), LIGHT_GREEN)}
+                              {dc('payment-40', '40% Payment Received', num(r.pay_40), LIGHT_CYAN)}
+                              {dc('payment-5', '5% Payment Received', num(r.pay_5), LIGHT_BLUE)}
+                              {dc('payment-25', '25% Payment Received', num(r.pay_25), LIGHT_VIOLET)}
+                              {dc('amc-1st-6', 'AMC 1st Received', num(r.amc_1st_6), LIGHT_GREEN)}
+                              {dc('amc-2nd-6', 'AMC 2nd Received', num(r.amc_2nd_6), LIGHT_CYAN)}
+                              {dc('amc-3rd-6', 'AMC 3rd Received', num(r.amc_3rd_6), LIGHT_VIOLET)}
+                              {dc('amc-4th-6', 'AMC 4th Received', num(r.amc_4th_6), LIGHT_AMBER)}
+                              {dc('amc-5th-6', 'AMC 5th Received', num(r.amc_5th_6), LIGHT_GREEN)}
+                            </tr>
+                          );
+                        }
+                        if (tbl.key === 'phase' && sslPhaseTab === 'pendencies') {
+                          return (
+                            <tr key={`${tbl.key}-${dVal}-${idx}`} className="ax-table__row" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('total', `${tbl.colLabel}: ${rowLabel}`, undefined, tbl.drillMode, dVal)}>
+                              <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
+                              <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
+                              {dc('total', 'Total Target', num(r.site_count), 'var(--asw-primary)')}
+                              {dc('work-order-not-recieved', 'Work Order Pending', num(r.ssl_wo_not_recieved), LIGHT_AMBER)}
+                              {dc('not-supplied', 'Total Supply Pending', num(r.supply_not_done), LIGHT_AMBER)}
+                              {dc('installation-not-done', 'Installation Pending', num(r.inst_pending), LIGHT_AMBER)}
+                              {dc('installation-inspection-not-done', 'Installation Inspection Pending', num(r.ssl_inst_not_inspect), LIGHT_AMBER)}
+                              {dc('payment-not-40', '40% Payment Received Pending', num(r.pay_not_40), LIGHT_RED)}
+                              {dc('payment-not-5', '5% Payment Received Pending', num(r.pay_not_5), LIGHT_RED)}
+                              {dc('payment-not-25', '25% Payment Received Pending', num(r.pay_not_25), LIGHT_RED)}
+                              {dc('amc-not-1st-6', 'AMC 1st Pending', num(r.amc_not_1st_6), LIGHT_AMBER)}
+                              {dc('amc-not-2nd-6', 'AMC 2nd Pending', num(r.amc_not_2nd_6), LIGHT_AMBER)}
+                              {dc('amc-not-3rd-6', 'AMC 3rd Pending', num(r.amc_not_3rd_6), LIGHT_AMBER)}
+                              {dc('amc-not-4th-6', 'AMC 4th Pending', num(r.amc_not_4th_6), LIGHT_AMBER)}
+                              {dc('amc-not-5th-6', 'AMC 5th Pending', num(r.amc_not_5th_6), LIGHT_AMBER)}
+                            </tr>
+                          );
+                        }
                         return (
                           <tr
                             key={`${tbl.key}-${dVal}-${idx}`}
@@ -4706,16 +5030,16 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                         <th className="ax-table__th">Sr. No.</th>
                         <th className="ax-table__th">{tbl.colLabel}</th>
                         <th className="ax-table__th ax-table__th--num">Sites</th>
-                        <th className="ax-table__th ax-table__th--num">Sanction Load</th>
+                        <th className="ax-table__th ax-table__th--num">Total Capacity</th>
                         <th className="ax-table__th ax-table__th--num">Material</th>
-                        <th className="ax-table__th ax-table__th--num">Mat. Payment</th>
-                        <th className="ax-table__th ax-table__th--num">Installed</th>
-                        <th className="ax-table__th ax-table__th--num">I &amp; C Bill</th>
-                        <th className="ax-table__th ax-table__th--num">Metering</th>
+                        <th className="ax-table__th ax-table__th--num">Payment</th>
+                        <th className="ax-table__th ax-table__th--num">Install</th>
+                        <th className="ax-table__th ax-table__th--num">Metter</th>
                         <th className="ax-table__th ax-table__th--num">RMS</th>
                         <th className="ax-table__th ax-table__th--num">ABC</th>
-                        <th className="ax-table__th ax-table__th--num">Geo Image</th>
+                        <th className="ax-table__th ax-table__th--num">Photo</th>
                         <th className="ax-table__th ax-table__th--num">Insurance</th>
+                        <th className="ax-table__th ax-table__th--num">I &amp; C Bill Submitted</th>
                         <th className="ax-table__th ax-table__th--num">Bill Invoice</th>
                       </tr>
                     </thead>
@@ -4745,16 +5069,16 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                             <td className="ax-table__td ax-num">{tbl.offset + idx + 1}</td>
                             <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{rowLabel}</td>
                             {dc('total', 'Sites', num(r.site_count), 'var(--asw-primary)')}
-                            {dc('total', 'Sanction Load', `${num(r.sanction_load)} kW`)}
-                            {dc('dispatched', 'Material Dispatched', num(r.material_dispatch), LIGHT_CYAN)}
-                            {dc('material-payment', 'Material Payment', num(r.goa_material_payment), LIGHT_GREEN)}
-                            {dc('install', 'Installed', num(r.inst_complete), LIGHT_GREEN)}
-                            {dc('ic-bill-submit', 'I & C Bill Submitted', num(r.ic_bill_submit), LIGHT_PINK)}
-                            {dc('meter-install', 'Meter Installed', num(r.metering_status), LIGHT_VIOLET)}
-                            {dc('rms-working', 'RMS Working', num(r.rms_status), LIGHT_CYAN)}
-                            {dc('total', 'ABC Format', num(r.abc_format))}
-                            {dc('total', 'Geo Image', num(r.geo_image_status))}
+                            {dc('total', 'Total Capacity', `${num(r.sanction_load)} kW`)}
+                            {dc('dispatched', 'Material', num(r.material_dispatch), LIGHT_CYAN)}
+                            {dc('material-payment', 'Payment', num(r.goa_material_payment), LIGHT_GREEN)}
+                            {dc('install', 'Install', num(r.inst_complete), LIGHT_GREEN)}
+                            {dc('meter-install', 'Metter', num(r.metering_status), LIGHT_VIOLET)}
+                            {dc('rms-working', 'RMS', num(r.rms_status), LIGHT_CYAN)}
+                            {dc('total', 'ABC', num(r.abc_format))}
+                            {dc('total', 'Photo', num(r.geo_image_status))}
                             {dc('total', 'Insurance', num(r.insurance))}
+                            {dc('ic-bill-submit', 'I & C Bill Submitted', num(r.ic_bill_submit), LIGHT_PINK)}
                             {dc('total', 'Bill Invoice', num(r.bill_i_no))}
                           </tr>
                         );

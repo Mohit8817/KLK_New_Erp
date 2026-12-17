@@ -89,15 +89,9 @@ export function ViewAssignTask() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const [assignRes, claimRes] = await Promise.all([
-        mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.list!),
-        mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.viewClaim as string).catch(() => null),
-      ]);
+      const assignRes = await mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.list!);
       const ad = assignRes?.data ?? assignRes ?? {};
       setTasks(Array.isArray(ad.tasks) ? ad.tasks : []);
-      const cd = claimRes?.data ?? claimRes ?? {};
-      setClaimableTasks(Array.isArray(cd.tasks) ? cd.tasks : []);
-      setPayments(Array.isArray(cd.payments) ? cd.payments : []);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to load assigned Bihar SRT tasks.');
     } finally {
@@ -105,9 +99,28 @@ export function ViewAssignTask() {
     }
   }, []);
 
+  const loadClaims = useCallback(async () => {
+    try {
+      const claimRes = await mainPortalService
+        .fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.viewClaim as string)
+        .catch(() => null);
+      const cd = claimRes?.data ?? claimRes ?? {};
+      setClaimableTasks(Array.isArray(cd.tasks) ? cd.tasks : []);
+      setPayments(Array.isArray(cd.payments) ? cd.payments : []);
+    } catch {
+      // Keep empty claims if unavailable
+    }
+  }, []);
+
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if ((activeTab === 'claims' || claimModalOpen) && payments.length === 0 && claimableTasks.length === 0) {
+      void loadClaims();
+    }
+  }, [activeTab, claimModalOpen, claimableTasks.length, loadClaims, payments.length]);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();

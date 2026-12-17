@@ -89,14 +89,17 @@ export const BIHAR_MAIN_APIS = {
       amcStore: `${BR_SRT_BASE}/amc/store-amc`,
       amcEdit: (id: string) => `${BR_SRT_BASE}/amc/edit-amc?id=${encodeURIComponent(id)}`,
       amcUpdate: `${BR_SRT_BASE}/amc/update-amc`,
+      amcMarkDone: `${BR_SRT_BASE}/amc/mark-done`,
+      amcDetails: (id: string) => `${BR_SRT_BASE}/amc/details?id=${encodeURIComponent(id)}`,
+      amcInvoices: (id: string) => `${BR_SRT_BASE}/amc/invoices?id=${encodeURIComponent(id)}`,
     },
   } satisfies MainPortalApiEndpoints,
   SRT_TASK: {
     ADD: {
-      formInit: `${BR_SRT_BASE}/task/assigned`,
+      formInit: `${BR_SRT_BASE}/task/create`,
       create: `${BR_SRT_BASE}/task/store`,
       submitFormat: 'json',
-      list: `${BR_SRT_BASE}/task/view-assign`,
+      list: `${BR_SRT_BASE}/task/view`,
       lookups: {
         fetchDistrict: (params: Record<string, any>) =>
           `${BR_SRT_BASE}/task/fetch-district?volume=${encodeURIComponent(String(params.volume || ''))}`,
@@ -105,9 +108,9 @@ export const BIHAR_MAIN_APIS = {
       },
     } satisfies MainPortalApiEndpoints,
     VIEW_CREATED: {
-      list: `${BR_SRT_BASE}/task/view-assign`,
+      list: `${BR_SRT_BASE}/task/view`,
       actions: {
-        approvalStatus: `${BR_SRT_BASE}/task/approval-status`,
+        approvalStatus: `${BR_BASE}/srt-task/approval-status`,
         viewClaimApproval: `${BR_SRT_BASE}/task/view-claim-approval`,
         claimApprovalStatus: `${BR_SRT_BASE}/task/claim-approval-status`,
         claimPaymentStatus: `${BR_SRT_BASE}/task/claim-payment-status`,
@@ -115,7 +118,7 @@ export const BIHAR_MAIN_APIS = {
       },
     } satisfies MainPortalApiEndpoints,
     VIEW_ASSIGN: {
-      list: `${BR_SRT_BASE}/task/view-assign-task`,
+      list: `${BR_SRT_BASE}/task/assigned`,
       actions: {
         statusStore: `${BR_SRT_BASE}/task/status-store`,
         viewClaim: `${BR_SRT_BASE}/task/view-claim`,
