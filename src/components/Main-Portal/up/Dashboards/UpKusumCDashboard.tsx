@@ -26,20 +26,88 @@ const num = (v: unknown) => {
 
 const DASHBOARD_CSS = `
   ${TABLE_PAGE_CSS}
+  .up-kc-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(37, 89, 191, 0.08), rgba(14, 165, 233, 0.06));
+    border: 1px solid rgba(37, 89, 191, 0.18);
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #1e293b;
+  }
   .up-kc-kpis {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 20px;
   }
+  .up-kc-charts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+  }
   @media (max-width: 1280px) {
     .up-kc-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .up-kc-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 768px) {
     .up-kc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .up-kc-charts { grid-template-columns: 1fr; }
   }
   @media (max-width: 480px) {
     .up-kc-kpis { grid-template-columns: 1fr; }
+  }
+  .up-kc-chart-card {
+    background: var(--ax-surface, #ffffff);
+    border: 1px solid var(--ax-border, #e2e8f0);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: var(--ax-shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.04));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .up-kc-chart-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .up-kc-chart-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .up-kc-chart-sub {
+    font-size: 11.5px;
+    color: #64748b;
+  }
+  .up-kc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    font-size: 11.5px;
+    color: #475569;
+  }
+  .up-kc-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+  .up-kc-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    display: inline-block;
   }
 `;
 
@@ -123,6 +191,48 @@ export default function UpKusumCDashboard() {
     setPage,
     setPageSize,
   } = usePagination({ data: activeRows, initialPageSize: 25 });
+
+  const barItems = useMemo(
+    () => districtRows.filter((d) => String(d.f_district || '').trim() !== '').slice(0, 8),
+    [districtRows]
+  );
+  const barMax = useMemo(() => {
+    const vals = barItems.flatMap((d) => [num(d.allocate), num(d.material_supplied), num(d.total_installed)]);
+    return Math.max(1, ...vals);
+  }, [barItems]);
+
+  const donutSegments = useMemo(() => {
+    const bos = num(query.mt_bos_done);
+    const vfd = num(query.vfd_done);
+    const inv = num(query.mt_inverter_done);
+    const str = num(query.mt_structure_done);
+    const total = Math.max(1, bos + vfd + inv + str);
+    const items = [
+      { label: 'BOS Done', value: bos, color: '#2559bf' },
+      { label: 'VFD Done', value: vfd, color: '#06b6d4' },
+      { label: 'Inverter Done', value: inv, color: '#10b981' },
+      { label: 'Structure Done', value: str, color: '#f59e0b' },
+    ];
+    let offset = 0;
+    const radius = 54;
+    const circumference = 2 * Math.PI * radius;
+    return items.map((seg) => {
+      const len = (seg.value / total) * circumference;
+      const out = { ...seg, len, offset, circumference, radius };
+      offset += len;
+      return out;
+    });
+  }, [query]);
+
+  const phaseLine = useMemo(() => {
+    const pts = phaseRows.slice(0, 10).map((r, idx) => ({
+      label: String(r.phase || `#${idx + 1}`).slice(0, 8),
+      installed: num(r.total_installed),
+      inspected: num(r.inspect_done),
+    }));
+    const maxVal = Math.max(1, ...pts.map((p) => Math.max(p.installed, p.inspected)));
+    return { pts, maxVal };
+  }, [phaseRows]);
 
   const colHeader =
     activeTab === 'vendor'
@@ -242,6 +352,19 @@ export default function UpKusumCDashboard() {
         onClearSuccess={() => {}}
       />
 
+      {/* Live Notice */}
+      <div className="up-kc-notice">
+        <span>
+          <strong>Notice:</strong> Kusum C feeder &amp; pump tracking is live.{' '}
+          <strong>{num(query.allocate)}</strong> allocated sites, survey done{' '}
+          <strong>{num(query.sd_survey_done)}</strong>.
+        </span>
+        <span style={{ fontSize: 12, color: '#475569' }}>
+          Districts: <strong>{districtRows.length}</strong> • Vendors: <strong>{vendorRows.length}</strong> • Phases:{' '}
+          <strong>{phaseRows.length}</strong>
+        </span>
+      </div>
+
       {/* 12 KPI Cards */}
       <div className="up-kc-kpis">
         <KpiCard
@@ -329,6 +452,173 @@ export default function UpKusumCDashboard() {
           value={`${num(query.pay2)} / ${num(query.notpay2)}`}
           sub="Done / Pending"
         />
+      </div>
+
+      {/* 3 Professional SVG Charts */}
+      <div className="up-kc-charts">
+        <div className="up-kc-chart-card">
+          <div className="up-kc-chart-head">
+            <h3 className="up-kc-chart-title">District Wise Progress</h3>
+            <span className="up-kc-chart-sub">Bar Chart</span>
+          </div>
+          <div style={{ width: '100%', overflowX: 'auto' }}>
+            <svg viewBox="0 0 360 180" style={{ width: '100%', height: 180, display: 'block' }}>
+              {[0, 0.5, 1].map((t) => {
+                const y = 140 - t * 110;
+                return (
+                  <g key={t}>
+                    <line x1={24} y1={y} x2={348} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+                    <text x={4} y={y + 4} fontSize={9} fill="#64748b">
+                      {Math.round(barMax * t)}
+                    </text>
+                  </g>
+                );
+              })}
+              {barItems.length === 0 ? (
+                <text x={180} y={92} textAnchor="middle" fontSize={11} fill="#94a3b8">
+                  No district data
+                </text>
+              ) : (
+                barItems.map((d, idx) => {
+                  const groupW = 320 / Math.max(1, barItems.length);
+                  const gx = 28 + idx * groupW;
+                  const bw = Math.min(10, Math.max(5, groupW / 4.5));
+                  const h1 = (num(d.allocate) / barMax) * 110;
+                  const h2 = (num(d.material_supplied) / barMax) * 110;
+                  const h3 = (num(d.total_installed) / barMax) * 110;
+                  const label = String(d.f_district || '').slice(0, 7);
+                  return (
+                    <g key={idx}>
+                      <rect x={gx} y={140 - h1} width={bw} height={Math.max(2, h1)} rx={2} fill="#2559bf" />
+                      <rect x={gx + bw + 2} y={140 - h2} width={bw} height={Math.max(2, h2)} rx={2} fill="#06b6d4" />
+                      <rect x={gx + (bw + 2) * 2} y={140 - h3} width={bw} height={Math.max(2, h3)} rx={2} fill="#10b981" />
+                      <text x={gx + bw * 1.5} y={156} textAnchor="middle" fontSize={9} fill="#475569">
+                        {label}
+                      </text>
+                    </g>
+                  );
+                })
+              )}
+            </svg>
+          </div>
+          <div className="up-kc-legend">
+            <span className="up-kc-legend-item">
+              <span className="up-kc-dot" style={{ background: '#2559bf' }} /> Allocate
+            </span>
+            <span className="up-kc-legend-item">
+              <span className="up-kc-dot" style={{ background: '#06b6d4' }} /> Supplied
+            </span>
+            <span className="up-kc-legend-item">
+              <span className="up-kc-dot" style={{ background: '#10b981' }} /> Installed
+            </span>
+          </div>
+        </div>
+
+        <div className="up-kc-chart-card">
+          <div className="up-kc-chart-head">
+            <h3 className="up-kc-chart-title">Equipment Readiness</h3>
+            <span className="up-kc-chart-sub">Pie / Donut Chart</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap', flex: 1 }}>
+            <svg viewBox="0 0 140 140" style={{ width: 148, height: 148, flexShrink: 0 }}>
+              <circle cx={70} cy={70} r={54} fill="none" stroke="#f1f5f9" strokeWidth={18} />
+              {donutSegments.map((s) => (
+                <circle
+                  key={s.label}
+                  cx={70}
+                  cy={70}
+                  r={s.radius}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={18}
+                  strokeDasharray={`${s.len} ${s.circumference - s.len}`}
+                  strokeDashoffset={-s.offset}
+                  transform="rotate(-90 70 70)"
+                />
+              ))}
+              <text x={70} y={66} textAnchor="middle" fontSize={18} fontWeight={800} fill="#0f172a">
+                {num(query.total_installed)}
+              </text>
+              <text x={70} y={82} textAnchor="middle" fontSize={10} fill="#64748b">
+                Installed
+              </text>
+            </svg>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {donutSegments.map((s) => (
+                <div key={s.label} className="up-kc-legend-item" style={{ justifyContent: 'space-between', minWidth: 135 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span className="up-kc-dot" style={{ background: s.color }} />
+                    {s.label}
+                  </span>
+                  <strong style={{ color: '#0f172a' }}>{s.value}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="up-kc-chart-card">
+          <div className="up-kc-chart-head">
+            <h3 className="up-kc-chart-title">Phase Installed vs Inspected</h3>
+            <span className="up-kc-chart-sub">Line Chart</span>
+          </div>
+          <div style={{ width: '100%', overflowX: 'auto' }}>
+            <svg viewBox="0 0 360 180" style={{ width: '100%', height: 180, display: 'block' }}>
+              {[0, 0.5, 1].map((t) => {
+                const y = 140 - t * 110;
+                return (
+                  <g key={t}>
+                    <line x1={26} y1={y} x2={348} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+                    <text x={4} y={y + 4} fontSize={9} fill="#64748b">
+                      {Math.round(phaseLine.maxVal * t)}
+                    </text>
+                  </g>
+                );
+              })}
+              {phaseLine.pts.length === 0 ? (
+                <text x={180} y={92} textAnchor="middle" fontSize={11} fill="#94a3b8">
+                  No phase data
+                </text>
+              ) : (
+                (() => {
+                  const step = 310 / Math.max(1, phaseLine.pts.length - 1);
+                  const polyA = phaseLine.pts
+                    .map((p, i) => `${32 + i * step},${140 - (p.installed / phaseLine.maxVal) * 110}`)
+                    .join(' ');
+                  const polyB = phaseLine.pts
+                    .map((p, i) => `${32 + i * step},${140 - (p.inspected / phaseLine.maxVal) * 110}`)
+                    .join(' ');
+                  return (
+                    <>
+                      <polyline fill="none" stroke="#2559bf" strokeWidth={2.4} points={polyA} />
+                      <polyline fill="none" stroke="#10b981" strokeWidth={2.2} strokeDasharray="4 2" points={polyB} />
+                      {phaseLine.pts.map((p, i) => {
+                        const cx = 32 + i * step;
+                        const cy = 140 - (p.installed / phaseLine.maxVal) * 110;
+                        return (
+                          <g key={`${p.label}-${i}`}>
+                            <circle cx={cx} cy={cy} r={3} fill="#2559bf" />
+                            <text x={cx} y={156} textAnchor="middle" fontSize={8.5} fill="#475569">
+                              {p.label}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </>
+                  );
+                })()
+              )}
+            </svg>
+          </div>
+          <div className="up-kc-legend">
+            <span className="up-kc-legend-item">
+              <span className="up-kc-dot" style={{ background: '#2559bf' }} /> Installed
+            </span>
+            <span className="up-kc-legend-item">
+              <span className="up-kc-dot" style={{ background: '#10b981' }} /> Inspected
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* 4 Bifurcation Tabs */}
