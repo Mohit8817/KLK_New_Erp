@@ -1,10 +1,53 @@
 import { JHARKHAND_MAIN_APIS } from '../../Main_Portal_APIS';
-import type { MainPortalFormFieldConfig, MainPortalModuleConfig } from '../mainPortalTypes';
+import type {
+  MainPortalDashboardTableColDef,
+  MainPortalFormFieldConfig,
+  MainPortalModuleConfig,
+} from '../mainPortalTypes';
 import {
   DEFAULT_MAIN_KPIS,
   JHARKHAND_DISTRICTS,
   STATUS_BADGE_MAP,
 } from './sharedHelpers';
+
+const jNum = (v: unknown) => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n.toLocaleString('en-IN') : '0';
+};
+
+const makeJhShlSummaryCols = (includeBlock = false): MainPortalDashboardTableColDef[] => [
+  { key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district || 'Unknown') },
+  ...(includeBlock
+    ? [{ key: 'block', header: 'Block', bold: true, getValue: (r: Record<string, any>) => String(r.block || 'Unknown') }]
+    : []),
+  { key: 'site_count', header: 'Sites', numeric: true, statusKey: 'total', getValue: (r) => jNum(r.site_count) },
+  { key: 'supply_done', header: 'Supply Done', numeric: true, color: '#0891b2', statusKey: 'supply-done', getValue: (r) => jNum(r.supply_done) },
+  { key: 'supply_not_done', header: 'Supply Pending', numeric: true, color: '#f59e0b', statusKey: 'supply-pending', getValue: (r) => jNum(r.supply_not_done) },
+  { key: 'installation_done', header: 'Installed', numeric: true, color: '#10b981', statusKey: 'installation-done', getValue: (r) => jNum(r.installation_done) },
+  { key: 'installation_not_done', header: 'Install Pending', numeric: true, color: '#f59e0b', statusKey: 'installation-pending', getValue: (r) => jNum(r.installation_not_done) },
+  { key: 'y1_cmc_done', header: 'Y1 CMC', numeric: true, statusKey: 'y1-cmc-done', getValue: (r) => jNum(r.y1_cmc_done) },
+  { key: 'y2_cmc_done', header: 'Y2 CMC', numeric: true, statusKey: 'y2-cmc-done', getValue: (r) => jNum(r.y2_cmc_done) },
+  { key: 'y3_cmc_done', header: 'Y3 CMC', numeric: true, statusKey: 'y3-cmc-done', getValue: (r) => jNum(r.y3_cmc_done) },
+  { key: 'y4_cmc_done', header: 'Y4 CMC', numeric: true, statusKey: 'y4-cmc-done', getValue: (r) => jNum(r.y4_cmc_done) },
+  { key: 'y5_cmc_done', header: 'Y5 CMC', numeric: true, statusKey: 'y5-cmc-done', getValue: (r) => jNum(r.y5_cmc_done) },
+];
+
+const makeJhSslSummaryCols = (
+  groupHeader: string,
+  getGroupVal: (r: Record<string, any>) => string
+): MainPortalDashboardTableColDef[] => [
+  { key: 'label', header: groupHeader, bold: true, getValue: (r) => getGroupVal(r) },
+  { key: 'site_count', header: 'Sites', numeric: true, statusKey: 'total', getValue: (r) => jNum(r.site_count) },
+  { key: 'wo_recieved', header: 'WO Recd', numeric: true, color: '#2563eb', statusKey: 'work-order-recieved', getValue: (r) => jNum(r.wo_recieved) },
+  { key: 'supply_done', header: 'Supplied', numeric: true, color: '#0891b2', statusKey: 'supplied', getValue: (r) => jNum(r.supply_done) },
+  { key: 'inspection_done', header: 'Mat. Inspect', numeric: true, statusKey: 'inspection-done', getValue: (r) => jNum(r.inspection_done) },
+  { key: 'installation_done', header: 'Installed', numeric: true, color: '#10b981', statusKey: 'installation-done', getValue: (r) => jNum(r.installation_done) },
+  { key: 'installation_not_done', header: 'Pending', numeric: true, color: '#f59e0b', statusKey: 'installation-not-done', getValue: (r) => jNum(r.installation_not_done) },
+  { key: 'installation_inspect', header: 'BREDA Inspect', numeric: true, color: '#7c3aed', statusKey: 'installation-inspection-done', getValue: (r) => jNum(r.installation_inspect) },
+  { key: 'pay_40', header: 'Pay 40%', numeric: true, statusKey: 'payment-40', getValue: (r) => jNum(r.pay_40) },
+  { key: 'pay_5', header: 'Pay 5%', numeric: true, statusKey: 'payment-5', getValue: (r) => jNum(r.pay_5) },
+  { key: 'pay_25', header: 'Pay 25%', numeric: true, statusKey: 'payment-25', getValue: (r) => jNum(r.pay_25) },
+];
 
 const YES_NO_OPTIONS = [
   { value: 'YES', label: 'YES' },
@@ -130,6 +173,91 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: 'View SHL Data', to: '/main-portal/jharkhand/shl/view', tone: 'secondary' },
       { label: 'Upload SHL Data', to: '/main-portal/jharkhand/shl/upload', tone: 'secondary' },
     ],
+    dashboard: {
+      totalKey: 'site_count',
+      doneKey: 'installation_done',
+      pendingKey: 'installation_not_done',
+      notice: (p, m) => {
+        const s = p?.summary ?? m;
+        const total = Number(s.site_count || 0);
+        const inst = Number(s.installation_done || 0);
+        const pct = total ? Math.round((inst / total) * 1000) / 10 : 0;
+        return `Jharkhand SHL execution overview: ${jNum(total)} sites across ${Array.isArray(p?.districts) ? p.districts.length : 0} districts and ${Array.isArray(p?.blocks) ? p.blocks.length : 0} blocks. ${jNum(s.supply_done)} supplied, ${jNum(inst)} (${pct}%) installed, ${jNum(s.y1_cmc_done)} Y1 CMC completed.`;
+      },
+      kpis: [
+        { key: 'site_count', label: 'Total Sites', tone: 'accent', unit: 'Sites', statusKey: 'total', getValue: (p, m) => jNum((p?.summary ?? m).site_count), getSub: () => 'All Jharkhand SHL Sites' },
+        { key: 'supply_done', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', statusKey: 'supply-done', getValue: (p, m) => jNum((p?.summary ?? m).supply_done), getSub: (p, m) => `${jNum((p?.summary ?? m).supply_not_done)} supply pending` },
+        { key: 'supply_not_done', label: 'Supply Pending', tone: 'amber', unit: 'Sites', statusKey: 'supply-pending', getValue: (p, m) => jNum((p?.summary ?? m).supply_not_done), getSub: () => 'Material supply pending' },
+        { key: 'installation_done', label: 'Installed Sites', tone: 'emerald', unit: 'Sites', statusKey: 'installation-done', getValue: (p, m) => jNum((p?.summary ?? m).installation_done), getSub: (p, m) => `${jNum((p?.summary ?? m).installation_not_done)} install pending` },
+        { key: 'installation_not_done', label: 'Install Pending', tone: 'amber', unit: 'Sites', statusKey: 'installation-pending', getValue: (p, m) => jNum((p?.summary ?? m).installation_not_done), getSub: () => 'Installation awaiting' },
+        { key: 'y1_cmc_done', label: 'Y1 CMC Done', tone: 'violet', unit: 'Sites', statusKey: 'y1-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y1_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y1_cmc_not_done)} Y1 pending` },
+        { key: 'y2_cmc_done', label: 'Y2 CMC Done', tone: 'cyan', unit: 'Sites', statusKey: 'y2-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y2_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y2_cmc_not_done)} Y2 pending` },
+        { key: 'y3_cmc_done', label: 'Y3 CMC Done', tone: 'emerald', unit: 'Sites', statusKey: 'y3-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y3_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y3_cmc_not_done)} Y3 pending` },
+        { key: 'y4_cmc_done', label: 'Y4 CMC Done', tone: 'amber', unit: 'Sites', statusKey: 'y4-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y4_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y4_cmc_not_done)} Y4 pending` },
+        { key: 'y5_cmc_done', label: 'Y5 CMC Done', tone: 'pink', unit: 'Sites', statusKey: 'y5-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y5_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y5_cmc_not_done)} Y5 pending` },
+      ],
+      charts: [
+        {
+          key: 'jh-shl-dist-bar',
+          type: 'bar',
+          title: 'District Wise SHL Progress',
+          dataKey: 'districts',
+          maxItems: 15,
+          getLabel: (r) => String(r.district || 'Unknown'),
+          series: [
+            { key: 'installation_done', label: 'Installed Sites', color: '#10b981' },
+            { key: 'site_count', label: 'Allocated Sites', color: '#2563eb' },
+          ],
+        },
+        {
+          key: 'jh-shl-donut',
+          type: 'donut',
+          title: 'SHL Installation Status',
+          centerLabel: 'Sites',
+          getCenterValue: (p, m) => Number((p?.summary ?? m).site_count || 0),
+          segments: [
+            { label: 'Installed', color: '#10b981', statusKey: 'installation-done', getValue: (p, m) => Number((p?.summary ?? m).installation_done || 0) },
+            { label: 'Install Pending', color: '#f59e0b', statusKey: 'installation-pending', getValue: (p, m) => Number((p?.summary ?? m).installation_not_done || 0) },
+            { label: 'Supply Pending', color: '#ef4444', statusKey: 'supply-pending', getValue: (p, m) => Number((p?.summary ?? m).supply_not_done || 0) },
+          ],
+        },
+      ],
+      milestones: [
+        { label: '1. Total SHL Sites', color: '#2563eb', statusKey: 'total', getValue: (p, m) => Number((p?.summary ?? m).site_count || 0), getTotal: (p, m) => Number((p?.summary ?? m).site_count || 1) },
+        { label: '2. Material Supplied', color: '#0891b2', statusKey: 'supply-done', getValue: (p, m) => Number((p?.summary ?? m).supply_done || 0), getTotal: (p, m) => Number((p?.summary ?? m).site_count || 1) },
+        { label: '3. Installed Sites', color: '#10b981', statusKey: 'installation-done', getValue: (p, m) => Number((p?.summary ?? m).installation_done || 0), getTotal: (p, m) => Number((p?.summary ?? m).site_count || 1) },
+        { label: '4. Y1 CMC Complete', color: '#7c3aed', statusKey: 'y1-cmc-done', getValue: (p, m) => Number((p?.summary ?? m).y1_cmc_done || 0), getTotal: (p, m) => Number((p?.summary ?? m).site_count || 1) },
+        { label: '5. Y2 CMC Complete', color: '#0891b2', statusKey: 'y2-cmc-done', getValue: (p, m) => Number((p?.summary ?? m).y2_cmc_done || 0), getTotal: (p, m) => Number((p?.summary ?? m).site_count || 1) },
+        { label: '6. Y3 CMC Complete', color: '#10b981', statusKey: 'y3-cmc-done', getValue: (p, m) => Number((p?.summary ?? m).y3_cmc_done || 0), getTotal: (p, m) => Number((p?.summary ?? m).site_count || 1) },
+      ],
+      tableSections: [
+        {
+          id: 'jh-shl-districts',
+          eyebrow: 'Geographic Breakdown',
+          searchPlaceholder: 'Search district…',
+          tabs: [
+            {
+              key: 'district',
+              label: 'District Wise Summary',
+              title: 'District Wise Summary',
+              dataKey: 'districts',
+              drillMode: 'district',
+              getDrillValue: (r) => String(r.district || 'Unknown'),
+              columns: makeJhShlSummaryCols(false),
+            },
+            {
+              key: 'block',
+              label: 'Block Wise Summary',
+              title: 'Block Wise Summary',
+              dataKey: 'blocks',
+              drillMode: 'block',
+              getDrillValue: (r) => String(r.block || 'Unknown'),
+              columns: makeJhShlSummaryCols(true),
+            },
+          ],
+        },
+      ],
+    },
     table: { columns: JHARKHAND_SHL_COLUMNS },
   },
   'jharkhand.dashboard.ssl': {
@@ -148,7 +276,115 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add SSL Data', to: '/main-portal/jharkhand/ssl/add', tone: 'primary' },
       { label: 'View SSL Data', to: '/main-portal/jharkhand/ssl/view', tone: 'secondary' },
       { label: 'Filter SSL Data', to: '/main-portal/jharkhand/ssl/filter', tone: 'secondary' },
+      { label: 'Upload Data', to: '/main-portal/jharkhand/ssl/upload', tone: 'secondary' },
     ],
+    dashboard: {
+      totalKey: 'site_count',
+      doneKey: 'installation_done',
+      pendingKey: 'installation_not_done',
+      notice: (p, m) => {
+        const s = p?.query ?? m;
+        const total = Number(s.site_count || 0);
+        const inst = Number(s.installation_done || 0);
+        const pct = total ? Math.round((inst / total) * 1000) / 10 : 0;
+        return `Jharkhand SSL execution overview: ${jNum(total)} sites, ${jNum(s.wo_recieved)} work orders received, ${jNum(s.supply_done)} supplied, ${jNum(inst)} (${pct}%) installed, and ${jNum(s.installation_inspect)} BREDA inspected.`;
+      },
+      kpis: [
+        { key: 'site_count', label: 'Total Sites', tone: 'accent', unit: 'Sites', statusKey: 'total', getValue: (p, m) => jNum((p?.query ?? m).site_count), getSub: () => 'All Jharkhand SSL Sites' },
+        { key: 'wo_recieved', label: 'WO Received', tone: 'cyan', unit: 'Sites', statusKey: 'work-order-recieved', getValue: (p, m) => jNum((p?.query ?? m).wo_recieved), getSub: (p, m) => `${jNum((p?.query ?? m).wo_not_recieved)} WO pending` },
+        { key: 'supply_done', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', statusKey: 'supplied', getValue: (p, m) => jNum((p?.query ?? m).supply_done), getSub: (p, m) => `${jNum((p?.query ?? m).supply_not_done)} supply pending` },
+        { key: 'supply_not_done', label: 'Supply Pending', tone: 'amber', unit: 'Sites', statusKey: 'not-supplied', getValue: (p, m) => jNum((p?.query ?? m).supply_not_done), getSub: () => 'Material supply pending' },
+        { key: 'inspection_done', label: 'Material Inspected', tone: 'violet', unit: 'Sites', statusKey: 'inspection-done', getValue: (p, m) => jNum((p?.query ?? m).inspection_done), getSub: (p, m) => `${jNum((p?.query ?? m).inspection_not_done)} pending` },
+        { key: 'installation_done', label: 'Installed Sites', tone: 'emerald', unit: 'Sites', statusKey: 'installation-done', getValue: (p, m) => jNum((p?.query ?? m).installation_done), getSub: (p, m) => `${jNum((p?.query ?? m).installation_not_done)} install pending` },
+        { key: 'installation_not_done', label: 'Install Pending', tone: 'amber', unit: 'Sites', statusKey: 'installation-not-done', getValue: (p, m) => jNum((p?.query ?? m).installation_not_done), getSub: () => 'Installation pending' },
+        { key: 'installation_inspect', label: 'BREDA Inspected', tone: 'emerald', unit: 'Sites', statusKey: 'installation-inspection-done', getValue: (p, m) => jNum((p?.query ?? m).installation_inspect), getSub: (p, m) => `${jNum((p?.query ?? m).installation_not_inspect)} pending` },
+        { key: 'pay_40', label: '40% Pay Done', tone: 'cyan', unit: 'Sites', statusKey: 'payment-40', getValue: (p, m) => jNum((p?.query ?? m).pay_40), getSub: (p, m) => `${jNum((p?.query ?? m).pay_not_40)} pending` },
+        { key: 'pay_5', label: '5% Pay Done', tone: 'violet', unit: 'Sites', statusKey: 'payment-5', getValue: (p, m) => jNum((p?.query ?? m).pay_5), getSub: (p, m) => `${jNum((p?.query ?? m).pay_not_5)} pending` },
+        { key: 'pay_25', label: '25% Pay Done', tone: 'emerald', unit: 'Sites', statusKey: 'payment-25', getValue: (p, m) => jNum((p?.query ?? m).pay_25), getSub: (p, m) => `${jNum((p?.query ?? m).pay_not_25)} pending` },
+        { key: 'amc_1st_6', label: 'AMC 1st Done', tone: 'accent', unit: 'Sites', statusKey: 'amc-1st-6', getValue: (p, m) => jNum((p?.query ?? m).amc_1st_6), getSub: (p, m) => `${jNum((p?.query ?? m).amc_not_1st_6)} pending` },
+      ],
+      charts: [
+        {
+          key: 'jh-ssl-dist-bar',
+          type: 'bar',
+          title: 'District Wise SSL Progress',
+          dataKey: 'districts',
+          maxItems: 15,
+          getLabel: (r) => String(r.district || 'Unknown'),
+          series: [
+            { key: 'installation_done', label: 'Installed Sites', color: '#10b981' },
+            { key: 'site_count', label: 'Allocated Sites', color: '#2563eb' },
+          ],
+        },
+        {
+          key: 'jh-ssl-donut',
+          type: 'donut',
+          title: 'SSL Installation Status',
+          centerLabel: 'Sites',
+          getCenterValue: (p, m) => Number((p?.query ?? m).site_count || 0),
+          segments: [
+            { label: 'Installed', color: '#10b981', statusKey: 'installation-done', getValue: (p, m) => Number((p?.query ?? m).installation_done || 0) },
+            { label: 'Pending', color: '#f59e0b', statusKey: 'installation-not-done', getValue: (p, m) => Number((p?.query ?? m).installation_not_done || 0) },
+            { label: 'BREDA Pending', color: '#ef4444', statusKey: 'installation-inspection-not-done', getValue: (p, m) => Number((p?.query ?? m).installation_not_inspect || 0) },
+          ],
+        },
+      ],
+      milestones: [
+        { label: '1. Work Order Received', color: '#2563eb', statusKey: 'work-order-recieved', getValue: (p, m) => Number((p?.query ?? m).wo_recieved || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+        { label: '2. Material Supplied', color: '#0891b2', statusKey: 'supplied', getValue: (p, m) => Number((p?.query ?? m).supply_done || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+        { label: '3. Material Inspection', color: '#7c3aed', statusKey: 'inspection-done', getValue: (p, m) => Number((p?.query ?? m).inspection_done || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+        { label: '4. Installation Done', color: '#10b981', statusKey: 'installation-done', getValue: (p, m) => Number((p?.query ?? m).installation_done || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+        { label: '5. BREDA Inspected', color: '#db2777', statusKey: 'installation-inspection-done', getValue: (p, m) => Number((p?.query ?? m).installation_inspect || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+        { label: '6. Payment 40% Done', color: '#10b981', statusKey: 'payment-40', getValue: (p, m) => Number((p?.query ?? m).pay_40 || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+        { label: '7. Payment 5% Done', color: '#0891b2', statusKey: 'payment-5', getValue: (p, m) => Number((p?.query ?? m).pay_5 || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+        { label: '8. Payment 25% Done', color: '#2563eb', statusKey: 'payment-25', getValue: (p, m) => Number((p?.query ?? m).pay_25 || 0), getTotal: (p, m) => Number((p?.query ?? m).site_count || 1) },
+      ],
+      tableSections: [
+        {
+          id: 'jh-ssl-breakdown',
+          eyebrow: 'Execution & Billing Breakdown',
+          searchPlaceholder: 'Search district, block, phase, vendor…',
+          tabs: [
+            {
+              key: 'district',
+              label: 'District Wise',
+              title: 'District Wise Summary',
+              dataKey: 'districts',
+              drillMode: 'district',
+              getDrillValue: (r) => String(r.district || 'Unknown'),
+              columns: makeJhSslSummaryCols('District', (r) => String(r.district || 'Unknown')),
+            },
+            {
+              key: 'block',
+              label: 'Block Wise',
+              title: 'Block Wise Summary',
+              dataKey: 'blocks',
+              drillMode: 'block',
+              getDrillValue: (r) => String(r.block || 'Unknown'),
+              columns: makeJhSslSummaryCols('Block', (r) => String(r.block || 'Unknown')),
+            },
+            {
+              key: 'phase',
+              label: 'Phase Wise',
+              title: 'Phase Wise Summary',
+              dataKey: 'phases',
+              drillMode: 'phase',
+              getDrillValue: (r) => String(r.phase || 'Unknown'),
+              columns: makeJhSslSummaryCols('Phase', (r) => String(r.phase || 'Unknown')),
+            },
+            {
+              key: 'vendor',
+              label: 'Vendor Wise',
+              title: 'Vendor Wise Summary',
+              dataKey: 'vendors',
+              drillMode: 'vendor',
+              getDrillValue: (r) => String(r.installed_by || r.vendor || 'Unassigned'),
+              columns: makeJhSslSummaryCols('Vendor (Installed By)', (r) => String(r.installed_by || r.vendor || 'Unassigned')),
+            },
+          ],
+        },
+      ],
+    },
     table: { columns: JHARKHAND_SSL_COLUMNS },
   },
 

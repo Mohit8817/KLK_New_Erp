@@ -725,9 +725,107 @@ const UP_KUSUM_B_FILTER_COLUMNS: MainPortalColumnConfig[] = [
   { key: 'boring_dym', header: 'Boring Dym', keys: ['boring_dym'] },
 ];
 
+const dNum = (v: unknown) => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+const dDec = (v: unknown) =>
+  dNum(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dInr = (v: unknown) => {
+  const n = dNum(v);
+  if (n >= 1e7) return `₹${(n / 1e7).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr`;
+  if (n >= 1e5) return `₹${(n / 1e5).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L`;
+  return `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+};
+
+const makeUpSslCols = (pending: boolean) => [
+  { key: 'district', header: 'District', bold: true, getValue: (r: Record<string, any>) => String(r.district || 'Unknown') },
+  { key: 'site_count', header: 'Total Target', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.site_count) },
+  { key: 'supply', header: 'Total supply', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.supply_not_done : r.supply_done) },
+  { key: 'install', header: 'Total Installed', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.installation_not_done : r.installation_done) },
+  { key: 'pay_85', header: '85% Payment Recieved', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.pay_not_85 : r.pay_85) },
+  { key: 'amc1', header: 'AMC 1st Recieved', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.amc_not_1 : r.amc1) },
+  { key: 'amc2', header: 'AMC 2nd Recieved', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.amc_not_2 : r.amc2) },
+  { key: 'amc3', header: 'AMC 3rd Recieved', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.amc_not_3 : r.amc3) },
+  { key: 'amc4', header: 'AMC 4th Recieved', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.amc_not_4 : r.amc4) },
+  { key: 'amc5', header: 'AMC 5th Recieved', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.amc_not_5 : r.amc5) },
+  { key: 'amc_visit', header: 'AMC Visit Done', numeric: true, getValue: (r: Record<string, any>) => dNum(pending ? r.amc_pending : r.amc_visit) },
+];
+
+const makeKusumBCols = (labelHeader: string, getLabel: (r: Record<string, any>) => string) => [
+  { key: 'group', header: labelHeader, bold: true, getValue: getLabel },
+  { key: 'allocate', header: 'Total allocation', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.allocate ?? r.site_count) },
+  { key: 'material_supplied', header: 'Material Supplied', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_supplied) },
+  { key: 'not_supplied', header: 'Pending Supplied', numeric: true, getValue: (r: Record<string, any>) => dNum(r.not_supplied) },
+  { key: 'total_installed', header: 'Total Installed', numeric: true, getValue: (r: Record<string, any>) => dNum(r.total_installed) },
+  { key: 'pending_installed', header: 'Pending Installation', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pending_installed) },
+  { key: 'inspect_done', header: 'Inspection Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.inspect_done) },
+  { key: 'pending_inspection', header: 'Inspection Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pending_inspection) },
+  { key: 'pay40', header: '40 %Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay40) },
+  { key: 'notpay40', header: '40% Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay40) },
+  { key: 'pay35', header: '35% Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay35) },
+  { key: 'notpay35', header: '35% Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay35) },
+  { key: 'pay15', header: '15% Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay15) },
+  { key: 'notpay15', header: '15% Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay15) },
+  { key: 'pay10', header: '10 %Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay10) },
+  { key: 'notpay10', header: '10% Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay10) },
+  { key: 'data_upload_scada', header: 'Data Upload Scada', numeric: true, getValue: (r: Record<string, any>) => dNum(r.data_upload_scada) },
+  { key: 'data_pending_scada', header: 'Data Pending Scada', numeric: true, getValue: (r: Record<string, any>) => dNum(r.data_pending_scada) },
+];
+
+const makeKusumCCols = (labelHeader: string, getLabel: (r: Record<string, any>) => string, includeSlips = false) => [
+  { key: 'group', header: labelHeader, bold: true, getValue: getLabel },
+  { key: 'allocate', header: 'Total Sites', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.allocate) },
+  { key: 'material_supplied', header: 'Material Supplied', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_supplied) },
+  { key: 'not_supplied', header: 'Pending Supplied', numeric: true, getValue: (r: Record<string, any>) => dNum(r.not_supplied) },
+  { key: 'total_installed', header: 'Total Installed', numeric: true, getValue: (r: Record<string, any>) => dNum(r.total_installed) },
+  { key: 'pending_installed', header: 'Pending Installation', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pending_installed) },
+  { key: 'inspect_done', header: 'Inspection Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.inspect_done) },
+  { key: 'pending_inspection', header: 'Inspection Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pending_inspection) },
+  ...(includeSlips
+    ? [
+        { key: 'net_metering_slip_done', header: 'Net Metering Slip Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.net_metering_slip_done) },
+        { key: 'net_metering_slip_pending', header: 'Net Metering Slip Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.net_metering_slip_pending) },
+        { key: 'sealing_slip_done', header: 'Sealing Slip Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.sealing_slip_done) },
+        { key: 'sealing_slip_pending', header: 'Sealing Slip Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.sealing_slip_pending) },
+      ]
+    : []),
+  { key: 'mt_bos_done', header: 'BOS Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.mt_bos_done) },
+  { key: 'mt_bos_pending', header: 'BOS Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.mt_bos_pending) },
+  { key: 'vfd_done', header: 'VFD Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.vfd_done) },
+  { key: 'vfd_pending', header: 'VFD Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.vfd_pending) },
+  { key: 'mt_inverter_done', header: 'Inverter Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.mt_inverter_done) },
+  { key: 'mt_inverter_pending', header: 'Inverter Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.mt_inverter_pending) },
+  { key: 'mt_structure_done', header: 'Structure Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.mt_structure_done) },
+  { key: 'mt_structure_pending', header: 'Structure Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.mt_structure_pending) },
+  { key: 'pay1', header: '70% Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay1) },
+  { key: 'notpay1', header: '70% Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay1) },
+  { key: 'pay2', header: '15% Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay2) },
+  { key: 'notpay2', header: '15% Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay2) },
+  { key: 'pay3', header: 'AMC-1 Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay3) },
+  { key: 'notpay3', header: 'AMC-1 Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay3) },
+  { key: 'pay4', header: 'AMC-2 Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay4) },
+  { key: 'notpay4', header: 'AMC-2 Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay4) },
+  { key: 'pay5', header: 'AMC-3 Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay5) },
+  { key: 'notpay5', header: 'AMC-3 Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay5) },
+  { key: 'pay6', header: 'AMC-4 Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay6) },
+  { key: 'notpay6', header: 'AMC-4 Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay6) },
+  { key: 'pay7', header: 'AMC-5 Payment Done', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pay7) },
+  { key: 'notpay7', header: 'AMC-5 Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.notpay7) },
+];
+
+const makeRescoOpsCols = (labelHeader: string, getLabel: (r: Record<string, any>) => string) => [
+  { key: 'group', header: labelHeader, bold: true, getValue: getLabel },
+  { key: 'installed', header: 'Installed', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.installed) },
+  { key: 'material_done', header: 'Material Supplied', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_done) },
+  { key: 'material_pending', header: 'Material Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_pending) },
+  { key: 'doc_submit', header: 'DOC Submit', numeric: true, getValue: (r: Record<string, any>) => dNum(r.doc_submit) },
+  { key: 'doc_pending', header: 'DOC Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.doc_pending) },
+];
+
 export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
   // ═══════════════════════════════════════════════════════════════════════════
-  // 1. DASHBOARDS (9)
+  // 1. DASHBOARDS (Config-Driven Single Dashboard Template)
   // ═══════════════════════════════════════════════════════════════════════════
   'up.dashboard.ssl': {
     key: 'up.dashboard.ssl',
@@ -744,6 +842,33 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add SSL Data', to: '/main-portal/up/ssl/add', tone: 'primary' },
       { label: 'View SSL Data', to: '/main-portal/up/ssl/view', tone: 'secondary' },
     ],
+    dashboard: {
+      totalKey: 'site_count',
+      doneKey: 'installation_done',
+      pendingKey: 'installation_not_done',
+      kpis: [
+        { key: 'site_count', label: 'Total Target', tone: 'accent', unit: 'Sites', getValue: (_p, m) => dNum(m.site_count), getSub: () => 'All UP SSL Sites', route: '/main-portal/up/ssl/view' },
+        { key: 'supply_done', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.supply_done), getSub: (_p, m) => `${dNum(m.supply_not_done)} supply pending` },
+        { key: 'supply_not_done', label: 'Supply Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.supply_not_done), getSub: () => 'Material supply awaiting' },
+        { key: 'installation_done', label: 'Installed Sites', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.installation_done), getSub: (_p, m) => `${dNum(m.installation_not_done)} install pending` },
+        { key: 'installation_not_done', label: 'Install Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.installation_not_done), getSub: () => 'Installation awaiting' },
+        { key: 'pay_85', label: '85% Pay Received', tone: 'violet', unit: 'Sites', getValue: (_p, m) => dNum(m.pay_85), getSub: (_p, m) => `${dNum(m.pay_not_85)} pending` },
+        { key: 'pay_not_85', label: '85% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.pay_not_85), getSub: () => '85% payment awaiting' },
+        { key: 'amc_visit', label: 'AMC Visits Done', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.amc_visit), getSub: (_p, m) => `${dNum(m.amc_pending)} pending` },
+        { key: 'amc_pending', label: 'AMC Visits Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.amc_pending), getSub: () => 'AMC visits awaiting' },
+      ],
+      tableSections: [
+        {
+          id: 'up-ssl-districts',
+          eyebrow: 'District Breakdown',
+          searchPlaceholder: 'Search district…',
+          tabs: [
+            { key: 'progress', label: 'District Wise Progress', title: 'District Wise Progress', dataKey: 'districts', columns: makeUpSslCols(false) },
+            { key: 'pendencies', label: 'District Wise Pendences', title: 'District Wise Pendences', dataKey: 'districts', columns: makeUpSslCols(true) },
+          ],
+        },
+      ],
+    },
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
   'up.dashboard.kusum-b': {
@@ -761,6 +886,82 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add Kusum B', to: '/main-portal/up/swp/kusum-b/add', tone: 'primary' },
       { label: 'View Kusum B', to: '/main-portal/up/swp/kusum-b/view', tone: 'secondary' },
     ],
+    dashboard: {
+      totalKey: 'jk_count',
+      doneKey: 'total_install',
+      pendingKey: 'total_not_install',
+      notice: (_p, m) => `Kusum B installation tracking is live. ${dNum(m.jk_count ?? m.allocate)} total sites, survey done ${dNum(m.surveydone ?? m.survey_done)}.`,
+      kpis: [
+        { key: 'jk_count', label: 'Total Sites', tone: 'accent', unit: 'Sites', getValue: (_p, m) => dNum(m.jk_count ?? m.allocate), getSub: () => 'All Kusum B Sites', route: '/main-portal/up/swp/kusum-b/view' },
+        { key: 'material_supply', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.material_supply ?? m.material_supplied), getSub: (_p, m) => `${dNum(m.material_not_supply ?? m.not_supplied)} pending` },
+        { key: 'material_not_supply', label: 'Supply Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.material_not_supply ?? m.not_supplied), getSub: () => 'Material supply pending' },
+        { key: 'total_install', label: 'Total Installed', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.total_install ?? m.total_installed), getSub: (_p, m) => `${dNum(m.total_not_install ?? m.pending_installed)} pending` },
+        { key: 'total_not_install', label: 'Install Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.total_not_install ?? m.pending_installed), getSub: () => 'Installation awaiting' },
+        { key: 'file_submit', label: 'JCR Submitted', tone: 'violet', unit: 'Sites', getValue: (_p, m) => dNum(m.file_submit), getSub: (_p, m) => `${dNum(m.file_not_submit)} pending` },
+        { key: 'file_not_submit', label: 'JCR Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.file_not_submit), getSub: () => 'JCR awaiting' },
+        { key: 'pay40', label: '40% Pay Done', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.pay40), getSub: (_p, m) => `${dNum(m.notpay40)} pending` },
+        { key: 'notpay40', label: '40% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.notpay40), getSub: () => '40% tranche pending' },
+        { key: 'pay35', label: '35% Pay Done', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.pay35), getSub: (_p, m) => `${dNum(m.notpay35)} pending` },
+        { key: 'notpay35', label: '35% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.notpay35), getSub: () => '35% tranche pending' },
+        { key: 'pay15', label: '15% Pay Done', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.pay15), getSub: (_p, m) => `${dNum(m.notpay15)} pending` },
+        { key: 'notpay15', label: '15% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.notpay15), getSub: () => '15% tranche pending' },
+        { key: 'pay10', label: '10% Pay Done', tone: 'violet', unit: 'Sites', getValue: (_p, m) => dNum(m.pay10), getSub: (_p, m) => `${dNum(m.notpay10)} pending` },
+        { key: 'notpay10', label: '10% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.notpay10), getSub: () => '10% tranche pending' },
+        { key: 'scada_data', label: 'SCADA Done', tone: 'accent', unit: 'Sites', getValue: (_p, m) => dNum(m.scada_data ?? m.data_upload_scada), getSub: (_p, m) => `${dNum(m.scada_pending ?? m.data_pending_scada)} pending` },
+        { key: 'scada_pending', label: 'SCADA Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.scada_pending ?? m.data_pending_scada), getSub: () => 'SCADA upload awaiting' },
+      ],
+      charts: [
+        {
+          key: 'kb-bar',
+          type: 'bar',
+          title: 'District Wise Progress',
+          dataKey: 'districtwise',
+          getLabel: (r) => String(r.installation_dsitrict ?? r.district ?? ''),
+          series: [
+            { key: 'allocate', label: 'Allocated', color: '#2559bf' },
+            { key: 'material_supplied', label: 'Supplied', color: '#06b6d4' },
+            { key: 'total_installed', label: 'Installed', color: '#10b981' },
+          ],
+        },
+        {
+          key: 'kb-donut',
+          type: 'donut',
+          title: 'Execution & SCADA Share',
+          centerLabel: 'Sites',
+          getCenterValue: (_p, m) => dNum(m.jk_count ?? m.allocate),
+          segments: [
+            { label: 'Supplied', color: '#2559bf', getValue: (_p, m) => dNum(m.material_supply ?? m.material_supplied) },
+            { label: 'Installed', color: '#10b981', getValue: (_p, m) => dNum(m.total_install ?? m.total_installed) },
+            { label: 'JCR Submit', color: '#06b6d4', getValue: (_p, m) => dNum(m.file_submit) },
+            { label: 'SCADA Done', color: '#f59e0b', getValue: (_p, m) => dNum(m.scada_data ?? m.data_upload_scada) },
+          ],
+        },
+        {
+          key: 'kb-line',
+          type: 'line',
+          title: 'Phase Allocation vs 40% Pay',
+          dataKey: 'phasewise',
+          fallbackDataKey: 'capacity',
+          getLabel: (r, idx) => String(r.phase ?? r.pump_capacity ?? `#${idx + 1}`),
+          series: [
+            { key: 'allocate', label: 'Allocated', color: '#2559bf', getValue: (r) => dNum(r.allocate ?? r.pump_count) },
+            { key: 'pay40', label: '40% Pay Done', color: '#10b981', dashed: true },
+          ],
+        },
+      ],
+      tableSections: [
+        {
+          id: 'up-kb-bifurcation',
+          eyebrow: 'Bifurcation',
+          searchPlaceholder: 'Search vendor, district, phase…',
+          tabs: [
+            { key: 'vendor', label: 'Vendor Wise Bifurcation', title: 'Vendor Wise Bifurcation', dataKey: 'vendorwise', fallbackDataKey: 'vendors', columns: makeKusumBCols('Vendor', (r) => String(r.vendor ?? r.vendor_name ?? 'NA')) },
+            { key: 'district', label: 'District Wise Bifurcation', title: 'District Wise Bifurcation', dataKey: 'districtwise', fallbackDataKey: 'districts', columns: makeKusumBCols('District', (r) => String(r.installation_dsitrict ?? r.district ?? 'NA')) },
+            { key: 'phase', label: 'Phase Wise Bifurcation', title: 'Phase Wise Bifurcation', dataKey: 'phasewise', fallbackDataKey: 'phases', columns: makeKusumBCols('Phase', (r) => String(r.phase ?? 'NA')) },
+          ],
+        },
+      ],
+    },
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
   'up.dashboard.kusum-c': {
@@ -778,6 +979,82 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add Kusum C', to: '/main-portal/up/swp/kusum-c/add', tone: 'primary' },
       { label: 'View Kusum C', to: '/main-portal/up/swp/kusum-c/view', tone: 'secondary' },
     ],
+    dashboard: {
+      totalKey: 'allocate',
+      doneKey: 'total_installed',
+      pendingKey: 'pending_installed',
+      notice: (_p, m) => `Kusum C feeder & pump tracking is live. ${dNum(m.allocate)} allocated sites, survey done ${dNum(m.sd_survey_done)}.`,
+      kpis: [
+        { key: 'allocate', label: 'Allocate', tone: 'accent', unit: 'Sites', getValue: (_p, m) => dNum(m.allocate), getSub: () => 'Total Allocated', route: '/main-portal/up/swp/kusum-c/view' },
+        { key: 'material_supplied', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.material_supplied), getSub: (_p, m) => `${dNum(m.not_supplied)} pending` },
+        { key: 'not_supplied', label: 'Supply Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.not_supplied), getSub: () => 'Material supply pending' },
+        { key: 'total_installed', label: 'Total Installed', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.total_installed), getSub: (_p, m) => `${dNum(m.pending_installed)} pending` },
+        { key: 'pending_installed', label: 'Install Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.pending_installed), getSub: () => 'Installation pending' },
+        { key: 'file_submit', label: 'Docs Submitted', tone: 'violet', unit: 'Sites', getValue: (_p, m) => dNum(m.file_submit), getSub: (_p, m) => `${dNum(m.file_not_submit)} pending` },
+        { key: 'net_metering', label: 'Net Metering Done', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.net_metering_slip_done), getSub: (_p, m) => `${dNum(m.net_metering_slip_pending)} pending` },
+        { key: 'sealing_slip', label: 'Sealing Slip Done', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.sealing_slip_done), getSub: (_p, m) => `${dNum(m.sealing_slip_pending)} pending` },
+        { key: 'bos', label: 'BOS Done', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.mt_bos_done), getSub: (_p, m) => `${dNum(m.mt_bos_pending)} pending` },
+        { key: 'vfd', label: 'VFD Done', tone: 'violet', unit: 'Sites', getValue: (_p, m) => dNum(m.vfd_done), getSub: (_p, m) => `${dNum(m.vfd_pending)} pending` },
+        { key: 'inverter', label: 'Inverter Done', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.mt_inverter_done), getSub: (_p, m) => `${dNum(m.mt_inverter_pending)} pending` },
+        { key: 'structure', label: 'Structure Done', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.mt_structure_done), getSub: (_p, m) => `${dNum(m.mt_structure_pending)} pending` },
+        { key: 'pay1', label: '70% Pay Done', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.pay1), getSub: (_p, m) => `${dNum(m.notpay1)} pending` },
+        { key: 'notpay1', label: '70% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.notpay1), getSub: () => '70% payment awaiting' },
+        { key: 'pay2', label: '15% Pay Done', tone: 'accent', unit: 'Sites', getValue: (_p, m) => dNum(m.pay2), getSub: (_p, m) => `${dNum(m.notpay2)} pending` },
+        { key: 'notpay2', label: '15% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.notpay2), getSub: () => '15% payment awaiting' },
+      ],
+      charts: [
+        {
+          key: 'kc-bar',
+          type: 'bar',
+          title: 'District Wise Progress',
+          dataKey: 'districtwise',
+          filterEmptyLabel: true,
+          getLabel: (r) => String(r.f_district ?? ''),
+          series: [
+            { key: 'allocate', label: 'Allocate', color: '#2559bf' },
+            { key: 'material_supplied', label: 'Supplied', color: '#06b6d4' },
+            { key: 'total_installed', label: 'Installed', color: '#10b981' },
+          ],
+        },
+        {
+          key: 'kc-donut',
+          type: 'donut',
+          title: 'Equipment Readiness',
+          centerLabel: 'Installed',
+          getCenterValue: (_p, m) => dNum(m.total_installed),
+          segments: [
+            { label: 'BOS Done', color: '#2559bf', getValue: (_p, m) => dNum(m.mt_bos_done) },
+            { label: 'VFD Done', color: '#06b6d4', getValue: (_p, m) => dNum(m.vfd_done) },
+            { label: 'Inverter Done', color: '#10b981', getValue: (_p, m) => dNum(m.mt_inverter_done) },
+            { label: 'Structure Done', color: '#f59e0b', getValue: (_p, m) => dNum(m.mt_structure_done) },
+          ],
+        },
+        {
+          key: 'kc-line',
+          type: 'line',
+          title: 'Phase Installed vs Inspected',
+          dataKey: 'phasewise',
+          getLabel: (r, idx) => String(r.phase ?? `#${idx + 1}`),
+          series: [
+            { key: 'total_installed', label: 'Installed', color: '#2559bf' },
+            { key: 'inspect_done', label: 'Inspected', color: '#10b981', dashed: true },
+          ],
+        },
+      ],
+      tableSections: [
+        {
+          id: 'up-kc-bifurcation',
+          eyebrow: 'Bifurcation',
+          searchPlaceholder: 'Search vendor, district, phase, KC…',
+          tabs: [
+            { key: 'vendor', label: 'Vendor Wise Bifurcation', title: 'Vendor Wise Bifurcation', dataKey: 'vendorwise', columns: makeKusumCCols('Vendor', (r) => String(r.c_contractor_name ?? 'NA')) },
+            { key: 'district', label: 'District Wise Bifurcation', title: 'District Wise Bifurcation', dataKey: 'districtwise', columns: makeKusumCCols('District', (r) => String(r.f_district || 'NA')) },
+            { key: 'phase', label: 'Phase Wise Bifurcation', title: 'Phase Wise Bifurcation', dataKey: 'phasewise', columns: makeKusumCCols('Phase', (r) => String(r.phase || 'NA')) },
+            { key: 'kc', label: 'Data Bifurcation KC Wise', title: 'Data Bifurcation KC Wise', dataKey: 'kcwise', columns: makeKusumCCols('KC Wise', (r) => String(r.kc_wise || 'NA'), true) },
+          ],
+        },
+      ],
+    },
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
   'up.dashboard.srlm-srt': {
@@ -803,7 +1080,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     stateLabel: 'Uttar Pradesh',
     category: 'Dashboard',
     title: 'UP Resco Dashboard',
-    subtitle: 'RESCO rooftop onboarding, survey, billing & commissioning overview',
+    subtitle: 'Track, Manage & Monitor Resco Installation Efficiently',
     mode: 'dashboard',
     route: '/main-portal/up/dashboard/resco',
     apis: UP_MAIN_APIS.DASHBOARDS.RESCO,
@@ -812,6 +1089,185 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add Resco', to: '/main-portal/up/srt/resco/add', tone: 'primary' },
       { label: 'View Resco', to: '/main-portal/up/srt/resco/view', tone: 'secondary' },
     ],
+    dashboard: {
+      extraFilters: ['bank', 'year'],
+      totalKey: 'total_site',
+      doneKey: 'installed',
+      notice: (p, m) => `Resco installation tracking is live. ${dNum(p.total_resco_sites ?? m.total_site)} sites, survey done ${dNum(m.survey_done)}.`,
+      kpis: [
+        { key: 'total_sites', label: 'Total Sites', tone: 'accent', unit: 'Sites', getValue: (p, m) => dNum(p.total_resco_sites ?? m.total_site), getSub: () => 'All Volume Total Sites', route: '/main-portal/up/srt/resco/view' },
+        { key: 'survey_done', label: 'Survey Done', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.survey_done), getSub: (_p, m) => `${dNum(m.survey_load_done)} KW Survey Done` },
+        { key: 'installed', label: 'Installed', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.installed), getSub: (_p, m) => `${dNum(m.install_load_done)} KW Installed` },
+        { key: 'workable', label: 'Workable Site', tone: 'violet', unit: 'Sites', getValue: (p) => dNum(p.workableSites), getSub: (_p, m) => `${dNum(m.install_load_done)} KW Ready` },
+        { key: 'commissioned', label: 'Commissioned', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.commissioned_done), getSub: (_p, m) => `${dNum(m.commissioned_done_capacity)} KW of Installed` },
+        { key: 'handover', label: 'Handover Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.doc_pending), getSub: (_p, m) => `${dNum(m.doc_load_pending)} KW of Installed` },
+        { key: 'material_done', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', getValue: (_p, m) => dNum(m.material_done), getSub: (_p, m) => `${dNum(m.material_pending)} pending` },
+        { key: 'material_pending', label: 'Material Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.material_pending), getSub: () => 'Supply awaiting' },
+        { key: 'doc_submit', label: 'DOC Submitted', tone: 'violet', unit: 'Sites', getValue: (_p, m) => dNum(m.doc_submit), getSub: (_p, m) => `${dNum(m.doc_pending)} pending` },
+        { key: 'doc_pending', label: 'DOC Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.doc_pending), getSub: () => 'DOC awaiting' },
+        { key: 'total_billed', label: 'Total Billed', tone: 'accent', getValue: (p) => dInr(p.total_amount), getSub: (p) => `${dNum(p.sites_billed)} Sites billed` },
+        { key: 'total_paid', label: 'Payment Received', tone: 'emerald', getValue: (p) => dInr(p.total_paid), getSub: () => 'Collected amount' },
+        { key: 'outstanding', label: 'Outstanding', tone: 'amber', getValue: (p) => dInr(Math.max(0, dNum(p.total_amount) - dNum(p.total_paid))), getSub: () => 'Billed, not yet paid' },
+        { key: 'bills_verified', label: 'Bills Verified', tone: 'cyan', unit: 'Bills', getValue: (p) => dNum(p.total_resco_bill_generate), getSub: (p) => `Monthly: ${dNum(p.monthly_resco_bill_generate)}` },
+      ],
+      charts: [
+        {
+          key: 'resco-bar',
+          type: 'bar',
+          title: 'District Wise Progress',
+          dataKey: 'districtwise',
+          getLabel: (r) => String(r.district ?? ''),
+          series: [
+            { key: 'installed', label: 'Installed', color: '#2559bf' },
+            { key: 'material_done', label: 'Material', color: '#06b6d4' },
+            { key: 'doc_submit', label: 'DOC Submit', color: '#10b981' },
+          ],
+        },
+        {
+          key: 'resco-donut',
+          type: 'donut',
+          title: 'Installed & DOC Breakdown',
+          centerLabel: 'Installed',
+          getCenterValue: (_p, m) => dNum(m.installed),
+          segments: [
+            { label: 'Installed', color: '#2559bf', getValue: (_p, m) => dNum(m.installed) },
+            { label: 'Material Supplied', color: '#06b6d4', getValue: (_p, m) => dNum(m.material_done) },
+            { label: 'DOC Submit', color: '#10b981', getValue: (_p, m) => dNum(m.doc_submit) },
+            { label: 'DOC Pending', color: '#f59e0b', getValue: (_p, m) => dNum(m.doc_pending) },
+          ],
+        },
+        {
+          key: 'resco-line',
+          type: 'line',
+          title: 'Monthly Readings Trend',
+          dataKey: 'months',
+          getLabel: (r, idx) => String(r.label ?? idx + 1),
+          series: [
+            { key: 'readings', label: 'Readings', color: '#2559bf' },
+            { key: 'sites', label: 'Sites Read', color: '#10b981', dashed: true },
+          ],
+        },
+      ],
+      tableSections: [
+        {
+          id: 'up-resco-ops',
+          eyebrow: 'Operations Breakdown',
+          searchPlaceholder: 'Search finance, district, vendor, phase…',
+          tabs: [
+            { key: 'district', label: 'District Wise', title: 'District Wise', dataKey: 'districtwise', columns: makeRescoOpsCols('District', (r) => String(r.district || 'Unknown')) },
+            { key: 'finance', label: 'Finance Wise', title: 'Finance Wise', dataKey: 'financewise', columns: makeRescoOpsCols('Finance By', (r) => String(r.finance_by || 'NA')) },
+            { key: 'vendor', label: 'Vendor Wise', title: 'Vendor Wise', dataKey: 'vendorwise', columns: makeRescoOpsCols('Vendor Name', (r) => String(r.vendor_name || r.inst_vendor || 'NA')) },
+            { key: 'phase', label: 'Phase Wise', title: 'Phase Wise', dataKey: 'phasewise', columns: makeRescoOpsCols('Phase', (r) => String(r.phase || 'NA')) },
+          ],
+        },
+        {
+          id: 'up-resco-billing',
+          eyebrow: 'Billing & Readings',
+          searchPlaceholder: 'Search billing & reading records…',
+          tabs: [
+            {
+              key: 'district_readings',
+              label: 'District Bill Readings',
+              title: 'District Bill Readings',
+              dataKey: 'districtwise_bill_readings',
+              columns: [
+                { key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district || '—') },
+                { key: 'total_site', header: 'Installed', numeric: true, getValue: (r) => dNum(r.total_site) },
+                { key: 'total_bills', header: 'Bills', numeric: true, getValue: (r) => dNum(r.total_bills) },
+                { key: 'total_readings', header: 'Readings', numeric: true, getValue: (r) => dNum(r.total_readings) },
+                { key: 'sites_with_readings', header: 'Sites With Readings', numeric: true, getValue: (r) => dNum(r.sites_with_readings) },
+                { key: 'prev', header: 'Previous Reading', numeric: true, getValue: (r) => dDec(r.total_previous_reading) },
+                { key: 'curr', header: 'Current Reading', numeric: true, getValue: (r) => dDec(r.total_current_reading) },
+                { key: 'gen', header: 'Generated', numeric: true, getValue: (r) => dDec(r.total_generated_reading) },
+                { key: 'amt', header: 'Amount', numeric: true, accent: true, getValue: (r) => dDec(r.total_reading_amount) },
+              ],
+            },
+            {
+              key: 'site_readings',
+              label: 'Site Bill Readings',
+              title: 'Site Bill Readings',
+              dataKey: 'sitewise_bill_readings',
+              columns: [
+                { key: 'site', header: 'Site', bold: true, getValue: (r) => String(r.site_name || '—') },
+                { key: 'district', header: 'District', getValue: (r) => String(r.district || '—') },
+                { key: 'volume', header: 'Volume', numeric: true, getValue: (r) => String(r.volume || '—') },
+                { key: 'bills', header: 'Bills', numeric: true, getValue: (r) => dNum(r.total_bills) },
+                { key: 'readings', header: 'Readings', numeric: true, getValue: (r) => dNum(r.total_readings) },
+                { key: 'prev', header: 'Previous Reading', numeric: true, getValue: (r) => dDec(r.total_previous_reading) },
+                { key: 'curr', header: 'Current Reading', numeric: true, getValue: (r) => dDec(r.total_current_reading) },
+                { key: 'gen', header: 'Generated', numeric: true, getValue: (r) => dDec(r.total_generated_reading) },
+                { key: 'amt', header: 'Amount', numeric: true, accent: true, getValue: (r) => dDec(r.total_reading_amount) },
+              ],
+            },
+            {
+              key: 'monthly_billing',
+              label: 'Monthly Billing',
+              title: 'Monthly Billing',
+              dataKey: 'months',
+              showSrNo: false,
+              columns: [
+                { key: 'month', header: 'Month', bold: true, getValue: (r) => String(r.label || '—') },
+                { key: 'sites', header: 'Sites Read', numeric: true, getValue: (r) => dNum(r.sites) },
+                { key: 'readings', header: 'Readings', numeric: true, getValue: (r) => dNum(r.readings) },
+                { key: 'generated', header: 'Generated', numeric: true, getValue: (r) => dDec(r.generated) },
+                { key: 'amount', header: 'Payment', numeric: true, accent: true, getValue: (r) => dDec(r.amount) },
+              ],
+            },
+            {
+              key: 'site_yearly',
+              label: 'Site Yearly Readings',
+              title: 'Site Yearly Readings',
+              dataKey: 'sitewise_yearly_readings',
+              columns: [
+                { key: 'site', header: 'Site', bold: true, getValue: (r) => String(r.site_name || '—') },
+                { key: 'district', header: 'District', getValue: (r) => String(r.district || '—') },
+                { key: 'bank', header: 'Bank', getValue: (r) => String(r.bank || 'NA') },
+                { key: 'volume', header: 'Volume', numeric: true, getValue: (r) => String(r.volume || '—') },
+                ...['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, idx) => ({
+                  key: `m${idx + 1}`,
+                  header: m,
+                  numeric: true,
+                  getValue: (r: Record<string, any>) => dNum(r.months?.[String(idx + 1)]),
+                })),
+                { key: 'generated', header: 'Generated', numeric: true, getValue: (r) => dDec(r.generated) },
+                { key: 'total', header: 'Payment', numeric: true, accent: true, getValue: (r) => dDec(r.total) },
+              ],
+            },
+            {
+              key: 'bank_comparison',
+              label: 'Funding Bank Comparison',
+              title: 'Funding Bank Comparison',
+              dataKey: 'bankwise',
+              columns: [
+                { key: 'bank', header: 'Bank', bold: true, getValue: (r) => String(r.finance_by || 'NA') },
+                { key: 'installed', header: 'Installed', numeric: true, getValue: (r) => dNum(r.installed_sites) },
+                { key: 'billed', header: 'Sites Billed', numeric: true, getValue: (r) => dNum(r.sites_billed) },
+                { key: 'no_reading', header: 'No Reading', numeric: true, getValue: (r) => Math.max(0, dNum(r.installed_sites) - dNum(r.sites_billed)) },
+                { key: 'bills', header: 'Bills', numeric: true, getValue: (r) => dNum(r.total_bills) },
+                { key: 'readings', header: 'Readings', numeric: true, getValue: (r) => dNum(r.total_readings) },
+                { key: 'generated', header: 'Generated', numeric: true, getValue: (r) => dDec(r.generated) },
+                { key: 'amount', header: 'Payment', numeric: true, accent: true, getValue: (r) => dDec(r.amount) },
+              ],
+            },
+            {
+              key: 'district_collection',
+              label: 'District Wise Collection',
+              title: 'District Wise Collection',
+              dataKey: 'billing_districtwise',
+              columns: [
+                { key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district || '—') },
+                { key: 'installed', header: 'Installed', numeric: true, getValue: (r) => dNum(r.installed_sites) },
+                { key: 'billed', header: 'Sites Billed', numeric: true, getValue: (r) => dNum(r.sites_billed) },
+                { key: 'no_reading', header: 'No Reading', numeric: true, getValue: (r) => Math.max(0, dNum(r.installed_sites) - dNum(r.sites_billed)) },
+                { key: 'readings', header: 'Readings', numeric: true, getValue: (r) => dNum(r.total_readings) },
+                { key: 'generated', header: 'Generated', numeric: true, getValue: (r) => dDec(r.generated) },
+                { key: 'amount', header: 'Payment', numeric: true, accent: true, getValue: (r) => dDec(r.amount) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
   'up.dashboard.ongrid': {

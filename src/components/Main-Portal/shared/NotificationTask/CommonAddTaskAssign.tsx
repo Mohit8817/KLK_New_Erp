@@ -1,10 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
 import {
   SINGLE_CARD_FORM_CSS,
   FloatingInput,
   StatusFeedbackBanners,
+  matchFormFieldErrors,
+  scrollToAndFocusField,
+  type FormFieldMeta,
 } from '../mainPortalUi';
 import { MAIN_PORTAL_NOTIFICATION_API } from '../../Main_Portal_APIS';
 import { mainPortalService } from '../mainPortalService';
@@ -58,7 +61,38 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
   const [initialLoading, setInitialLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMsg, setSuccessMsg] = useState('');
+  const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const taskAssignFields: FormFieldMeta[] = useMemo(
+    () => [
+      { name: 'userId', label: 'Assign To User', aliases: ['user_id', 'user'] },
+      { name: 'task_type', label: 'Task Type' },
+      { name: 'frequency', label: 'Frequency' },
+      { name: 'date', label: 'Deadline Date' },
+      { name: 'task', label: 'Task' },
+      { name: 'instruction', label: 'Instruction' },
+      { name: 'audioFile', label: 'Audio Instruction', aliases: ['audio_file', 'audio'] },
+    ],
+    []
+  );
+
+  const triggerFieldError = (fieldName: string) => {
+    const el =
+      fieldRefs.current[fieldName] ||
+      (document.querySelector(`[data-field-name="${fieldName}"]`) as HTMLDivElement | null);
+    scrollToAndFocusField(el);
+  };
+
+  const clearFieldError = (fieldName: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
+  };
 
   // 2.1 GET /notification/add — Load non-admin users for company & state
   useEffect(() => {
@@ -88,6 +122,7 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
   // 2.2 GET /notification/get-users?id={userId}
   const handleUserChange = async (nextId: string) => {
     setUserId(nextId);
+    clearFieldError('userId');
     if (!nextId) {
       setSelectedUserInfo(null);
       return;
@@ -112,14 +147,30 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setFieldErrors({});
     setSuccessMsg('');
 
-    if (!userId || !taskType.trim() || !frequency.trim() || !task.trim() || !instruction.trim() || !date) {
-      setErrorMsg('Please fill all required fields marked with *.');
-      return;
-    }
+    const nextErrors: Record<string, string> = {};
+    if (!userId) nextErrors.userId = 'Assign To User is required.';
+    if (!taskType.trim()) nextErrors.task_type = 'Task Type is required.';
+    if (!frequency.trim()) nextErrors.frequency = 'Frequency is required.';
+    if (!date) nextErrors.date = 'Deadline Date is required.';
+    if (!task.trim()) nextErrors.task = 'Task is required.';
+    if (!instruction.trim()) nextErrors.instruction = 'Instruction is required.';
     if (audioFile && audioFile.size > 10 * 1024 * 1024) {
-      setErrorMsg('Audio file must be 10 MB or smaller.');
+      nextErrors.audioFile = 'Audio file must be 10 MB or smaller.';
+    }
+
+    const firstInvalid = taskAssignFields.find((f) => Boolean(nextErrors[f.name]))?.name;
+    if (firstInvalid) {
+      const count = Object.keys(nextErrors).length;
+      setFieldErrors(nextErrors);
+      setErrorMsg(
+        count > 1
+          ? `${nextErrors[firstInvalid]} (+${count - 1} more field${count - 1 > 1 ? 's' : ''} highlighted below)`
+          : nextErrors[firstInvalid]
+      );
+      window.requestAnimationFrame(() => triggerFieldError(firstInvalid));
       return;
     }
 
@@ -142,8 +193,15 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(() => navigate(routes.byMe), 1200);
     } catch (err: any) {
+      const matched = matchFormFieldErrors(err, taskAssignFields);
+      setFieldErrors(matched);
       setErrorMsg(err?.message || 'Failed to assign task.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const firstMatched = taskAssignFields.find((f) => Boolean(matched[f.name]))?.name;
+      if (firstMatched) {
+        window.requestAnimationFrame(() => triggerFieldError(firstMatched));
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -177,11 +235,18 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
       <StatusFeedbackBanners
         errorMsg={errorMsg}
         successMsg={successMsg}
-        onClearError={() => setErrorMsg('')}
+        fieldErrors={taskAssignFields
+          .filter((f) => Boolean(fieldErrors[f.name]))
+          .map((f) => ({ name: f.name, label: f.label, message: fieldErrors[f.name] }))}
+        onFocusField={triggerFieldError}
+        onClearError={() => {
+          setErrorMsg('');
+          setFieldErrors({});
+        }}
         onClearSuccess={() => setSuccessMsg('')}
       />
 
-      <form onSubmit={handleSubmit} className="ax-card">
+      <form onSubmit={handleSubmit} noValidate className="ax-card">
         <div className="ax-card__header">
           <div>
             <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
@@ -195,26 +260,30 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
 
         <div className="ax-card__body">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-            <div className="ax-float">
-              <select
-                id="notif-userId"
-                value={userId}
-                onChange={(e) => void handleUserChange(e.target.value)}
-                required
-                disabled={initialLoading || submitting}
-                className="ax-float__input"
-              >
-                <option value="">{initialLoading ? 'Loading users...' : '-- Select Employee --'}</option>
-                {users.map((u) => (
-                  <option key={u.id} value={String(u.id)}>
-                    {u.name}
-                    {u.state ? ` (${u.state})` : ''}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="notif-userId" className="ax-float__label floating">
-                Assign To User <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <div ref={(el) => { fieldRefs.current.userId = el; }} data-field-name="userId">
+              <div className="ax-float">
+                <select
+                  id="notif-userId"
+                  value={userId}
+                  onChange={(e) => void handleUserChange(e.target.value)}
+                  required
+                  disabled={initialLoading || submitting}
+                  aria-invalid={Boolean(fieldErrors.userId)}
+                  className={`ax-float__input${fieldErrors.userId ? ' ax-float__input--error' : ''}`}
+                >
+                  <option value="">{initialLoading ? 'Loading users...' : '-- Select Employee --'}</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={String(u.id)}>
+                      {u.name}
+                      {u.state ? ` (${u.state})` : ''}
+                    </option>
+                  ))}
+                </select>
+                <label htmlFor="notif-userId" className={`ax-float__label floating${fieldErrors.userId ? ' ax-float__label--error' : ''}`}>
+                  Assign To User <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.userId && <span className="ax-float__error" role="alert">{fieldErrors.userId}</span>}
             </div>
 
             <FloatingInput
@@ -235,97 +304,116 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
               placeholder="Auto-filled from selected user"
             />
 
-            <div className="ax-float">
-              <input
-                id="notif-task_type"
-                list="notif-task-type-list"
-                type="text"
+            <div ref={(el) => { fieldRefs.current.task_type = el; }} data-field-name="task_type">
+              <div className="ax-float">
+                <input
+                  id="notif-task_type"
+                  list="notif-task-type-list"
+                  type="text"
+                  required
+                  maxLength={255}
+                  disabled={submitting}
+                  value={taskType}
+                  onChange={(e) => { setTaskType(e.target.value); clearFieldError('task_type'); }}
+                  placeholder="e.g. Site Visit"
+                  aria-invalid={Boolean(fieldErrors.task_type)}
+                  className={`ax-float__input${fieldErrors.task_type ? ' ax-float__input--error' : ''}`}
+                />
+                <datalist id="notif-task-type-list">
+                  {TASK_TYPE_SUGGESTIONS.map((t) => (
+                    <option key={t} value={t} />
+                  ))}
+                </datalist>
+                <label htmlFor="notif-task_type" className={`ax-float__label floating${fieldErrors.task_type ? ' ax-float__label--error' : ''}`}>
+                  Task Type <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.task_type && <span className="ax-float__error" role="alert">{fieldErrors.task_type}</span>}
+            </div>
+
+            <div ref={(el) => { fieldRefs.current.frequency = el; }} data-field-name="frequency">
+              <div className="ax-float">
+                <select
+                  id="notif-frequency"
+                  value={frequency}
+                  onChange={(e) => { setFrequency(e.target.value); clearFieldError('frequency'); }}
+                  required
+                  disabled={submitting}
+                  aria-invalid={Boolean(fieldErrors.frequency)}
+                  className={`ax-float__input${fieldErrors.frequency ? ' ax-float__input--error' : ''}`}
+                >
+                  <option value="">-- Select Frequency --</option>
+                  {FREQUENCY_OPTIONS.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+                <label htmlFor="notif-frequency" className={`ax-float__label floating${fieldErrors.frequency ? ' ax-float__label--error' : ''}`}>
+                  Frequency <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.frequency && <span className="ax-float__error" role="alert">{fieldErrors.frequency}</span>}
+            </div>
+
+            <div ref={(el) => { fieldRefs.current.date = el; }} data-field-name="date">
+              <FloatingInput
+                label="Deadline Date"
+                name="date"
+                type="date"
                 required
-                maxLength={255}
+                min={todayIso}
+                value={date}
+                error={fieldErrors.date}
+                onChange={(e) => { setDate(e.target.value); clearFieldError('date'); }}
                 disabled={submitting}
-                value={taskType}
-                onChange={(e) => setTaskType(e.target.value)}
-                placeholder="e.g. Site Visit"
-                className="ax-float__input"
               />
-              <datalist id="notif-task-type-list">
-                {TASK_TYPE_SUGGESTIONS.map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
-              <label htmlFor="notif-task_type" className="ax-float__label floating">
-                Task Type <span style={{ color: '#ef4444' }}>*</span>
-              </label>
             </div>
 
-            <div className="ax-float">
-              <select
-                id="notif-frequency"
-                value={frequency}
-                onChange={(e) => setFrequency(e.target.value)}
-                required
-                disabled={submitting}
-                className="ax-float__input"
-              >
-                <option value="">-- Select Frequency --</option>
-                {FREQUENCY_OPTIONS.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="notif-frequency" className="ax-float__label floating">
-                Frequency <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <div ref={(el) => { fieldRefs.current.task = el; }} data-field-name="task" style={{ gridColumn: '1 / -1' }}>
+              <div className="ax-float">
+                <input
+                  id="notif-task"
+                  type="text"
+                  required
+                  maxLength={255}
+                  disabled={submitting}
+                  value={task}
+                  onChange={(e) => { setTask(e.target.value); clearFieldError('task'); }}
+                  placeholder="Enter task title / summary"
+                  aria-invalid={Boolean(fieldErrors.task)}
+                  className={`ax-float__input${fieldErrors.task ? ' ax-float__input--error' : ''}`}
+                />
+                <label htmlFor="notif-task" className={`ax-float__label floating${fieldErrors.task ? ' ax-float__label--error' : ''}`}>
+                  Task <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.task && <span className="ax-float__error" role="alert">{fieldErrors.task}</span>}
             </div>
 
-            <FloatingInput
-              label="Deadline Date"
-              name="date"
-              type="date"
-              required
-              min={todayIso}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              disabled={submitting}
-            />
-
-            <div className="ax-float" style={{ gridColumn: '1 / -1' }}>
-              <input
-                id="notif-task"
-                type="text"
-                required
-                maxLength={255}
-                disabled={submitting}
-                value={task}
-                onChange={(e) => setTask(e.target.value)}
-                placeholder="Enter task title / summary"
-                className="ax-float__input"
-              />
-              <label htmlFor="notif-task" className="ax-float__label floating">
-                Task <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <div ref={(el) => { fieldRefs.current.instruction = el; }} data-field-name="instruction" style={{ gridColumn: '1 / -1' }}>
+              <div className="ax-float">
+                <textarea
+                  id="notif-instruction"
+                  rows={3}
+                  required
+                  disabled={submitting}
+                  value={instruction}
+                  onChange={(e) => { setInstruction(e.target.value); clearFieldError('instruction'); }}
+                  placeholder="Enter detailed execution instructions"
+                  aria-invalid={Boolean(fieldErrors.instruction)}
+                  className={`ax-float__input${fieldErrors.instruction ? ' ax-float__input--error' : ''}`}
+                  style={{ height: 'auto', minHeight: 88, paddingTop: 20 }}
+                />
+                <label htmlFor="notif-instruction" className={`ax-float__label floating${fieldErrors.instruction ? ' ax-float__label--error' : ''}`}>
+                  Instruction <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.instruction && <span className="ax-float__error" role="alert">{fieldErrors.instruction}</span>}
             </div>
 
-            <div className="ax-float" style={{ gridColumn: '1 / -1' }}>
-              <textarea
-                id="notif-instruction"
-                rows={3}
-                required
-                disabled={submitting}
-                value={instruction}
-                onChange={(e) => setInstruction(e.target.value)}
-                placeholder="Enter detailed execution instructions"
-                className="ax-float__input"
-                style={{ height: 'auto', minHeight: 88, paddingTop: 20 }}
-              />
-              <label htmlFor="notif-instruction" className="ax-float__label floating">
-                Instruction <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-            </div>
-
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label htmlFor="notif-audio" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 6, color: '#334155' }}>
+            <div ref={(el) => { fieldRefs.current.audioFile = el; }} data-field-name="audioFile" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="notif-audio" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 6, color: fieldErrors.audioFile ? '#dc2626' : '#334155' }}>
                 Audio Instruction (Optional — mp3, wav, ogg, m4a, aac, webm, max 10 MB)
               </label>
               <input
@@ -336,14 +424,19 @@ export function CommonAddTaskAssign({ state, stateLabel }: NotificationTaskProps
                 onChange={(e) => {
                   const file = e.target.files?.[0] || null;
                   if (file && file.size > 10 * 1024 * 1024) {
-                    setErrorMsg('Audio file must be 10 MB or smaller.');
+                    const msg = 'Audio file must be 10 MB or smaller.';
+                    setErrorMsg(msg);
+                    setFieldErrors((prev) => ({ ...prev, audioFile: msg }));
                     e.target.value = '';
                     setAudioFile(null);
+                    triggerFieldError('audioFile');
                     return;
                   }
+                  clearFieldError('audioFile');
                   setAudioFile(file);
                 }}
               />
+              {fieldErrors.audioFile && <span className="ax-float__error" role="alert">{fieldErrors.audioFile}</span>}
             </div>
           </div>
 

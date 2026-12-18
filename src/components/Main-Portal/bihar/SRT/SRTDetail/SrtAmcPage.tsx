@@ -28,7 +28,7 @@ export function SrtAmcPage() {
       stateLabel: 'Bihar',
       category: 'SRT',
       subCategory: 'AMC Documents',
-      title: isEditing ? `Edit BIHAR SRT AMC Site #${amcRecordId}` : 'BIHAR SRT AMC Site',
+      title: isEditing ? 'Edit BIHAR SRT AMC Site' : 'BIHAR SRT AMC Site',
       subtitle: 'Updated SRT AMC Site Details',
       mode: 'form',
       route: isEditing

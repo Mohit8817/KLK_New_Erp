@@ -304,16 +304,6 @@ export default function JharkhandStatusView() {
             {pill.label}
           </button>
         ))}
-        {mode && value && (
-          <button
-            type="button"
-            className="ax-btn ax-btn--ghost ax-btn--xs"
-            onClick={() => updateParam({ mode: null, value: null })}
-            style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
-          >
-            Clear {mode}: {value} ×
-          </button>
-        )}
       </div>
 
       <section className="ax-card ax-col--12">

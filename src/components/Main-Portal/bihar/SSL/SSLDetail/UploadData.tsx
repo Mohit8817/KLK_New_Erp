@@ -1,9 +1,10 @@
-﻿import { useMemo, useState, type FormEvent } from 'react';
+﻿import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { MainPortalTableTemplate } from '../../../shared';
 import {
   SINGLE_CARD_FORM_CSS,
   StatusFeedbackBanners,
   UploadDropzone,
+  scrollToAndFocusField,
 } from '../../../shared/mainPortalUi';
 import { BIHAR_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { BIHAR_MAIN_MODULES } from '../../../shared/configs/biharConfigs';
@@ -32,8 +33,12 @@ export default function MainPortalPage() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fileError, setFileError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [refreshSeq, setRefreshSeq] = useState(0);
+  const dropzoneRef = useRef<HTMLDivElement>(null);
+
+  const triggerFileError = () => scrollToAndFocusField(dropzoneRef.current);
 
   const handleDownloadSample = () => {
     const csv = `${SAMPLE_HEADERS.join(',')}\r\n`;
@@ -51,9 +56,13 @@ export default function MainPortalPage() {
   const handleUpload = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setFileError('');
     setSuccessMsg('');
     if (!importFile) {
-      setErrorMsg('Please select an .xlsx, .xls, or .csv file to import.');
+      const msg = 'Please select an .xlsx, .xls, or .csv file to import.';
+      setErrorMsg(msg);
+      setFileError(msg);
+      window.requestAnimationFrame(triggerFileError);
       return;
     }
 
@@ -70,7 +79,10 @@ export default function MainPortalPage() {
       setImportFile(null);
       setRefreshSeq((n) => n + 1);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to import Excel file.');
+      const msg = err?.message || 'Failed to import Excel file.';
+      setErrorMsg(msg);
+      setFileError(msg);
+      window.requestAnimationFrame(triggerFileError);
     } finally {
       setUploading(false);
     }
@@ -97,11 +109,16 @@ export default function MainPortalPage() {
       <StatusFeedbackBanners
         errorMsg={errorMsg}
         successMsg={successMsg}
-        onClearError={() => setErrorMsg('')}
+        fieldErrors={fileError ? [{ name: 'import_file', label: 'Import File', message: fileError }] : []}
+        onFocusField={triggerFileError}
+        onClearError={() => {
+          setErrorMsg('');
+          setFileError('');
+        }}
         onClearSuccess={() => setSuccessMsg('')}
       />
 
-      <form onSubmit={handleUpload} className="ax-card">
+      <form onSubmit={handleUpload} noValidate className="ax-card">
         <div className="ax-card__header">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
@@ -117,7 +134,7 @@ export default function MainPortalPage() {
         </div>
 
         <div className="ax-card__body">
-          <div style={{ maxWidth: 560 }}>
+          <div ref={dropzoneRef} data-field-name="import_file" style={{ maxWidth: 560 }}>
             <UploadDropzone
               id="bihar-ssl-import-file"
               label="Import File"
@@ -126,8 +143,14 @@ export default function MainPortalPage() {
               helperText="Supported formats: .xlsx, .xls, .csv (Max 10 MB)"
               disabled={uploading}
               file={importFile}
-              onSelect={(f) => setImportFile(f)}
-              onRemove={() => setImportFile(null)}
+              error={fileError}
+              onSelect={(f) => {
+                setImportFile(f);
+                setFileError('');
+              }}
+              onRemove={() => {
+                setImportFile(null);
+              }}
             />
           </div>
 

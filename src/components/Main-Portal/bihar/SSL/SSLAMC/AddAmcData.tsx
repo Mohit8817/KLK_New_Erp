@@ -2,7 +2,15 @@
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { BIHAR_MAIN_APIS } from '../../../Main_Portal_APIS';
-import { mainPortalService, resolveMainPortalMediaUrl } from '../../../shared/mainPortalService';
+import {
+  mainPortalService,
+  resolveMainPortalMediaUrl,
+} from '../../../shared/mainPortalService';
+import {
+  matchFormFieldErrors,
+  scrollToAndFocusField,
+  type FormFieldMeta,
+} from '../../../shared/mainPortalUi';
 
 // CSS: Unified Single-Card Layout with Floating Labels & Section Dividers (same as Bihar SRT design)
 const SINGLE_CARD_FORM_CSS = `
@@ -55,6 +63,8 @@ const SINGLE_CARD_FORM_CSS = `
 
 .mp-form-sticky-bar { position: sticky; bottom: var(--ax-space-4); z-index: 30; margin-top: var(--ax-space-6); padding: var(--ax-space-3) var(--ax-space-5); background: var(--ax-surface-solid); border: 1px solid var(--ax-border); border-radius: var(--ax-radius-xl); box-shadow: var(--ax-shadow-lg); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ax-space-3); backdrop-filter: blur(12px); }
 
+.ax-field-triggered { animation: ax-field-error-pulse 1.15s ease-out; }
+@keyframes ax-field-error-pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); border-radius: 10px; } 45% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18); border-radius: 10px; } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); border-radius: 10px; } }
 @keyframes mp-spin { to { transform: rotate(360deg); } }
 `;
 
@@ -114,8 +124,56 @@ export default function MainPortalPage() {
   const [successMsg, setSuccessMsg] = useState('');
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-  const setField = (name: FormKey, value: string) => setFormData((prev) => ({ ...prev, [name]: value }));
-  const f = (name: FormKey) => ({ value: formData[name], onChange: (v: string) => setField(name, v) });
+  const amcFieldMeta: FormFieldMeta[] = useMemo(
+    () => [
+      { name: 'serial', label: 'लाभार्थी आवेदन संख्या', aliases: ['id', 'serail_no', 'serial_no'] },
+      { name: 'latitude', label: 'अक्षांश' },
+      { name: 'longitude', label: 'देशांतर' },
+      { name: 'pole_no', label: 'पोल नं.', aliases: ['pole_i_no'] },
+      { name: 'beneficiary_name', label: 'लाभार्थी का नाम', aliases: ['family_member_name'] },
+      { name: 'battery_serial', label: 'बैटरी सीरियल' },
+      { name: 'luminary_serial', label: 'ल्यूमिनेरी सीरियल' },
+      { name: 'panel_serial', label: 'पैनल सीरियल' },
+      { name: 'sim_no', label: 'सिम नंबर' },
+      { name: 'photo', label: 'तस्वीर' },
+    ],
+    []
+  );
+
+  const AMC_FIELD_ID_MAP: Record<string, string> = {
+    serial: 'mp-serial-select',
+    latitude: 'mp-lat',
+    longitude: 'mp-lng',
+    pole_no: 'mp-pole',
+    beneficiary_name: 'mp-name',
+    battery_serial: 'mp-battery',
+    luminary_serial: 'mp-luminary',
+    panel_serial: 'mp-panel',
+    sim_no: 'mp-sim',
+    photo: 'mp-photo',
+  };
+
+  const triggerFieldError = (fieldName: string) => {
+    const domId = AMC_FIELD_ID_MAP[fieldName];
+    const target = domId ? document.getElementById(domId) : null;
+    const container = (target?.closest('.ax-float')?.parentElement || target?.parentElement) as HTMLElement | null;
+    scrollToAndFocusField(container || target);
+  };
+
+  const setField = (name: FormKey, value: string) => {
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setValidationErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
+  const f = (name: FormKey) => ({
+    value: formData[name],
+    error: validationErrors[name],
+    onChange: (v: string) => setField(name, v),
+  });
 
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -196,7 +254,7 @@ export default function MainPortalPage() {
     if (!recordId) {
       setValidationErrors({ serial: 'कृपया पहले लाभार्थी आवेदन संख्या चुनें।' });
       setErrorMsg('कृपया पहले लाभार्थी आवेदन संख्या चुनें।');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.requestAnimationFrame(() => triggerFieldError('serial'));
       return;
     }
     setValidationErrors({});
@@ -225,8 +283,15 @@ export default function MainPortalPage() {
         setSuccessMsg(res?.message || 'SSL AMC details updated successfully.');
       }
     } catch (err: any) {
+      const matched = matchFormFieldErrors(err, amcFieldMeta);
+      setValidationErrors(matched);
       setErrorMsg(err?.message || 'Failed to update SSL AMC details.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const firstMatched = amcFieldMeta.find((item) => Boolean(matched[item.name]))?.name;
+      if (firstMatched) {
+        window.requestAnimationFrame(() => triggerFieldError(firstMatched));
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -280,6 +345,36 @@ export default function MainPortalPage() {
           </span>
           <div className="ax-alert__content">
             <h4 className="ax-alert__title" style={{ fontWeight: 600 }}>{errorMsg}</h4>
+            {Object.keys(validationErrors).length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                {amcFieldMeta
+                  .filter((item) => Boolean(validationErrors[item.name]))
+                  .map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => triggerFieldError(item.name)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        border: '1px solid #fca5a5',
+                        background: '#ffffff',
+                        color: '#991b1b',
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>{item.label}:</span>
+                      <span style={{ fontWeight: 400 }}>{validationErrors[item.name]}</span>
+                      <span aria-hidden="true">↗</span>
+                    </button>
+                  ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -397,7 +492,16 @@ export default function MainPortalPage() {
                   accept="image/*"
                   hint="JPG, PNG या WEBP"
                   file={photoFile}
-                  onChange={setPhotoFile}
+                  error={validationErrors.photo}
+                  onChange={(file) => {
+                    setPhotoFile(file);
+                    setValidationErrors((prev) => {
+                      if (!prev.photo) return prev;
+                      const next = { ...prev };
+                      delete next.photo;
+                      return next;
+                    });
+                  }}
                 />
               </div>
             </div>
@@ -425,9 +529,7 @@ export default function MainPortalPage() {
         </div>
       </form>
 
-      <footer style={{ marginTop: 'var(--ax-space-8)', textAlign: 'center', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-        Copyright © <a href="https://klkerp.com" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ax-primary)' }}>ETS NETWORKS</a>. All rights reserved.
-      </footer>
+  
     </div>
   );
 }

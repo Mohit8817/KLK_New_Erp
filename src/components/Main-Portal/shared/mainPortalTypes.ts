@@ -117,6 +117,134 @@ export interface MainPortalDetailGroupConfig {
   fields: MainPortalDetailField[];
 }
 
+export type DashboardCardTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'red' | 'pink';
+
+export interface MainPortalDashboardKpiDef {
+  key: string;
+  label: string;
+  tone?: DashboardCardTone;
+  unit?: string;
+  getValue: (payload: Record<string, any>, merged: Record<string, any>) => string | number;
+  getSub?: (payload: Record<string, any>, merged: Record<string, any>) => string;
+  getBadge?: (payload: Record<string, any>, merged: Record<string, any>) => string | undefined;
+  statusKey?: string;
+  route?: string;
+}
+
+export type MainPortalDashboardChartDef =
+  | {
+      key: string;
+      type: 'bar';
+      title: string;
+      subtitle?: string;
+      dataKey: string;
+      maxItems?: number;
+      filterEmptyLabel?: boolean;
+      getLabel: (row: Record<string, any>) => string;
+      series: Array<{ key: string; label: string; color: string; getValue?: (row: Record<string, any>) => number }>;
+    }
+  | {
+      key: string;
+      type: 'donut';
+      title: string;
+      subtitle?: string;
+      centerLabel: string;
+      getCenterValue: (payload: Record<string, any>, merged: Record<string, any>) => string | number;
+      segments: Array<{
+        label: string;
+        color: string;
+        statusKey?: string;
+        getValue: (payload: Record<string, any>, merged: Record<string, any>) => number;
+      }>;
+    }
+  | {
+      key: string;
+      type: 'line';
+      title: string;
+      subtitle?: string;
+      dataKey: string;
+      fallbackDataKey?: string;
+      maxItems?: number;
+      getLabel: (row: Record<string, any>, idx: number) => string;
+      series: Array<{
+        key: string;
+        label: string;
+        color: string;
+        dashed?: boolean;
+        getValue?: (row: Record<string, any>) => number;
+      }>;
+    };
+
+export interface MainPortalDashboardTableColDef {
+  key: string;
+  header: string;
+  numeric?: boolean;
+  bold?: boolean;
+  accent?: boolean;
+  color?: string;
+  footerColor?: string;
+  statusKey?: string;
+  getValue: (row: Record<string, any>, idx: number) => string | number;
+  renderCell?: (
+    row: Record<string, any>,
+    idx: number,
+    drill: (statusKey: string, desc: string) => void
+  ) => ReactNode;
+  getFooterValue?: (filteredRows: Record<string, any>[], payload: Record<string, any>) => ReactNode;
+}
+
+export interface MainPortalDashboardTableTabDef {
+  key: string;
+  label: string;
+  title: string;
+  subtitle?: string;
+  dataKey: string;
+  fallbackDataKey?: string;
+  showSrNo?: boolean;
+  skipDistrictFilter?: boolean;
+  minWidth?: number;
+  initialPageSize?: number;
+  pageSizeOptions?: number[];
+  hideSearch?: boolean;
+  hideExport?: boolean;
+  drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume';
+  getDrillValue?: (row: Record<string, any>) => string;
+  getRowLabel?: (row: Record<string, any>) => string;
+  getRowKey?: (row: Record<string, any>, idx: number) => string;
+  rowDrillStatusKey?: string;
+  onRowClick?: (row: Record<string, any>) => void;
+  totalLabel?: string | ((filteredRows: Record<string, any>[]) => string);
+  extraHeadRows?: ReactNode;
+  columns: MainPortalDashboardTableColDef[];
+}
+
+export interface MainPortalDashboardTableSectionDef {
+  id: string;
+  eyebrow: string;
+  searchPlaceholder?: string;
+  tabs: MainPortalDashboardTableTabDef[];
+}
+
+export interface MainPortalDashboardMilestoneDef {
+  label: string;
+  color: string;
+  statusKey?: string;
+  getValue: (payload: Record<string, any>, merged: Record<string, any>) => number;
+  getTotal: (payload: Record<string, any>, merged: Record<string, any>) => number;
+}
+
+export interface MainPortalDashboardConfig {
+  notice?: (payload: Record<string, any>, merged: Record<string, any>) => string;
+  extraFilters?: Array<'bank' | 'year'>;
+  totalKey?: string;
+  doneKey?: string;
+  pendingKey?: string;
+  kpis: MainPortalDashboardKpiDef[];
+  charts?: MainPortalDashboardChartDef[];
+  milestones?: MainPortalDashboardMilestoneDef[];
+  tableSections: MainPortalDashboardTableSectionDef[];
+}
+
 export interface MainPortalModuleConfig {
   key: string;
   state: string;
@@ -135,6 +263,7 @@ export interface MainPortalModuleConfig {
   breadcrumbs: PageHeadBreadcrumb[];
   kpis?: MainPortalKpiConfig[];
   quickLinks?: MainPortalQuickLink[];
+  dashboard?: MainPortalDashboardConfig;
   form?: {
     submitLabel?: string;
     resetLabel?: string;

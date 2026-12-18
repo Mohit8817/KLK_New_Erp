@@ -4,8 +4,143 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import type { ExportColumn } from '../../../common';
 
 import { DropzonePreviewButton } from '../../../common';
+import { resolveMainPortalMediaCandidates } from './mainPortalService';
 
 export const DASH = '—';
+
+/* ───────── Shared TableTemplate Card CSS (#2559bf primary, single-row search+export toolbar, scrollable table, pagination footer) ───────── */
+export const TABLE_CARD_CSS = `
+  .solar-erp-page .mp-table-card,
+  .solar-erp-page .ax-card.mp-table-card {
+    --asw-primary: #2559bf;
+    --asw-primary-rgb: 37, 89, 191;
+    min-width: 0;
+  }
+  .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
+  .solar-erp-page .ula-pagination-left {
+    width: 100%; display: flex; justify-content: flex-start; align-items: center; margin: 0; overflow-x: auto;
+  }
+  .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
+  .solar-erp-page .asw-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid var(--ax-border, #cbd5e1);
+    background: var(--ax-surface, #ffffff);
+    color: var(--ax-text-muted, #64748b);
+    white-space: nowrap;
+  }
+  .solar-erp-page .asw-pill-btn:hover {
+    border-color: #2559bf;
+    color: #2559bf;
+  }
+  .solar-erp-page .asw-pill-btn.active {
+    background: #2559bf !important;
+    color: #ffffff !important;
+    border-color: #2559bf !important;
+    box-shadow: 0 2px 4px rgba(37, 89, 191, 0.2) !important;
+  }
+  .solar-erp-page .ax-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .solar-erp-page .ax-card__titles {
+    flex: 0 1 auto;
+    min-width: 180px;
+    max-width: 100%;
+  }
+  .solar-erp-page .ax-card__title,
+  .solar-erp-page .ax-card__eyebrow,
+  .solar-erp-page .ax-card__subtitle {
+    max-width: none;
+    word-break: normal;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  .solar-erp-page .ax-card__subtitle { line-height: 1.45; }
+  .solar-erp-page .ax-card__actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .solar-erp-page .ax-card__actions .ax-cluster {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-end;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .solar-erp-page .ax-card__actions select.ax-input,
+  .solar-erp-page .ax-card__actions select {
+    width: auto !important;
+    flex: 0 0 auto;
+    min-width: 112px;
+    max-width: 160px;
+  }
+  .solar-erp-page .ax-card__actions .ax-search,
+  .solar-erp-page .ax-card__actions [class*="search"] {
+    flex: 0 1 190px;
+    min-width: 145px;
+    max-width: 210px;
+    margin-left: 0 !important;
+  }
+  .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
+  .solar-erp-page .ax-card__actions .ax-export-toolbar,
+  .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
+    flex: 0 0 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .solar-erp-page .ax-export-toolbar__button {
+    padding-inline: 10px !important;
+    min-width: max-content;
+  }
+  .solar-erp-page .ax-table-wrap,
+  .solar-erp-page .ax-table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  @media (max-width: 1100px) {
+    .solar-erp-page .ax-export-toolbar__button svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .solar-erp-page .ax-card__actions .ax-search,
+    .solar-erp-page .ax-card__actions [class*="search"] { max-width: 180px; }
+  }
+  @media (max-width: 760px) {
+    .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
+    .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
+    .solar-erp-page .ax-card__title { font-family: var(--ax-font-display); font-size: var(--ax-text-md); line-height: var(--ax-leading-md); }
+    .solar-erp-page .ax-card__actions { flex: 0 0 auto; width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: flex-start; }
+    .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: wrap !important; width: 100%; justify-content: flex-start; overflow-x: visible; gap: 8px; }
+    .solar-erp-page .ax-card__actions select.ax-input,
+    .solar-erp-page .ax-card__actions select { flex: 1 1 140px; max-width: 100%; }
+    .solar-erp-page .ax-card__actions .ax-search,
+    .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
+    .solar-erp-page .ax-card__actions .ax-export-toolbar,
+    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+  }
+`;
 
 /* ═══════════════════ FORM CSS (Goa SRT Single-Card Reference) ═══════════════════ */
 export const SINGLE_CARD_FORM_CSS = `
@@ -128,6 +263,12 @@ export const SINGLE_CARD_FORM_CSS = `
   box-shadow: 0 0 0 3px color-mix(in srgb, #2563eb 20%, transparent);
 }
 .ax-float__input:disabled { opacity: .7; cursor: not-allowed; background: var(--ax-surface-subtle, #f8fafc); }
+.ax-float__input--error,
+.ax-float__input.is-invalid {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16) !important;
+  background: #fffafa;
+}
 
 .ax-float__label {
   position: absolute;
@@ -161,6 +302,28 @@ export const SINGLE_CARD_FORM_CSS = `
   font-size: 11px;
   font-weight: 500;
   color: var(--ax-text-muted, #64748b);
+}
+.ax-float__input--error + .ax-float__label,
+.ax-float__label--error {
+  color: #dc2626 !important;
+}
+.ax-float__error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #dc2626;
+  line-height: 1.35;
+}
+.ax-field-triggered {
+  animation: ax-field-error-pulse 1.15s ease-out;
+}
+@keyframes ax-field-error-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); border-radius: 10px; }
+  45% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18); border-radius: 10px; }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); border-radius: 10px; }
 }
 `;
 
@@ -245,7 +408,7 @@ export const TABLE_PAGE_CSS = `
 
   .solar-erp-page .ax-card__header {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
@@ -272,11 +435,11 @@ export const TABLE_PAGE_CSS = `
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .solar-erp-page .ax-card__actions .ax-cluster {
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap;
     min-width: 0;
     justify-content: flex-end;
   }
@@ -289,19 +452,26 @@ export const TABLE_PAGE_CSS = `
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
   .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     min-width: 0;
-    flex-wrap: nowrap;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .solar-erp-page .ax-export-toolbar__button {
-    padding-inline: 8px !important;
-    min-width: 0;
+    padding-inline: 10px !important;
+    min-width: max-content;
   }
   .solar-erp-page .ax-table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     width: 100%;
+  }
+
+  .solar-erp-page .ax-kpi-icon-box svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+    flex-shrink: 0;
   }
 
   .asw-interactive-kpi {
@@ -315,10 +485,7 @@ export const TABLE_PAGE_CSS = `
   }
 
   @media (max-width: 1100px) {
-    .solar-erp-page .ax-export-toolbar__button {
-      font-size: 0; gap: 0; padding: 0 8px !important; justify-content: center;
-    }
-    .solar-erp-page .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .solar-erp-page .ax-export-toolbar__button svg { width: 14px; height: 14px; flex-shrink: 0; }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 180px; }
   }
@@ -414,6 +581,7 @@ export const centerCell = { textAlign: 'center', padding: 24 } as const;
 
 /* ═══════════════════ Floating Input ═══════════════════ */
 export interface FloatingInputProps {
+  id?: string;
   label: string;
   name: string;
   value: string;
@@ -424,9 +592,11 @@ export interface FloatingInputProps {
   type?: string;
   min?: string | number;
   placeholder?: string;
+  error?: string;
 }
 
 export function FloatingInput({
+  id,
   label,
   name,
   value,
@@ -437,30 +607,48 @@ export function FloatingInput({
   type = 'text',
   min,
   placeholder,
+  error,
 }: FloatingInputProps) {
   const [focused, setFocused] = useState(false);
   const hasVal = Boolean(value && String(value).length > 0) || type === 'date';
+  const inputId = id || name;
 
   return (
-    <div className="ax-float">
-      <input
-        type={type}
-        id={name}
-        name={name}
-        value={value}
-        min={min}
-        onChange={onChange}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        required={required}
-        disabled={disabled}
-        readOnly={readOnly}
-        placeholder={placeholder || label}
-        className="ax-float__input"
-      />
-      <label htmlFor={name} className={`ax-float__label ${focused ? 'floating' : hasVal ? 'has-val' : ''}`}>
-        {label} {required && <span style={{ color: 'var(--ax-danger, #ef4444)' }}>*</span>}
-      </label>
+    <div>
+      <div className="ax-float">
+        <input
+          type={type}
+          id={inputId}
+          name={name}
+          value={value}
+          min={min}
+          onChange={onChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          required={required}
+          disabled={disabled}
+          readOnly={readOnly}
+          placeholder={placeholder || label}
+          aria-invalid={Boolean(error)}
+          className={`ax-float__input${error ? ' ax-float__input--error' : ''}`}
+        />
+        <label
+          htmlFor={inputId}
+          className={`ax-float__label ${focused ? 'floating' : hasVal ? 'has-val' : ''}${error ? ' ax-float__label--error' : ''}`}
+        >
+          {label} {required && <span style={{ color: 'var(--ax-danger, #ef4444)' }}>*</span>}
+        </label>
+      </div>
+      {error && (
+        <span className="ax-float__error" role="alert">
+          <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} style={{ flexShrink: 0 }} aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{error}</span>
+        </span>
+      )}
     </div>
   );
 }
@@ -794,6 +982,15 @@ const TONE: Record<KpiTone, { bg: string; fg: string }> = {
   neutral: { bg: '#f1f5f9', fg: '#475569' },
 };
 
+const DEFAULT_KPI_ICON = (
+  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" />
+  </svg>
+);
+
 export function KpiCard({
   icon,
   tone,
@@ -810,6 +1007,7 @@ export function KpiCard({
   onClick?: () => void;
 }) {
   const t = TONE[tone] || TONE.accent;
+  const resolvedIcon = icon || DEFAULT_KPI_ICON;
   return (
     <div
       className={`ax-card ${onClick ? 'asw-interactive-kpi' : ''}`}
@@ -825,23 +1023,22 @@ export function KpiCard({
       style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        {icon && (
-          <span
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 8,
-              background: t.bg,
-              color: t.fg,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
-          </span>
-        )}
+        <span
+          className="ax-kpi-icon-box"
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 8,
+            background: t.bg,
+            color: t.fg,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <span style={{ width: 15, height: 15, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{resolvedIcon}</span>
+        </span>
         <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted, #64748b)', letterSpacing: '0.04em' }}>
           {label}
         </span>
@@ -876,8 +1073,14 @@ export function MediaFileThumbnail({
 }) {
   const effectiveCandidates = useMemo(() => {
     const list = candidates && candidates.length > 0 ? [...candidates] : [];
-    if (url && !list.includes(url)) {
-      list.unshift(url);
+    if (url) {
+      if (!list.includes(url)) list.unshift(url);
+      if (!candidates || candidates.length === 0) {
+        const stripped = url.replace(/^https?:\/\/[^/]+\//i, '');
+        for (const c of resolveMainPortalMediaCandidates(stripped || url)) {
+          if (!list.includes(c)) list.push(c);
+        }
+      }
     }
     return list.filter((c) => Boolean(c && typeof c === 'string' && c.trim() && c !== '—' && c.toLowerCase() !== 'null'));
   }, [url, candidates]);
@@ -993,8 +1196,14 @@ export function MediaLightbox({
 }) {
   const effectiveCandidates = useMemo(() => {
     const list = candidates && candidates.length > 0 ? [...candidates] : [];
-    if (url && !list.includes(url)) {
-      list.unshift(url);
+    if (url) {
+      if (!list.includes(url)) list.unshift(url);
+      if (!candidates || candidates.length === 0) {
+        const stripped = url.replace(/^https?:\/\/[^/]+\//i, '');
+        for (const c of resolveMainPortalMediaCandidates(stripped || url)) {
+          if (!list.includes(c)) list.push(c);
+        }
+      }
     }
     return list.filter((c) => Boolean(c && typeof c === 'string' && c.trim() && c !== '—' && c.toLowerCase() !== 'null'));
   }, [url, candidates]);
@@ -1303,21 +1512,162 @@ export function exportRowsPDF<T>(list: T[], columns: ExportColumn<T>[], title: s
   w.focus();
 }
 
+export interface FormFieldMeta {
+  name: string;
+  label: string;
+  aliases?: string[];
+}
+
+export interface BannerFieldErrorLink {
+  name: string;
+  label: string;
+  message: string;
+}
+
+const COMMON_FIELD_ALIASES: Record<string, string[]> = {
+  pole_no: ['pole_i_no', 'pole'],
+  beneficiary_name: ['family_member_name', 'f_farmer_name'],
+  contact_no: ['mobile', 'f_contact', 'phone', 'phone_no'],
+  mobile: ['contact_no', 'f_contact', 'phone'],
+  wo_no: ['work_order_no'],
+  aadhaar: ['f_aadhar', 'aadhar', 'aadhar_no'],
+  pincode: ['f_pincode', 'pin'],
+  village: ['f_village'],
+  userId: ['user_id', 'user'],
+  site_id: ['site', 'site_name'],
+  import_file: ['importFile', 'file', 'excel_file'],
+  audioFile: ['audio_file', 'audio'],
+};
+
+const normFieldToken = (val: string) =>
+  val
+    .toLowerCase()
+    .replace(/\.\d+$/, '')
+    .replace(/[^a-z0-9]/g, '');
+
+/**
+ * Maps backend validation `err.errors` or error message text back to exact form field names.
+ */
+export function matchFormFieldErrors(err: any, fields: FormFieldMeta[]): Record<string, string> {
+  const matched: Record<string, string> = {};
+  if (!err || !fields.length) return matched;
+
+  const keyLookup = new Map<string, string>();
+  fields.forEach((f) => {
+    const tokens = [
+      f.name,
+      f.label,
+      ...(f.aliases || []),
+      ...(COMMON_FIELD_ALIASES[f.name] || []),
+    ];
+    tokens.forEach((t) => {
+      const nt = normFieldToken(t);
+      if (nt && !keyLookup.has(nt)) keyLookup.set(nt, f.name);
+    });
+  });
+
+  const rawErrors = err?.errors;
+  if (rawErrors && typeof rawErrors === 'object') {
+    Object.entries(rawErrors).forEach(([rawKey, rawVal]) => {
+      const msg = Array.isArray(rawVal) ? String(rawVal[0] ?? '') : String(rawVal ?? '');
+      if (!msg.trim()) return;
+      const targetField = keyLookup.get(normFieldToken(rawKey));
+      if (targetField && !matched[targetField]) {
+        matched[targetField] = msg.trim();
+      }
+    });
+  }
+
+  const rawMessage = String(err?.message || '').trim();
+  if (!rawMessage) return matched;
+
+  const candidates: Array<{ fieldName: string; phrase: string }> = [];
+  fields.forEach((f) => {
+    const rawPhrases = [
+      f.name,
+      f.name.replace(/_/g, ' '),
+      f.label.replace(/\([^)]*\)/g, '').replace(/[*:]/g, '').trim(),
+      ...(f.aliases || []),
+      ...(COMMON_FIELD_ALIASES[f.name] || []),
+      ...(COMMON_FIELD_ALIASES[f.name] || []).map((a) => a.replace(/_/g, ' ')),
+    ];
+    rawPhrases.forEach((p) => {
+      const clean = p.trim().toLowerCase();
+      if (clean.length >= 3) {
+        candidates.push({ fieldName: f.name, phrase: clean });
+      }
+    });
+  });
+  candidates.sort((a, b) => b.phrase.length - a.phrase.length);
+
+  const segments = rawMessage
+    .split(/\s*\|\s*|\r?\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  segments.forEach((seg) => {
+    const lowerSeg = seg.toLowerCase();
+    for (const c of candidates) {
+      if (matched[c.fieldName]) continue;
+      const escaped = c.phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i');
+      if (regex.test(lowerSeg)) {
+        matched[c.fieldName] = seg;
+        break;
+      }
+    }
+  });
+
+  return matched;
+}
+
+/**
+ * Smoothly scrolls to a form field container, triggers a visual pulse, and focuses its control.
+ */
+export function scrollToAndFocusField(container: HTMLElement | null | undefined) {
+  if (!container) return;
+  container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  container.classList.remove('ax-field-triggered');
+  void container.offsetWidth;
+  container.classList.add('ax-field-triggered');
+  window.setTimeout(() => {
+    container.classList.remove('ax-field-triggered');
+  }, 1250);
+
+  const focusable = container.querySelector<HTMLElement>(
+    'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="button"]:not([aria-disabled="true"]), button:not([disabled])'
+  );
+  if (focusable) {
+    window.setTimeout(() => {
+      try {
+        focusable.focus({ preventScroll: true });
+      } catch {
+        focusable.focus();
+      }
+    }, 180);
+  }
+}
+
 export function StatusFeedbackBanners({
   errorMsg,
   successMsg,
   onClearError,
   onClearSuccess,
+  fieldErrors,
+  onFocusField,
 }: {
   errorMsg?: string | null;
   successMsg?: string | null;
   onClearError?: () => void;
   onClearSuccess?: () => void;
+  fieldErrors?: BannerFieldErrorLink[];
+  onFocusField?: (fieldName: string) => void;
 }) {
   return (
     <>
       {errorMsg && (
         <div
+          role="alert"
           style={{
             padding: '12px 16px',
             background: '#fef2f2',
@@ -1327,19 +1677,50 @@ export function StatusFeedbackBanners({
             marginBottom: 16,
             fontSize: 13,
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            flexDirection: 'column',
+            gap: 8,
           }}
         >
-          <span>✕ {errorMsg}</span>
-          {onClearError && (
-            <button
-              type="button"
-              onClick={onClearError}
-              style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}
-            >
-              ×
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontWeight: 600 }}>✕ {errorMsg}</span>
+            {onClearError && (
+              <button
+                type="button"
+                onClick={onClearError}
+                aria-label="Dismiss error"
+                style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16, flexShrink: 0 }}
+              >
+                ×
+              </button>
+            )}
+          </div>
+          {fieldErrors && fieldErrors.length > 0 && onFocusField && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {fieldErrors.map((fe) => (
+                <button
+                  key={fe.name}
+                  type="button"
+                  onClick={() => onFocusField(fe.name)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    border: '1px solid #fca5a5',
+                    background: '#ffffff',
+                    color: '#991b1b',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>{fe.label}:</span>
+                  <span style={{ fontWeight: 400 }}>{fe.message}</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
       )}

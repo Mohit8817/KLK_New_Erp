@@ -856,7 +856,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'br.disp.out', title: 'View Outer', to: '/main-portal/bihar/materials/dispatch/view-outer' },
             ],
           },
-          { id: 'br.mat.other', title: 'Other', to: '/main-portal/bihar/materials/other' },
         ],
       },
       {

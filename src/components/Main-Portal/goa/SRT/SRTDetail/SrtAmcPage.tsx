@@ -174,7 +174,7 @@ export function SrtAmcPage({ state = 'goa' }: { state?: 'goa' | 'bihar' } = {}) 
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title={isEditing ? `Edit ${stateLabel} SRT AMC #${amcRecordId}` : `${stateLabel} SRT AMC Entry`}
+        title={isEditing ? `Edit ${stateLabel} SRT AMC` : `${stateLabel} SRT AMC Entry`}
         subtitle={`Record or update ${stateLabel} Solar RoofTop Annual Maintenance Contract (AMC 1–5) inspection & photos.`}
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },

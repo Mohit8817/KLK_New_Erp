@@ -2,7 +2,7 @@ export * from './mainPortalTypes';
 export * from './mainPortalService';
 export * from './mainPortalUi';
 export * from './MainPortalActionIcons';
-export { MainPortalDashboardTemplate } from './MainPortalDashboardTemplate';
+export { MainPortalDashboardTemplate, DashboardTableSection } from './common_dashboard';
 export { MainPortalFormTemplate } from './MainPortalFormTemplate';
 export { MainPortalTableTemplate } from './MainPortalTableTemplate';
 export { MainPortalStatusViewTemplate } from './MainPortalStatusViewTemplate';

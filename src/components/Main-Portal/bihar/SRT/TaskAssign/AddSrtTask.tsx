@@ -1,10 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   SINGLE_CARD_FORM_CSS,
   FloatingInput,
   StatusFeedbackBanners,
+  matchFormFieldErrors,
+  scrollToAndFocusField,
+  type FormFieldMeta,
 } from '../../../shared/mainPortalUi';
 import { BIHAR_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { mainPortalService } from '../../../shared/mainPortalService';
@@ -49,7 +52,39 @@ export function AddSrtTask() {
   const [loadingSites, setLoadingSites] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMsg, setSuccessMsg] = useState('');
+  const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const srtTaskFields: FormFieldMeta[] = useMemo(
+    () => [
+      { name: 'volume', label: 'Volume' },
+      { name: 'district', label: 'District' },
+      { name: 'site_id', label: 'Site Name', aliases: ['site'] },
+      { name: 'userId', label: 'Assign To', aliases: ['user_id', 'user'] },
+      { name: 'email', label: 'Email' },
+      { name: 'date', label: 'Deadline Date' },
+      { name: 'task', label: 'Task' },
+      { name: 'instruction', label: 'Instruction' },
+    ],
+    []
+  );
+
+  const triggerFieldError = (fieldName: string) => {
+    const el =
+      fieldRefs.current[fieldName] ||
+      (document.querySelector(`[data-field-name="${fieldName}"]`) as HTMLDivElement | null);
+    scrollToAndFocusField(el);
+  };
+
+  const clearFieldError = (fieldName: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -141,6 +176,8 @@ export function AddSrtTask() {
 
   const handleUserChange = (nextId: string) => {
     setUserId(nextId);
+    clearFieldError('userId');
+    clearFieldError('email');
     const found = users.find((u) => String(u.id) === nextId);
     setEmail(found?.email || '');
   };
@@ -148,9 +185,28 @@ export function AddSrtTask() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setFieldErrors({});
     setSuccessMsg('');
-    if (!volume || !district || !siteId || !userId || !date || !task.trim() || !instruction.trim()) {
-      setErrorMsg('Please fill all required fields marked with *.');
+
+    const nextErrors: Record<string, string> = {};
+    if (!volume) nextErrors.volume = 'Volume is required.';
+    if (!district) nextErrors.district = 'District is required.';
+    if (!siteId) nextErrors.site_id = 'Site Name is required.';
+    if (!userId) nextErrors.userId = 'Assign To user is required.';
+    if (!date) nextErrors.date = 'Deadline Date is required.';
+    if (!task.trim()) nextErrors.task = 'Task is required.';
+    if (!instruction.trim()) nextErrors.instruction = 'Instruction is required.';
+
+    const firstInvalid = srtTaskFields.find((f) => Boolean(nextErrors[f.name]))?.name;
+    if (firstInvalid) {
+      const count = Object.keys(nextErrors).length;
+      setFieldErrors(nextErrors);
+      setErrorMsg(
+        count > 1
+          ? `${nextErrors[firstInvalid]} (+${count - 1} more field${count - 1 > 1 ? 's' : ''} highlighted below)`
+          : nextErrors[firstInvalid]
+      );
+      window.requestAnimationFrame(() => triggerFieldError(firstInvalid));
       return;
     }
 
@@ -174,8 +230,15 @@ export function AddSrtTask() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(() => navigate('/main-portal/bihar/srt/task-assign/view-created'), 1200);
     } catch (err: any) {
+      const matched = matchFormFieldErrors(err, srtTaskFields);
+      setFieldErrors(matched);
       setErrorMsg(err?.message || 'Failed to assign Bihar SRT task.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const firstMatched = srtTaskFields.find((f) => Boolean(matched[f.name]))?.name;
+      if (firstMatched) {
+        window.requestAnimationFrame(() => triggerFieldError(firstMatched));
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -204,11 +267,18 @@ export function AddSrtTask() {
       <StatusFeedbackBanners
         errorMsg={errorMsg}
         successMsg={successMsg}
-        onClearError={() => setErrorMsg('')}
+        fieldErrors={srtTaskFields
+          .filter((f) => Boolean(fieldErrors[f.name]))
+          .map((f) => ({ name: f.name, label: f.label, message: fieldErrors[f.name] }))}
+        onFocusField={triggerFieldError}
+        onClearError={() => {
+          setErrorMsg('');
+          setFieldErrors({});
+        }}
         onClearSuccess={() => setSuccessMsg('')}
       />
 
-      <form onSubmit={handleSubmit} className="ax-card">
+      <form onSubmit={handleSubmit} noValidate className="ax-card">
         <div className="ax-card__header">
           <div>
             <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
@@ -222,136 +292,166 @@ export function AddSrtTask() {
 
         <div className="ax-card__body">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-            <div className="ax-float">
-              <select
-                id="volume"
-                value={volume}
-                onChange={(e) => setVolume(e.target.value)}
-                required
-                disabled={initialLoading || submitting}
-                className="ax-float__input"
-              >
-                <option value="">-- Select Volume --</option>
-                {volumes.map((v) => (
-                  <option key={v} value={v}>Volume {v}</option>
-                ))}
-              </select>
-              <label htmlFor="volume" className="ax-float__label floating">
-                Volume <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <div ref={(el) => { fieldRefs.current.volume = el; }} data-field-name="volume">
+              <div className="ax-float">
+                <select
+                  id="volume"
+                  value={volume}
+                  onChange={(e) => { setVolume(e.target.value); clearFieldError('volume'); }}
+                  required
+                  disabled={initialLoading || submitting}
+                  aria-invalid={Boolean(fieldErrors.volume)}
+                  className={`ax-float__input${fieldErrors.volume ? ' ax-float__input--error' : ''}`}
+                >
+                  <option value="">-- Select Volume --</option>
+                  {volumes.map((v) => (
+                    <option key={v} value={v}>Volume {v}</option>
+                  ))}
+                </select>
+                <label htmlFor="volume" className={`ax-float__label floating${fieldErrors.volume ? ' ax-float__label--error' : ''}`}>
+                  Volume <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.volume && <span className="ax-float__error" role="alert">{fieldErrors.volume}</span>}
             </div>
 
-            <div className="ax-float">
-              <select
-                id="district"
-                value={district}
-                onChange={(e) => setDistrict(e.target.value)}
-                required
-                disabled={!volume || loadingDistricts || submitting}
-                className="ax-float__input"
-              >
-                <option value="">{loadingDistricts ? 'Loading districts...' : '-- Select District --'}</option>
-                {districts.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-              <label htmlFor="district" className="ax-float__label floating">
-                District <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <div ref={(el) => { fieldRefs.current.district = el; }} data-field-name="district">
+              <div className="ax-float">
+                <select
+                  id="district"
+                  value={district}
+                  onChange={(e) => { setDistrict(e.target.value); clearFieldError('district'); }}
+                  required
+                  disabled={!volume || loadingDistricts || submitting}
+                  aria-invalid={Boolean(fieldErrors.district)}
+                  className={`ax-float__input${fieldErrors.district ? ' ax-float__input--error' : ''}`}
+                >
+                  <option value="">{loadingDistricts ? 'Loading districts...' : '-- Select District --'}</option>
+                  {districts.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+                <label htmlFor="district" className={`ax-float__label floating${fieldErrors.district ? ' ax-float__label--error' : ''}`}>
+                  District <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.district && <span className="ax-float__error" role="alert">{fieldErrors.district}</span>}
             </div>
 
-            <div className="ax-float">
-              <select
-                id="site_id"
-                value={siteId}
-                onChange={(e) => setSiteId(e.target.value)}
-                required
-                disabled={!district || loadingSites || submitting}
-                className="ax-float__input"
-              >
-                <option value="">{loadingSites ? 'Loading sites...' : '-- Select Site --'}</option>
-                {sites.map((s) => (
-                  <option key={s.id} value={String(s.id)}>{s.site_name}</option>
-                ))}
-              </select>
-              <label htmlFor="site_id" className="ax-float__label floating">
-                Site Name <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <div ref={(el) => { fieldRefs.current.site_id = el; }} data-field-name="site_id">
+              <div className="ax-float">
+                <select
+                  id="site_id"
+                  value={siteId}
+                  onChange={(e) => { setSiteId(e.target.value); clearFieldError('site_id'); }}
+                  required
+                  disabled={!district || loadingSites || submitting}
+                  aria-invalid={Boolean(fieldErrors.site_id)}
+                  className={`ax-float__input${fieldErrors.site_id ? ' ax-float__input--error' : ''}`}
+                >
+                  <option value="">{loadingSites ? 'Loading sites...' : '-- Select Site --'}</option>
+                  {sites.map((s) => (
+                    <option key={s.id} value={String(s.id)}>{s.site_name}</option>
+                  ))}
+                </select>
+                <label htmlFor="site_id" className={`ax-float__label floating${fieldErrors.site_id ? ' ax-float__label--error' : ''}`}>
+                  Site Name <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.site_id && <span className="ax-float__error" role="alert">{fieldErrors.site_id}</span>}
             </div>
 
-            <div className="ax-float">
-              <select
-                id="userId"
-                value={userId}
-                onChange={(e) => handleUserChange(e.target.value)}
-                required
-                disabled={initialLoading || submitting}
-                className="ax-float__input"
-              >
-                <option value="">-- Select User --</option>
-                {users.map((u) => (
-                  <option key={u.id} value={String(u.id)}>{u.name}</option>
-                ))}
-              </select>
-              <label htmlFor="userId" className="ax-float__label floating">
-                Assign To <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            <div ref={(el) => { fieldRefs.current.userId = el; }} data-field-name="userId">
+              <div className="ax-float">
+                <select
+                  id="userId"
+                  value={userId}
+                  onChange={(e) => handleUserChange(e.target.value)}
+                  required
+                  disabled={initialLoading || submitting}
+                  aria-invalid={Boolean(fieldErrors.userId)}
+                  className={`ax-float__input${fieldErrors.userId ? ' ax-float__input--error' : ''}`}
+                >
+                  <option value="">-- Select User --</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={String(u.id)}>{u.name}</option>
+                  ))}
+                </select>
+                <label htmlFor="userId" className={`ax-float__label floating${fieldErrors.userId ? ' ax-float__label--error' : ''}`}>
+                  Assign To <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.userId && <span className="ax-float__error" role="alert">{fieldErrors.userId}</span>}
             </div>
 
-            <FloatingInput
-              label="Email"
-              name="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={submitting}
-            />
-
-            <FloatingInput
-              label="Deadline Date"
-              name="date"
-              type="date"
-              required
-              min={todayIso}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              disabled={submitting}
-            />
-
-            <div className="ax-float" style={{ gridColumn: '1 / -1' }}>
-              <textarea
-                id="task"
-                rows={3}
-                value={task}
-                maxLength={2000}
-                required
+            <div ref={(el) => { fieldRefs.current.email = el; }} data-field-name="email">
+              <FloatingInput
+                label="Email"
+                name="email"
+                type="email"
+                value={email}
+                error={fieldErrors.email}
+                onChange={(e) => { setEmail(e.target.value); clearFieldError('email'); }}
                 disabled={submitting}
-                placeholder="Task details"
-                onChange={(e) => setTask(e.target.value)}
-                className="ax-float__input"
-                style={{ height: 'auto', minHeight: 88, paddingTop: 20 }}
               />
-              <label htmlFor="task" className="ax-float__label floating">
-                Task <span style={{ color: '#ef4444' }}>*</span>
-              </label>
             </div>
 
-            <div className="ax-float" style={{ gridColumn: '1 / -1' }}>
-              <textarea
-                id="instruction"
-                rows={3}
-                value={instruction}
-                maxLength={5000}
+            <div ref={(el) => { fieldRefs.current.date = el; }} data-field-name="date">
+              <FloatingInput
+                label="Deadline Date"
+                name="date"
+                type="date"
                 required
+                min={todayIso}
+                value={date}
+                error={fieldErrors.date}
+                onChange={(e) => { setDate(e.target.value); clearFieldError('date'); }}
                 disabled={submitting}
-                placeholder="Execution instructions"
-                onChange={(e) => setInstruction(e.target.value)}
-                className="ax-float__input"
-                style={{ height: 'auto', minHeight: 88, paddingTop: 20 }}
               />
-              <label htmlFor="instruction" className="ax-float__label floating">
-                Instruction <span style={{ color: '#ef4444' }}>*</span>
-              </label>
+            </div>
+
+            <div ref={(el) => { fieldRefs.current.task = el; }} data-field-name="task" style={{ gridColumn: '1 / -1' }}>
+              <div className="ax-float">
+                <textarea
+                  id="task"
+                  rows={3}
+                  value={task}
+                  maxLength={2000}
+                  required
+                  disabled={submitting}
+                  placeholder="Task details"
+                  onChange={(e) => { setTask(e.target.value); clearFieldError('task'); }}
+                  aria-invalid={Boolean(fieldErrors.task)}
+                  className={`ax-float__input${fieldErrors.task ? ' ax-float__input--error' : ''}`}
+                  style={{ height: 'auto', minHeight: 88, paddingTop: 20 }}
+                />
+                <label htmlFor="task" className={`ax-float__label floating${fieldErrors.task ? ' ax-float__label--error' : ''}`}>
+                  Task <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.task && <span className="ax-float__error" role="alert">{fieldErrors.task}</span>}
+            </div>
+
+            <div ref={(el) => { fieldRefs.current.instruction = el; }} data-field-name="instruction" style={{ gridColumn: '1 / -1' }}>
+              <div className="ax-float">
+                <textarea
+                  id="instruction"
+                  rows={3}
+                  value={instruction}
+                  maxLength={5000}
+                  required
+                  disabled={submitting}
+                  placeholder="Execution instructions"
+                  onChange={(e) => { setInstruction(e.target.value); clearFieldError('instruction'); }}
+                  aria-invalid={Boolean(fieldErrors.instruction)}
+                  className={`ax-float__input${fieldErrors.instruction ? ' ax-float__input--error' : ''}`}
+                  style={{ height: 'auto', minHeight: 88, paddingTop: 20 }}
+                />
+                <label htmlFor="instruction" className={`ax-float__label floating${fieldErrors.instruction ? ' ax-float__label--error' : ''}`}>
+                  Instruction <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+              </div>
+              {fieldErrors.instruction && <span className="ax-float__error" role="alert">{fieldErrors.instruction}</span>}
             </div>
           </div>
 

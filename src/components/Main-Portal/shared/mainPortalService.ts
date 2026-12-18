@@ -8,20 +8,53 @@ export function resolveMainPortalUrl(endpoint: string): string {
   return `${MAIN_PORTAL_API_BASE_URL}${clean}`;
 }
 
-export function resolveMainPortalMediaUrl(path?: string | null): string {
-  if (!path) return '';
-  const trimmed = String(path).trim();
+const MAIN_PORTAL_R2_BASE = (
+  (import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ||
+  'https://pub-21d2019fecbe4a96a88c93b2f091317a.r2.dev'
+).replace(/\/+$/, '');
+
+export function resolveMainPortalMediaCandidates(path?: string | null): string[] {
+  if (!path) return [];
+  const trimmed = String(path).trim().replace(/\\/g, '/').replace(/^uploa\s+ds\//i, 'uploads/');
   if (
     !trimmed ||
     trimmed === '—' ||
     trimmed.toLowerCase() === 'null' ||
     trimmed.toLowerCase() === 'undefined'
   ) {
-    return '';
+    return [];
   }
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^(https?:)?\/\//i.test(trimmed) || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+    return [trimmed];
+  }
+  if (trimmed.startsWith('r2:')) {
+    const key = trimmed.slice(3).replace(/^\/+/, '');
+    const list: string[] = [];
+    if (MAIN_PORTAL_R2_BASE) list.push(`${MAIN_PORTAL_R2_BASE}/${key}`);
+    list.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/${key}`);
+    list.push(`${MAIN_PORTAL_MEDIA_ROOT}/${key}`);
+    return Array.from(new Set(list));
+  }
   const clean = trimmed.replace(/^\/+/, '');
-  return `${MAIN_PORTAL_MEDIA_ROOT}/${clean}`;
+  const filename = clean.split('/').pop() || clean;
+  const candidates: string[] = [
+    `${MAIN_PORTAL_MEDIA_ROOT}/${clean}`,
+    `${MAIN_PORTAL_MEDIA_ROOT}/public/${clean}`,
+  ];
+  if (!clean.startsWith('uploads/') && !clean.startsWith('storage/') && !clean.startsWith('upload_images/')) {
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/${clean}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/upload_images/biharssl/${filename}`);
+  }
+  if (MAIN_PORTAL_R2_BASE) {
+    candidates.push(`${MAIN_PORTAL_R2_BASE}/${clean}`);
+    candidates.push(`${MAIN_PORTAL_R2_BASE}/${filename}`);
+  }
+  return Array.from(new Set(candidates));
+}
+
+export function resolveMainPortalMediaUrl(path?: string | null): string {
+  const list = resolveMainPortalMediaCandidates(path);
+  return list[0] || '';
 }
 
 function buildAuthHeaders(isFormData = false): Record<string, string> {

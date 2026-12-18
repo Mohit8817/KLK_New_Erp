@@ -156,6 +156,11 @@ const BIHAR_SRT_COLUMNS: MainPortalColumnConfig[] = [
   { key: 'ts_image', header: 'Test Slip', keys: ['ts_image_url', 'ts_image'], kind: 'image' },
   { key: 'fs_image', header: 'Fix Slip', keys: ['fs_image_url', 'fs_image'], kind: 'image' },
   { key: 'geo_image1', header: 'Geo Image 1', keys: ['geo_image1_url', 'geo_image1'], kind: 'image' },
+  { key: 'panel_image', header: 'Panel Image', keys: ['panel_image_url', 'panel_image', 'installation.panel_image', 'srt_installation.panel_image'], kind: 'image' },
+  { key: 'system_image', header: 'System Image', keys: ['system_image_url', 'system_image', 'installation.system_image', 'srt_installation.system_image'], kind: 'image' },
+  { key: 'inverter_image', header: 'Inverter Image', keys: ['inverter_image_url', 'inverter_image', 'installation.inverter_image', 'srt_installation.inverter_image'], kind: 'image' },
+  { key: 'nm_sm_image', header: 'NM / SM Image', keys: ['nm_sm_image_url', 'nm_sm_image', 'net_smart_meter_image', 'installation.nm_sm_image', 'srt_installation.nm_sm_image'], kind: 'image' },
+  { key: 'loger_image', header: 'Logger Image', keys: ['loger_image_url', 'loger_image', 'installation.loger_image', 'srt_installation.loger_image'], kind: 'image' },
 ];
 
 const BIHAR_SRT_REPORT_METRIC_COLUMNS: MainPortalColumnConfig[] = [

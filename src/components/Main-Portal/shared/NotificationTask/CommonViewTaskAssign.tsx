@@ -305,11 +305,41 @@ export function CommonViewTaskAssign({ state, stateLabel }: NotificationTaskProp
       />
 
       <div className="asw-cards-row">
-        <KpiCard icon={<span />} tone="accent" label="Assigned Tasks" value={tasks.length} sub="Total assigned to you" />
-        <KpiCard icon={<span />} tone="emerald" label="Completed" value={tasks.filter((t) => Number(t.task_status) === 1).length} sub="Status submitted" />
-        <KpiCard icon={<span />} tone="amber" label="Pending" value={tasks.filter((t) => Number(t.task_status) !== 1).length} sub="Awaiting action" />
-        <KpiCard icon={<span />} tone="cyan" label="Claimable Tasks" value={claimableTasks.length} sub="Approved & unclaimed" />
-        <KpiCard icon={<span />} tone="violet" label="Task Claims" value={payments.length} sub="Claims raised" />
+        <KpiCard
+          icon={<svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="2" /><line x1="9" y1="12" x2="15" y2="12" /><line x1="9" y1="16" x2="13" y2="16" /></svg>}
+          tone="accent"
+          label="Assigned Tasks"
+          value={tasks.length}
+          sub="Total assigned to you"
+        />
+        <KpiCard
+          icon={<svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>}
+          tone="emerald"
+          label="Completed"
+          value={tasks.filter((t) => Number(t.task_status) === 1).length}
+          sub="Status submitted"
+        />
+        <KpiCard
+          icon={<svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}
+          tone="amber"
+          label="Pending"
+          value={tasks.filter((t) => Number(t.task_status) !== 1).length}
+          sub="Awaiting action"
+        />
+        <KpiCard
+          icon={<svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></svg>}
+          tone="cyan"
+          label="Claimable Tasks"
+          value={claimableTasks.length}
+          sub="Approved & unclaimed"
+        />
+        <KpiCard
+          icon={<svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>}
+          tone="violet"
+          label="Task Claims"
+          value={payments.length}
+          sub="Claims raised"
+        />
       </div>
 
       <div className="asw-bifurcation-row">

@@ -1543,12 +1543,6 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     pagination.setPage(1);
   };
 
-  const clearDrillMode = () => {
-    const next = new URLSearchParams();
-    next.set('status', status);
-    setSearchParams(next);
-  };
-
   const modalAllSerials = useMemo(
     () => (panelModalSite ? parseStringArray(panelModalSite.panel_no) : []),
     [panelModalSite]
@@ -1706,16 +1700,6 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
             </button>
           );
         })}
-        {mode && value && (
-          <button
-            type="button"
-            className="ax-btn ax-btn--ghost ax-btn--xs"
-            onClick={clearDrillMode}
-            style={{ marginLeft: 'auto', color: '#dc2626', fontWeight: 600 }}
-          >
-            Clear {mode}: {value} ×
-          </button>
-        )}
       </div>
 
       {/* Main Status View Table Card */}

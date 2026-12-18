@@ -11,9 +11,9 @@ import {
   TableEmptyState,
   type ExportColumn,
 } from '../../../common';
-import { StatusFeedbackBanners } from './mainPortalUi';
+import { MediaFileThumbnail, MediaLightbox, StatusFeedbackBanners } from './mainPortalUi';
 import { ACTION_ICONS, ActionBadgeIcon } from './MainPortalActionIcons';
-import { mainPortalService, resolveMainPortalMediaUrl } from './mainPortalService';
+import { mainPortalService, resolveMainPortalMediaCandidates } from './mainPortalService';
 import type {
   MainPortalColumnConfig,
   MainPortalKpiConfig,
@@ -100,14 +100,14 @@ const PAGE_CSS = `
 
   .solar-erp-page .ax-card__header {
     display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
   .solar-erp-page .ax-card__titles {
-    flex: 1 1 220px;
-    min-width: 220px;
+    flex: 0 1 auto;
+    min-width: 180px;
     max-width: 100%;
   }
   .solar-erp-page .ax-card__title,
@@ -123,6 +123,7 @@ const PAGE_CSS = `
   .solar-erp-page .ax-card__actions {
     flex: 0 1 auto;
     min-width: 0;
+    max-width: 100%;
     margin-left: auto;
     display: flex;
     align-items: center;
@@ -131,27 +132,47 @@ const PAGE_CSS = `
     gap: 8px;
   }
   .solar-erp-page .ax-card__actions .ax-cluster {
-    flex-wrap: nowrap !important;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
     min-width: 0;
+    max-width: 100%;
     justify-content: flex-end;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .solar-erp-page .ax-card__actions select.ax-input,
+  .solar-erp-page .ax-card__actions select {
+    width: auto !important;
+    flex: 0 0 auto;
+    min-width: 112px;
+    max-width: 160px;
   }
   .solar-erp-page .ax-card__actions .ax-search,
   .solar-erp-page .ax-card__actions [class*="search"] {
-    flex: 1 1 140px;
-    min-width: 200px;
-    max-width: 240px;
+    flex: 0 1 190px;
+    min-width: 145px;
+    max-width: 210px;
+    margin-left: 0 !important;
   }
   .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
   .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     min-width: 0;
     flex-wrap: nowrap;
-    gap: 4px;
+    gap: 6px;
   }
   .solar-erp-page .ax-export-toolbar__button {
-    padding-inline: 8px !important;
-    min-width: 0;
+    padding-inline: 10px !important;
+    min-width: max-content;
+  }
+
+  .solar-erp-page .ax-kpi-icon-box svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+    flex-shrink: 0;
   }
 
   .solar-erp-page .ax-table-wrap {
@@ -161,15 +182,9 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 1100px) {
-    .solar-erp-page .ax-export-toolbar__button {
-      font-size: 0;
-      gap: 0;
-      padding: 0 8px !important;
-      justify-content: center;
-    }
     .solar-erp-page .ax-export-toolbar__button svg {
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       flex-shrink: 0;
     }
     .solar-erp-page .ax-card__actions .ax-search,
@@ -205,7 +220,13 @@ const PAGE_CSS = `
       flex-wrap: wrap !important;
       width: 100%;
       justify-content: flex-start;
+      overflow-x: visible;
       gap: 8px;
+    }
+    .solar-erp-page .ax-card__actions select.ax-input,
+    .solar-erp-page .ax-card__actions select {
+      flex: 1 1 140px;
+      max-width: 100%;
     }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] {
@@ -269,7 +290,7 @@ const OVERLAY_CSS = `
   }
 `;
 
-const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
+const actionsRowStyle = { gap: 'var(--ax-space-2)', alignItems: 'center' } as const;
 const footerStyle = {
   borderTop: '1px solid var(--ax-border, #e2e8f0)',
   padding: 'var(--ax-space-3) var(--ax-space-4)',
@@ -359,6 +380,7 @@ function VerifyKpiCard({
     <div className="ax-card" style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span
+          className="ax-kpi-icon-box"
           style={{
             width: 28,
             height: 28,
@@ -371,7 +393,7 @@ function VerifyKpiCard({
             flexShrink: 0,
           }}
         >
-          <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
+          <span style={{ width: 15, height: 15, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</span>
         </span>
         <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
           {label}
@@ -433,54 +455,6 @@ function Modal({
         </div>
         <div className="ax-modal__body">{children}</div>
         {footer && <div className="ax-modal__footer">{footer}</div>}
-      </div>
-    </div>,
-    document.body
-  );
-}
-
-function LightboxModal({
-  open,
-  onClose,
-  url,
-  title,
-}: {
-  open: boolean;
-  onClose: () => void;
-  url: string;
-  title: string;
-}) {
-  const isPdf = /\.pdf($|\?)/i.test(url);
-  if (!open) return null;
-
-  return createPortal(
-    <div className="ax-modal" role="dialog" aria-modal="true" style={{ zIndex: 10000 }}>
-      <div className="ax-modal__backdrop" onClick={onClose} />
-      <div
-        className="ax-modal__dialog"
-        style={{ maxWidth: isPdf ? 1000 : 800, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}
-      >
-        <div className="ax-modal__header">
-          <div>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>{title}</h3>
-            <span style={{ fontSize: 11.5, color: '#64748b' }}>Media Inspection</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <a href={url} target="_blank" rel="noopener noreferrer" className="ax-btn ax-btn--ghost ax-btn--sm" style={{ fontSize: 12 }}>
-              Open Original ↗
-            </a>
-            <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close">
-              {X_ICON}
-            </button>
-          </div>
-        </div>
-        <div className="ax-modal__body" style={{ padding: 12, display: 'flex', justifyContent: 'center', background: '#0b1120', minHeight: 460 }}>
-          {isPdf ? (
-            <iframe src={url} title={title} style={{ width: '100%', height: '70vh', border: 'none', borderRadius: 8, background: '#fff' }} />
-          ) : (
-            <img src={url} alt={title} style={{ maxWidth: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 8 }} />
-          )}
-        </div>
       </div>
     </div>,
     document.body
@@ -559,7 +533,7 @@ export function MainPortalTableTemplate({
 
   const [viewRow, setViewRow] = useState<MainPortalRecord | null>(null);
   const [viewRowLoading, setViewRowLoading] = useState(false);
-  const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string } | null>(null);
+  const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string; candidates?: string[] } | null>(null);
   const [serialModal, setSerialModal] = useState<{ title: string; subtitle: string; serials: string[] } | null>(null);
   const [serialSearch, setSerialSearch] = useState('');
 
@@ -573,7 +547,11 @@ export function MainPortalTableTemplate({
         if (full && typeof full === 'object') {
           const flat =
             full.srt && typeof full.srt === 'object'
-              ? { ...full.srt, _amcs: Array.isArray(full.amcs) ? full.amcs : [] }
+              ? {
+                  ...(full.installation && typeof full.installation === 'object' ? full.installation : {}),
+                  ...full.srt,
+                  _amcs: Array.isArray(full.amcs) ? full.amcs : [],
+                }
               : full.ula && typeof full.ula === 'object'
               ? full.ula
               : full.ssl && typeof full.ssl === 'object'
@@ -869,6 +847,7 @@ export function MainPortalTableTemplate({
   const hasFilterOrSearch = search.trim() !== '' || Object.values(filters).some(Boolean);
   const mediaEntries = useMemo(() => {
     if (!viewRow) return [];
+    const seenLabels = new Set<string>();
     return Object.entries(viewRow)
       .filter(
         ([k, v]) =>
@@ -879,8 +858,19 @@ export function MainPortalTableTemplate({
           !(`${k}_url` in viewRow && viewRow[`${k}_url`]) &&
           /(image|photo|file|doc|img|copy)/i.test(k)
       )
-      .map(([k, v]) => ({ label: k.replace(/_/g, ' '), url: resolveMainPortalMediaUrl(String(v)) }))
-      .filter((x) => Boolean(x.url));
+      .map(([k, v]) => {
+        const candidates = resolveMainPortalMediaCandidates(String(v));
+        return {
+          label: k.replace(/_url$/i, '').replace(/_/g, ' '),
+          url: candidates[0] || '',
+          candidates,
+        };
+      })
+      .filter((x) => {
+        if (!x.url || seenLabels.has(x.label)) return false;
+        seenLabels.add(x.label);
+        return true;
+      });
   }, [viewRow]);
 
   return (
@@ -1091,7 +1081,7 @@ export function MainPortalTableTemplate({
                   value={filters[f.key] || ''}
                   onChange={(e) => setFilters((prev) => ({ ...prev, [f.key]: e.target.value }))}
                   className="ax-input ax-input--sm"
-                  style={{ height: 30, fontSize: 12, minWidth: 130 }}
+                  style={{ width: 'auto', flex: '0 0 auto', height: 32, fontSize: 12, minWidth: 115, maxWidth: 160 }}
                 >
                   <option value="">{f.placeholder || `All ${f.label}`}</option>
                   {(filterOptions[f.key] || []).map((val) => (
@@ -1106,6 +1096,7 @@ export function MainPortalTableTemplate({
                 onChange={setSearch}
                 placeholder={config.table?.searchPlaceholder || 'Search records...'}
                 size="sm"
+                style={{ marginLeft: 0, width: 'auto', flex: '0 1 190px', minWidth: 145, maxWidth: 210 }}
               />
               <TableExportToolbar
                 onCopy={copyToClipboard}
@@ -1120,7 +1111,9 @@ export function MainPortalTableTemplate({
         {/* ── Horizontally Scrollable Table ── */}
         {(() => {
           const showActions = config.table?.allowActions !== false;
-          const totalCols = columns.length + 1 + (showActions ? 1 : 0);
+          const showAmcColumn =
+            config.key === 'bihar.srt.view' && typeof config.apis.actions?.amcCreate === 'function';
+          const totalCols = columns.length + 1 + (showAmcColumn ? 1 : 0) + (showActions ? 1 : 0);
           return (
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: Math.max(1050, columns.length * 140) }}>
@@ -1132,6 +1125,9 @@ export function MainPortalTableTemplate({
                     {c.header}
                   </th>
                 ))}
+                {showAmcColumn && (
+                  <th className="ax-table__th" style={{ width: 115, textAlign: 'center' }}>AMC</th>
+                )}
                 {showActions && <th className="ax-table__th" style={{ width: 140, textAlign: 'center' }}>Action</th>}
               </tr>
             </thead>
@@ -1192,28 +1188,20 @@ export function MainPortalTableTemplate({
                           );
                         }
                         if (c.kind === 'image') {
-                          const mediaUrl = resolveMainPortalMediaUrl(val === '—' ? '' : val);
+                          const candidates = resolveMainPortalMediaCandidates(val === '—' ? '' : val);
+                          const mediaUrl = candidates[0] || '';
                           return (
                             <td key={c.key} className="ax-table__td" style={{ textAlign: 'center' }}>
                               {mediaUrl ? (
-                                /\.(jpe?g|png|webp|gif|svg|avif)($|\?)/i.test(mediaUrl) ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setLightboxUrl({ url: mediaUrl, title: `${c.header} - #${rowId}` })}
-                                    style={{ border: '1px solid #cbd5e1', borderRadius: 6, padding: 2, background: '#fff', cursor: 'pointer', display: 'inline-flex' }}
-                                    title={`Click to view ${c.header}`}
-                                  >
-                                    <img src={mediaUrl} alt={c.header} style={{ width: 44, height: 44, borderRadius: 4, objectFit: 'cover' }} />
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => setLightboxUrl({ url: mediaUrl, title: `${c.header} - #${rowId}` })}
-                                    style={{ padding: '4px 10px', borderRadius: 6, background: '#eff4fc', color: '#2559bf', border: '1px solid #bfd3f8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
-                                  >
-                                    View File
-                                  </button>
-                                )
+                                <MediaFileThumbnail
+                                  url={mediaUrl}
+                                  candidates={candidates}
+                                  alt={c.header}
+                                  title={`${c.header} - #${rowId}`}
+                                  onClick={(resolvedUrl, title, cands) =>
+                                    setLightboxUrl({ url: resolvedUrl, title: title || `${c.header} - #${rowId}`, candidates: cands })
+                                  }
+                                />
                               ) : (
                                 <span style={{ color: '#94a3b8' }}>—</span>
                               )}
@@ -1301,6 +1289,26 @@ export function MainPortalTableTemplate({
                           </td>
                         );
                       })}
+                      {showAmcColumn && (
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill"
+                            style={{
+                              whiteSpace: 'nowrap',
+                              cursor: 'pointer',
+                              border: '1px solid rgba(22, 163, 74, 0.3)',
+                              padding: '4px 11px',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              gap: 4,
+                            }}
+                            onClick={() => navigate(`/main-portal/${config.state}/srt/amc-form?id=${encodeURIComponent(String(rowId))}`)}
+                          >
+                            + Add AMC
+                          </button>
+                        </td>
+                      )}
                       {showActions && (
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
@@ -1326,24 +1334,13 @@ export function MainPortalTableTemplate({
                               onClick={() => navigate(`/main-portal/${config.state}/shl/install?id=${encodeURIComponent(String(rowId))}`)}
                             />
                           )}
-                          {typeof config.apis.actions?.amcCreate === 'function' && (
-                            config.key === 'bihar.srt.view' ? (
-                              <button
-                                type="button"
-                                className="ax-btn ax-btn--success ax-btn--xs"
-                                style={{ whiteSpace: 'nowrap' }}
-                                onClick={() => navigate(`/main-portal/${config.state}/srt/amc-form?id=${encodeURIComponent(String(rowId))}`)}
-                              >
-                                Add AMC
-                              </button>
-                            ) : (
-                              <ActionBadgeIcon
-                                icon={ACTION_ICONS.amc}
-                                tone="success"
-                                title="AMC"
-                                onClick={() => navigate(`/main-portal/${config.state}/srt/amc?id=${encodeURIComponent(String(rowId))}`)}
-                              />
-                            )
+                          {!showAmcColumn && typeof config.apis.actions?.amcCreate === 'function' && (
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.amc}
+                              tone="success"
+                              title="AMC"
+                              onClick={() => navigate(`/main-portal/${config.state}/srt/amc?id=${encodeURIComponent(String(rowId))}`)}
+                            />
                           )}
                           {typeof config.apis.actions?.billingDocument === 'function' && !hasBillingDocColumn && (
                             <ActionBadgeIcon
@@ -1468,14 +1465,17 @@ export function MainPortalTableTemplate({
                 <h4 style={{ margin: '0 0 10px 0', fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
                   Attached Documents & Photos
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                   {mediaEntries.map((m) => (
-                    <div key={m.label} style={{ textAlign: 'center' }}>
-                      <img
-                        src={m.url}
+                    <div key={m.label} style={{ textAlign: 'center', minWidth: 84 }}>
+                      <MediaFileThumbnail
+                        url={m.url}
+                        candidates={m.candidates}
                         alt={m.label}
-                        onClick={() => setLightboxUrl({ url: m.url, title: m.label })}
-                        style={{ width: '100%', height: 90, borderRadius: 6, objectFit: 'cover', cursor: 'pointer', border: '1px solid #cbd5e1' }}
+                        title={m.label}
+                        onClick={(resolvedUrl, title, cands) =>
+                          setLightboxUrl({ url: resolvedUrl, title: title || m.label, candidates: cands })
+                        }
                       />
                       <span style={{ fontSize: 11, color: '#64748b', marginTop: 4, display: 'block', textTransform: 'capitalize' }}>
                         {m.label}
@@ -1519,7 +1519,11 @@ export function MainPortalTableTemplate({
                         className="ax-btn ax-btn--secondary ax-btn--xs"
                         onClick={() => {
                           setViewRow(null);
-                          navigate(`/main-portal/${config.state}/srt/amc?id=${encodeURIComponent(String(viewRow.id))}&amcId=${encodeURIComponent(String(amc.id))}`);
+                          navigate(
+                            `/main-portal/${config.state}/srt/${
+                              config.key === 'bihar.srt.view' ? 'amc-form' : 'amc'
+                            }?id=${encodeURIComponent(String(viewRow.id))}&amcId=${encodeURIComponent(String(amc.id))}`
+                          );
                         }}
                       >
                         Edit AMC
@@ -1625,11 +1629,11 @@ export function MainPortalTableTemplate({
       </Modal>
 
       {/* ── Lightbox Modal ── */}
-      <LightboxModal
-        open={Boolean(lightboxUrl)}
-        onClose={() => setLightboxUrl(null)}
-        url={lightboxUrl?.url || ''}
+      <MediaLightbox
+        url={lightboxUrl?.url || null}
         title={lightboxUrl?.title || 'Document Inspection'}
+        candidates={lightboxUrl?.candidates}
+        onClose={() => setLightboxUrl(null)}
       />
     </div>
   );

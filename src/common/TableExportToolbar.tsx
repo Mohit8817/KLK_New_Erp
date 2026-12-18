@@ -93,94 +93,86 @@ const ICON_PDF = (
 );
 
 const TOOLBAR_CSS = `
-  .ax-export-toolbar {
-    width: 100%;
-    max-width: 100%;
+  .ax-export-toolbar,
+  .solar-erp-page .ax-card__actions .ax-export-toolbar {
+    width: auto !important;
+    max-width: 100% !important;
     min-width: 0;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    flex: 0 0 auto !important;
     margin-left: auto;
     box-sizing: border-box;
   }
 
-  .ax-export-toolbar__button {
-    min-width: 0;
-    white-space: nowrap;
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
+  .ax-export-toolbar .ax-export-toolbar__button,
+  .solar-erp-page .ax-export-toolbar .ax-export-toolbar__button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: var(--ax-text-xs, 12px) !important;
+    line-height: 1 !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
+
+  .ax-export-toolbar .ax-export-toolbar__button svg,
+  .solar-erp-page .ax-export-toolbar .ax-export-toolbar__button svg {
+    width: 14px !important;
+    height: 14px !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+  }
+
+  .ax-export-toolbar .ax-export-toolbar__button .ax-btn__label,
+  .solar-erp-page .ax-export-toolbar .ax-export-toolbar__button .ax-btn__label {
+    display: inline !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    font-size: inherit !important;
   }
 
   /* Tablet */
   @media (max-width: 900px) {
-    .ax-export-toolbar {
-      justify-content: flex-start;
+    .ax-export-toolbar,
+    .solar-erp-page .ax-card__actions .ax-export-toolbar {
+      justify-content: flex-start !important;
     }
   }
 
   /* Mobile */
   @media (max-width: 640px) {
-    .ax-export-toolbar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-      gap: 8px;
-      margin-left: 0;
+    .ax-export-toolbar,
+    .solar-erp-page .ax-card__actions .ax-export-toolbar {
+      width: 100% !important;
+      justify-content: flex-start !important;
+      margin-left: 0 !important;
+      gap: 6px !important;
     }
 
-    .ax-export-toolbar__button {
-      width: 100%;
-      min-height: 40px;
-      padding-inline: 8px !important;
-      overflow: hidden;
-    }
-
-    .ax-export-toolbar__button .ax-btn__label {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .ax-export-toolbar {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-
-    .ax-export-toolbar__button {
-      min-height: 38px;
+    .ax-export-toolbar .ax-export-toolbar__button,
+    .solar-erp-page .ax-export-toolbar .ax-export-toolbar__button {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      min-width: max-content !important;
+      min-height: 34px !important;
+      height: 34px !important;
+      padding: 0 10px !important;
       font-size: var(--ax-text-xs, 12px) !important;
-      padding: 6px 8px !important;
-    }
-
-    .ax-export-toolbar__button svg {
-      width: 13px !important;
-      height: 13px !important;
-      flex-shrink: 0;
-    }
-  }
-
-  @media (max-width: 360px) {
-    .ax-export-toolbar {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 4px;
-    }
-
-    .ax-export-toolbar__button {
-      min-height: 36px;
-      font-size: 11px !important;
-      padding: 4px 6px !important;
-      gap: 4px;
-    }
-
-    .ax-export-toolbar__button svg {
-      width: 12px !important;
-      height: 12px !important;
-      flex-shrink: 0;
     }
   }
 `;

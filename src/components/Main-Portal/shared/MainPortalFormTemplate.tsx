@@ -6,6 +6,9 @@ import {
   FloatingInput,
   UploadDropzone,
   StatusFeedbackBanners,
+  matchFormFieldErrors,
+  scrollToAndFocusField,
+  type BannerFieldErrorLink,
 } from './mainPortalUi';
 import { mainPortalService, normalizeOptions } from './mainPortalService';
 import type {
@@ -102,11 +105,20 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
   const [editLoadFailed, setEditLoadFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMsg, setSuccessMsg] = useState('');
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const scrollTo = (id: string) => {
     sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const triggerFieldError = (fieldName: string) => {
+    const el =
+      fieldRefs.current[fieldName] ||
+      (document.querySelector(`[data-field-name="${fieldName}"]`) as HTMLDivElement | null);
+    scrollToAndFocusField(el);
   };
 
   useEffect(() => {
@@ -282,10 +294,22 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
 
   const handleFieldChange = (field: MainPortalFormFieldConfig, nextVal: any) => {
     setValues((prev) => ({ ...prev, [field.name]: nextVal }));
+    setFieldErrors((prev) => {
+      if (!prev[field.name]) return prev;
+      const next = { ...prev };
+      delete next[field.name];
+      return next;
+    });
   };
 
   const handleFileSelect = (fieldName: string, selected: File) => {
     setFiles((prev) => ({ ...prev, [fieldName]: selected }));
+    setFieldErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      const next = { ...prev };
+      delete next[fieldName];
+      return next;
+    });
     setFilePreviews((prev) => {
       const oldUrl = prev[fieldName];
       if (oldUrl && oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
@@ -305,10 +329,42 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
     });
   };
 
+  const visibleFieldsMeta = useMemo(
+    () =>
+      sections.flatMap((sec) =>
+        sec.fields
+          .filter((f) => !f.visibleWhen || f.visibleWhen(values, isEditing))
+          .map((f) => ({ name: f.name, label: f.label }))
+      ),
+    [sections, values, isEditing]
+  );
+
+  const bannerFieldErrors: BannerFieldErrorLink[] = useMemo(
+    () =>
+      visibleFieldsMeta
+        .filter((f) => Boolean(fieldErrors[f.name]))
+        .map((f) => ({
+          name: f.name,
+          label: f.label,
+          message: fieldErrors[f.name],
+        })),
+    [visibleFieldsMeta, fieldErrors]
+  );
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setFieldErrors({});
     setSuccessMsg('');
+
+    const validationMap: Record<string, string> = {};
+    let firstInvalidField = '';
+    const recordError = (name: string, msg: string) => {
+      if (!validationMap[name]) {
+        validationMap[name] = msg;
+        if (!firstInvalidField) firstInvalidField = name;
+      }
+    };
 
     for (const sec of sections) {
       for (const f of sec.fields) {
@@ -316,60 +372,65 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
         if (f.type === 'file') {
           const picked = files[f.name];
           if (f.required && !picked && !isEditing && !existingFileNames[f.name]) {
-            setErrorMsg(`${f.label} is required.`);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
+            recordError(f.name, `${f.label} is required.`);
+            continue;
           }
           const maxBytes = (f.maxSizeMb ?? (config.form?.isBulkUpload ? 10 : 5)) * 1024 * 1024;
           if (picked && picked.size > maxBytes) {
-            setErrorMsg(`${f.label} size must not exceed ${f.maxSizeMb ?? (config.form?.isBulkUpload ? 10 : 5)} MB.`);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
+            recordError(
+              f.name,
+              `${f.label} size must not exceed ${f.maxSizeMb ?? (config.form?.isBulkUpload ? 10 : 5)} MB.`
+            );
           }
         } else {
           const valStr = String(values[f.name] ?? '').trim();
           if (f.required && !valStr) {
-            setErrorMsg(`${f.label} is required.`);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
+            recordError(f.name, `${f.label} is required.`);
+            continue;
           }
           if (valStr) {
             if (f.type === 'number') {
               const numVal = Number(valStr);
               if (Number.isNaN(numVal)) {
-                setErrorMsg(`${f.label} must be a valid number.`);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                return;
+                recordError(f.name, `${f.label} must be a valid number.`);
+                continue;
               }
               if (f.min !== undefined && numVal < f.min) {
-                setErrorMsg(`${f.label} must be at least ${f.min}.`);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                return;
+                recordError(f.name, `${f.label} must be at least ${f.min}.`);
+                continue;
               }
               if (f.max !== undefined && numVal > f.max) {
-                setErrorMsg(`${f.label} must not exceed ${f.max}.`);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                return;
+                recordError(f.name, `${f.label} must not exceed ${f.max}.`);
+                continue;
               }
             }
             if (f.minLength !== undefined && valStr.length < f.minLength) {
-              setErrorMsg(`${f.label} must be at least ${f.minLength} characters.`);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              return;
+              recordError(f.name, `${f.label} must be at least ${f.minLength} characters.`);
+              continue;
             }
             if (f.maxLength !== undefined && valStr.length > f.maxLength) {
-              setErrorMsg(`${f.label} must not exceed ${f.maxLength} characters.`);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              return;
+              recordError(f.name, `${f.label} must not exceed ${f.maxLength} characters.`);
+              continue;
             }
             if (f.pattern && !new RegExp(f.pattern).test(valStr)) {
-              setErrorMsg(f.patternMessage || `${f.label} format is invalid.`);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              return;
+              recordError(f.name, f.patternMessage || `${f.label} format is invalid.`);
             }
           }
         }
       }
+    }
+
+    if (firstInvalidField) {
+      const errorCount = Object.keys(validationMap).length;
+      const firstMsg = validationMap[firstInvalidField];
+      setFieldErrors(validationMap);
+      setErrorMsg(
+        errorCount > 1
+          ? `${firstMsg} (+${errorCount - 1} more field${errorCount - 1 > 1 ? 's' : ''} highlighted below)`
+          : firstMsg
+      );
+      window.requestAnimationFrame(() => triggerFieldError(firstInvalidField));
+      return;
     }
 
     const endpoint = isEditing
@@ -456,8 +517,15 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
         }, 1200);
       }
     } catch (err: any) {
+      const matchedFields = matchFormFieldErrors(err, visibleFieldsMeta);
+      setFieldErrors(matchedFields);
       setErrorMsg(err?.message || `Failed to ${isEditing ? 'update' : 'submit'} ${config.title}.`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const firstMatched = visibleFieldsMeta.find((f) => Boolean(matchedFields[f.name]))?.name;
+      if (firstMatched) {
+        window.requestAnimationFrame(() => triggerFieldError(firstMatched));
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } finally {
       setLoading(false);
     }
@@ -487,7 +555,8 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
     return map;
   }, [dynamicOptions, sections, values]);
 
-  const pageTitle = isEditing ? `Edit ${config.stateLabel} ${config.title} #${editId}` : `${config.stateLabel} ${config.title}`;
+  const editBaseTitle = config.title.replace(/^Edit\s+/i, '');
+  const pageTitle = isEditing ? `Edit ${config.stateLabel} ${editBaseTitle}` : `${config.stateLabel} ${config.title}`;
 
   return (
     <div className="ax-page swp-inst-form">
@@ -525,11 +594,16 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
       <StatusFeedbackBanners
         errorMsg={errorMsg}
         successMsg={successMsg}
-        onClearError={() => setErrorMsg('')}
+        fieldErrors={bannerFieldErrors}
+        onFocusField={triggerFieldError}
+        onClearError={() => {
+          setErrorMsg('');
+          setFieldErrors({});
+        }}
         onClearSuccess={() => setSuccessMsg('')}
       />
 
-      <form onSubmit={handleSubmit} className="ax-card">
+      <form onSubmit={handleSubmit} noValidate className="ax-card">
         <div className="ax-card__header">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
@@ -537,7 +611,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                 className="ax-card__title"
                 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}
               >
-                {isEditing ? `Edit ${config.title} (#${editId})` : `${config.stateLabel} — ${config.title}`}
+                {isEditing ? `Edit ${editBaseTitle}` : `${config.stateLabel} — ${config.title}`}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
                 The field labels marked with * are required input fields.
@@ -626,12 +700,17 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                           ? 'swp-field-span-2'
                           : '';
 
+                      const fieldErr = fieldErrors[field.name];
                       if (field.type === 'file') {
                         const inlineFile =
                           field.colSpan === 1 || (sec.columns && sec.columns >= 3 && field.colSpan !== 'full');
                         return (
                           <div
                             key={field.name}
+                            ref={(el) => {
+                              fieldRefs.current[field.name] = el;
+                            }}
+                            data-field-name={field.name}
                             className={inlineFile ? spanClass : spanClass || 'swp-field-span-full'}
                           >
                             <div style={inlineFile ? { width: '100%' } : { maxWidth: 540 }}>
@@ -643,9 +722,9 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                                 helperText={field.helperText || 'PDF, JPG, JPEG or PNG (Max 5 MB)'}
                                 existingFileLabel={existingFileNames[field.name]}
                                 disabled={loading}
-                                compact={Boolean(inlineFile)}
                                 file={files[field.name] || null}
                                 preview={filePreviews[field.name]}
+                                error={fieldErr}
                                 onSelect={(f) => handleFileSelect(field.name, f)}
                                 onRemove={() => handleFileRemove(field.name)}
                               />
@@ -657,25 +736,40 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                       if (field.type === 'textarea') {
                         const val = String(values[field.name] ?? '');
                         return (
-                          <div key={field.name} className={`ax-float ${spanClass || 'swp-field-span-full'}`}>
-                            <textarea
-                              id={`mp-${field.name}`}
-                              name={field.name}
-                              rows={field.rows || 3}
-                              value={val}
-                              required={field.required}
-                              disabled={loading || field.disabled}
-                              readOnly={field.readOnly}
-                              placeholder={field.placeholder || field.label}
-                              onChange={(e) => handleFieldChange(field, e.target.value)}
-                              className="ax-float__input"
-                            />
-                            <label
-                              htmlFor={`mp-${field.name}`}
-                              className={`ax-float__label ${val ? 'has-val' : ''}`}
-                            >
-                              {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
-                            </label>
+                          <div
+                            key={field.name}
+                            ref={(el) => {
+                              fieldRefs.current[field.name] = el;
+                            }}
+                            data-field-name={field.name}
+                            className={spanClass || 'swp-field-span-full'}
+                          >
+                            <div className="ax-float">
+                              <textarea
+                                id={`mp-${field.name}`}
+                                name={field.name}
+                                rows={field.rows || 3}
+                                value={val}
+                                required={field.required}
+                                disabled={loading || field.disabled}
+                                readOnly={field.readOnly}
+                                placeholder={field.placeholder || field.label}
+                                onChange={(e) => handleFieldChange(field, e.target.value)}
+                                aria-invalid={Boolean(fieldErr)}
+                                className={`ax-float__input${fieldErr ? ' ax-float__input--error' : ''}`}
+                              />
+                              <label
+                                htmlFor={`mp-${field.name}`}
+                                className={`ax-float__label ${val ? 'has-val' : ''}${fieldErr ? ' ax-float__label--error' : ''}`}
+                              >
+                                {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
+                              </label>
+                            </div>
+                            {fieldErr && (
+                              <span className="ax-float__error" role="alert">
+                                {fieldErr}
+                              </span>
+                            )}
                           </div>
                         );
                       }
@@ -684,26 +778,44 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                         const opts = allOptionsFor[field.name] || [];
                         const val = String(values[field.name] ?? '');
                         return (
-                          <div key={field.name} className={`ax-float ${spanClass}`}>
-                            <select
-                              id={`mp-${field.name}`}
-                              name={field.name}
-                              value={val}
-                              required={field.required}
-                              disabled={loading || initialLoading || field.disabled}
-                              onChange={(e) => handleFieldChange(field, e.target.value)}
-                              className="ax-float__input"
-                            >
-                              <option value="">-- Select {field.label} --</option>
-                              {opts.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                            <label htmlFor={`mp-${field.name}`} className="ax-float__label floating">
-                              {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
-                            </label>
+                          <div
+                            key={field.name}
+                            ref={(el) => {
+                              fieldRefs.current[field.name] = el;
+                            }}
+                            data-field-name={field.name}
+                            className={spanClass}
+                          >
+                            <div className="ax-float">
+                              <select
+                                id={`mp-${field.name}`}
+                                name={field.name}
+                                value={val}
+                                required={field.required}
+                                disabled={loading || initialLoading || field.disabled}
+                                onChange={(e) => handleFieldChange(field, e.target.value)}
+                                aria-invalid={Boolean(fieldErr)}
+                                className={`ax-float__input${fieldErr ? ' ax-float__input--error' : ''}`}
+                              >
+                                <option value="">-- Select {field.label} --</option>
+                                {opts.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <label
+                                htmlFor={`mp-${field.name}`}
+                                className={`ax-float__label floating${fieldErr ? ' ax-float__label--error' : ''}`}
+                              >
+                                {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
+                              </label>
+                            </div>
+                            {fieldErr && (
+                              <span className="ax-float__error" role="alert">
+                                {fieldErr}
+                              </span>
+                            )}
                           </div>
                         );
                       }
@@ -713,43 +825,67 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                         return (
                           <div
                             key={field.name}
-                            className={spanClass}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 16,
-                              padding: '8px 14px',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              borderRadius: 8,
-                              minHeight: 46,
+                            ref={(el) => {
+                              fieldRefs.current[field.name] = el;
                             }}
+                            data-field-name={field.name}
+                            className={spanClass}
                           >
-                            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ax-text-muted)' }}>
-                              {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
-                            </span>
-                            {opts.map((opt) => (
-                              <label
-                                key={opt.value}
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}
-                              >
-                                <input
-                                  type="radio"
-                                  name={field.name}
-                                  value={opt.value}
-                                  checked={String(values[field.name] ?? '') === opt.value}
-                                  onChange={(e) => handleFieldChange(field, e.target.value)}
-                                  style={{ accentColor: '#2563eb' }}
-                                />
-                                <span>{opt.label}</span>
-                              </label>
-                            ))}
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 16,
+                                padding: '8px 14px',
+                                border: fieldErr
+                                  ? '1px solid #ef4444'
+                                  : '1px solid var(--ax-border, #cbd5e1)',
+                                boxShadow: fieldErr ? '0 0 0 3px rgba(239, 68, 68, 0.16)' : undefined,
+                                background: fieldErr ? '#fffafa' : undefined,
+                                borderRadius: 8,
+                                minHeight: 46,
+                              }}
+                            >
+                              <span style={{ fontSize: 12, fontWeight: 600, color: fieldErr ? '#dc2626' : 'var(--ax-text-muted)' }}>
+                                {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
+                              </span>
+                              {opts.map((opt) => (
+                                <label
+                                  key={opt.value}
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}
+                                >
+                                  <input
+                                    type="radio"
+                                    name={field.name}
+                                    value={opt.value}
+                                    checked={String(values[field.name] ?? '') === opt.value}
+                                    onChange={(e) => handleFieldChange(field, e.target.value)}
+                                    style={{ accentColor: '#2563eb' }}
+                                  />
+                                  <span>{opt.label}</span>
+                                </label>
+                              ))}
+                            </div>
+                            {fieldErr && (
+                              <span className="ax-float__error" role="alert">
+                                {fieldErr}
+                              </span>
+                            )}
                           </div>
                         );
                       }
 
                       return (
-                        <div key={field.name} className={spanClass}>
+                        <div
+                          key={field.name}
+                          ref={(el) => {
+                            fieldRefs.current[field.name] = el;
+                          }}
+                          data-field-name={field.name}
+                          className={spanClass}
+                        >
                           <FloatingInput
+                            id={`mp-${field.name}`}
                             label={field.label}
                             name={field.name}
                             type={field.type === 'readonly' ? 'text' : field.type}
@@ -759,6 +895,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                             disabled={loading || field.disabled}
                             readOnly={field.readOnly || field.type === 'readonly'}
                             placeholder={field.placeholder}
+                            error={fieldErr}
                             onChange={(e) => handleFieldChange(field, e.target.value)}
                           />
                         </div>

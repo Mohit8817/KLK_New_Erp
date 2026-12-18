@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
-import { FileThumbnail, ImagePreviewModal } from '../../../../../common';
 import { ACTION_ICONS, ActionBadgeIcon } from '../../../shared/MainPortalActionIcons';
 import { MainPortalTableTemplate } from '../../../shared/MainPortalTableTemplate';
-import { StatusFeedbackBanners } from '../../../shared/mainPortalUi';
-import { mainPortalService, resolveMainPortalMediaUrl } from '../../../shared/mainPortalService';
+import { MediaFileThumbnail, MediaLightbox, StatusFeedbackBanners } from '../../../shared/mainPortalUi';
+import { mainPortalService, resolveMainPortalMediaCandidates } from '../../../shared/mainPortalService';
 import type { MainPortalModuleConfig, MainPortalRecord } from '../../../shared/mainPortalTypes';
 import { BIHAR_MAIN_APIS } from '../../../Main_Portal_APIS/Bihar_Main_API';
 
@@ -75,16 +74,21 @@ const SRT_DETAIL_FIELDS: SrtFieldDef[] = [
 ];
 
 const MEDIA_SLOTS: { label: string; keys: string[] }[] = [
-  { label: 'Testing Slip(photo)', keys: ['testing_slip_photo', 'testing_slip_image', 'testing_slip_doc'] },
-  { label: 'Fixing Slip(photo)', keys: ['fixing_slip_photo', 'fixing_slip_image', 'fixing_slip_doc'] },
+  { label: 'Panel Image', keys: ['panel_image_url', 'panel_image'] },
+  { label: 'System Image', keys: ['system_image_url', 'system_image'] },
+  { label: 'Inverter Image', keys: ['inverter_image_url', 'inverter_image'] },
+  { label: 'NM / SM Image', keys: ['nm_sm_image_url', 'nm_sm_image', 'net_smart_meter_image'] },
+  { label: 'Logger Image', keys: ['loger_image_url', 'loger_image'] },
+  { label: 'Testing Slip(photo)', keys: ['testing_slip_photo', 'testing_slip_image', 'testing_slip_doc', 'ts_image_url', 'ts_image'] },
+  { label: 'Fixing Slip(photo)', keys: ['fixing_slip_photo', 'fixing_slip_image', 'fixing_slip_doc', 'fs_image_url', 'fs_image'] },
   {
     label: 'Geo tag Photo',
-    keys: ['geo_tag_photo1', 'geo_tag_photo_1', 'geo_photo1', 'geo_tag_photo2', 'geo_tag_photo3', 'geo_tag_photo4'],
+    keys: ['geo_tag_photo1', 'geo_tag_photo_1', 'geo_photo1', 'geo_image1_url', 'geo_image1', 'geo_tag_photo2', 'geo_tag_photo3', 'geo_tag_photo4'],
   },
   { label: 'ABC Photo', keys: ['abc_photo', 'abc_image', 'abc_doc'] },
   {
     label: 'Commision Report document',
-    keys: ['commision_report_doc', 'commission_report_doc', 'commision_report_document', 'commission_report_file'],
+    keys: ['commision_report_doc', 'commission_report_doc', 'commision_report_document', 'commission_report_file', 'cr_doc'],
   },
   { label: 'Insurance Copy', keys: ['insurance_copy', 'insurance_doc', 'insurance_file'] },
 ];
@@ -100,7 +104,7 @@ export default function ViewSrtSite() {
   const [site, setSite] = useState<MainPortalRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  const [previewMedia, setPreviewMedia] = useState<{ url: string; title: string } | null>(null);
+  const [previewMedia, setPreviewMedia] = useState<{ url: string; title: string; candidates?: string[] } | null>(null);
 
   const loadData = useCallback(async () => {
     if (!siteId) {
@@ -362,7 +366,8 @@ export default function ViewSrtSite() {
                 >
                   {MEDIA_SLOTS.map((slot) => {
                     const raw = pickVal(site, slot.keys, '');
-                    const resolved = raw ? resolveMainPortalMediaUrl(raw) : '';
+                    const candidates = raw ? resolveMainPortalMediaCandidates(raw) : [];
+                    const resolved = candidates[0] || '';
                     return (
                       <div
                         key={slot.label}
@@ -381,19 +386,20 @@ export default function ViewSrtSite() {
                         </span>
                         {resolved ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <FileThumbnail
+                            <MediaFileThumbnail
                               url={resolved}
+                              candidates={candidates}
                               alt={slot.label}
-                              size={48}
-                              onPreview={(url, title) =>
-                                setPreviewMedia({ url, title: title || slot.label })
+                              title={slot.label}
+                              onClick={(url, title, cands) =>
+                                setPreviewMedia({ url, title: title || slot.label, candidates: cands })
                               }
                             />
                             <button
                               type="button"
                               className="ax-btn ax-btn--ghost ax-btn--sm"
                               style={{ fontSize: 12 }}
-                              onClick={() => setPreviewMedia({ url: resolved, title: slot.label })}
+                              onClick={() => setPreviewMedia({ url: resolved, title: slot.label, candidates })}
                             >
                               View File
                             </button>
@@ -419,9 +425,10 @@ export default function ViewSrtSite() {
       </div>
 
       {previewMedia && (
-        <ImagePreviewModal
+        <MediaLightbox
           url={previewMedia.url}
           title={previewMedia.title}
+          candidates={previewMedia.candidates}
           onClose={() => setPreviewMedia(null)}
         />
       )}

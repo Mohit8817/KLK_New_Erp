@@ -357,38 +357,36 @@ ul.ax-pagination__pages,
     box-sizing: border-box !important;
   }
 
-  /* Export Toolbar: Sleek horizontal icon-button bar */
+  /* Export Toolbar: Full buttons with icons and labels, wrap cleanly if needed */
   .solar-erp-page .ax-card__actions .ax-export-toolbar,
   .solar-erp-page .ax-card__actions [class*="export-toolbar"],
   .ax-export-toolbar {
     display: flex !important;
     flex-direction: row !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 6px !important;
     margin-left: auto !important;
     width: auto !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
-  }
-
-  .ax-export-toolbar::-webkit-scrollbar {
-    display: none !important;
+    max-width: 100% !important;
   }
 
   .ax-export-toolbar__button,
   .solar-erp-page .ax-export-toolbar__button {
     flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
     height: 32px !important;
     min-height: 32px !important;
-    padding: 0 8px !important;
-    font-size: 11.5px !important;
-    border-radius: 6px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 4px !important;
+    gap: 5px !important;
     white-space: nowrap !important;
+    overflow: visible !important;
   }
 
   /* Operations & Dashboard Filter Bars */
