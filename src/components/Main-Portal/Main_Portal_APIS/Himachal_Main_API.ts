@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const HP_BASE = `${MAIN_PORTAL_API_BASE_URL}/himachal`;
@@ -75,54 +76,7 @@ export const HIMACHAL_MAIN_APIS = {
   } satisfies MainPortalApiEndpoints,
 
   // ── 4. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('himachal', 'materials/ho-dispatch/sim', {
-      formInit: `${HP_BASE}/materials/ho-dispatch/sim`,
-      create: `${HP_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${HP_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('himachal', 'materials/ho-dispatch/panel', {
-      formInit: `${HP_BASE}/materials/ho-dispatch/panel`,
-      create: `${HP_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${HP_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('himachal', 'materials/ho-dispatch/battery', {
-      formInit: `${HP_BASE}/materials/ho-dispatch/battery`,
-      create: `${HP_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${HP_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('himachal', 'materials/ho-dispatch/imei', {
-      formInit: `${HP_BASE}/materials/ho-dispatch/imei`,
-      create: `${HP_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${HP_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('himachal', 'materials/products', {
-    formInit: `${HP_BASE}/materials/products/add`,
-    create: `${HP_BASE}/materials/products/store`,
-    list: `${HP_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('himachal', 'materials/request', {
-    formInit: `${HP_BASE}/materials/request/add`,
-    create: `${HP_BASE}/materials/request/store`,
-    list: `${HP_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('himachal', 'materials/dispatch/inhouse', {
-      formInit: `${HP_BASE}/materials/dispatch/inhouse`,
-      create: `${HP_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('himachal', 'materials/dispatch/inhouse-view', {
-      list: `${HP_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('himachal', 'materials/dispatch/product', {
-      formInit: `${HP_BASE}/materials/dispatch/product`,
-      create: `${HP_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('himachal', 'materials/dispatch/outer-view', {
-      list: `${HP_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 5. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -139,3 +93,4 @@ export const HIMACHAL_MAIN_APIS = {
     }),
   },
 } as const;
+

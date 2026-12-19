@@ -40,14 +40,12 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
         id: 'km.dashboards',
         title: 'Dashboards',
         icon: 'dashboard',
-        badge: '00',
         children: [
           { id: 'km.db.srt', title: 'Kashmir SRT', to: '/main-portal/kashmir/dashboard/srt' },
           { id: 'km.db.srt70', title: 'Kashmir 70MW SRT', to: '/main-portal/kashmir/dashboard/srt-70mw' },
           { id: 'km.db.swp', title: 'Kashmir SWP', to: '/main-portal/kashmir/dashboard/swp' },
           { id: 'km.db.ssl', title: 'Kashmir SSL', to: '/main-portal/kashmir/dashboard/ssl' },
           { id: 'km.db.shl', title: 'Kashmir SHL', to: '/main-portal/kashmir/dashboard/shl' },
-          { id: 'km.db.do', title: 'DO', to: '/main-portal/kashmir/dashboard/do' },
           { id: 'km.db.resco', title: 'Kashmir Resco', to: '/main-portal/kashmir/dashboard/resco' },
           { id: 'km.db.amarnath', title: 'Amarnath SSL', to: '/main-portal/kashmir/dashboard/amarnath-ssl' },
         ],
@@ -58,27 +56,25 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
         icon: 'srt',
         children: [
           { id: 'km.srt.view', title: 'View SRT Data', to: '/main-portal/kashmir/srt/view' },
-        ],
-      },
-      {
-        id: 'km.srt70',
-        title: 'Kashmir SRT 70MW',
-        icon: 'srt',
-        children: [
-          { id: 'km.srt70.add', title: 'Add Data', to: '/main-portal/kashmir/srt-70mw/add' },
-          { id: 'km.srt70.view', title: 'View Data', to: '/main-portal/kashmir/srt-70mw/view' },
-          { id: 'km.srt70.upload', title: 'Upload Data', to: '/main-portal/kashmir/srt-70mw/upload' },
-          { id: 'km.srt70.ho', title: 'HO Panel No. Import', to: '/main-portal/kashmir/srt-70mw/ho-panel-import' },
-          { id: 'km.srt70.disp', title: 'View Dispatch', to: '/main-portal/kashmir/srt-70mw/view-dispatch' },
-        ],
-      },
-      {
-        id: 'km.resco',
-        title: 'Kashmir Resco',
-        icon: 'resco',
-        children: [
-          { id: 'km.resco.add', title: 'Add Data', to: '/main-portal/kashmir/resco/add' },
-          { id: 'km.resco.view', title: 'View Data', to: '/main-portal/kashmir/resco/view' },
+          {
+            id: 'km.srt70',
+            title: 'Kashmir SRT 70MW',
+            children: [
+              { id: 'km.srt70.add', title: 'Add Data', to: '/main-portal/kashmir/srt-70mw/add' },
+              { id: 'km.srt70.view', title: 'View Data', to: '/main-portal/kashmir/srt-70mw/view' },
+              { id: 'km.srt70.upload', title: 'Upload Data', to: '/main-portal/kashmir/srt-70mw/upload' },
+              { id: 'km.srt70.ho', title: 'HO Panel No. Import', to: '/main-portal/kashmir/srt-70mw/ho-panel-import' },
+              { id: 'km.srt70.disp', title: 'View Dispatch', to: '/main-portal/kashmir/srt-70mw/view-dispatch' },
+            ],
+          },
+          {
+            id: 'km.resco',
+            title: 'Kashmir Resco',
+            children: [
+              { id: 'km.resco.add', title: 'Add Data', to: '/main-portal/kashmir/resco/add' },
+              { id: 'km.resco.view', title: 'View Data', to: '/main-portal/kashmir/resco/view' },
+            ],
+          },
           {
             id: 'km.resco.survey',
             title: 'Survey',
@@ -142,82 +138,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'km.swp.view', title: 'View Data', to: '/main-portal/kashmir/swp/view' },
             ],
           },
-        ],
-      },
-      {
-        id: 'km.complaints',
-        title: 'Complaint Detail',
-        icon: 'complaints',
-        children: [
-          {
-            id: 'km.cmp.ssl',
-            title: 'SSL Complaints',
-            children: [
-              { id: 'km.cmp.ssl.add', title: 'Add SSL Complaint', to: '/main-portal/kashmir/complaint/ssl/add' },
-              { id: 'km.cmp.ssl.view', title: 'View SSL Complaint', to: '/main-portal/kashmir/complaint/ssl/view' },
-            ],
-          },
-          {
-            id: 'km.cmp.swp',
-            title: 'SWP Complaints',
-            children: [
-              { id: 'km.cmp.swp.add', title: 'Add Complaint', to: '/main-portal/kashmir/complaint/swp/add' },
-              { id: 'km.cmp.swp.view', title: 'View Complaint', to: '/main-portal/kashmir/complaint/swp/view' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'km.materials',
-        title: 'Materials Detail',
-        icon: 'materials',
-        children: [
-          {
-            id: 'km.mat.ho',
-            title: 'HO Dispatch',
-            children: [
-              { id: 'km.mat.ho.sim', title: 'Dispatch Sim No', to: '/main-portal/kashmir/materials/ho-dispatch/sim' },
-              { id: 'km.mat.ho.panel', title: 'Dispatch Panel No', to: '/main-portal/kashmir/materials/ho-dispatch/panel' },
-              { id: 'km.mat.ho.battery', title: 'Dispatch Battery No', to: '/main-portal/kashmir/materials/ho-dispatch/battery' },
-              { id: 'km.mat.ho.imei', title: 'Dispatch IMEI No', to: '/main-portal/kashmir/materials/ho-dispatch/imei' },
-            ],
-          },
-          {
-            id: 'km.mat.products',
-            title: 'Products Detail',
-            children: [
-              { id: 'km.mat.prod.add', title: 'Add Product', to: '/main-portal/kashmir/materials/products/add' },
-              { id: 'km.mat.prod.view', title: 'View Product', to: '/main-portal/kashmir/materials/products/view' },
-            ],
-          },
-          {
-            id: 'km.mat.requests',
-            title: 'Request Details',
-            children: [
-              { id: 'km.mat.req.add', title: 'Add Request', to: '/main-portal/kashmir/materials/request/add' },
-              { id: 'km.mat.req.view', title: 'View Request', to: '/main-portal/kashmir/materials/request/view' },
-            ],
-          },
-          {
-            id: 'km.mat.dispatch',
-            title: 'Dispatch Details',
-            children: [
-              { id: 'km.mat.disp.inhouse', title: 'Inhouse Dispatch', to: '/main-portal/kashmir/materials/dispatch/inhouse' },
-              { id: 'km.mat.disp.view-inhouse', title: 'View Inhouse', to: '/main-portal/kashmir/materials/dispatch/view-inhouse' },
-              { id: 'km.mat.disp.product', title: 'Product Dispatch', to: '/main-portal/kashmir/materials/dispatch/product' },
-              { id: 'km.mat.disp.view-outer', title: 'View Outer', to: '/main-portal/kashmir/materials/dispatch/view-outer' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'km.other',
-        title: 'Other',
-        icon: 'other',
-        children: [
-          { id: 'km.other.kb', title: 'Kusum B', to: '/main-portal/kashmir/other/kusum-b' },
-          { id: 'km.other.kc', title: 'Kusum C', to: '/main-portal/kashmir/other/kusum-c' },
-          { id: 'km.other.task', title: 'Task Assign', to: '/main-portal/kashmir/other/task-assign' },
         ],
       },
     ],
@@ -543,9 +463,9 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
             id: 'up.task.assign',
             title: 'Task Assign',
             children: [
-              { id: 'up.task.add', title: 'Add Task', to: '/main-portal/up/task/add' },
-              { id: 'up.task.view', title: 'View Task', to: '/main-portal/up/task/view' },
-              { id: 'up.task.byme', title: 'Task Assign By Me', to: '/main-portal/up/task/by-me' },
+              { id: 'up.task.add', title: 'Add SRT Task', to: '/main-portal/up/task/add' },
+              { id: 'up.task.byme', title: 'View Created Task', to: '/main-portal/up/task/view-created' },
+              { id: 'up.task.view', title: 'View Assign Task', to: '/main-portal/up/task/view-assign' },
             ],
           },
         ],
@@ -574,38 +494,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'up.stock.disp.out.view', title: 'View Outer Dispatch', to: '/main-portal/up/stock/dispatch/outer/view' },
             ],
           },
-        ],
-      },
-      {
-        id: 'up.complaints',
-        title: 'Complaints',
-        icon: 'complaints',
-        children: [
-          {
-            id: 'up.cmp.ssl',
-            title: 'SSL',
-            children: [
-              { id: 'up.cmp.ssl.add', title: 'Add', to: '/main-portal/up/complaints/ssl/add' },
-              { id: 'up.cmp.ssl.view', title: 'View', to: '/main-portal/up/complaints/ssl/view' },
-            ],
-          },
-          {
-            id: 'up.cmp.swp',
-            title: 'SWP',
-            children: [
-              { id: 'up.cmp.swp.add', title: 'Add', to: '/main-portal/up/complaints/swp/add' },
-              { id: 'up.cmp.swp.view', title: 'View', to: '/main-portal/up/complaints/swp/view' },
-            ],
-          },
-          {
-            id: 'up.cmp.kb',
-            title: 'Kusum B',
-            children: [
-              { id: 'up.cmp.kb.add', title: 'Add', to: '/main-portal/up/complaints/kusum-b/add' },
-              { id: 'up.cmp.kb.view', title: 'View', to: '/main-portal/up/complaints/kusum-b/view' },
-            ],
-          },
-          { id: 'up.cmp.others', title: 'Others', to: '/main-portal/up/complaints/others' },
         ],
       },
     ],
@@ -1275,21 +1163,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'ga.srt.rep.phase', title: 'Phase Wise', to: '/main-portal/goa/srt/reports/phase-wise' },
               { id: 'ga.srt.rep.district', title: 'District Wise', to: '/main-portal/goa/srt/reports/district-wise' },
               { id: 'ga.srt.rep.vendor', title: 'Vendor Wise', to: '/main-portal/goa/srt/reports/vendor-wise' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'ga.complaints',
-        title: 'Complaint Detail',
-        icon: 'complaints',
-        children: [
-          {
-            id: 'ga.cmp.srt',
-            title: 'SRT Complaints',
-            children: [
-              { id: 'ga.cmp.srt.add', title: 'Add SRT Complaint', to: '/main-portal/goa/complaints/srt/add' },
-              { id: 'ga.cmp.srt.view', title: 'View SRT Complaint', to: '/main-portal/goa/complaints/srt/view' },
             ],
           },
         ],

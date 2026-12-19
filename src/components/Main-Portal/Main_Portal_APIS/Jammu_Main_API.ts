@@ -16,83 +16,185 @@ export const JAMMU_MAIN_APIS = {
   // ── 1. Dashboards (6) ──
   DASHBOARDS: {
     SRT: {
-      dashboard: `${JM_BASE}/dashboard/srt`,
-      list: `${JM_BASE}/srt/view-data`,
+      dashboard: `${JM_BASE}/srt/dashboard`,
+      list: `${JM_BASE}/srt/view?status=all`,
+      statusView: (status: string) =>
+        `${JM_BASE}/srt/main-data?status=${encodeURIComponent(status)}`,
+      lookups: {
+        projectwise: (p: Record<string, string>) =>
+          `${JM_BASE}/srt/projectwise?status=${encodeURIComponent(p.status ?? 'all')}&project_name=${encodeURIComponent(p.project_name ?? '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
     SRT_70MW: {
-      dashboard: `${JM_BASE}/dashboard/srt-70mw`,
-      list: `${JM_BASE}/srt-70mw/view-data`,
+      dashboard: `${JM_BASE}/srt70mw/dashboard?volume=all`,
+      list: `${JM_BASE}/srt70mw/view`,
+      statusView: (status: string) =>
+        `${JM_BASE}/srt70mw/main-data?status=${encodeURIComponent(status)}&volume=all`,
+      districtStatusView: (status: string, district: string) =>
+        `${JM_BASE}/srt70mw/district-data?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
+      lookups: {
+        phasewise: (p: Record<string, string>) =>
+          `${JM_BASE}/srt70mw/phase-data?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        vendorwise: (p: Record<string, string>) =>
+          `${JM_BASE}/srt70mw/vendor-data?status=${encodeURIComponent(p.status ?? 'all')}&vendor=${encodeURIComponent(p.vendor ?? '')}`,
+        wonowise: (p: Record<string, string>) =>
+          `${JM_BASE}/srt70mw/wono-data?status=${encodeURIComponent(p.status ?? 'all')}&wono=${encodeURIComponent(p.wono ?? '')}`,
+        srt70mwData: (p: Record<string, string>) =>
+          `${JM_BASE}/srt70mw/srt70mw-data?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
     SWP: {
-      dashboard: `${JM_BASE}/dashboard/swp`,
-      list: `${JM_BASE}/swp/view-data`,
+      dashboard: `${JM_BASE}/swp/dashboard`,
+      list: `${JM_BASE}/swp/view`,
+      statusView: (status: string) =>
+        `${JM_BASE}/swp/view-dashboard?status=${encodeURIComponent(status)}`,
+      districtStatusView: (status: string, district: string) =>
+        `${JM_BASE}/swp/districtwise?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
+      lookups: {
+        phasewise: (p: Record<string, string>) =>
+          `${JM_BASE}/swp/phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        vendorwise: (p: Record<string, string>) =>
+          `${JM_BASE}/swp/vendorwise?status=${encodeURIComponent(p.status ?? 'all')}&vendor=${encodeURIComponent(p.vendor ?? '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
     SSL: {
-      dashboard: `${JM_BASE}/dashboard/ssl`,
-      list: `${JM_BASE}/ssl/view-data`,
+      dashboard: `${JM_BASE}/ssl/dashboard?volume=all`,
+      list: `${JM_BASE}/ssl/view`,
+      statusView: (status: string) =>
+        `${JM_BASE}/ssl/main-data?status=${encodeURIComponent(status)}`,
+      districtStatusView: (status: string, district: string) =>
+        `${JM_BASE}/ssl/districtwise?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
+      lookups: {
+        phasewise: (p: Record<string, string>) =>
+          `${JM_BASE}/ssl/phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
     SHL: {
-      dashboard: `${JM_BASE}/dashboard/shl`,
-      list: `${JM_BASE}/shl/view-data`,
+      dashboard: `${JM_BASE}/shl/view`,
+      list: `${JM_BASE}/shl/view`,
     } satisfies MainPortalApiEndpoints,
     RESCO: {
-      dashboard: `${JM_BASE}/dashboard/resco`,
-      list: `${JM_BASE}/resco/view-data`,
+      dashboard: `${JM_BASE}/resco/dashboard?volume=all`,
+      list: `${JM_BASE}/resco/view`,
+      statusView: (status: string) =>
+        `${JM_BASE}/resco/view-dashboard?status=${encodeURIComponent(status)}&volume=all`,
+      districtStatusView: (status: string, district: string) =>
+        `${JM_BASE}/resco/districtwise?status=${encodeURIComponent(status)}&district=${encodeURIComponent(district)}`,
+      lookups: {
+        phasewise: (p: Record<string, string>) =>
+          `${JM_BASE}/resco/phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        sbiPhasewise: (p: Record<string, string>) =>
+          `${JM_BASE}/resco/sbi-phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        hdfcPhasewise: (p: Record<string, string>) =>
+          `${JM_BASE}/resco/hdfc-phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        financewise: (p: Record<string, string>) =>
+          `${JM_BASE}/resco/financewise?status=${encodeURIComponent(p.status ?? 'all')}&finance=${encodeURIComponent(p.finance ?? '')}`,
+        vendorwise: (p: Record<string, string>) =>
+          `${JM_BASE}/resco/vendorwise?status=${encodeURIComponent(p.status ?? 'all')}&vendor=${encodeURIComponent(p.vendor ?? '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
   },
 
   // ── 2. SRT ──
-  SRT: buildStateModuleApi('jammu', 'srt', {
-    list: `${JM_BASE}/srt/view-srt-data`,
-  }),
+  SRT: {
+    list: `${JM_BASE}/srt/view?status=all`,
+    statusView: (status: string) =>
+      `${JM_BASE}/srt/main-data?status=${encodeURIComponent(status)}`,
+  } satisfies MainPortalApiEndpoints,
 
   // ── 3. Jammu SRT 70MW ──
   SRT_70MW: {
-    ...buildStateModuleApi('jammu', 'srt-70mw', {
-      formInit: `${JM_BASE}/srt-70mw/add-data`,
-      create: `${JM_BASE}/srt-70mw/store-data`,
-      list: `${JM_BASE}/srt-70mw/view-data`,
-      upload: `${JM_BASE}/srt-70mw/upload-data`,
-    }),
-    HO_PANEL_IMPORT: buildStateModuleApi('jammu', 'srt-70mw/ho-panel-import', {
-      formInit: `${JM_BASE}/srt-70mw/ho-panel-import`,
-      upload: `${JM_BASE}/srt-70mw/ho-panel-import/store`,
-      create: `${JM_BASE}/srt-70mw/ho-panel-import/store`,
-    }),
-    VIEW_DISPATCH: buildStateModuleApi('jammu', 'srt-70mw/dispatch', {
-      list: `${JM_BASE}/srt-70mw/view-dispatch`,
-    }),
+    formInit: `${JM_BASE}/srt70mw/add`,
+    create: `${JM_BASE}/srt70mw/store`,
+    list: `${JM_BASE}/srt70mw/view`,
+    editFetch: (id: string) => `${JM_BASE}/srt70mw/edit?id=${encodeURIComponent(id)}`,
+    update: `${JM_BASE}/srt70mw/update`,
+    updateMethod: 'POST' as const,
+    upload: `${JM_BASE}/srt70mw/upload-import-store`,
+    actions: {
+      uploadMeta: `${JM_BASE}/srt70mw/upload-import`,
+      materialDispatch: (id: string) => `${JM_BASE}/srt70mw/material-dispatch?id=${encodeURIComponent(id)}`,
+      materialDispatchStore: `${JM_BASE}/srt70mw/material-dispatch-store`,
+      viewDispatch: (id: string) => `${JM_BASE}/srt70mw/view-dispatch?id=${encodeURIComponent(id)}`,
+      materialDispatchUpdate: (id: string) => `${JM_BASE}/srt70mw/material-dispatch-update?id=${encodeURIComponent(id)}`,
+      materialDispatchUpdateStore: `${JM_BASE}/srt70mw/material-dispatch-update-store`,
+      excelImportUpload: (id: string) => `${JM_BASE}/srt70mw/excel-import-upload?id=${encodeURIComponent(id)}`,
+      excelImportStore: `${JM_BASE}/srt70mw/excel-import-store`,
+    },
+    HO_PANEL_IMPORT: {
+      formInit: `${JM_BASE}/srt70mw/ho-panel-import`,
+      upload: `${JM_BASE}/srt70mw/ho-panel-import-store`,
+      create: `${JM_BASE}/srt70mw/ho-panel-import-store`,
+    } satisfies MainPortalApiEndpoints,
+    VIEW_DISPATCH: {
+      list: `${JM_BASE}/srt70mw/view-material`,
+    } satisfies MainPortalApiEndpoints,
   },
 
   // ── 4. Jammu Resco ──
-  RESCO: buildStateModuleApi('jammu', 'resco', {
-    formInit: `${JM_BASE}/resco/add-data`,
-    create: `${JM_BASE}/resco/store-data`,
-    list: `${JM_BASE}/resco/view-data`,
-  }),
+  RESCO: {
+    create: `${JM_BASE}/resco/store`,
+    list: `${JM_BASE}/resco/view`,
+    editFetch: (id: string) => `${JM_BASE}/resco/edit?id=${encodeURIComponent(id)}`,
+    update: `${JM_BASE}/resco/update`,
+    updateMethod: 'POST' as const,
+    viewFullData: (id: string) => `${JM_BASE}/resco/view-details?id=${encodeURIComponent(id)}`,
+    actions: {
+      surveySites: `${JM_BASE}/resco/survey-sites`,
+      billStore: `${JM_BASE}/resco/bill-store`,
+      billUpdate: `${JM_BASE}/resco/bill-update`,
+      billPayment: `${JM_BASE}/resco/bill-payment`,
+    },
+  } satisfies MainPortalApiEndpoints,
 
   // ── 5. SSL Detail ──
-  SSL_DETAIL: buildStateModuleApi('jammu', 'ssl', {
-    formInit: `${JM_BASE}/ssl/add-data`,
-    create: `${JM_BASE}/ssl/store-data`,
-    list: `${JM_BASE}/ssl/view-data`,
-    upload: `${JM_BASE}/ssl/upload-data`,
-  }),
+  SSL_DETAIL: {
+    create: `${JM_BASE}/ssl/store`,
+    list: `${JM_BASE}/ssl/view`,
+    editFetch: (id: string) => `${JM_BASE}/ssl/edit?id=${encodeURIComponent(id)}`,
+    update: `${JM_BASE}/ssl/update`,
+    updateMethod: 'POST' as const,
+    viewFullData: (id: string) => `${JM_BASE}/ssl/view-all?id=${encodeURIComponent(id)}`,
+    upload: `${JM_BASE}/ssl/upload-store`,
+    deleteRecord: (id: string) => `${JM_BASE}/ssl/import-delete?id=${encodeURIComponent(id)}`,
+    actions: {
+      uploadHistory: `${JM_BASE}/ssl/upload`,
+    },
+  } satisfies MainPortalApiEndpoints,
 
   // ── 6. SHL Detail ──
-  SHL_DETAIL: buildStateModuleApi('jammu', 'shl', {
-    formInit: `${JM_BASE}/shl/add-data`,
-    create: `${JM_BASE}/shl/store-data`,
-    list: `${JM_BASE}/shl/view-data`,
-    upload: `${JM_BASE}/shl/upload-data`,
-  }),
+  SHL_DETAIL: {
+    create: `${JM_BASE}/shl/store`,
+    list: `${JM_BASE}/shl/view`,
+    editFetch: (id: string) => `${JM_BASE}/shl/edit?id=${encodeURIComponent(id)}`,
+    update: `${JM_BASE}/shl/update`,
+    updateMethod: 'POST' as const,
+    upload: `${JM_BASE}/shl/upload-store`,
+  } satisfies MainPortalApiEndpoints,
 
-  // ── 7. SWP Detail ──
-  SWP_DETAIL: buildStateModuleApi('jammu', 'swp', {
-    formInit: `${JM_BASE}/swp/add-data`,
-    create: `${JM_BASE}/swp/store-data`,
-    list: `${JM_BASE}/swp/view-data`,
-  }),
+  // ── 7. SWP Detail & Survey ──
+  SWP_DETAIL: {
+    formInit: `${JM_BASE}/swp/create`,
+    create: `${JM_BASE}/swp/store`,
+    list: `${JM_BASE}/swp/view`,
+    editFetch: (id: string) => `${JM_BASE}/swp/edit?id=${encodeURIComponent(id)}`,
+    update: `${JM_BASE}/swp/update`,
+    updateMethod: 'POST' as const,
+    actions: {
+      print: (id: string) => `${JM_BASE}/swp/print?id=${encodeURIComponent(id)}`,
+      modules: (jammuId: string) => `${JM_BASE}/swp/modules?jammu_id=${encodeURIComponent(jammuId)}`,
+      vendorDetails: (vid: string) => `${JM_BASE}/swp/vendor-details?vid=${encodeURIComponent(vid)}`,
+    },
+    SURVEY: {
+      create: `${JM_BASE}/swp/store-survey`,
+      list: `${JM_BASE}/swp/view-survey`,
+      editFetch: (id: string) => `${JM_BASE}/swp/edit-survey?id=${encodeURIComponent(id)}`,
+      update: `${JM_BASE}/swp/update-survey`,
+      updateMethod: 'POST' as const,
+      deleteRecord: (id: string) => `${JM_BASE}/swp/delete?id=${encodeURIComponent(id)}`,
+      upload: `${JM_BASE}/swp/import-survey`,
+    } satisfies MainPortalApiEndpoints,
+  },
 
   // ── 8. Complaint Detail ──
   SSL_COMPLAINT: buildStateModuleApi('jammu', 'complaint/ssl', {

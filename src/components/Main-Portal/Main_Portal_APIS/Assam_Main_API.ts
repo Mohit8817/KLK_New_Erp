@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const AS_BASE = `${MAIN_PORTAL_API_BASE_URL}/assam`;
@@ -48,54 +49,7 @@ export const ASSAM_MAIN_APIS = {
   } satisfies MainPortalApiEndpoints,
 
   // ── 3. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('assam', 'materials/ho-dispatch/sim', {
-      formInit: `${AS_BASE}/materials/ho-dispatch/sim`,
-      create: `${AS_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${AS_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('assam', 'materials/ho-dispatch/panel', {
-      formInit: `${AS_BASE}/materials/ho-dispatch/panel`,
-      create: `${AS_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${AS_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('assam', 'materials/ho-dispatch/battery', {
-      formInit: `${AS_BASE}/materials/ho-dispatch/battery`,
-      create: `${AS_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${AS_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('assam', 'materials/ho-dispatch/imei', {
-      formInit: `${AS_BASE}/materials/ho-dispatch/imei`,
-      create: `${AS_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${AS_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('assam', 'materials/products', {
-    formInit: `${AS_BASE}/materials/products/add`,
-    create: `${AS_BASE}/materials/products/store`,
-    list: `${AS_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('assam', 'materials/request', {
-    formInit: `${AS_BASE}/materials/request/add`,
-    create: `${AS_BASE}/materials/request/store`,
-    list: `${AS_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('assam', 'materials/dispatch/inhouse', {
-      formInit: `${AS_BASE}/materials/dispatch/inhouse`,
-      create: `${AS_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('assam', 'materials/dispatch/inhouse-view', {
-      list: `${AS_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('assam', 'materials/dispatch/product', {
-      formInit: `${AS_BASE}/materials/dispatch/product`,
-      create: `${AS_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('assam', 'materials/dispatch/outer-view', {
-      list: `${AS_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 4. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -112,3 +66,4 @@ export const ASSAM_MAIN_APIS = {
     }),
   },
 } as const;
+

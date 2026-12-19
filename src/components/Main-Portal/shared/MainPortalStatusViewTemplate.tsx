@@ -503,6 +503,82 @@ const BIHAR_ULA_QUICK_PILLS = [
   { key: 'ic-bill-submit', label: 'I & C Bill' },
 ];
 
+const KASHMIR_SRT_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'installation-done', label: 'Installation Done' },
+  { key: 'installation-not-done', label: 'Installation Pending' },
+  { key: 'hoc-submit', label: 'HOC Submitted' },
+  { key: 'hoc-not-submit', label: 'HOC Pending' },
+  { key: 'site-inspection-done', label: 'Site Inspection Done' },
+  { key: 'site-inspection-not-done', label: 'Site Inspection Pending' },
+  { key: 'beneficery-share-done', label: 'Beneficiary Share Received' },
+  { key: 'beneficery-share-pending', label: 'Beneficiary Share Pending' },
+  { key: 'ut-share-done', label: 'UT Share Received' },
+  { key: 'ut-share-pending', label: 'UT Share Pending' },
+  { key: 'mnre-share-done', label: 'MNRE Share Received' },
+  { key: 'mnre-share-pending', label: 'MNRE Share Pending' },
+];
+
+const KASHMIR_SRT_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'installation-done', label: 'Installed' },
+  { key: 'installation-not-done', label: 'Install Pending' },
+  { key: 'hoc-submit', label: 'HOC Submitted' },
+  { key: 'site-inspection-done', label: 'Site Inspected' },
+  { key: 'beneficery-share-done', label: 'Beneficiary Share' },
+  { key: 'ut-share-done', label: 'UT Share' },
+  { key: 'mnre-share-done', label: 'MNRE Share' },
+];
+
+const KASHMIR_SRT70_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'survey-done', label: 'Survey Done' },
+  { key: 'survey-pending', label: 'Survey Pending' },
+  { key: 'feasible-site', label: 'Feasible Sites' },
+  { key: 'cancel-site', label: 'Cancel Sites' },
+  { key: 'dispatched', label: 'Material Dispatched' },
+  { key: 'not-dispatched', label: 'Material Not Dispatched' },
+  { key: 'install', label: 'Installed Sites' },
+  { key: 'not-install', label: 'Installation Pending' },
+  { key: 'meter-install', label: 'Meter Installed' },
+  { key: 'meter-not-install', label: 'Meter Pending' },
+  { key: 'rms-working', label: 'RMS Installed' },
+  { key: 'not-rms-working', label: 'RMS Pending' },
+  { key: 'insurance', label: 'Insurance Complete' },
+  { key: 'not-insurance', label: 'Insurance Pending' },
+  { key: 'bill-submit', label: 'Bill Submit' },
+  { key: 'bill-pending', label: 'Bill Pending' },
+  { key: 'image-pending', label: 'Image Pending' },
+  { key: 'payment-70', label: 'Payment 70% Done' },
+  { key: 'not-payment-70', label: 'Payment 70% Pending' },
+  { key: 'payment-10', label: 'Payment 10% Done' },
+  { key: 'not-payment-10', label: 'Payment 10% Pending' },
+  { key: 'amc-1st-done', label: 'AMC 1st Done' },
+  { key: 'amc-1st-pending', label: 'AMC 1st Pending' },
+  { key: 'amc-2nd-done', label: 'AMC 2nd Done' },
+  { key: 'amc-2nd-pending', label: 'AMC 2nd Pending' },
+  { key: 'amc-3rd-done', label: 'AMC 3rd Done' },
+  { key: 'amc-3rd-pending', label: 'AMC 3rd Pending' },
+  { key: 'amc-4th-done', label: 'AMC 4th Done' },
+  { key: 'amc-4th-pending', label: 'AMC 4th Pending' },
+  { key: 'amc-5th-done', label: 'AMC 5th Done' },
+  { key: 'amc-5th-pending', label: 'AMC 5th Pending' },
+];
+
+const KASHMIR_SRT70_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'feasible-site', label: 'Feasible' },
+  { key: 'cancel-site', label: 'Cancel' },
+  { key: 'dispatched', label: 'Dispatched' },
+  { key: 'install', label: 'Installed' },
+  { key: 'not-install', label: 'Install Pending' },
+  { key: 'meter-install', label: 'Meter Done' },
+  { key: 'rms-working', label: 'RMS Done' },
+  { key: 'payment-70', label: '70% Paid' },
+  { key: 'payment-10', label: '10% Paid' },
+  { key: 'amc-1st-done', label: '1st AMC' },
+];
+
 function normalizeStatusKey(raw: string, useHyphen = false): string {
   const s = (raw || 'total').trim().toLowerCase();
   if (s === 'ncheck_received_status') return 'ncheck_received_status';
@@ -671,6 +747,28 @@ function matchesStatusFilter(row: MainPortalRecord, normStatus: string): boolean
       return pay20 === 1;
     case 'inst_pay20_pending':
       return pay20 !== 1 && isInst;
+    case 'installation_not_done':
+      return String(row.installation_status ?? '').toUpperCase() !== 'YES';
+    case 'hoc_submit':
+      return String(row.hoc ?? '').toUpperCase() === 'YES';
+    case 'hoc_not_submit':
+      return String(row.hoc ?? '').toUpperCase() !== 'YES';
+    case 'site_inspection_done':
+      return String(row.site_inspection ?? '').toUpperCase() === 'YES';
+    case 'site_inspection_not_done':
+      return String(row.site_inspection ?? '').toUpperCase() !== 'YES';
+    case 'beneficery_share_done':
+      return String(row.beneficery_share ?? row.beneficiary_share ?? '').toUpperCase() === 'YES';
+    case 'beneficery_share_pending':
+      return String(row.beneficery_share ?? row.beneficiary_share ?? '').toUpperCase() !== 'YES';
+    case 'ut_share_done':
+      return String(row.ut_share ?? '').toUpperCase() === 'YES';
+    case 'ut_share_pending':
+      return String(row.ut_share ?? '').toUpperCase() !== 'YES';
+    case 'mnre_share_done':
+      return String(row.mnre_share ?? '').toUpperCase() === 'YES';
+    case 'mnre_share_pending':
+      return String(row.mnre_share ?? '').toUpperCase() !== 'YES';
     default:
       return true;
   }
@@ -725,7 +823,13 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
   const isHimachalSsl = state === 'himachal' && scheme === 'ssl';
   const isHimachalShl = state === 'himachal' && scheme === 'shl';
   const isHimachal = isHimachalSsl || isHimachalShl;
-  const statusOptions = isPunjabSsl
+  const isKashmirSrt = state === 'kashmir' && scheme === 'srt';
+  const isKashmirSrt70 = state === 'kashmir' && scheme === 'srt-70mw';
+  const statusOptions = isKashmirSrt
+    ? KASHMIR_SRT_STATUS_OPTIONS
+    : isKashmirSrt70
+    ? KASHMIR_SRT70_STATUS_OPTIONS
+    : isPunjabSsl
     ? PUNJAB_SSL_STATUS_OPTIONS
     : isArunachalShl
     ? ARUNACHAL_SHL_STATUS_OPTIONS
@@ -750,7 +854,11 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     : isHimachalShl
     ? HIMACHAL_SHL_STATUS_OPTIONS
     : MAIN_PORTAL_STATUS_OPTIONS;
-  const quickPills = isPunjabSsl
+  const quickPills = isKashmirSrt
+    ? KASHMIR_SRT_QUICK_PILLS
+    : isKashmirSrt70
+    ? KASHMIR_SRT70_QUICK_PILLS
+    : isPunjabSsl
     ? PUNJAB_SSL_QUICK_PILLS
     : isArunachalShl
     ? ARUNACHAL_SHL_QUICK_PILLS
@@ -777,12 +885,14 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     : QUICK_STATUS_PILLS;
 
   const rawStatus = searchParams.get('status') || 'total';
-  const status = normalizeStatusKey(rawStatus, isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal);
+  const status = normalizeStatusKey(rawStatus, isKashmirSrt || isKashmirSrt70 || isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal);
   const mode =
-    (searchParams.get('mode') as 'vendor' | 'district' | 'block' | 'phase' | 'lot' | 'division' | 'volume' | null) ||
-    (searchParams.get('district') ? 'district' : searchParams.get('block') ? 'block' : searchParams.get('lot') ? 'lot' : null);
+    (searchParams.get('mode') as 'vendor' | 'district' | 'block' | 'phase' | 'lot' | 'division' | 'volume' | 'project' | 'wono' | null) ||
+    (searchParams.get('district') ? 'district' : searchParams.get('block') ? 'block' : searchParams.get('lot') ? 'lot' : searchParams.get('project_name') ? 'project' : searchParams.get('wo_no') ? 'wono' : null);
   const value =
     searchParams.get('value') ||
+    searchParams.get('wo_no') ||
+    searchParams.get('project_name') ||
     searchParams.get('district') ||
     searchParams.get('division') ||
     searchParams.get('block') ||
@@ -904,6 +1014,10 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
           data = data.filter((r) => String(r.block || '').trim().toLowerCase() === value.trim().toLowerCase());
         } else if (mode === 'phase' && value) {
           data = data.filter((r) => String(r.phase || '').trim().toLowerCase() === value.trim().toLowerCase());
+        } else if (mode === 'wono' && value) {
+          data = data.filter((r) => String(r.wo_no || r.wono || r.work_order_no || '').trim().toLowerCase() === value.trim().toLowerCase());
+        } else if (mode === 'project' && value) {
+          data = data.filter((r) => String(r.project_name || r.project || '').trim().toLowerCase() === value.trim().toLowerCase());
         } else if (mode === 'lot' && value) {
           data = data.filter((r) => String(r.lot ?? '').trim().toLowerCase() === value.trim().toLowerCase());
         } else if (mode === 'vendor' && value) {
@@ -957,6 +1071,8 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
         r.state,
         r.department,
         r.project,
+        r.project_name,
+        r.beneficery_name,
         r.department_name,
         r.dept_name,
         r.discom,
@@ -1035,7 +1151,9 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     let docApproved = 0;
     let paid = 0;
     rows.forEach((r) => {
-      const isInst = isHimachal || isBiharSsl
+      const isInst = isKashmirSrt
+        ? String(r.installation_status ?? r.status ?? '').toUpperCase() === 'YES'
+        : isHimachal || isBiharSsl
         ? String(r.installation ?? '').toUpperCase() === 'YES'
         : isTripuraShl
         ? String(r.status ?? '').toUpperCase() === 'YES'
@@ -1043,7 +1161,18 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
           ['1', 'complete', 'completed', 'installed', 'approved'].includes(String(r.status ?? '').toLowerCase());
       if (isInst) installed += 1;
 
-      if (isHimachal) {
+      if (isKashmirSrt) {
+        if (String(r.site_inspection ?? '').toUpperCase() === 'YES') verifyApproved += 1;
+        else verifyPending += 1;
+        if (String(r.hoc ?? '').toUpperCase() === 'YES') docApproved += 1;
+        if (
+          String(r.beneficery_share ?? r.beneficiary_share ?? '').toUpperCase() === 'YES' ||
+          String(r.ut_share ?? '').toUpperCase() === 'YES' ||
+          String(r.mnre_share ?? '').toUpperCase() === 'YES'
+        ) {
+          paid += 1;
+        }
+      } else if (isHimachal) {
         if (String(r.inspection ?? '').toUpperCase() === 'YES') verifyApproved += 1;
         else verifyPending += 1;
         if (String(r.material_supply ?? '').toUpperCase() === 'YES') docApproved += 1;
@@ -1125,9 +1254,30 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
       docApproved,
       paid,
     };
-  }, [rows, isKarnatakaSwp, isArunachalShl, isTripuraShl, isAssamSwp, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, isHimachal, isHimachalSsl]);
+  }, [rows, isKashmirSrt, isKarnatakaSwp, isArunachalShl, isTripuraShl, isAssamSwp, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, isHimachal, isHimachalSsl]);
 
   const exportCols = useMemo<ExportColumn<MainPortalRecord>[]>(() => {
+    if (isKashmirSrt) {
+      return [
+        { header: 'Sr. No.', accessor: ((_r: MainPortalRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
+        { header: 'State', accessor: (r) => String(r.state || 'KASHMIR').toUpperCase() },
+        { header: 'Project Name', accessor: (r) => r.project_name || r.project || DASH },
+        { header: 'Beneficiary Name', accessor: (r) => r.beneficery_name || r.beneficiary_name || DASH },
+        { header: 'Application No', accessor: (r) => r.application_no || r.app_no || DASH },
+        { header: 'Address', accessor: (r) => r.address || r.location || DASH },
+        { header: 'Plant Capacity', accessor: (r) => r.plant_capacity || r.capacity || r.sanction_load || DASH },
+        { header: 'Status', accessor: (r) => r.installation_status || r.status || DASH },
+        { header: 'HOC', accessor: (r) => r.hoc || DASH },
+        { header: 'Site Inspection', accessor: (r) => r.site_inspection || DASH },
+        { header: 'Beneficiary Share', accessor: (r) => r.beneficery_share || r.beneficiary_share || DASH },
+        { header: 'Beneficiary Amount', accessor: (r) => r.beneficery_amount ?? r.beneficiary_amount ?? DASH },
+        { header: 'UT Share', accessor: (r) => r.ut_share || DASH },
+        { header: 'UT Amount', accessor: (r) => r.ut_amount ?? DASH },
+        { header: 'MNRE Share', accessor: (r) => r.mnre_share || DASH },
+        { header: 'MNRE Amount', accessor: (r) => r.mnre_amount ?? DASH },
+        { header: 'Created By', accessor: (r) => r.user?.name || r.created_by_user?.name || r.created_by_name || r.created_by || DASH },
+      ];
+    }
     if (isMaharashtraSwp) {
       const donePend = (v: unknown, yes = 'Done') => (Number(v ?? 0) === 1 ? yes : 'Pending');
       return [
@@ -1532,7 +1682,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
       { header: 'Payment 80%', accessor: (r) => getPaymentStatusLabel(r.inst_pay80_status) },
       { header: 'Payment 20%', accessor: (r) => getPaymentStatusLabel(r.inst_pay20_status) },
     ];
-  }, [config.stateLabel, isArunachalShl, isAssamSwp, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, isKarnatakaSwp, isTripuraShl]);
+  }, [config.stateLabel, isKashmirSrt, isArunachalShl, isAssamSwp, isGoaSrt, isBiharSrt, isBiharSsl, isBiharUla, isKarnatakaSwp, isTripuraShl]);
 
   const handleStatusChange = (nextStatus: string) => {
     const next = new URLSearchParams(searchParams);
@@ -1618,13 +1768,15 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
           tone="emerald"
           label={isTripuraShl ? 'Status YES / NO' : 'Installation Status'}
           value={`${fmtNum(metrics.installed)} / ${fmtNum(metrics.pendingInstall)}`}
-          sub={isTripuraShl ? 'YES / NO' : 'Complete / Pending'}
+          sub={isTripuraShl ? 'YES / NO' : isKashmirSrt ? 'Installed / Pending' : 'Complete / Pending'}
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>}
           tone="cyan"
           label={
-            isKarnatakaSwp
+            isKashmirSrt
+              ? 'Site Inspection Status'
+              : isKarnatakaSwp
               ? 'Survey Status'
               : isAssamSwp
               ? 'JCR Status'
@@ -1639,13 +1791,15 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
               : 'Verification Status'
           }
           value={`${fmtNum(metrics.verifyApproved)} / ${fmtNum(metrics.verifyPending)}`}
-          sub={isKarnatakaSwp || isAssamSwp || isArunachalShl || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal ? 'Done / Pending' : 'Approved / Pending'}
+          sub={isKashmirSrt || isKarnatakaSwp || isAssamSwp || isArunachalShl || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal ? 'Done / Pending' : 'Approved / Pending'}
         />
         <KpiCard
           icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="5" width="18" height="14" rx="3" /><line x1="3" y1="10" x2="21" y2="10" /></svg>}
           tone="violet"
           label={
-            isKarnatakaSwp
+            isKashmirSrt
+              ? 'HOC & Share Status'
+              : isKarnatakaSwp
               ? 'Docs & Payments'
               : isMaharashtraSwp
               ? 'Material & Payments'
@@ -1663,7 +1817,9 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
           }
           value={`${fmtNum(metrics.docApproved)} / ${fmtNum(metrics.paid)}`}
           sub={
-            isKarnatakaSwp
+            isKashmirSrt
+              ? 'HOC Submitted / Share Received'
+              : isKarnatakaSwp
               ? 'Docs Submitted / Paid'
               : isMaharashtraSwp
               ? 'Material Done / Paid'
@@ -1767,7 +1923,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
             className="ax-table ax-table--hover ula-table--wide"
             style={{
               whiteSpace: 'nowrap',
-              minWidth: isGoaSrt || isBiharSrt ? 4400 : isBiharSsl ? 3600 : isBiharUla ? 2800 : isTripuraShl ? 5200 : isAssamSwp ? 3000 : isArunachalShl ? 2600 : isHimachal ? 2550 : isKarnatakaSwp ? 2400 : 2600,
+              minWidth: isGoaSrt || isBiharSrt ? 4400 : isBiharSsl ? 3600 : isBiharUla ? 2800 : isTripuraShl ? 5200 : isAssamSwp ? 3000 : isArunachalShl ? 2600 : isHimachal ? 2550 : isKarnatakaSwp ? 2400 : isKashmirSrt ? 2000 : 2600,
             }}
           >
             <thead className="ax-table__head">
@@ -2151,6 +2307,27 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
                   <th className="ax-table__th">10% Payment</th>
                   <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
                 </tr>
+              ) : isKashmirSrt ? (
+                <tr>
+                  <th className="ax-table__th">Sr. No.</th>
+                  <th className="ax-table__th">State</th>
+                  <th className="ax-table__th">Project Name</th>
+                  <th className="ax-table__th">Beneficiary Name</th>
+                  <th className="ax-table__th">Application No</th>
+                  <th className="ax-table__th">Address</th>
+                  <th className="ax-table__th">Plant Capacity</th>
+                  <th className="ax-table__th">Status</th>
+                  <th className="ax-table__th">HOC</th>
+                  <th className="ax-table__th">Site Inspection</th>
+                  <th className="ax-table__th">Beneficiary Share</th>
+                  <th className="ax-table__th">Beneficiary Amount</th>
+                  <th className="ax-table__th">UT Share</th>
+                  <th className="ax-table__th">UT Amount</th>
+                  <th className="ax-table__th">MNRE Share</th>
+                  <th className="ax-table__th">MNRE Amount</th>
+                  <th className="ax-table__th">Created By</th>
+                  <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
+                </tr>
               ) : (
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
@@ -2188,13 +2365,13 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={isGoaSrt || isBiharSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl || isBiharSsl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : isBiharUla ? 24 : 29} style={centerCell}>
+                  <td colSpan={isGoaSrt || isBiharSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl || isBiharSsl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : isBiharUla ? 24 : isKashmirSrt ? 18 : 29} style={centerCell}>
                     <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading {schemeLabel} records...
                   </td>
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={isGoaSrt || isBiharSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl || isBiharSsl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : isBiharUla ? 24 : 29} style={centerCell}>
+                  <td colSpan={isGoaSrt || isBiharSrt ? 54 : isTripuraShl ? 56 : isAssamSwp ? 36 : isPunjabSsl || isArunachalShl || isBiharSsl ? 31 : isKarnatakaSwp ? 28 : isHimachalSsl ? 26 : isHimachalShl ? 27 : isBiharUla ? 24 : isKashmirSrt ? 18 : 29} style={centerCell}>
                     <TableEmptyState
                       title="No sites found"
                       message={`No ${schemeLabel} sites match this status or search filter.`}
@@ -2204,6 +2381,41 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
               ) : (
                 pagination.paged.map((row, idx) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
+
+                  if (isKashmirSrt) {
+                    const ynBadge = (v: unknown) =>
+                      String(v ?? '').trim().toUpperCase() === 'YES' ? (
+                        <span className="ax-badge ax-badge--soft ax-badge--success">YES</span>
+                      ) : (
+                        <span className="ax-badge ax-badge--soft ax-badge--warning">NO</span>
+                      );
+                    return (
+                      <tr key={row.id || idx}>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
+                        <td className="ax-table__td">{String(row.state || 'KASHMIR').toUpperCase()}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.project_name || row.project || DASH}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.beneficery_name || row.beneficiary_name || DASH}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.application_no || row.app_no || DASH}</td>
+                        <td className="ax-table__td">{row.address || row.location || DASH}</td>
+                        <td className="ax-table__td">{row.plant_capacity || row.capacity || row.sanction_load || DASH}</td>
+                        <td className="ax-table__td">{ynBadge(row.installation_status ?? row.status)}</td>
+                        <td className="ax-table__td">{ynBadge(row.hoc)}</td>
+                        <td className="ax-table__td">{ynBadge(row.site_inspection)}</td>
+                        <td className="ax-table__td">{ynBadge(row.beneficery_share ?? row.beneficiary_share)}</td>
+                        <td className="ax-table__td">{row.beneficery_amount ?? row.beneficiary_amount ?? DASH}</td>
+                        <td className="ax-table__td">{ynBadge(row.ut_share)}</td>
+                        <td className="ax-table__td">{row.ut_amount ?? DASH}</td>
+                        <td className="ax-table__td">{ynBadge(row.mnre_share)}</td>
+                        <td className="ax-table__td">{row.mnre_amount ?? DASH}</td>
+                        <td className="ax-table__td">{row.user?.name || row.created_by_user?.name || row.created_by_name || row.created_by || DASH}</td>
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                            <ActionBadgeIcon icon={ACTION_ICONS.view} tone="accent" title="View Details" onClick={() => void handleOpenViewRow(row)} />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
 
                   if (isMaharashtraSwp) {
                     const doneBadge = (v: unknown, yes = 'Done') =>

@@ -20,6 +20,7 @@ import {
 import { BIHAR_MAIN_APIS } from '../../../Main_Portal_APIS';
 import { mainPortalService, resolveMainPortalMediaUrl } from '../../../shared/mainPortalService';
 import { ACTION_ICONS, ActionBadgeIcon, LockedBadgeIcon } from '../../../shared/MainPortalActionIcons';
+import type { SrtTaskAssignConfig } from './AddSrtTask';
 
 const getLocalTodayIso = () => {
   const now = new Date();
@@ -52,7 +53,13 @@ function formatClaimTasks(row: any): string {
     .join(', ');
 }
 
-export function ViewAssignTask() {
+export function ViewAssignTask({
+  stateLabel = 'Bihar',
+  shortLabel = 'Bihar',
+  stateHref = '/state/bihar',
+  categoryLabel = 'SRT • Task Assign',
+  apis = BIHAR_MAIN_APIS.SRT_TASK,
+}: SrtTaskAssignConfig = {}) {
   const todayIso = getLocalTodayIso();
   const [activeTab, setActiveTab] = useState<'tasks' | 'claims'>('tasks');
   const [tasks, setTasks] = useState<any[]>([]);
@@ -145,20 +152,20 @@ export function ViewAssignTask() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const assignRes = await mainPortalService.fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.list!);
+      const assignRes = await mainPortalService.fetchRaw(apis.VIEW_ASSIGN.list!);
       const ad = assignRes?.data ?? assignRes ?? {};
       setTasks(Array.isArray(ad.tasks) ? ad.tasks : []);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to load assigned Bihar SRT tasks.');
+      setErrorMsg(err?.message || `Unable to load assigned ${shortLabel} SRT tasks.`);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apis.VIEW_ASSIGN.list, shortLabel]);
 
   const loadClaims = useCallback(async () => {
     try {
       const claimRes = await mainPortalService
-        .fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.viewClaim as string)
+        .fetchRaw(apis.VIEW_ASSIGN.actions!.viewClaim as string)
         .catch(() => null);
       const cd = claimRes?.data ?? claimRes ?? {};
       setClaimableTasks(Array.isArray(cd.tasks) ? cd.tasks : []);
@@ -166,7 +173,7 @@ export function ViewAssignTask() {
     } catch {
       // Keep empty claims if unavailable
     }
-  }, []);
+  }, [apis.VIEW_ASSIGN.actions]);
 
   useEffect(() => {
     void loadAll();
@@ -226,7 +233,7 @@ export function ViewAssignTask() {
     setErrorMsg('');
     try {
       await mainPortalService.openPdfInNewTab(
-        (BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.downloadClaimPdf as (id: string) => string)(String(claimId))
+        (apis.VIEW_ASSIGN.actions!.downloadClaimPdf as (id: string) => string)(String(claimId))
       );
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to download claim PDF.');
@@ -279,7 +286,7 @@ export function ViewAssignTask() {
     setErrorMsg('');
     try {
       const res = await mainPortalService.submitForm(
-        BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.statusStore as string,
+        apis.VIEW_ASSIGN.actions!.statusStore as string,
         fd,
         'POST'
       );
@@ -345,7 +352,7 @@ export function ViewAssignTask() {
     setErrorMsg('');
     try {
       const res = await mainPortalService.submitForm(
-        BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.claimStore as string,
+        apis.VIEW_ASSIGN.actions!.claimStore as string,
         fd,
         'POST'
       );
@@ -370,7 +377,7 @@ export function ViewAssignTask() {
     setErrorMsg('');
     try {
       const res = await mainPortalService.submitForm(
-        BIHAR_MAIN_APIS.SRT_TASK.VIEW_ASSIGN.actions!.claimApprovals as string,
+        apis.VIEW_ASSIGN.actions!.claimApprovals as string,
         {
           id: approveClaimRow.id,
           claim_id: approveClaimRow.id,
@@ -397,7 +404,7 @@ export function ViewAssignTask() {
       <style>{`${TABLE_PAGE_CSS}\n${OVERLAY_CSS}`}</style>
 
       <PageHead
-        title={activeTab === 'tasks' ? 'Bihar View Assigned SRT Tasks' : 'Bihar View SRT Task Claim'}
+        title={activeTab === 'tasks' ? `${shortLabel} View Assigned SRT Tasks` : `${shortLabel} View SRT Task Claim`}
         subtitle={
           activeTab === 'tasks'
             ? 'View SRT tasks assigned to you, update task status with 4 photos & manage task claims.'
@@ -405,8 +412,8 @@ export function ViewAssignTask() {
         }
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
-          { label: 'Bihar', href: '/state/bihar' },
-          { label: 'SRT • Task Assign' },
+          { label: stateLabel, href: stateHref },
+          { label: categoryLabel },
           { label: activeTab === 'tasks' ? 'View Assign Task' : 'Task Claim' },
         ]}
         actions={
@@ -559,7 +566,7 @@ export function ViewAssignTask() {
                 {loading ? (
                   <tr><td colSpan={22} style={centerCell}>Loading assigned tasks...</td></tr>
                 ) : taskPagination.paged.length === 0 ? (
-                  <tr><td colSpan={22} style={centerCell}><TableEmptyState title="No Assigned Tasks" message="No Bihar SRT tasks assigned to you." /></td></tr>
+                  <tr><td colSpan={22} style={centerCell}><TableEmptyState title="No Assigned Tasks" message={`No ${shortLabel} SRT tasks assigned to you.`} /></td></tr>
                 ) : (
                   taskPagination.paged.map((row, idx) => {
                     const srNo = (taskPagination.curPage - 1) * taskPagination.pageSize + idx + 1;

@@ -157,6 +157,7 @@ export const SINGLE_CARD_FORM_CSS = `
   background: var(--ax-surface-subtle, #f8fafc);
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: var(--ax-space-4, 16px);
 }
 .swp-inst-form .ax-card__body { padding: var(--ax-space-6, 24px); }

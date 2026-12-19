@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const PB_BASE = `${MAIN_PORTAL_API_BASE_URL}/punjab`;
@@ -48,54 +49,7 @@ export const PUNJAB_MAIN_APIS = {
   } satisfies MainPortalApiEndpoints,
 
   // ── 3. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('punjab', 'materials/ho-dispatch/sim', {
-      formInit: `${PB_BASE}/materials/ho-dispatch/sim`,
-      create: `${PB_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${PB_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('punjab', 'materials/ho-dispatch/panel', {
-      formInit: `${PB_BASE}/materials/ho-dispatch/panel`,
-      create: `${PB_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${PB_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('punjab', 'materials/ho-dispatch/battery', {
-      formInit: `${PB_BASE}/materials/ho-dispatch/battery`,
-      create: `${PB_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${PB_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('punjab', 'materials/ho-dispatch/imei', {
-      formInit: `${PB_BASE}/materials/ho-dispatch/imei`,
-      create: `${PB_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${PB_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('punjab', 'materials/products', {
-    formInit: `${PB_BASE}/materials/products/add`,
-    create: `${PB_BASE}/materials/products/store`,
-    list: `${PB_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('punjab', 'materials/request', {
-    formInit: `${PB_BASE}/materials/request/add`,
-    create: `${PB_BASE}/materials/request/store`,
-    list: `${PB_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('punjab', 'materials/dispatch/inhouse', {
-      formInit: `${PB_BASE}/materials/dispatch/inhouse`,
-      create: `${PB_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('punjab', 'materials/dispatch/inhouse-view', {
-      list: `${PB_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('punjab', 'materials/dispatch/product', {
-      formInit: `${PB_BASE}/materials/dispatch/product`,
-      create: `${PB_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('punjab', 'materials/dispatch/outer-view', {
-      list: `${PB_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 4. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -112,3 +66,4 @@ export const PUNJAB_MAIN_APIS = {
     }),
   },
 } as const;
+

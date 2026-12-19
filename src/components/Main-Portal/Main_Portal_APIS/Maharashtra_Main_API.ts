@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const MH_BASE = `${MAIN_PORTAL_API_BASE_URL}/maharashtra`;
@@ -45,54 +46,7 @@ export const MAHARASHTRA_MAIN_APIS = {
   SWP_DETAIL: MH_SWP_ENDPOINTS,
 
   // ── 3. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('maharashtra', 'materials/ho-dispatch/sim', {
-      formInit: `${MH_BASE}/materials/ho-dispatch/sim`,
-      create: `${MH_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${MH_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('maharashtra', 'materials/ho-dispatch/panel', {
-      formInit: `${MH_BASE}/materials/ho-dispatch/panel`,
-      create: `${MH_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${MH_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('maharashtra', 'materials/ho-dispatch/battery', {
-      formInit: `${MH_BASE}/materials/ho-dispatch/battery`,
-      create: `${MH_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${MH_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('maharashtra', 'materials/ho-dispatch/imei', {
-      formInit: `${MH_BASE}/materials/ho-dispatch/imei`,
-      create: `${MH_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${MH_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('maharashtra', 'materials/products', {
-    formInit: `${MH_BASE}/materials/products/add`,
-    create: `${MH_BASE}/materials/products/store`,
-    list: `${MH_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('maharashtra', 'materials/request', {
-    formInit: `${MH_BASE}/materials/request/add`,
-    create: `${MH_BASE}/materials/request/store`,
-    list: `${MH_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('maharashtra', 'materials/dispatch/inhouse', {
-      formInit: `${MH_BASE}/materials/dispatch/inhouse`,
-      create: `${MH_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('maharashtra', 'materials/dispatch/inhouse-view', {
-      list: `${MH_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('maharashtra', 'materials/dispatch/product', {
-      formInit: `${MH_BASE}/materials/dispatch/product`,
-      create: `${MH_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('maharashtra', 'materials/dispatch/outer-view', {
-      list: `${MH_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 4. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -109,3 +63,4 @@ export const MAHARASHTRA_MAIN_APIS = {
     }),
   },
 } as const;
+

@@ -1,7 +1,8 @@
-﻿import { CommonTaskAssignByMe } from '../../shared';
+﻿import { ViewCreatedTask } from '../../bihar/SRT/TaskAssign/ViewCreatedTask';
+import { UP_TASK_ASSIGN_CONFIG } from './upTaskConfig';
 
 export function TaskAssignByMe() {
-  return <CommonTaskAssignByMe state="up" />;
+  return <ViewCreatedTask {...UP_TASK_ASSIGN_CONFIG} />;
 }
 
 export default TaskAssignByMe;

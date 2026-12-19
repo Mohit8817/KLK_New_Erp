@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const GA_BASE = `${MAIN_PORTAL_API_BASE_URL}/goa`;
@@ -116,32 +117,7 @@ export const GOA_MAIN_APIS = {
   }),
 
   // ── 4. Materials Detail (Products, Request, Dispatch) ──
-  PRODUCTS_DETAIL: buildStateModuleApi('goa', 'materials/products', {
-    formInit: `${GA_BASE}/materials/products/add`,
-    create: `${GA_BASE}/materials/products/store`,
-    list: `${GA_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('goa', 'materials/request', {
-    formInit: `${GA_BASE}/materials/request/add`,
-    create: `${GA_BASE}/materials/request/store`,
-    list: `${GA_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('goa', 'materials/dispatch/inhouse', {
-      formInit: `${GA_BASE}/materials/dispatch/inhouse`,
-      create: `${GA_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('goa', 'materials/dispatch/inhouse-view', {
-      list: `${GA_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('goa', 'materials/dispatch/product', {
-      formInit: `${GA_BASE}/materials/dispatch/product`,
-      create: `${GA_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('goa', 'materials/dispatch/outer-view', {
-      list: `${GA_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 5. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -158,3 +134,4 @@ export const GOA_MAIN_APIS = {
     }),
   },
 } as const;
+

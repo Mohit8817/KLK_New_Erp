@@ -690,7 +690,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
     let endpoint = config.apis.dashboard || config.apis.list;
-    if (endpoint && (selectedVolume !== 'all' || Boolean(dashConfig))) {
+    if (endpoint && (selectedVolume !== 'all' || (Boolean(dashConfig) && !dashConfig?.skipVolumeParam))) {
       const volParam = isMaharashtraSwp ? 'volume[]' : 'volume';
       endpoint += `${endpoint.includes('?') ? '&' : '?'}${volParam}=${encodeURIComponent(selectedVolume)}`;
     }
@@ -755,7 +755,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     statusKey: string,
     label?: string,
     district?: string,
-    drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume',
+    drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume' | 'project' | 'wono',
     drillValue?: string
   ) => {
     const baseDashboardRoute = config.route?.startsWith('/main-portal/') ? config.route.replace(/\/+$/, '') : '';
@@ -1126,6 +1126,8 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? rawPayload.volumewise.map((v: any) => v.volume)
       : isMaharashtraSwp
       ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
+      : config.key === 'kashmir.dashboard.srt70mw'
+      ? ['1', '2', '3', '4', '5']
       : [];
     return [...new Set(rawVol.map((v: any) => String(v)))].sort((a, b) => {
       const na = Number(a);
@@ -1133,7 +1135,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
       return a.localeCompare(b);
     });
-  }, [rawPayload?.volumes, rawPayload?.vol, rawPayload?.volumewise, isMaharashtraSwp]);
+  }, [rawPayload?.volumes, rawPayload?.vol, rawPayload?.volumewise, isMaharashtraSwp, config.key]);
 
   const goaQuery = useMemo(() => {
     const baseQuery = (rawPayload?.query && typeof rawPayload.query === 'object' ? rawPayload.query : {}) as Record<string, any>;
@@ -1208,10 +1210,10 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       complete,
       pending,
       verify_pending: Number(
-        s.verify_pending ?? s.inspection_pending ?? s.inspection_not_done ?? s.jcr_pending ?? s.doc_pending ?? (isTripuraShl ? verifyPendFromDistricts : 0)
+        s.verify_pending ?? s.site_inspection_not_done ?? s.inspection_pending ?? s.inspection_not_done ?? s.jcr_pending ?? s.doc_pending ?? (isTripuraShl ? verifyPendFromDistricts : 0)
       ),
       verify_approved: Number(
-        s.verify_approved ?? s.inspection_done ?? s.jcr_done ?? s.doc_submit ?? (isTripuraShl ? verifyDoneFromDistricts : 0)
+        s.verify_approved ?? s.site_inspection_done ?? s.inspection_done ?? s.jcr_done ?? s.doc_submit ?? (isTripuraShl ? verifyDoneFromDistricts : 0)
       ),
       verify_reject: Number(s.verify_reject ?? s.feasible_no ?? s.site_reject ?? 0),
       claim_applicable: Number(s.claim_applicable ?? s.feasible_yes ?? s.pole_status_done ?? 0),
@@ -1272,7 +1274,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   }, [districtwise, rawPayload, isTripuraShl, rows]);
 
   const srt = useMemo(() => {
-    if (selectedDistrict === 'All' && selectedStatus === 'All') {
+    if ((selectedDistrict === 'All' && selectedStatus === 'All') || (Boolean(dashConfig) && districtwise.length === 0)) {
       if (dashConfig) {
         const cfgTotal = dashConfig.totalKey ? Number(dashMerged[dashConfig.totalKey] ?? rawSummary.site_count) : rawSummary.site_count;
         const cfgDone = dashConfig.doneKey ? Number(dashMerged[dashConfig.doneKey] ?? rawSummary.complete) : rawSummary.complete;
@@ -2580,7 +2582,15 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                               dataPointSelection: (_event: unknown, _chart: unknown, opts: any) => {
                                 const row = cfgBarItems[opts?.dataPointIndex];
                                 const label = row ? cfgBar.getLabel(row) : '';
-                                if (label && config.viewRoute) openDrillDown('total', `District: ${label}`, label);
+                                if (label && (config.viewRoute || config.route)) {
+                                  if (cfgBar.drillMode === 'project') {
+                                    openDrillDown('total', `Project: ${label}`, undefined, 'project', label);
+                                  } else if (cfgBar.drillMode === 'phase') {
+                                    openDrillDown('total', `Phase: ${label}`, undefined, 'phase', label);
+                                  } else {
+                                    openDrillDown('total', `District: ${label}`, label);
+                                  }
+                                }
                               },
                             },
                           },

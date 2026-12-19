@@ -9,3 +9,4 @@ export { MainPortalStatusViewTemplate } from './MainPortalStatusViewTemplate';
 export { CommonAddTaskAssign } from './NotificationTask/CommonAddTaskAssign';
 export { CommonViewTaskAssign } from './NotificationTask/CommonViewTaskAssign';
 export { CommonTaskAssignByMe } from './NotificationTask/CommonTaskAssignByMe';
+export { CommonMaterialOrderForm, CommonMaterialTablePage } from './Materials';

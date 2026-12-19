@@ -138,6 +138,7 @@ export type MainPortalDashboardChartDef =
       title: string;
       subtitle?: string;
       dataKey: string;
+      drillMode?: 'district' | 'project' | 'phase';
       maxItems?: number;
       filterEmptyLabel?: boolean;
       getLabel: (row: Record<string, any>) => string;
@@ -207,7 +208,7 @@ export interface MainPortalDashboardTableTabDef {
   pageSizeOptions?: number[];
   hideSearch?: boolean;
   hideExport?: boolean;
-  drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume';
+  drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume' | 'project' | 'wono';
   getDrillValue?: (row: Record<string, any>) => string;
   getRowLabel?: (row: Record<string, any>) => string;
   getRowKey?: (row: Record<string, any>, idx: number) => string;
@@ -236,6 +237,7 @@ export interface MainPortalDashboardMilestoneDef {
 export interface MainPortalDashboardConfig {
   notice?: (payload: Record<string, any>, merged: Record<string, any>) => string;
   extraFilters?: Array<'bank' | 'year'>;
+  skipVolumeParam?: boolean;
   totalKey?: string;
   doneKey?: string;
   pendingKey?: string;

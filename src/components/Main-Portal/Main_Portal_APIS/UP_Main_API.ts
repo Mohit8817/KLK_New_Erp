@@ -195,6 +195,7 @@ export const UP_MAIN_APIS = {
       editFetch: (id: string) => `${UP_BASE}/kusumc/edit?id=${encodeURIComponent(id)}`,
       update: `${UP_BASE}/kusumc/update`,
       updateMethod: 'POST' as const,
+      editIdKey: 'kid',
       upload: `${UP_BASE}/kusumc/upload-kusumc`,
       deleteRecord: (id: string) => `${UP_BASE}/kusumc/up-kusumc-import-delete?id=${encodeURIComponent(id)}`,
       actions: {

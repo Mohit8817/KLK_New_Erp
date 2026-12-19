@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const TR_BASE = `${MAIN_PORTAL_API_BASE_URL}/tripura`;
@@ -40,54 +41,7 @@ export const TRIPURA_MAIN_APIS = {
   }),
 
   // ── 4. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('tripura', 'materials/ho-dispatch/sim', {
-      formInit: `${TR_BASE}/materials/ho-dispatch/sim`,
-      create: `${TR_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${TR_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('tripura', 'materials/ho-dispatch/panel', {
-      formInit: `${TR_BASE}/materials/ho-dispatch/panel`,
-      create: `${TR_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${TR_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('tripura', 'materials/ho-dispatch/battery', {
-      formInit: `${TR_BASE}/materials/ho-dispatch/battery`,
-      create: `${TR_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${TR_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('tripura', 'materials/ho-dispatch/imei', {
-      formInit: `${TR_BASE}/materials/ho-dispatch/imei`,
-      create: `${TR_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${TR_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('tripura', 'materials/products', {
-    formInit: `${TR_BASE}/materials/products/add`,
-    create: `${TR_BASE}/materials/products/store`,
-    list: `${TR_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('tripura', 'materials/request', {
-    formInit: `${TR_BASE}/materials/request/add`,
-    create: `${TR_BASE}/materials/request/store`,
-    list: `${TR_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('tripura', 'materials/dispatch/inhouse', {
-      formInit: `${TR_BASE}/materials/dispatch/inhouse`,
-      create: `${TR_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('tripura', 'materials/dispatch/inhouse-view', {
-      list: `${TR_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('tripura', 'materials/dispatch/product', {
-      formInit: `${TR_BASE}/materials/dispatch/product`,
-      create: `${TR_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('tripura', 'materials/dispatch/outer-view', {
-      list: `${TR_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 5. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -104,3 +58,4 @@ export const TRIPURA_MAIN_APIS = {
     }),
   },
 } as const;
+

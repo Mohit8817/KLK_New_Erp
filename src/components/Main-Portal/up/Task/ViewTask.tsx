@@ -1,7 +1,8 @@
-﻿import { CommonViewTaskAssign } from '../../shared';
+﻿import { ViewAssignTask } from '../../bihar/SRT/TaskAssign/ViewAssignTask';
+import { UP_TASK_ASSIGN_CONFIG } from './upTaskConfig';
 
 export function ViewTask() {
-  return <CommonViewTaskAssign state="up" />;
+  return <ViewAssignTask {...UP_TASK_ASSIGN_CONFIG} />;
 }
 
 export default ViewTask;

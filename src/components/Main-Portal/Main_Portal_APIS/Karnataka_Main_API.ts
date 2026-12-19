@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const KA_BASE = `${MAIN_PORTAL_API_BASE_URL}/karnataka`;
@@ -66,54 +67,7 @@ export const KARNATAKA_MAIN_APIS = {
   } satisfies MainPortalApiEndpoints,
 
   // ── 3. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('karnataka', 'materials/ho-dispatch/sim', {
-      formInit: `${KA_BASE}/materials/ho-dispatch/sim`,
-      create: `${KA_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${KA_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('karnataka', 'materials/ho-dispatch/panel', {
-      formInit: `${KA_BASE}/materials/ho-dispatch/panel`,
-      create: `${KA_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${KA_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('karnataka', 'materials/ho-dispatch/battery', {
-      formInit: `${KA_BASE}/materials/ho-dispatch/battery`,
-      create: `${KA_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${KA_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('karnataka', 'materials/ho-dispatch/imei', {
-      formInit: `${KA_BASE}/materials/ho-dispatch/imei`,
-      create: `${KA_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${KA_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('karnataka', 'materials/products', {
-    formInit: `${KA_BASE}/materials/products/add`,
-    create: `${KA_BASE}/materials/products/store`,
-    list: `${KA_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('karnataka', 'materials/request', {
-    formInit: `${KA_BASE}/materials/request/add`,
-    create: `${KA_BASE}/materials/request/store`,
-    list: `${KA_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('karnataka', 'materials/dispatch/inhouse', {
-      formInit: `${KA_BASE}/materials/dispatch/inhouse`,
-      create: `${KA_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('karnataka', 'materials/dispatch/inhouse-view', {
-      list: `${KA_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('karnataka', 'materials/dispatch/product', {
-      formInit: `${KA_BASE}/materials/dispatch/product`,
-      create: `${KA_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('karnataka', 'materials/dispatch/outer-view', {
-      list: `${KA_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 4. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -130,3 +84,4 @@ export const KARNATAKA_MAIN_APIS = {
     }),
   },
 } as const;
+

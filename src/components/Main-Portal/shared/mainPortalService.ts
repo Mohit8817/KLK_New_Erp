@@ -188,6 +188,10 @@ export function extractArray(raw: any): MainPortalRecord[] {
     raw.swp?.data,
     raw.data?.treda?.data,
     raw.treda?.data,
+    raw.data?.on?.data,
+    raw.on?.data,
+    raw.data?.off?.data,
+    raw.off?.data,
     raw.data?.data,
     raw.data?.ssl,
     raw.data?.shl,
@@ -477,7 +481,7 @@ export const mainPortalService = {
       vendorStatusView?: (status: string, vendor: string) => string;
       lookups?: Record<string, (params: Record<string, any>) => string>;
     },
-    params: { status: string; mode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume' | null; value?: string; volume?: string }
+    params: { status: string; mode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume' | 'project' | 'wono' | null; value?: string; volume?: string }
   ): Promise<{
     rows: MainPortalRecord[];
     summary?: Record<string, any>;
@@ -515,6 +519,18 @@ export const mainPortalService = {
         ? apis.lookups.lotwise({ status: backendStatus, lot: params.value })
         : derivedBase
         ? `${derivedBase}/lotwise?status=${encodeURIComponent(backendStatus)}&lot=${encodeURIComponent(params.value)}`
+        : '';
+    } else if (params.mode === 'wono' && params.value) {
+      primaryEndpoint = apis.lookups?.wonowise
+        ? apis.lookups.wonowise({ status: backendStatus, wo_no: params.value, wono: params.value })
+        : derivedBase
+        ? `${derivedBase}/wonowise?status=${encodeURIComponent(backendStatus)}&wo_no=${encodeURIComponent(params.value)}`
+        : '';
+    } else if (params.mode === 'project' && params.value) {
+      primaryEndpoint = apis.lookups?.projectwise
+        ? apis.lookups.projectwise({ status: backendStatus, project_name: params.value, project: params.value })
+        : derivedBase
+        ? `${derivedBase}/projectwise?status=${encodeURIComponent(backendStatus)}&project_name=${encodeURIComponent(params.value)}`
         : '';
     } else if (params.mode === 'volume' && params.value) {
       primaryEndpoint = apis.lookups?.volumewise
@@ -566,14 +582,15 @@ export const mainPortalService = {
     }
 
     if (apis.list) {
-      const qs = new URLSearchParams();
+      const [baseList, existingQuery = ''] = apis.list.split('?');
+      const qs = new URLSearchParams(existingQuery);
       if (backendStatus) qs.set('status', backendStatus);
       if (params.volume && params.volume !== 'all') qs.set('volume', params.volume);
       if (params.mode && params.value) {
         qs.set('mode', params.mode);
         qs.set('value', params.value);
       }
-      const listUrl = `${apis.list}${apis.list.includes('?') ? '&' : '?'}${qs.toString()}`;
+      const listUrl = `${baseList}?${qs.toString()}`;
       try {
         const res = await apiRequest(listUrl, { method: 'GET' });
         return { rows: extractArray(res), summary: extractSummary(res), apiConnected: true, usedFallbackList: true };

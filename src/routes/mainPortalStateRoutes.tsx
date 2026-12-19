@@ -25,6 +25,9 @@ const KmSrt70View = lazy(() => import('../components/Main-Portal/kashmir/SRT_70M
 const KmSrt70Upload = lazy(() => import('../components/Main-Portal/kashmir/SRT_70MW/UploadData'));
 const KmSrt70HoImport = lazy(() => import('../components/Main-Portal/kashmir/SRT_70MW/HoPanelImport'));
 const KmSrt70Dispatch = lazy(() => import('../components/Main-Portal/kashmir/SRT_70MW/ViewDispatch'));
+const KmSrt70MaterialDispatch = lazy(() => import('../components/Main-Portal/kashmir/SRT_70MW/MaterialDispatch'));
+const KmSrt70AddAmc = lazy(() => import('../components/Main-Portal/kashmir/SRT_70MW/AddAmc'));
+const KmSrt70ViewAmc = lazy(() => import('../components/Main-Portal/kashmir/SRT_70MW/ViewAmc'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN PORTAL: KASHMIR — RESCO & SURVEY
@@ -205,6 +208,9 @@ const UpRescoView = lazy(() => import('../components/Main-Portal/up/SRT/Resco/Vi
 const UpRescoBill = lazy(() => import('../components/Main-Portal/up/SRT/Resco/ImportBill'));
 const UpRescoFilter = lazy(() => import('../components/Main-Portal/up/SRT/Resco/FilterData'));
 const UpRescoSurvey = lazy(() => import('../components/Main-Portal/up/SRT/Resco/ImportSurveyData'));
+const UpRescoImportPanel = lazy(() => import('../components/Main-Portal/up/SRT/Resco/PanelImportModal'));
+const UpRescoGenerateBill = lazy(() => import('../components/Main-Portal/up/SRT/Resco/GenerateBill'));
+const UpRescoViewBillDetails = lazy(() => import('../components/Main-Portal/up/SRT/Resco/ViewBillDetails'));
 const UpSrlmAdd = lazy(() => import('../components/Main-Portal/up/SRT/SRLMSRT/AddData'));
 const UpSrlmView = lazy(() => import('../components/Main-Portal/up/SRT/SRLMSRT/ViewData'));
 const UpSrlmFilter = lazy(() => import('../components/Main-Portal/up/SRT/SRLMSRT/FilterData'));
@@ -500,6 +506,9 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/kashmir/srt-70mw/upload': KmSrt70Upload,
   'main-portal/kashmir/srt-70mw/ho-panel-import': KmSrt70HoImport,
   'main-portal/kashmir/srt-70mw/view-dispatch': KmSrt70Dispatch,
+  'main-portal/kashmir/srt-70mw/material-dispatch': KmSrt70MaterialDispatch,
+  'main-portal/kashmir/srt-70mw/add-amc': KmSrt70AddAmc,
+  'main-portal/kashmir/srt-70mw/view-amc': KmSrt70ViewAmc,
   'main-portal/kashmir/resco/add': KmRescoAdd,
   'main-portal/kashmir/resco/view': KmRescoView,
   'main-portal/kashmir/resco/survey/add': KmRescoSurveyAdd,
@@ -620,6 +629,9 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/up/srt/resco/import-bill': UpRescoBill,
   'main-portal/up/srt/resco/filter': UpRescoFilter,
   'main-portal/up/srt/resco/import-survey': UpRescoSurvey,
+  'main-portal/up/srt/resco/import-panel': UpRescoImportPanel,
+  'main-portal/up/srt/resco/generate-bill': UpRescoGenerateBill,
+  'main-portal/up/srt/resco/view-bills': UpRescoViewBillDetails,
   'main-portal/up/srt/srlm-srt/add': UpSrlmAdd,
   'main-portal/up/srt/srlm-srt/view': UpSrlmView,
   'main-portal/up/srt/srlm-srt/filter': UpSrlmFilter,
@@ -627,7 +639,9 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/up/srt/power-pack/view': UpPpView,
   'main-portal/up/task/add': UpTaskAdd,
   'main-portal/up/task/view': UpTaskView,
+  'main-portal/up/task/view-assign': UpTaskView,
   'main-portal/up/task/by-me': UpTaskByMe,
+  'main-portal/up/task/view-created': UpTaskByMe,
   'main-portal/up/stock/product': UpStockProduct,
   'main-portal/up/stock/request/add': UpStockReqAdd,
   'main-portal/up/stock/request/view': UpStockReqView,

@@ -189,6 +189,8 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
             initData.ssl ||
             initData.shl ||
             initData.ula ||
+            initData.site ||
+            initData.kusumc ||
             initData.product ||
             initData.complaint ||
             initData.amcsrt ||
@@ -213,6 +215,21 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                   pincode: 'f_pincode',
                   document: 'inst_doc_status',
                   wo_no: 'work_order_no',
+                  contact_no: 'beneficiary_contact',
+                  installation: 'inst_status',
+                  date_of_installation: 'inst_date',
+                  installed_by: 'inst_vendor',
+                  remarks: 'inst_remarks',
+                  longitude: 'initial_longitude',
+                  sys_inspectby: 'sys_inspect_by',
+                  survey_by: 'survey_done_by',
+                  irrigationmode: 'irrigation_mode',
+                  doc_hoc: 'hoc_data',
+                  doc_hoc_date: 'hoc_date',
+                  doc_hoc_photo: 'photo_data',
+                  doc_hoc_photo_date: 'photo_date',
+                  mt_date: 'material_dispatch_date',
+                  c_payment__date: 'c_payment_date',
                 };
                 const altKey = aliasMap[f.name] || (f.name === 'pincode' ? 'pin' : '');
                 if (altKey && record[altKey] !== undefined) rawVal = record[altKey];
@@ -458,7 +475,8 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
 
     if (useJsonSubmit) {
       const jsonBody: Record<string, any> = {};
-      if (isEditing && editId) jsonBody.id = Number(editId) || editId;
+      const idKey = config.apis.editIdKey || 'id';
+      if (isEditing && editId) jsonBody[idKey] = Number(editId) || editId;
       if (!config.apis.submitFormat) jsonBody.state = config.state;
 
       sections.forEach((sec) => {
@@ -483,7 +501,8 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
       payload = jsonBody;
     } else {
       const fd = new FormData();
-      if (isEditing && editId) fd.append('id', editId);
+      const fdIdKey = config.apis.editIdKey || 'id';
+      if (isEditing && editId) fd.append(fdIdKey, editId);
       fd.append('state', config.state);
 
       sections.forEach((sec) => {

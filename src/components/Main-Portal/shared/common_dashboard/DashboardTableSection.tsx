@@ -40,7 +40,7 @@ export function DashboardTableSection({
     statusKey: string,
     label?: string,
     district?: string,
-    drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume',
+    drillMode?: 'district' | 'block' | 'vendor' | 'phase' | 'lot' | 'division' | 'volume' | 'project' | 'wono',
     drillValue?: string
   ) => void;
 }) {

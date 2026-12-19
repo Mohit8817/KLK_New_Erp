@@ -2,6 +2,7 @@ import {
   buildStateModuleApi,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const KM_BASE = `${MAIN_PORTAL_API_BASE_URL}/kashmir`;
@@ -16,20 +17,52 @@ export const KASHMIR_MAIN_APIS = {
   // ── 1. Dashboards ──
   DASHBOARDS: {
     SRT: {
-      dashboard: `${KM_BASE}/dashboard/srt`,
-      list: `${KM_BASE}/srt/view-data`,
+      dashboard: `${KM_BASE}/srt/dashboard`,
+      list: `${KM_BASE}/srt/view?status=all`,
+      statusView: (status: string) =>
+        `${KM_BASE}/srt/main-data?status=${encodeURIComponent(status || 'total')}`,
+      lookups: {
+        projectwise: ({ status, project_name, project }) =>
+          `${KM_BASE}/srt/projectwise?status=${encodeURIComponent(status || 'total')}&project_name=${encodeURIComponent(project_name || project || '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
     SRT_70MW: {
-      dashboard: `${KM_BASE}/dashboard/srt-70mw`,
+      dashboard: `${KM_BASE}/srt70mw/dashboard`,
       list: `${KM_BASE}/srt-70mw/view-data`,
+      statusView: (status: string) =>
+        `${KM_BASE}/srt70mw/main-data?status=${encodeURIComponent(status || 'total')}`,
+      districtStatusView: (status: string, district: string) =>
+        `${KM_BASE}/srt70mw/district-data?status=${encodeURIComponent(status || 'total')}&district=${encodeURIComponent(district)}`,
+      vendorStatusView: (status: string, vendor: string) =>
+        `${KM_BASE}/srt70mw/vendor-data?status=${encodeURIComponent(status || 'total')}&vendor=${encodeURIComponent(vendor)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${KM_BASE}/srt70mw/phase-data?status=${encodeURIComponent(status || 'total')}&phase=${encodeURIComponent(phase)}`,
+      lookups: {
+        wonowise: ({ status, wo_no, wono }) =>
+          `${KM_BASE}/srt70mw/wono-data?status=${encodeURIComponent(status || 'total')}&wo_no=${encodeURIComponent(wo_no || wono || '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
     SWP: {
-      dashboard: `${KM_BASE}/dashboard/swp`,
+      dashboard: `${KM_BASE}/swp/view-dashboard?status=total`,
       list: `${KM_BASE}/swp/view-data`,
+      statusView: (status: string) =>
+        `${KM_BASE}/swp/view-dashboard?status=${encodeURIComponent(status || 'total')}`,
+      districtStatusView: (status: string, district: string) =>
+        `${KM_BASE}/swp/districtwise?status=${encodeURIComponent(status || 'total')}&district=${encodeURIComponent(district)}`,
+      vendorStatusView: (status: string, vendor: string) =>
+        `${KM_BASE}/swp/vendorwise?status=${encodeURIComponent(status || 'total')}&vendor=${encodeURIComponent(vendor)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${KM_BASE}/swp/phasewise?status=${encodeURIComponent(status || 'total')}&phase=${encodeURIComponent(phase)}`,
     } satisfies MainPortalApiEndpoints,
     SSL: {
-      dashboard: `${KM_BASE}/dashboard/ssl`,
+      dashboard: `${KM_BASE}/ssl/dashboard?status=total`,
       list: `${KM_BASE}/ssl/view-data`,
+      statusView: (status: string) =>
+        `${KM_BASE}/ssl/main-data?status=${encodeURIComponent(status || 'total')}`,
+      districtStatusView: (status: string, district: string) =>
+        `${KM_BASE}/ssl/districtwise?status=${encodeURIComponent(status || 'total')}&district=${encodeURIComponent(district)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${KM_BASE}/ssl/phasewise?status=${encodeURIComponent(status || 'total')}&phase=${encodeURIComponent(phase)}`,
     } satisfies MainPortalApiEndpoints,
     SHL: {
       dashboard: `${KM_BASE}/dashboard/shl`,
@@ -51,25 +84,72 @@ export const KASHMIR_MAIN_APIS = {
 
   // ── 2. SRT ──
   SRT: buildStateModuleApi('kashmir', 'srt', {
-    list: `${KM_BASE}/srt/view-srt-data`,
+    dashboard: `${KM_BASE}/srt/dashboard`,
+    list: `${KM_BASE}/srt/view?status=all`,
+    statusView: (status: string) =>
+      `${KM_BASE}/srt/main-data?status=${encodeURIComponent(status || 'total')}`,
+    lookups: {
+      projectwise: ({ status, project_name, project }) =>
+        `${KM_BASE}/srt/projectwise?status=${encodeURIComponent(status || 'total')}&project_name=${encodeURIComponent(project_name || project || '')}`,
+    },
   }),
 
   // ── 3. Kashmir SRT 70MW ──
   SRT_70MW: {
-    ...buildStateModuleApi('kashmir', 'srt-70mw', {
-      formInit: `${KM_BASE}/srt-70mw/add-data`,
-      create: `${KM_BASE}/srt-70mw/store-data`,
-      list: `${KM_BASE}/srt-70mw/view-data`,
-      upload: `${KM_BASE}/srt-70mw/upload-data`,
+    ...buildStateModuleApi('kashmir', 'srt70mw', {
+      dashboard: `${KM_BASE}/srt70mw/dashboard`,
+      formInit: `${KM_BASE}/srt70mw/add`,
+      create: `${KM_BASE}/srt70mw/store`,
+      list: `${KM_BASE}/srt70mw/view`,
+      editFetch: (id: string) => `${KM_BASE}/srt70mw/edit?id=${encodeURIComponent(id)}`,
+      update: `${KM_BASE}/srt70mw/update`,
+      upload: `${KM_BASE}/srt70mw/upload-import-store`,
+      statusView: (status: string) =>
+        `${KM_BASE}/srt70mw/main-data?status=${encodeURIComponent(status || 'total')}`,
+      districtStatusView: (status: string, district: string) =>
+        `${KM_BASE}/srt70mw/district-data?status=${encodeURIComponent(status || 'total')}&district=${encodeURIComponent(district)}`,
+      vendorStatusView: (status: string, vendor: string) =>
+        `${KM_BASE}/srt70mw/vendor-data?status=${encodeURIComponent(status || 'total')}&vendor=${encodeURIComponent(vendor)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${KM_BASE}/srt70mw/phase-data?status=${encodeURIComponent(status || 'total')}&phase=${encodeURIComponent(phase)}`,
+      lookups: {
+        wonowise: ({ status, wo_no, wono }) =>
+          `${KM_BASE}/srt70mw/wono-data?status=${encodeURIComponent(status || 'total')}&wono=${encodeURIComponent(wono || wo_no || '')}`,
+      },
     }),
-    HO_PANEL_IMPORT: buildStateModuleApi('kashmir', 'srt-70mw/ho-panel-import', {
-      formInit: `${KM_BASE}/srt-70mw/ho-panel-import`,
-      upload: `${KM_BASE}/srt-70mw/ho-panel-import/store`,
-      create: `${KM_BASE}/srt-70mw/ho-panel-import/store`,
+    UPLOAD_IMPORT_INIT: `${KM_BASE}/srt70mw/upload-import`,
+    HO_PANEL_IMPORT: buildStateModuleApi('kashmir', 'srt70mw/ho-panel-import', {
+      formInit: `${KM_BASE}/srt70mw/ho-panel-import`,
+      upload: `${KM_BASE}/srt70mw/ho-panel-import-store`,
+      create: `${KM_BASE}/srt70mw/ho-panel-import-store`,
     }),
-    VIEW_DISPATCH: buildStateModuleApi('kashmir', 'srt-70mw/dispatch', {
-      list: `${KM_BASE}/srt-70mw/view-dispatch`,
+    VIEW_DISPATCH: buildStateModuleApi('kashmir', 'srt70mw/dispatch', {
+      list: `${KM_BASE}/srt70mw/view-dispatch`,
     }),
+    MATERIAL_DISPATCH: buildStateModuleApi('kashmir', 'srt70mw/material-dispatch', {
+      formInit: `${KM_BASE}/srt70mw/material-dispatch`,
+      editFetch: (id: string) => `${KM_BASE}/srt70mw/material-dispatch?id=${encodeURIComponent(id)}`,
+      create: `${KM_BASE}/srt70mw/material-dispatch-store`,
+      update: `${KM_BASE}/srt70mw/material-dispatch-update-store`,
+      actions: {
+        updateFetch: (id: string) => `${KM_BASE}/srt70mw/material-dispatch-update?id=${encodeURIComponent(id)}`,
+        viewDispatch: (id: string) => `${KM_BASE}/srt70mw/view-dispatch?id=${encodeURIComponent(id)}`,
+      },
+    }),
+    AMC: {
+      ...buildStateModuleApi('kashmir', 'srt70mw/amc', {
+        list: `${KM_BASE}/srt70mw/view-amc`,
+        formInit: `${KM_BASE}/srt70mw/add-amc`,
+        create: `${KM_BASE}/srt70mw/store-amc`,
+        update: `${KM_BASE}/srt70mw/update-amc`,
+        deleteRecord: (id: string) => `${KM_BASE}/srt70mw/delete-amc/${encodeURIComponent(id)}`,
+      }),
+      actions: {
+        amcCreate: (id: string) => `${KM_BASE}/srt70mw/add-amc?id=${encodeURIComponent(id)}`,
+        amcEdit: (id: string) => `${KM_BASE}/srt70mw/edit-amc?id=${encodeURIComponent(id)}`,
+        amcDetails: (id: string) => `${KM_BASE}/srt70mw/view-amc?id=${encodeURIComponent(id)}`,
+      },
+    },
   },
 
   // ── 4. Kashmir Resco & Survey ──
@@ -125,54 +205,7 @@ export const KASHMIR_MAIN_APIS = {
   }),
 
   // ── 9. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('kashmir', 'materials/ho-dispatch/sim', {
-      formInit: `${KM_BASE}/materials/ho-dispatch/sim`,
-      create: `${KM_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${KM_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('kashmir', 'materials/ho-dispatch/panel', {
-      formInit: `${KM_BASE}/materials/ho-dispatch/panel`,
-      create: `${KM_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${KM_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('kashmir', 'materials/ho-dispatch/battery', {
-      formInit: `${KM_BASE}/materials/ho-dispatch/battery`,
-      create: `${KM_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${KM_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('kashmir', 'materials/ho-dispatch/imei', {
-      formInit: `${KM_BASE}/materials/ho-dispatch/imei`,
-      create: `${KM_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${KM_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('kashmir', 'materials/products', {
-    formInit: `${KM_BASE}/materials/products/add`,
-    create: `${KM_BASE}/materials/products/store`,
-    list: `${KM_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('kashmir', 'materials/request', {
-    formInit: `${KM_BASE}/materials/request/add`,
-    create: `${KM_BASE}/materials/request/store`,
-    list: `${KM_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('kashmir', 'materials/dispatch/inhouse', {
-      formInit: `${KM_BASE}/materials/dispatch/inhouse`,
-      create: `${KM_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('kashmir', 'materials/dispatch/inhouse-view', {
-      list: `${KM_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('kashmir', 'materials/dispatch/product', {
-      formInit: `${KM_BASE}/materials/dispatch/product`,
-      create: `${KM_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('kashmir', 'materials/dispatch/outer-view', {
-      list: `${KM_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 10. Other ──
   OTHER: {
@@ -189,3 +222,4 @@ export const KASHMIR_MAIN_APIS = {
     }),
   },
 } as const;
+

@@ -30,7 +30,25 @@ const getLocalTodayIso = () => {
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 };
 
-export function AddSrtTask() {
+export interface SrtTaskAssignConfig {
+  stateLabel?: string;
+  shortLabel?: string;
+  stateHref?: string;
+  categoryLabel?: string;
+  addRoute?: string;
+  viewCreatedRoute?: string;
+  viewAssignRoute?: string;
+  apis?: typeof BIHAR_MAIN_APIS.SRT_TASK;
+}
+
+export function AddSrtTask({
+  stateLabel = 'Bihar',
+  shortLabel = 'Bihar',
+  stateHref = '/state/bihar',
+  categoryLabel = 'SRT • Task Assign',
+  viewCreatedRoute = '/main-portal/bihar/srt/task-assign/view-created',
+  apis = BIHAR_MAIN_APIS.SRT_TASK,
+}: SrtTaskAssignConfig = {}) {
   const navigate = useNavigate();
   const todayIso = getLocalTodayIso();
   const [users, setUsers] = useState<TaskUserOption[]>([]);
@@ -91,7 +109,7 @@ export function AddSrtTask() {
     setInitialLoading(true);
     setErrorMsg('');
     mainPortalService
-      .fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.ADD.formInit!)
+      .fetchRaw(apis.ADD.formInit!)
       .then((res) => {
         if (cancelled) return;
         const d = res?.data ?? res ?? {};
@@ -104,7 +122,7 @@ export function AddSrtTask() {
         );
       })
       .catch((err: any) => {
-        if (!cancelled) setErrorMsg(err?.message || 'Failed to load Bihar SRT task metadata.');
+        if (!cancelled) setErrorMsg(err?.message || `Failed to load ${shortLabel} SRT task metadata.`);
       })
       .finally(() => {
         if (!cancelled) setInitialLoading(false);
@@ -126,7 +144,7 @@ export function AddSrtTask() {
     let cancelled = false;
     setLoadingDistricts(true);
     mainPortalService
-      .fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.ADD.lookups!.fetchDistrict({ volume }))
+      .fetchRaw(apis.ADD.lookups!.fetchDistrict({ volume }))
       .then((res) => {
         if (cancelled) return;
         const raw = res?.data?.districts ?? res?.districts ?? [];
@@ -157,7 +175,7 @@ export function AddSrtTask() {
     let cancelled = false;
     setLoadingSites(true);
     mainPortalService
-      .fetchRaw(BIHAR_MAIN_APIS.SRT_TASK.ADD.lookups!.fetchSiteName({ district }))
+      .fetchRaw(apis.ADD.lookups!.fetchSiteName({ district }))
       .then((res) => {
         if (cancelled) return;
         const raw = res?.data?.sites ?? res?.sites ?? [];
@@ -213,7 +231,7 @@ export function AddSrtTask() {
     setSubmitting(true);
     try {
       const res = await mainPortalService.submitForm(
-        BIHAR_MAIN_APIS.SRT_TASK.ADD.create!,
+        apis.ADD.create!,
         {
           volume,
           district,
@@ -228,11 +246,11 @@ export function AddSrtTask() {
       );
       setSuccessMsg(res?.message || 'New Task Assign Successfully!');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => navigate('/main-portal/bihar/srt/task-assign/view-created'), 1200);
+      setTimeout(() => navigate(viewCreatedRoute), 1200);
     } catch (err: any) {
       const matched = matchFormFieldErrors(err, srtTaskFields);
       setFieldErrors(matched);
-      setErrorMsg(err?.message || 'Failed to assign Bihar SRT task.');
+      setErrorMsg(err?.message || `Failed to assign ${shortLabel} SRT task.`);
       const firstMatched = srtTaskFields.find((f) => Boolean(matched[f.name]))?.name;
       if (firstMatched) {
         window.requestAnimationFrame(() => triggerFieldError(firstMatched));
@@ -249,16 +267,16 @@ export function AddSrtTask() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title="Bihar Add SRT Task"
-        subtitle="Assign Bihar Solar RoofTop field task to an employee or engineer."
+        title={`${shortLabel} Add SRT Task`}
+        subtitle={`Assign ${stateLabel} Solar RoofTop field task to an employee or engineer.`}
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
-          { label: 'Bihar', href: '/state/bihar' },
-          { label: 'SRT • Task Assign', href: '/main-portal/bihar/srt/task-assign/view-created' },
+          { label: stateLabel, href: stateHref },
+          { label: categoryLabel, href: viewCreatedRoute },
           { label: 'Add SRT Task' },
         ]}
         actions={
-          <Link to="/main-portal/bihar/srt/task-assign/view-created" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
+          <Link to={viewCreatedRoute} className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
             View Created Tasks
           </Link>
         }
@@ -282,7 +300,7 @@ export function AddSrtTask() {
         <div className="ax-card__header">
           <div>
             <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
-              Bihar SRT Task Assignment
+              {shortLabel} SRT Task Assignment
             </h2>
             <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
               The field labels marked with * are required input fields.
@@ -465,7 +483,7 @@ export function AddSrtTask() {
               gap: 12,
             }}
           >
-            <Link to="/main-portal/bihar/srt/task-assign/view-created" className="ax-btn ax-btn--secondary">
+            <Link to={viewCreatedRoute} className="ax-btn ax-btn--secondary">
               Cancel
             </Link>
             <button type="submit" className="ax-btn ax-btn--primary" disabled={initialLoading || submitting} style={{ minWidth: 200, fontWeight: 700 }}>

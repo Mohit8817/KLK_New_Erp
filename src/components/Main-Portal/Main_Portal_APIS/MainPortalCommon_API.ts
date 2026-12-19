@@ -65,6 +65,7 @@ export interface MainPortalApiEndpoints {
   editFetch?: (id: string) => string;
   update?: string;
   updateMethod?: 'POST' | 'PATCH';
+  editIdKey?: string;
   viewFullData?: (id: string) => string;
   deleteRecord?: (id: string) => string;
   exportUrl?: string;
@@ -101,3 +102,101 @@ export function buildStateModuleApi(
     ...overrides,
   };
 }
+
+export function buildMaterialsModuleApi(
+  moduleSlug: string,
+  overrides: Partial<MainPortalApiEndpoints> = {}
+): MainPortalApiEndpoints {
+  const base = `${MAIN_PORTAL_API_BASE_URL}/${moduleSlug}`;
+  return {
+    list: `${base}/view`,
+    formInit: `${base}/create`,
+    create: `${base}/store`,
+    upload: `${base}/upload`,
+    editFetch: (id: string) => `${base}/edit/${encodeURIComponent(id)}`,
+    update: `${base}/update`,
+    deleteRecord: (id: string) => `${base}/delete/${encodeURIComponent(id)}`,
+    exportUrl: `${base}/export`,
+    ...overrides,
+  };
+}
+
+/**
+ * Shared State-Free Materials API Registry (/api/materials/*)
+ * Used identically across Bihar, Goa, Kashmir, Jammu, Himachal, Assam,
+ * Punjab, Karnataka, Arunachal, Tripura, Maharashtra & Jharkhand.
+ */
+export const COMMON_MATERIALS_API = {
+  HO_DISPATCH: {
+    SIM: buildMaterialsModuleApi('materials/ho-dispatch/sim', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/sim`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/sim/store`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/sim/view`,
+    }),
+    PANEL: buildMaterialsModuleApi('materials/ho-dispatch/panel', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/panel`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/panel/store`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/panel/view`,
+    }),
+    BATTERY: buildMaterialsModuleApi('materials/ho-dispatch/battery', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/battery`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/battery/store`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/battery/view`,
+    }),
+    IMEI: buildMaterialsModuleApi('materials/ho-dispatch/imei', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/imei`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/imei/store`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/materials/ho-dispatch/imei/view`,
+    }),
+    // Bulk Import APIs (Excel/CSV upload)
+    SIM_IMPORT: buildMaterialsModuleApi('ho/dispatch/sim-import', {
+      upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/sim-import`,
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/sim-import`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/sim-import`,
+    }),
+    PANEL_IMPORT: buildMaterialsModuleApi('ho/dispatch/panel-import', {
+      upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/panel-import`,
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/panel-import`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/panel-import`,
+    }),
+    BATTERY_IMPORT: buildMaterialsModuleApi('ho/dispatch/battery-import', {
+      upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/battery-import`,
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/battery-import`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/battery-import`,
+    }),
+    IMEI_IMPORT: buildMaterialsModuleApi('ho/dispatch/imei-import', {
+      upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/imei-import`,
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/imei-import`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/imei-import`,
+    }),
+  },
+  PRODUCTS_DETAIL: buildMaterialsModuleApi('materials/products', {
+    formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/products/add`,
+    create: `${MAIN_PORTAL_API_BASE_URL}/materials/products/store`,
+    list: `${MAIN_PORTAL_API_BASE_URL}/materials/products/view`,
+  }),
+  REQUEST_DETAILS: buildMaterialsModuleApi('materials/request', {
+    formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/request/add`,
+    create: `${MAIN_PORTAL_API_BASE_URL}/materials/request/store`,
+    list: `${MAIN_PORTAL_API_BASE_URL}/materials/request/view`,
+  }),
+  DISPATCH_DETAILS: {
+    INHOUSE_DISPATCH: buildMaterialsModuleApi('materials/dispatch/inhouse', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/inhouse`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/inhouse/store`,
+    }),
+    VIEW_INHOUSE: buildMaterialsModuleApi('materials/dispatch/inhouse-view', {
+      list: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/view-inhouse`,
+    }),
+    PRODUCT_DISPATCH: buildMaterialsModuleApi('materials/dispatch/product', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/product`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/product/store`,
+    }),
+    VIEW_OUTER: buildMaterialsModuleApi('materials/dispatch/outer-view', {
+      list: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/view-outer`,
+    }),
+  },
+  MATERIALS_OTHER: buildMaterialsModuleApi('materials/other', {
+    list: `${MAIN_PORTAL_API_BASE_URL}/materials/other`,
+  }),
+} as const;

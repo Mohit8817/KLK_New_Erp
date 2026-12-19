@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const JH_BASE = `${MAIN_PORTAL_API_BASE_URL}/jharkhand`;
@@ -109,54 +110,7 @@ export const JHARKHAND_MAIN_APIS = {
   } satisfies MainPortalApiEndpoints,
 
   // ── 4. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('jharkhand', 'materials/ho-dispatch/sim', {
-      formInit: `${JH_BASE}/materials/ho-dispatch/sim`,
-      create: `${JH_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${JH_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('jharkhand', 'materials/ho-dispatch/panel', {
-      formInit: `${JH_BASE}/materials/ho-dispatch/panel`,
-      create: `${JH_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${JH_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('jharkhand', 'materials/ho-dispatch/battery', {
-      formInit: `${JH_BASE}/materials/ho-dispatch/battery`,
-      create: `${JH_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${JH_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('jharkhand', 'materials/ho-dispatch/imei', {
-      formInit: `${JH_BASE}/materials/ho-dispatch/imei`,
-      create: `${JH_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${JH_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('jharkhand', 'materials/products', {
-    formInit: `${JH_BASE}/materials/products/add`,
-    create: `${JH_BASE}/materials/products/store`,
-    list: `${JH_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('jharkhand', 'materials/request', {
-    formInit: `${JH_BASE}/materials/request/add`,
-    create: `${JH_BASE}/materials/request/store`,
-    list: `${JH_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('jharkhand', 'materials/dispatch/inhouse', {
-      formInit: `${JH_BASE}/materials/dispatch/inhouse`,
-      create: `${JH_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('jharkhand', 'materials/dispatch/inhouse-view', {
-      list: `${JH_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('jharkhand', 'materials/dispatch/product', {
-      formInit: `${JH_BASE}/materials/dispatch/product`,
-      create: `${JH_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('jharkhand', 'materials/dispatch/outer-view', {
-      list: `${JH_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 5. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -173,3 +127,4 @@ export const JHARKHAND_MAIN_APIS = {
     }),
   },
 } as const;
+

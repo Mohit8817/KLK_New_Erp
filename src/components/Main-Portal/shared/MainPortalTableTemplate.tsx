@@ -495,16 +495,29 @@ const DEFAULT_TABS: MainPortalTabConfig[] = [
   },
 ];
 
+export interface MainPortalExtraActionColumn {
+  key: string;
+  header: string;
+  width?: number;
+  render: (row: MainPortalRecord, reload: () => Promise<void>) => ReactNode;
+}
+
 export function MainPortalTableTemplate({
   config,
   aboveKpiSlot,
   topFilterSlot,
   embedded = false,
+  extraActionColumns,
+  renderExtraActions,
+  actionsMinWidth,
 }: {
   config: MainPortalModuleConfig;
   aboveKpiSlot?: ReactNode;
   topFilterSlot?: ReactNode;
   embedded?: boolean;
+  extraActionColumns?: MainPortalExtraActionColumn[];
+  renderExtraActions?: (row: MainPortalRecord, reload: () => Promise<void>) => ReactNode;
+  actionsMinWidth?: number;
 }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -516,9 +529,6 @@ export function MainPortalTableTemplate({
   const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [importFile, setImportFile] = useState<File | null>(null);
-  const [importing, setImporting] = useState(false);
-  const importInputRef = useRef<HTMLInputElement | null>(null);
   const [downloadingImages, setDownloadingImages] = useState(false);
   const [billingBusyId, setBillingBusyId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -560,6 +570,11 @@ export function MainPortalTableTemplate({
               ? full.product
               : full.complaint && typeof full.complaint === 'object'
               ? { ...full.complaint, ...(full.image_url ? { image_url: full.image_url } : {}) }
+              : full.resco && typeof full.resco === 'object'
+              ? {
+                  ...full.resco,
+                  ...(Array.isArray(full.bills) ? { _bills: full.bills } : {}),
+                }
               : full;
           setViewRow({ ...row, ...flat });
         }
@@ -582,36 +597,6 @@ export function MainPortalTableTemplate({
     setNotice(res.notice || '');
     setLoading(false);
   }, [config.apis.list]);
-
-  const handleInlineUpload = async () => {
-    if (!config.apis.upload) return;
-    if (!importFile) {
-      setErrorMsg('Please choose a CSV or Excel file to upload.');
-      return;
-    }
-    setImporting(true);
-    setErrorMsg('');
-    setSuccessMsg('');
-    try {
-      const fd = new FormData();
-      fd.append('state', config.state);
-      fd.append('import_file', importFile);
-      fd.append('file', importFile);
-      const res = await mainPortalService.submitForm(config.apis.upload, fd, 'POST');
-      if (res && res.success === false && !res.status) {
-        setErrorMsg(res.message || 'Unable to import file.');
-      } else {
-        setSuccessMsg(res?.message || 'Data imported successfully.');
-        setImportFile(null);
-        if (importInputRef.current) importInputRef.current.value = '';
-        void loadData();
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to import file.');
-    } finally {
-      setImporting(false);
-    }
-  };
 
   const handleDownloadAllImages = async () => {
     const endpoint = config.apis.actions?.downloadAllImages;
@@ -957,42 +942,6 @@ export function MainPortalTableTemplate({
         </div>
       )}
 
-      {/* ── Optional Inline Bulk Upload (when upload API configured without dedicated upload page) ── */}
-      {config.apis.upload && !config.uploadRoute && config.state !== 'arunachal' && (
-        <div
-          className="ax-card"
-          style={{
-            marginBottom: 14,
-            padding: '10px 14px',
-            borderRadius: 12,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ax-text-strong)' }}>Import Data (CSV / Excel):</span>
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
-              style={{ fontSize: 12.5 }}
-            />
-          </div>
-          <button
-            type="button"
-            className="ax-btn ax-btn--primary ax-btn--sm"
-            onClick={() => void handleInlineUpload()}
-            disabled={importing}
-          >
-            {importing ? 'Uploading...' : 'Upload File'}
-          </button>
-        </div>
-      )}
-
       {aboveKpiSlot}
 
       {/* ── Top KPI Metric Cards in .asw-cards-row ── */}
@@ -1113,10 +1062,12 @@ export function MainPortalTableTemplate({
           const showActions = config.table?.allowActions !== false;
           const showAmcColumn =
             config.key === 'bihar.srt.view' && typeof config.apis.actions?.amcCreate === 'function';
-          const totalCols = columns.length + 1 + (showAmcColumn ? 1 : 0) + (showActions ? 1 : 0);
+          const extraColsList = extraActionColumns || [];
+          const totalCols =
+            columns.length + 1 + (showAmcColumn ? 1 : 0) + extraColsList.length + (showActions ? 1 : 0);
           return (
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: Math.max(1050, columns.length * 140) }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: Math.max(1050, (columns.length + extraColsList.length) * 135) }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th" style={{ width: 55, textAlign: 'center' }}>Sr. No.</th>
@@ -1128,7 +1079,23 @@ export function MainPortalTableTemplate({
                 {showAmcColumn && (
                   <th className="ax-table__th" style={{ width: 115, textAlign: 'center' }}>AMC</th>
                 )}
-                {showActions && <th className="ax-table__th" style={{ width: 140, textAlign: 'center' }}>Action</th>}
+                {extraColsList.map((ec) => (
+                  <th key={ec.key} className="ax-table__th" style={{ width: ec.width || 135, textAlign: 'center' }}>
+                    {ec.header}
+                  </th>
+                ))}
+                {showActions && (
+                  <th
+                    className="ax-table__th"
+                    style={{
+                      width: actionsMinWidth ? 'auto' : 140,
+                      minWidth: actionsMinWidth,
+                      textAlign: 'center',
+                    }}
+                  >
+                    Action
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -1309,6 +1276,11 @@ export function MainPortalTableTemplate({
                           </button>
                         </td>
                       )}
+                      {extraColsList.map((ec) => (
+                        <td key={ec.key} className="ax-table__td" style={{ textAlign: 'center' }}>
+                          {ec.render(row, loadData)}
+                        </td>
+                      ))}
                       {showActions && (
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
@@ -1359,6 +1331,7 @@ export function MainPortalTableTemplate({
                               onClick={() => void handleDelete(row)}
                             />
                           )}
+                          {renderExtraActions && renderExtraActions(row, loadData)}
                         </div>
                       </td>
                       )}
@@ -1439,7 +1412,7 @@ export function MainPortalTableTemplate({
                     <div style={{ fontWeight: 600, color: '#0f172a', wordBreak: 'break-word' }}>
                       {v === null || v === undefined || v === ''
                         ? '—'
-                        : k === 'module_serial_no' || k === 'panel_no'
+                        : k === 'module_serial_no' || k === 'panel_no' || k === 'loger_no'
                         ? formatSerialList(v)
                         : String(v)}
                     </div>

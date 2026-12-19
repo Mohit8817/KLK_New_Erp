@@ -3,6 +3,7 @@ import {
   MAIN_API_ROOT,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const BR_BASE = `${MAIN_PORTAL_API_BASE_URL}/bihar`;
@@ -184,57 +185,7 @@ export const BIHAR_MAIN_APIS = {
   } satisfies MainPortalApiEndpoints,
 
   // ── 5. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('bihar', 'materials/ho-dispatch/sim', {
-      formInit: `${BR_BASE}/materials/ho-dispatch/sim`,
-      create: `${BR_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${BR_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('bihar', 'materials/ho-dispatch/panel', {
-      formInit: `${BR_BASE}/materials/ho-dispatch/panel`,
-      create: `${BR_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${BR_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('bihar', 'materials/ho-dispatch/battery', {
-      formInit: `${BR_BASE}/materials/ho-dispatch/battery`,
-      create: `${BR_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${BR_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('bihar', 'materials/ho-dispatch/imei', {
-      formInit: `${BR_BASE}/materials/ho-dispatch/imei`,
-      create: `${BR_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${BR_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('bihar', 'materials/products', {
-    formInit: `${BR_BASE}/materials/products/add`,
-    create: `${BR_BASE}/materials/products/store`,
-    list: `${BR_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('bihar', 'materials/request', {
-    formInit: `${BR_BASE}/materials/request/add`,
-    create: `${BR_BASE}/materials/request/store`,
-    list: `${BR_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('bihar', 'materials/dispatch/inhouse', {
-      formInit: `${BR_BASE}/materials/dispatch/inhouse`,
-      create: `${BR_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('bihar', 'materials/dispatch/inhouse-view', {
-      list: `${BR_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('bihar', 'materials/dispatch/product', {
-      formInit: `${BR_BASE}/materials/dispatch/product`,
-      create: `${BR_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('bihar', 'materials/dispatch/outer-view', {
-      list: `${BR_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
-  MATERIALS_OTHER: buildStateModuleApi('bihar', 'materials/other', {
-    list: `${BR_BASE}/materials/other`,
-  }),
+  ...COMMON_MATERIALS_API,
 
   // ── 7. Other -> Task Assign ──
   TASK_ASSIGN: {
@@ -251,3 +202,4 @@ export const BIHAR_MAIN_APIS = {
     }),
   },
 } as const;
+
