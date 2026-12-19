@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { PUNJAB_MAIN_MODULES } from '../../../shared/configs/punjabConfigs';
+import { CommonMaterialOrderForm } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={PUNJAB_MAIN_MODULES['punjab.materials.dispatch.product']} />;
+  return <CommonMaterialOrderForm state="punjab" mode="outer" />;
 }

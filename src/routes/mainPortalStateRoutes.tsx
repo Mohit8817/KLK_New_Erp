@@ -107,6 +107,7 @@ const JmSrt70View = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/
 const JmSrt70Upload = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/UploadData'));
 const JmSrt70HoImport = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/HoPanelImport'));
 const JmSrt70Dispatch = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/ViewDispatch'));
+const JmSrt70SiteDispatch = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/SiteViewDispatch'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN PORTAL: JAMMU — RESCO, SSL, SHL, SWP
@@ -121,6 +122,8 @@ const JmShlView = lazy(() => import('../components/Main-Portal/jammu/SHL/SHLDeta
 const JmShlUpload = lazy(() => import('../components/Main-Portal/jammu/SHL/SHLDetail/UploadData'));
 const JmSwpAdd = lazy(() => import('../components/Main-Portal/jammu/SWP/SWPDetail/AddData'));
 const JmSwpView = lazy(() => import('../components/Main-Portal/jammu/SWP/SWPDetail/ViewData'));
+const JmSurveyAdd = lazy(() => import('../components/Main-Portal/jammu/Survey/AddData'));
+const JmSurveyView = lazy(() => import('../components/Main-Portal/jammu/Survey/ViewData'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN PORTAL: JAMMU — COMPLAINT DETAIL
@@ -224,6 +227,7 @@ const UpTaskAdd = lazy(() => import('../components/Main-Portal/up/Task/AddTask')
 const UpTaskView = lazy(() => import('../components/Main-Portal/up/Task/ViewTask'));
 const UpTaskByMe = lazy(() => import('../components/Main-Portal/up/Task/TaskAssignByMe'));
 const UpStockProduct = lazy(() => import('../components/Main-Portal/up/Stock/Product'));
+const UpStockAddProduct = lazy(() => import('../components/Main-Portal/up/Stock/AddProduct'));
 const UpStockReqAdd = lazy(() => import('../components/Main-Portal/up/Stock/Request/AddRequest'));
 const UpStockReqView = lazy(() => import('../components/Main-Portal/up/Stock/Request/ViewRequest'));
 const UpStockInAdd = lazy(() => import('../components/Main-Portal/up/Stock/Dispatch/AddInhouseDispatch'));
@@ -558,6 +562,7 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/jammu/srt-70mw/upload': JmSrt70Upload,
   'main-portal/jammu/srt-70mw/ho-panel-import': JmSrt70HoImport,
   'main-portal/jammu/srt-70mw/view-dispatch': JmSrt70Dispatch,
+  'main-portal/jammu/srt-70mw/site-dispatch': JmSrt70SiteDispatch,
   'main-portal/jammu/resco/add': JmRescoAdd,
   'main-portal/jammu/resco/view': JmRescoView,
   'main-portal/jammu/ssl/add': JmSslAdd,
@@ -568,6 +573,8 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/jammu/shl/upload': JmShlUpload,
   'main-portal/jammu/swp/add': JmSwpAdd,
   'main-portal/jammu/swp/view': JmSwpView,
+  'main-portal/jammu/swp/survey/add': JmSurveyAdd,
+  'main-portal/jammu/swp/survey/view': JmSurveyView,
   'main-portal/jammu/complaint/ssl/add': JmSslCmpAdd,
   'main-portal/jammu/complaint/ssl/view': JmSslCmpView,
   'main-portal/jammu/complaint/swp/add': JmSwpCmpAdd,
@@ -643,6 +650,7 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/up/task/by-me': UpTaskByMe,
   'main-portal/up/task/view-created': UpTaskByMe,
   'main-portal/up/stock/product': UpStockProduct,
+  'main-portal/up/stock/product/add': UpStockAddProduct,
   'main-portal/up/stock/request/add': UpStockReqAdd,
   'main-portal/up/stock/request/view': UpStockReqView,
   'main-portal/up/stock/dispatch/inhouse/add': UpStockInAdd,

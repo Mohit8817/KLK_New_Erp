@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { HIMACHAL_MAIN_MODULES } from '../../../shared/configs/himachalConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={HIMACHAL_MAIN_MODULES['himachal.materials.ho-dispatch.battery']} />;
+  return <CommonHoDispatchPage state="himachal" type="battery" />;
 }

@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { HIMACHAL_MAIN_MODULES } from '../../../shared/configs/himachalConfigs';
+import { CommonMaterialOrderForm } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={HIMACHAL_MAIN_MODULES['himachal.materials.request.add']} />;
+  return <CommonMaterialOrderForm state="himachal" mode="request" />;
 }

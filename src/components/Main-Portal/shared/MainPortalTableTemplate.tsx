@@ -14,6 +14,10 @@ import {
 import { MediaFileThumbnail, MediaLightbox, StatusFeedbackBanners } from './mainPortalUi';
 import { ACTION_ICONS, ActionBadgeIcon } from './MainPortalActionIcons';
 import { mainPortalService, resolveMainPortalMediaCandidates } from './mainPortalService';
+import {
+  JammuSrt70mwRowModals,
+  type JammuSrt70mwModalMode,
+} from '../jammu/SRT_70MW/JammuSrt70mwRowModals';
 import type {
   MainPortalColumnConfig,
   MainPortalKpiConfig,
@@ -543,6 +547,10 @@ export function MainPortalTableTemplate({
 
   const [viewRow, setViewRow] = useState<MainPortalRecord | null>(null);
   const [viewRowLoading, setViewRowLoading] = useState(false);
+  const [jmSrtModal, setJmSrtModal] = useState<{
+    mode: JammuSrt70mwModalMode;
+    row: MainPortalRecord | null;
+  }>({ mode: null, row: null });
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string; candidates?: string[] } | null>(null);
   const [serialModal, setSerialModal] = useState<{ title: string; subtitle: string; serials: string[] } | null>(null);
   const [serialSearch, setSerialSearch] = useState('');
@@ -1060,11 +1068,14 @@ export function MainPortalTableTemplate({
         {/* ── Horizontally Scrollable Table ── */}
         {(() => {
           const showActions = config.table?.allowActions !== false;
+          const isJammuSrt70mw = config.key === 'jammu.srt70mw.view';
+          const showDispatchColumn = isJammuSrt70mw;
           const showAmcColumn =
-            config.key === 'bihar.srt.view' && typeof config.apis.actions?.amcCreate === 'function';
+            (config.key === 'bihar.srt.view' && typeof config.apis.actions?.amcCreate === 'function') ||
+            isJammuSrt70mw;
           const extraColsList = extraActionColumns || [];
           const totalCols =
-            columns.length + 1 + (showAmcColumn ? 1 : 0) + extraColsList.length + (showActions ? 1 : 0);
+            columns.length + 1 + (showDispatchColumn ? 1 : 0) + (showAmcColumn ? 1 : 0) + extraColsList.length + (showActions ? 1 : 0);
           return (
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: Math.max(1050, (columns.length + extraColsList.length) * 135) }}>
@@ -1076,6 +1087,9 @@ export function MainPortalTableTemplate({
                     {c.header}
                   </th>
                 ))}
+                {showDispatchColumn && (
+                  <th className="ax-table__th" style={{ width: 96, textAlign: 'center' }}>Dispatch</th>
+                )}
                 {showAmcColumn && (
                   <th className="ax-table__th" style={{ width: 115, textAlign: 'center' }}>AMC</th>
                 )}
@@ -1256,24 +1270,65 @@ export function MainPortalTableTemplate({
                           </td>
                         );
                       })}
+                      {showDispatchColumn && (
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.view}
+                              tone="info"
+                              title="View Dispatch"
+                              onClick={() =>
+                                navigate(
+                                  `/main-portal/jammu/srt-70mw/site-dispatch?id=${encodeURIComponent(
+                                    String(rowId)
+                                  )}&name=${encodeURIComponent(String(row.site_name || row.site_code || ''))}`
+                                )
+                              }
+                            />
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.edit}
+                              tone="warning"
+                              title="Edit Dispatch"
+                              onClick={() => setJmSrtModal({ mode: 'edit-dispatch', row })}
+                            />
+                          </div>
+                        </td>
+                      )}
                       {showAmcColumn && (
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill"
-                            style={{
-                              whiteSpace: 'nowrap',
-                              cursor: 'pointer',
-                              border: '1px solid rgba(22, 163, 74, 0.3)',
-                              padding: '4px 11px',
-                              fontSize: 11.5,
-                              fontWeight: 700,
-                              gap: 4,
-                            }}
-                            onClick={() => navigate(`/main-portal/${config.state}/srt/amc-form?id=${encodeURIComponent(String(rowId))}`)}
-                          >
-                            + Add AMC
-                          </button>
+                          {isJammuSrt70mw ? (
+                            <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                              <ActionBadgeIcon
+                                icon={ACTION_ICONS.amc}
+                                tone="success"
+                                title="Add / Edit AMC"
+                                onClick={() => setJmSrtModal({ mode: 'add-amc', row })}
+                              />
+                              <ActionBadgeIcon
+                                icon={ACTION_ICONS.view}
+                                tone="info"
+                                title="View AMC"
+                                onClick={() => setJmSrtModal({ mode: 'view-amc', row })}
+                              />
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill"
+                              style={{
+                                whiteSpace: 'nowrap',
+                                cursor: 'pointer',
+                                border: '1px solid rgba(22, 163, 74, 0.3)',
+                                padding: '4px 11px',
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                gap: 4,
+                              }}
+                              onClick={() => navigate(`/main-portal/${config.state}/srt/amc-form?id=${encodeURIComponent(String(rowId))}`)}
+                            >
+                              + Add AMC
+                            </button>
+                          )}
                         </td>
                       )}
                       {extraColsList.map((ec) => (
@@ -1296,6 +1351,14 @@ export function MainPortalTableTemplate({
                               tone="warning"
                               title="Edit"
                               onClick={() => navigate(`${config.addRoute}?edit=${encodeURIComponent(String(rowId))}`)}
+                            />
+                          )}
+                          {isJammuSrt70mw && (
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.pdf}
+                              tone="accent"
+                              title="Excel Import"
+                              onClick={() => setJmSrtModal({ mode: 'excel-import', row })}
                             />
                           )}
                           {typeof config.apis.actions?.installLight === 'function' && (
@@ -1607,6 +1670,14 @@ export function MainPortalTableTemplate({
         title={lightboxUrl?.title || 'Document Inspection'}
         candidates={lightboxUrl?.candidates}
         onClose={() => setLightboxUrl(null)}
+      />
+
+      {/* ── Jammu SRT 70MW Row Modals (Dispatch / Excel Import / AMC) ── */}
+      <JammuSrt70mwRowModals
+        mode={jmSrtModal.mode}
+        row={jmSrtModal.row}
+        onClose={() => setJmSrtModal({ mode: null, row: null })}
+        onUpdated={() => void loadData()}
       />
     </div>
   );

@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { ASSAM_MAIN_MODULES } from '../../../shared/configs/assamConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={ASSAM_MAIN_MODULES['assam.materials.ho-dispatch.battery']} />;
+  return <CommonHoDispatchPage state="assam" type="battery" />;
 }

@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { BIHAR_MAIN_MODULES } from '../../../shared/configs/biharConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={BIHAR_MAIN_MODULES['bihar.materials.ho-dispatch.imei']} />;
+  return <CommonHoDispatchPage state="bihar" type="imei" />;
 }

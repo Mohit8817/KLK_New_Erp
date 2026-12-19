@@ -1,6 +1,5 @@
-import { JHARKHAND_MAIN_MODULES } from '../../../shared/configs/jharkhandConfigs';
-import { MainPortalTableTemplate } from '../../../shared';
+import { CommonProductTablePage } from '../../../shared';
 
-export default function ViewProduct() {
-  return <MainPortalTableTemplate config={JHARKHAND_MAIN_MODULES['jharkhand.materials.products.view']} />;
+export default function MainPortalPage() {
+  return <CommonProductTablePage state="jharkhand" />;
 }

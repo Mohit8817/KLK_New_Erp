@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { JHARKHAND_MAIN_MODULES } from '../../../shared/configs/jharkhandConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={JHARKHAND_MAIN_MODULES['jharkhand.materials.ho-dispatch.battery']} />;
+  return <CommonHoDispatchPage state="jharkhand" type="battery" />;
 }

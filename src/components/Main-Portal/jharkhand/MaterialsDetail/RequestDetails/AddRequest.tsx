@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { JHARKHAND_MAIN_MODULES } from '../../../shared/configs/jharkhandConfigs';
+import { CommonMaterialOrderForm } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={JHARKHAND_MAIN_MODULES['jharkhand.materials.request.add']} />;
+  return <CommonMaterialOrderForm state="jharkhand" mode="request" />;
 }

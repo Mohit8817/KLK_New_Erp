@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { ARUNACHAL_MAIN_MODULES } from '../../../shared/configs/arunachalConfigs';
+import { CommonMaterialOrderForm } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={ARUNACHAL_MAIN_MODULES['arunachal.materials.dispatch.inhouse']} />;
+  return <CommonMaterialOrderForm state="arunachal" mode="inhouse" />;
 }

@@ -1,9 +1,5 @@
-import { GOA_MAIN_MODULES } from '../../../shared/configs/goaConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewInhouse() {
-  return <MainPortalTableTemplate config={GOA_MAIN_MODULES['goa.materials.dispatch.view-inhouse']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="goa" mode="inhouse" />;
 }
-
-export default ViewInhouse;
-

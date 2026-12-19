@@ -1,9 +1,5 @@
-import { ARUNACHAL_MAIN_MODULES } from '../../../shared/configs/arunachalConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewInhouse() {
-  return <MainPortalTableTemplate config={ARUNACHAL_MAIN_MODULES['arunachal.materials.dispatch.view-inhouse']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="arunachal" mode="inhouse" />;
 }
-
-export default ViewInhouse;
-

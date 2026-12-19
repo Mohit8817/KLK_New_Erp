@@ -1,9 +1,5 @@
-import { GOA_MAIN_MODULES } from '../../../shared/configs/goaConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewRequest() {
-  return <MainPortalTableTemplate config={GOA_MAIN_MODULES['goa.materials.request.view']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="goa" mode="request" />;
 }
-
-export default ViewRequest;
-

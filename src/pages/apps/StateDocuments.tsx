@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { PageHead } from '../../components/shell/PageHead';
 import {
   Pagination,
   usePagination,
@@ -104,10 +105,10 @@ function normalizeDocRow(r: Record<string, any>, idx: number): DocumentRecord {
     id: r.id ?? idx + 1,
     state: String(r.state || r.state_name || ''),
     project: String(r.project || r.project_name || r.scheme || ''),
-    document_type: String(r.document_type || r.doc_type || r.type || ''),
+    document_type: String(r.document_type_label || r.document_type || r.doc_type || r.type || ''),
     document_name: String(r.document_name || r.title || r.name || ''),
     created_date: String(r.created_date || r.created_at || r.date || ''),
-    document_file: String(r.document_file || r.file || r.file_url || r.document || ''),
+    document_file: String(r.document_url || r.document_file || r.file || r.file_url || r.documents || r.document || ''),
     file_size: r.file_size ? String(r.file_size) : undefined,
   };
 }
@@ -160,11 +161,13 @@ export function StateDocuments() {
     setLoading(true);
     setErrorMsg('');
     const qs = new URLSearchParams();
-    if (selectedState) qs.set('state', selectedState);
+    if (selectedState) qs.set('state', getStateLabel(selectedState));
     if (selectedProject) qs.set('project', selectedProject);
     if (selectedDocType) qs.set('document_type', selectedDocType);
 
-    const url = qs.toString() ? `${MAIN_PORTAL_DOCUMENTS_API.list}?${qs.toString()}` : MAIN_PORTAL_DOCUMENTS_API.list;
+    const url = qs.toString()
+      ? `${MAIN_PORTAL_DOCUMENTS_API.filter}?${qs.toString()}`
+      : `${MAIN_PORTAL_DOCUMENTS_API.list}?per_page=100`;
     const res = await mainPortalService.fetchList(url);
     setDocs(res.rows.map((r, i) => normalizeDocRow(r, i)));
     setApiConnected(res.apiConnected);
@@ -274,12 +277,11 @@ export function StateDocuments() {
     if (!upFile) return setErrorMsg('Please attach Document file.');
 
     const fd = new FormData();
-    fd.append('state', upState);
+    fd.append('state', getStateLabel(upState));
     fd.append('project', upProject);
     fd.append('document_type', upDocType);
     fd.append('document_name', upDocName.trim());
-    fd.append('document_file', upFile);
-    fd.append('file', upFile);
+    fd.append('document', upFile);
 
     setUploading(true);
     try {
@@ -323,20 +325,58 @@ export function StateDocuments() {
 
   return (
     <>
-      {/* ════════════════ APP HEAD · status + actions (Exact FileManager Pattern) ════════════════ */}
-      <div className="ax-apphead">
-        <p className="ax-apphead__status">
-          {activeStateLabel} Documents Repository —{' '}
-          <span className="ax-num">{filteredDocs.length}</span> of <span className="ax-num">{docs.length}</span>{' '}
-          document(s)
-          {selectedProject ? ` · Project: ${selectedProject}` : ''}
-          {selectedDocType ? ` · Type: ${selectedDocType}` : ''}
-        </p>
-        <div className="ax-apphead__actions">
-          {(routeState || queryState) && (
-            <Link
-              to={`/state/${(routeState || queryState).toLowerCase()}`}
-              className="ax-btn ax-btn--secondary ax-btn--pill"
+      {/* ════════════════ PAGE HEAD (Matches StateOverview) ════════════════ */}
+      <PageHead
+        title={`${activeStateLabel} Documents`}
+        subtitle={`KLK Ventures Pvt Ltd. · Project Under ${activeStateLabel} Government`}
+        breadcrumbs={[
+          { label: 'ERP Dashboard', href: '/' },
+          { label: 'States' },
+          ...((routeState || queryState)
+            ? [{ label: `${getStateLabel(routeState || queryState)} Operations Hub`, href: `/state/${(routeState || queryState).toLowerCase()}` }]
+            : []),
+          { label: 'Documents' },
+        ]}
+        actions={
+          <>
+            {(routeState || queryState) && (
+              <Link
+                to={`/state/${(routeState || queryState).toLowerCase()}`}
+                className="ax-btn ax-btn--secondary"
+              >
+                <svg
+                  className="ax-btn__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M19 12H5" />
+                  <path d="M12 19l-7-7 7-7" />
+                </svg>
+                <span className="ax-btn__label">Back to {getStateLabel(routeState || queryState)} Hub</span>
+              </Link>
+            )}
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary"
+              onClick={() => void fetchDocuments()}
+              disabled={loading}
+            >
+              <span className="ax-btn__label">{loading ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+            <button
+              type="button"
+              className="ax-btn ax-btn--primary"
+              onClick={() => {
+                setUpState(selectedState || '');
+                setUpProject(selectedProject || '');
+                setUpDocType(selectedDocType || '');
+                setUploadOpen(true);
+              }}
             >
               <svg
                 className="ax-btn__icon"
@@ -348,48 +388,15 @@ export function StateDocuments() {
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="M19 12H5" />
-                <path d="M12 19l-7-7 7-7" />
+                <path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1" />
+                <path d="M9 15l3 -3l3 3" />
+                <path d="M12 12l0 9" />
               </svg>
-              <span className="ax-btn__label">Back to {getStateLabel(routeState || queryState)} Hub</span>
-            </Link>
-          )}
-          <button
-            type="button"
-            className="ax-btn ax-btn--secondary ax-btn--pill"
-            onClick={() => void fetchDocuments()}
-            disabled={loading}
-          >
-            <span className="ax-btn__label">{loading ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
-          <button
-            type="button"
-            className="ax-btn ax-btn--primary"
-            onClick={() => {
-              setUpState(selectedState || '');
-              setUpProject(selectedProject || '');
-              setUpDocType(selectedDocType || '');
-              setUploadOpen(true);
-            }}
-          >
-            <svg
-              className="ax-btn__icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1" />
-              <path d="M9 15l3 -3l3 3" />
-              <path d="M12 12l0 9" />
-            </svg>
-            <span className="ax-btn__label">Upload Document</span>
-          </button>
-        </div>
-      </div>
+              <span className="ax-btn__label">Upload Document</span>
+            </button>
+          </>
+        }
+      />
 
       <StatusFeedbackBanners
         errorMsg={errorMsg}

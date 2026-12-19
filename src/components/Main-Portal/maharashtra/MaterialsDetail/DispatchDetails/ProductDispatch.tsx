@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { MAHARASHTRA_MAIN_MODULES } from '../../../shared/configs/maharashtraConfigs';
+import { CommonMaterialOrderForm } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={MAHARASHTRA_MAIN_MODULES['maharashtra.materials.dispatch.product']} />;
+  return <CommonMaterialOrderForm state="maharashtra" mode="outer" />;
 }

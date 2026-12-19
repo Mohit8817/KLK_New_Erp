@@ -1,9 +1,5 @@
-import { ARUNACHAL_MAIN_MODULES } from '../../../shared/configs/arunachalConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonProductTablePage } from '../../../shared';
 
-export function ViewProduct() {
-  return <MainPortalTableTemplate config={ARUNACHAL_MAIN_MODULES['arunachal.materials.products.view']} />;
+export default function MainPortalPage() {
+  return <CommonProductTablePage state="arunachal" />;
 }
-
-export default ViewProduct;
-

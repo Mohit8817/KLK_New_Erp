@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { JAMMU_MAIN_MODULES } from '../../../shared/configs/jammuConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={JAMMU_MAIN_MODULES['jammu.materials.ho-dispatch.panel']} />;
+  return <CommonHoDispatchPage state="jammu" type="panel" />;
 }

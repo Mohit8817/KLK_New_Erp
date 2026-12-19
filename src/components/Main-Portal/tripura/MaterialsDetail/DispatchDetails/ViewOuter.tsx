@@ -1,9 +1,5 @@
-import { TRIPURA_MAIN_MODULES } from '../../../shared/configs/tripuraConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewOuter() {
-  return <MainPortalTableTemplate config={TRIPURA_MAIN_MODULES['tripura.materials.dispatch.view-outer']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="tripura" mode="outer" />;
 }
-
-export default ViewOuter;
-

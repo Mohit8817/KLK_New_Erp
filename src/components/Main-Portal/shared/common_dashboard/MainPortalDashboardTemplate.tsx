@@ -580,12 +580,17 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
   const isHimachalSsl = config.key === 'himachal.dashboard.ssl';
   const isHimachalShl = config.key === 'himachal.dashboard.shl';
   const isHimachal = isHimachalSsl || isHimachalShl;
+  const isJammuSrt = config.key === 'jammu.dashboard.srt';
+  const isJammuSrt70mw = config.key === 'jammu.dashboard.srt70mw';
+  const isJammuSwp = config.key === 'jammu.dashboard.swp';
+  const isJammuSsl = config.key === 'jammu.dashboard.ssl';
+  const isJammuResco = config.key === 'jammu.dashboard.resco';
   const completeStatusKey =
     isGoaSrt || isBiharUla
       ? 'install'
-      : isBiharSrt
+      : isBiharSrt || isJammuSwp || isJammuResco
       ? 'installed'
-      : isHimachal || isBiharSsl
+      : isHimachal || isBiharSsl || isJammuSrt || isJammuSrt70mw || isJammuSsl
       ? 'installation-done'
       : isPunjabSsl || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp
       ? 'installation-done'
@@ -599,11 +604,11 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? 'not-install'
       : isBiharSrt
       ? 'not-installed'
-      : isHimachal || isBiharSsl
+      : isHimachal || isBiharSsl || isJammuSrt
       ? 'installation-not-done'
-      : isPunjabSsl || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp
+      : isPunjabSsl || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isJammuSrt70mw || isJammuSsl
       ? 'installation-pending'
-      : isAssamSwp
+      : isAssamSwp || isJammuSwp || isJammuResco
       ? 'not-installed'
       : isTripuraShl
       ? 'status-no'
@@ -615,11 +620,15 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? 'metering-done'
       : isBiharSsl
       ? 'installation-inspection-done'
-      : isHimachal || isPunjabSsl || isArunachalShl || isMaharashtraSwp
+      : isHimachal || isPunjabSsl || isArunachalShl || isMaharashtraSwp || isJammuSwp || isJammuSsl
       ? 'inspection-done'
+      : isJammuSrt
+      ? 'site-inspection-done'
+      : isJammuSrt70mw
+      ? 'meter-done'
       : isAssamSwp
       ? 'jcr-done'
-      : isKarnatakaSwp
+      : isKarnatakaSwp || isJammuResco
       ? 'doc-submit'
       : isTripuraShl
       ? 'y1-cmc-done'
@@ -631,13 +640,15 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? 'metering-pending'
       : isBiharSsl
       ? 'installation-inspection-not-done'
-      : isHimachal
+      : isHimachal || isJammuSwp || isJammuSsl
       ? 'inspection-not-done'
+      : isJammuSrt
+      ? 'site-inspection-not-done'
       : isPunjabSsl || isArunachalShl || isMaharashtraSwp
       ? 'inspection-pending'
       : isAssamSwp
       ? 'jcr-pending'
-      : isKarnatakaSwp
+      : isKarnatakaSwp || isJammuResco
       ? 'doc-pending'
       : isTripuraShl
       ? 'y1-cmc-pending'
@@ -934,7 +945,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       ? rawPayload.vendorswise
       : Array.isArray(rawPayload?.vendorwise)
       ? rawPayload.vendorwise
-      : (isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla) && Array.isArray(rawPayload?.vendors)
+      : (isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isJammuSrt70mw) && Array.isArray(rawPayload?.vendors)
       ? rawPayload.vendors
       : [];
     return rawVendors.map((v: any) => {
@@ -2398,6 +2409,109 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
             <KpiCard icon={I_CREDIT} tone="emerald" label="Install Pay Done" value={num(srt.installation_payment_done)} unit="Sites" sub="Installation payment done" badge={`${pctOf(srt.installation_payment_done, srt.site_count)}%`} onClick={() => openDrillDown('installation-payment-done', 'Installation Payment Done')} />
             <KpiCard icon={I_CLOCK} tone="amber" label="Install Pay Pending" value={num(srt.installation_payment_not_done)} unit="Sites" sub="Installation payment pending" onClick={() => openDrillDown('installation-payment-pending', 'Installation Payment Pending')} />
             <KpiCard icon={I_AWARD} tone="cyan" label="Districts & Blocks" value={num(districtOptions.length)} unit="Districts" sub={`${num(blockwise.length)} Blocks tracked`} onClick={() => openDrillDown('total', 'All Himachal SHL Sites')} />
+          </>
+        ) : isJammuSrt ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(dashMerged.total_count ?? dashMerged.total_site ?? srt.site_count)} unit="Sites" sub="Total Jammu SRT sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Jammu SRT Sites')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installation Done" value={num(dashMerged.installation_done)} unit="Sites" sub="Installations completed" badge={`${pctOf(dashMerged.installation_done, dashMerged.total_count ?? dashMerged.total_site ?? srt.site_count)}%`} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Installation Pending" value={num(dashMerged.installation_not_done)} unit="Sites" sub="Installations pending" onClick={() => openDrillDown('installation-not-done', 'Installation Pending')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="HOC Submitted" value={num(dashMerged.hoc_submit)} unit="Sites" sub="Handover certificate submitted" badge={`${pctOf(dashMerged.hoc_submit, dashMerged.total_count ?? dashMerged.total_site ?? srt.site_count)}%`} onClick={() => openDrillDown('hoc-submit', 'HOC Submitted')} />
+            <KpiCard icon={I_X} tone="amber" label="HOC Pending" value={num(dashMerged.hoc_not_submit)} unit="Sites" sub="HOC submission pending" onClick={() => openDrillDown('hoc-not-submit', 'HOC Pending')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Site Inspection Done" value={num(dashMerged.site_inspection_done)} unit="Sites" sub="Site inspections completed" badge={`${pctOf(dashMerged.site_inspection_done, dashMerged.total_count ?? dashMerged.total_site ?? srt.site_count)}%`} onClick={() => openDrillDown('site-inspection-done', 'Site Inspection Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Site Inspection Pending" value={num(dashMerged.site_inspection_not_done)} unit="Sites" sub="Site inspections pending" onClick={() => openDrillDown('site-inspection-not-done', 'Site Inspection Pending')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Beneficiary Share Done" value={num(dashMerged.beneficery_share_done)} unit="Sites" sub="Beneficiary share received" badge={`${pctOf(dashMerged.beneficery_share_done, dashMerged.total_count ?? dashMerged.total_site ?? srt.site_count)}%`} onClick={() => openDrillDown('beneficery-share-done', 'Beneficiary Share Done')} />
+            <KpiCard icon={I_USER_X} tone="amber" label="Beneficiary Share Pending" value={num(dashMerged.beneficery_share_pending)} unit="Sites" sub="Beneficiary share pending" onClick={() => openDrillDown('beneficery-share-pending', 'Beneficiary Share Pending')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="UT Share Done" value={num(dashMerged.ut_share_done)} unit="Sites" sub="UT share payment received" badge={`${pctOf(dashMerged.ut_share_done, dashMerged.total_count ?? dashMerged.total_site ?? srt.site_count)}%`} onClick={() => openDrillDown('ut-share-done', 'UT Share Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="UT Share Pending" value={num(dashMerged.ut_share_pending)} unit="Sites" sub="UT share payment pending" onClick={() => openDrillDown('ut-share-pending', 'UT Share Pending')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="MNRE Share Done" value={num(dashMerged.mnre_share_done)} unit="Sites" sub="MNRE share payment received" badge={`${pctOf(dashMerged.mnre_share_done, dashMerged.total_count ?? dashMerged.total_site ?? srt.site_count)}%`} onClick={() => openDrillDown('mnre-share-done', 'MNRE Share Done')} />
+            <KpiCard icon={I_CLOCK} tone="red" label="MNRE Share Pending" value={num(dashMerged.mnre_share_pending)} unit="Sites" sub="MNRE share payment pending" onClick={() => openDrillDown('mnre-share-pending', 'MNRE Share Pending')} />
+          </>
+        ) : isJammuSrt70mw ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(dashMerged.site_count ?? srt.site_count)} unit="Sites" sub="Total 70MW SRT sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total 70MW SRT Sites')} />
+            <KpiCard icon={I_BOLT} tone="cyan" label="Total Capacity" value={num(dashMerged.sanction_load)} unit="kW" sub="Total sanctioned load" onClick={() => openDrillDown('total', 'Total Sanctioned Capacity')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Survey Done" value={num(dashMerged.survey_done)} unit="Sites" sub="Site survey completed" badge={`${pctOf(dashMerged.survey_done, dashMerged.site_count ?? srt.site_count)}%`} onClick={() => openDrillDown('survey-done', 'Survey Done')} />
+            <KpiCard icon={I_USER_X} tone="amber" label="Survey Pending" value={num(dashMerged.survey_pending)} unit="Sites" sub="Site survey pending" onClick={() => openDrillDown('survey-pending', 'Survey Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Active Sites" value={num(dashMerged.site_not_cancel)} unit="Sites" sub={`${num(dashMerged.not_cancel_load)} kW active`} badge={`${pctOf(dashMerged.site_not_cancel, dashMerged.site_count ?? srt.site_count)}%`} onClick={() => openDrillDown('not-cancel-site', 'Active Sites')} />
+            <KpiCard icon={I_X} tone="red" label="Cancelled Sites" value={num(dashMerged.site_cancel)} unit="Sites" sub={`${num(dashMerged.cancel_load)} kW cancelled`} onClick={() => openDrillDown('cancel-site', 'Cancelled Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Dispatched" value={num(dashMerged.material_dispatch)} unit="Sites" sub={`${num(dashMerged.material_i_date)} kW dispatched`} badge={`${pctOf(dashMerged.material_dispatch, dashMerged.site_not_cancel ?? dashMerged.site_count)}%`} onClick={() => openDrillDown('material-dispatch', 'Material Dispatched')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(dashMerged.material_not_dispatch)} unit="Sites" sub={`${num(dashMerged.material_ni_date)} kW pending`} onClick={() => openDrillDown('material-not-dispatch', 'Material Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installation Complete" value={num(dashMerged.count_install ?? dashMerged.installation_status_count)} unit="Sites" sub={`${num(dashMerged.installation_status)} kW installed`} badge={`${pctOf(dashMerged.count_install ?? dashMerged.installation_status_count, dashMerged.site_not_cancel ?? dashMerged.site_count)}%`} onClick={() => openDrillDown('installation-done', 'Installation Complete')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Installation Pending" value={num(dashMerged.count_not_install ?? dashMerged.installation_status_not_count)} unit="Sites" sub={`${num(dashMerged.installation_nstatus)} kW pending`} onClick={() => openDrillDown('installation-pending', 'Installation Pending')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Meter Installed" value={num(dashMerged.metering_status)} unit="Sites" sub={`${num(dashMerged.metering_status_capacity)} kW metered`} badge={`${pctOf(dashMerged.metering_status, dashMerged.count_install ?? dashMerged.site_not_cancel)}%`} onClick={() => openDrillDown('meter-done', 'Meter Installed')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Meter Pending" value={num(dashMerged.metering_nstatus)} unit="Sites" sub={`${num(dashMerged.metering_not_status_capacity)} kW pending`} onClick={() => openDrillDown('meter-pending', 'Meter Pending')} />
+            <KpiCard icon={I_BOLT} tone="cyan" label="RMS Installed" value={num(dashMerged.rms_status)} unit="Sites" sub={`${num(dashMerged.rms_status_capacity)} kW online`} badge={`${pctOf(dashMerged.rms_status, dashMerged.count_install ?? dashMerged.site_not_cancel)}%`} onClick={() => openDrillDown('rms-done', 'RMS Installed')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="RMS Pending" value={num(dashMerged.rms_nstatus)} unit="Sites" sub={`${num(dashMerged.rms_not_status_capacity)} kW pending`} onClick={() => openDrillDown('rms-pending', 'RMS Pending')} />
+            <KpiCard icon={I_DOC} tone="emerald" label="I&C Bill Submitted" value={num(dashMerged.ic_bill_submit)} unit="kW" sub="I&C billing submitted" onClick={() => openDrillDown('bill-submit', 'I&C Bill Submitted')} />
+            <KpiCard icon={I_DOC} tone="amber" label="I&C Bill Pending" value={num(dashMerged.ic_bill_nsubmit)} unit="kW" sub="I&C billing pending" onClick={() => openDrillDown('bill-pending', 'I&C Bill Pending')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="70% Payment Done" value={num(dashMerged.payment_70)} unit="kW" sub="70% tranche received" badge={`${pctOf(dashMerged.payment_70, Number(dashMerged.payment_70 || 0) + Number(dashMerged.payment_not_70 || 0))}%`} onClick={() => openDrillDown('payment-70-done', '70% Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="70% Payment Pending" value={num(dashMerged.payment_not_70)} unit="kW" sub="70% tranche pending" onClick={() => openDrillDown('payment-70-pending', '70% Payment Pending')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="10% Payment Done" value={num(dashMerged.payment_10)} unit="kW" sub="10% tranche received" badge={`${pctOf(dashMerged.payment_10, Number(dashMerged.payment_10 || 0) + Number(dashMerged.payment_not_10 || 0))}%`} onClick={() => openDrillDown('payment-10-done', '10% Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="red" label="10% Payment Pending" value={num(dashMerged.payment_not_10)} unit="kW" sub="10% tranche pending" onClick={() => openDrillDown('payment-10-pending', '10% Payment Pending')} />
+          </>
+        ) : isJammuSwp ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(dashMerged.total_count ?? dashMerged.allocate ?? srt.site_count)} unit="Sites" sub="Total Jammu SWP sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Jammu SWP Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Supplied" value={num(dashMerged.material_supply ?? dashMerged.material_supplied)} unit="Sites" sub="Material supplied" badge={`${pctOf(dashMerged.material_supply ?? dashMerged.material_supplied, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('material-supply', 'Material Supplied')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(dashMerged.material_not_supply ?? dashMerged.not_supplied)} unit="Sites" sub="Material not supplied" onClick={() => openDrillDown('material-not-supply', 'Material Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed" value={num(dashMerged.total_install ?? dashMerged.total_installed)} unit="Sites" sub="Installations completed" badge={`${pctOf(dashMerged.total_install ?? dashMerged.total_installed, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('installed', 'Installed Sites')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(dashMerged.total_not_install ?? dashMerged.pending_installed)} unit="Sites" sub="Installation pending" onClick={() => openDrillDown('not-installed', 'Not Installed')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Inspection Done" value={num(dashMerged.inspection_done ?? dashMerged.inspect_done)} unit="Sites" sub="Inspections completed" badge={`${pctOf(dashMerged.inspection_done ?? dashMerged.inspect_done, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
+            <KpiCard icon={I_X} tone="amber" label="Inspection Pending" value={num(dashMerged.inspection_not_done ?? dashMerged.pending_inspection)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Pending')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="File Submitted" value={num(dashMerged.file_submit ?? dashMerged.file_submission)} unit="Sites" sub="Documents submitted" badge={`${pctOf(dashMerged.file_submit ?? dashMerged.file_submission, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('file-submit', 'File Submitted')} />
+            <KpiCard icon={I_DOC} tone="amber" label="File Pending" value={num(dashMerged.file_not_submit)} unit="Sites" sub="Documents pending" onClick={() => openDrillDown('file-not-submit', 'File Pending')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="90% Payment Done" value={num(dashMerged.pay90)} unit="Sites" sub="90% tranche received" badge={`${pctOf(dashMerged.pay90, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('pay90', '90% Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="90% Payment Pending" value={num(dashMerged.notpay90)} unit="Sites" sub="90% tranche pending" onClick={() => openDrillDown('notpay90', '90% Payment Pending')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="10% Payment Done" value={num(dashMerged.pay10)} unit="Sites" sub="10% tranche received" badge={`${pctOf(dashMerged.pay10, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('pay10', '10% Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="red" label="10% Payment Pending" value={num(dashMerged.notpay10)} unit="Sites" sub="10% tranche pending" onClick={() => openDrillDown('notpay10', '10% Payment Pending')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="UT Share Done" value={num(dashMerged.ut_share)} unit="Sites" sub="UT share received" badge={`${pctOf(dashMerged.ut_share, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('ut-share', 'UT Share Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="UT Share Pending" value={num(dashMerged.ut_not_share)} unit="Sites" sub="UT share pending" onClick={() => openDrillDown('ut-not-share', 'UT Share Pending')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Beneficiary Share Done" value={num(dashMerged.beneficiary_share)} unit="Sites" sub="Beneficiary share received" badge={`${pctOf(dashMerged.beneficiary_share, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('beneficiary-share', 'Beneficiary Share Done')} />
+            <KpiCard icon={I_USER_X} tone="amber" label="Beneficiary Share Pending" value={num(dashMerged.beneficiary_not_share)} unit="Sites" sub="Beneficiary share pending" onClick={() => openDrillDown('beneficiary-not-share', 'Beneficiary Share Pending')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="MNRE Share Done" value={num(dashMerged.mnre_share)} unit="Sites" sub="MNRE share received" badge={`${pctOf(dashMerged.mnre_share, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('mnre-share', 'MNRE Share Done')} />
+            <KpiCard icon={I_CLOCK} tone="red" label="MNRE Share Pending" value={num(dashMerged.mnre_not_share)} unit="Sites" sub="MNRE share pending" onClick={() => openDrillDown('mnre-not-share', 'MNRE Share Pending')} />
+            <KpiCard icon={I_BOLT} tone="cyan" label="SCADA Uploaded" value={num(dashMerged.scada_data ?? dashMerged.data_upload_scada)} unit="Sites" sub="SCADA telemetry active" badge={`${pctOf(dashMerged.scada_data ?? dashMerged.data_upload_scada, dashMerged.total_count ?? dashMerged.allocate)}%`} onClick={() => openDrillDown('scada-done', 'SCADA Uploaded')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="SCADA Pending" value={num(dashMerged.scada_pending ?? dashMerged.data_pending_scada)} unit="Sites" sub="SCADA upload pending" onClick={() => openDrillDown('scada-pending', 'SCADA Pending')} />
+          </>
+        ) : isJammuSsl ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total SSL" value={num(dashMerged.total_ssl ?? srt.site_count)} unit="Sites" sub="Total Jammu SSL sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Jammu SSL Sites')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Supply" value={num(dashMerged.material_supply)} unit="Sites" sub="Material supplied" badge={`${pctOf(dashMerged.material_supply, dashMerged.total_ssl)}%`} onClick={() => openDrillDown('material-supply', 'Material Supplied')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(dashMerged.material_not_supply)} unit="Sites" sub="Material not supplied" onClick={() => openDrillDown('material-not-supply', 'Material Pending')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="Inspection Done" value={num(dashMerged.inspection_done)} unit="Sites" sub="Pre-install inspection done" badge={`${pctOf(dashMerged.inspection_done, dashMerged.total_ssl)}%`} onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Inspection Pending" value={num(dashMerged.inspection_not_done)} unit="Sites" sub="Inspection pending" onClick={() => openDrillDown('inspection-not-done', 'Inspection Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installation Done" value={num(dashMerged.installation_done)} unit="Sites" sub="Installations completed" badge={`${pctOf(dashMerged.installation_done, dashMerged.total_ssl)}%`} onClick={() => openDrillDown('installation-done', 'Installation Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Installation Pending" value={num(dashMerged.installation_pending)} unit="Sites" sub="Installations pending" onClick={() => openDrillDown('installation-pending', 'Installation Pending')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Install Inspected" value={num(dashMerged.installation_inspect)} unit="Sites" sub="Installation inspected" badge={`${pctOf(dashMerged.installation_inspect, dashMerged.total_ssl)}%`} onClick={() => openDrillDown('installation-inspect', 'Installation Inspected')} />
+            <KpiCard icon={I_USER_X} tone="amber" label="Install Not Inspected" value={num(dashMerged.installation_not_inspect)} unit="Sites" sub="Installation inspection pending" onClick={() => openDrillDown('installation-not-inspect', 'Installation Not Inspected')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="HOC Submitted" value={num(dashMerged.hoc_submit)} unit="Sites" sub="HOC submitted" badge={`${pctOf(dashMerged.hoc_submit, dashMerged.total_ssl)}%`} onClick={() => openDrillDown('hoc-submit', 'HOC Submitted')} />
+            <KpiCard icon={I_X} tone="amber" label="HOC Pending" value={num(dashMerged.hoc_pending)} unit="Sites" sub="HOC pending" onClick={() => openDrillDown('hoc-pending', 'HOC Pending')} />
+            <KpiCard icon={I_CREDIT} tone="emerald" label="Supply Payment Done" value={num(dashMerged.supply_payment_done)} unit="Sites" sub="Supply payment done" badge={`${pctOf(dashMerged.supply_payment_done, dashMerged.total_ssl)}%`} onClick={() => openDrillDown('supply-payment-done', 'Supply Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Supply Payment Pending" value={num(dashMerged.supply_payment_pending)} unit="Sites" sub="Supply payment pending" onClick={() => openDrillDown('supply-payment-pending', 'Supply Payment Pending')} />
+            <KpiCard icon={I_AWARD} tone="emerald" label="Install Payment Done" value={num(dashMerged.installation_payment_done)} unit="Sites" sub="Installation payment done" badge={`${pctOf(dashMerged.installation_payment_done, dashMerged.total_ssl)}%`} onClick={() => openDrillDown('installation-payment-done', 'Installation Payment Done')} />
+            <KpiCard icon={I_CLOCK} tone="red" label="Install Payment Pending" value={num(dashMerged.installation_payment_pending)} unit="Sites" sub="Installation payment pending" onClick={() => openDrillDown('installation-payment-pending', 'Installation Payment Pending')} />
+          </>
+        ) : isJammuResco ? (
+          <>
+            <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(dashMerged.total_site ?? dashMerged.total_resco_sites ?? srt.site_count)} unit="Sites" sub="Total Jammu RESCO sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Jammu RESCO Sites')} />
+            <KpiCard icon={I_USER_CHECK} tone="emerald" label="Survey Done" value={num(dashMerged.survey_done)} unit="Sites" sub={`${num(dashMerged.survey_load_done)} kW surveyed`} badge={`${pctOf(dashMerged.survey_done, dashMerged.total_site ?? dashMerged.total_resco_sites)}%`} onClick={() => openDrillDown('survey-done', 'Survey Done')} />
+            <KpiCard icon={I_USER_X} tone="amber" label="Survey Pending" value={num(dashMerged.survey_pending)} unit="Sites" sub={`${num(dashMerged.survey_load_pending)} kW pending`} onClick={() => openDrillDown('survey-pending', 'Survey Pending')} />
+            <KpiCard icon={I_TRUCK} tone="cyan" label="Material Done" value={num(dashMerged.material_done ?? dashMerged.material_d)} unit="Sites" sub={`${num(dashMerged.material_load_done)} kW`} badge={`${pctOf(dashMerged.material_done ?? dashMerged.material_d, dashMerged.total_site ?? dashMerged.total_resco_sites)}%`} onClick={() => openDrillDown('material-done', 'Material Done')} />
+            <KpiCard icon={I_PACKAGE} tone="amber" label="Material Pending" value={num(dashMerged.material_pending ?? dashMerged.material_p)} unit="Sites" sub={`${num(dashMerged.material_load_pending)} kW`} onClick={() => openDrillDown('material-pending', 'Material Pending')} />
+            <KpiCard icon={I_DONE} tone="emerald" label="Installed" value={num(dashMerged.installed)} unit="Sites" sub={`${num(dashMerged.install_load_done)} kW`} badge={`${pctOf(dashMerged.installed, dashMerged.total_site ?? dashMerged.total_resco_sites)}%`} onClick={() => openDrillDown('installed', 'Installed Sites')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="Not Installed" value={num(dashMerged.not_installed)} unit="Sites" sub={`${num(dashMerged.install_load_pending)} kW`} onClick={() => openDrillDown('not-installed', 'Not Installed')} />
+            <KpiCard icon={I_DOC} tone="cyan" label="Doc Submitted" value={num(dashMerged.doc_submit ?? dashMerged.doc_s)} unit="Sites" sub={`${num(dashMerged.doc_load_done)} kW`} badge={`${pctOf(dashMerged.doc_submit ?? dashMerged.doc_s, dashMerged.total_site ?? dashMerged.total_resco_sites)}%`} onClick={() => openDrillDown('doc-submit', 'Documents Submitted')} />
+            <KpiCard icon={I_X} tone="amber" label="Doc Pending" value={num(dashMerged.doc_pending ?? dashMerged.doc_p)} unit="Sites" sub={`${num(dashMerged.doc_load_pending)} kW`} onClick={() => openDrillDown('doc-pending', 'Documents Pending')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="1st AMC Done" value={num(dashMerged.amc1_done)} unit="Sites" sub={`${num(dashMerged.amc1_load_done)} kW`} onClick={() => openDrillDown('amc1-done', '1st AMC Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="1st AMC Pending" value={num(dashMerged.amc1_pending)} unit="Sites" sub={`${num(dashMerged.amc1_load_pending)} kW · P:${num(dashMerged.amc1_p)}`} onClick={() => openDrillDown('amc1-pending', '1st AMC Pending')} />
+            <KpiCard icon={I_SHIELD} tone="violet" label="2nd AMC Done" value={num(dashMerged.amc2_done)} unit="Sites" sub={`${num(dashMerged.amc2_load_done)} kW`} onClick={() => openDrillDown('amc2-done', '2nd AMC Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="2nd AMC Pending" value={num(dashMerged.amc2_pending)} unit="Sites" sub={`${num(dashMerged.amc2_load_pending)} kW · P:${num(dashMerged.amc2_p)}`} onClick={() => openDrillDown('amc2-pending', '2nd AMC Pending')} />
+            <KpiCard icon={I_SHIELD} tone="cyan" label="3rd AMC Done" value={num(dashMerged.amc3_done)} unit="Sites" sub={`${num(dashMerged.amc3_load_done)} kW`} onClick={() => openDrillDown('amc3-done', '3rd AMC Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="3rd AMC Pending" value={num(dashMerged.amc3_pending)} unit="Sites" sub={`${num(dashMerged.amc3_load_pending)} kW · P:${num(dashMerged.amc3_p)}`} onClick={() => openDrillDown('amc3-pending', '3rd AMC Pending')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="4th AMC Done" value={num(dashMerged.amc4_done)} unit="Sites" sub={`${num(dashMerged.amc4_load_done)} kW · D:${num(dashMerged.amc4_d)}`} onClick={() => openDrillDown('amc4-done', '4th AMC Done')} />
+            <KpiCard icon={I_CLOCK} tone="amber" label="4th AMC Pending" value={num(dashMerged.amc4_pending)} unit="Sites" sub={`${num(dashMerged.amc4_load_pending)} kW · P:${num(dashMerged.amc4_p)}`} onClick={() => openDrillDown('amc4-pending', '4th AMC Pending')} />
+            <KpiCard icon={I_SHIELD} tone="emerald" label="5th AMC Done" value={num(dashMerged.amc5_done)} unit="Sites" sub={`${num(dashMerged.amc5_load_done)} kW · D:${num(dashMerged.amc5_d)}`} onClick={() => openDrillDown('amc5-done', '5th AMC Done')} />
+            <KpiCard icon={I_CLOCK} tone="red" label="5th AMC Pending" value={num(dashMerged.amc5_pending)} unit="Sites" sub={`${num(dashMerged.amc5_load_pending)} kW · P:${num(dashMerged.amc5_p)}`} onClick={() => openDrillDown('amc5-pending', '5th AMC Pending')} />
           </>
         ) : (
           <>

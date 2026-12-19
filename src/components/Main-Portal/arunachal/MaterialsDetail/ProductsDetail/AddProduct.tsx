@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { ARUNACHAL_MAIN_MODULES } from '../../../shared/configs/arunachalConfigs';
+import { CommonProductFormPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={ARUNACHAL_MAIN_MODULES['arunachal.materials.products.add']} />;
+  return <CommonProductFormPage state="arunachal" />;
 }

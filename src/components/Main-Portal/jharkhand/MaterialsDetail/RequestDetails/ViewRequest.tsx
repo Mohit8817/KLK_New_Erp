@@ -1,6 +1,5 @@
-import { JHARKHAND_MAIN_MODULES } from '../../../shared/configs/jharkhandConfigs';
-import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export default function ViewRequest() {
-  return <MainPortalTableTemplate config={JHARKHAND_MAIN_MODULES['jharkhand.materials.request.view']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="jharkhand" mode="request" />;
 }

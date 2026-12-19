@@ -1,9 +1,5 @@
-import { ASSAM_MAIN_MODULES } from '../../../shared/configs/assamConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewInhouse() {
-  return <MainPortalTableTemplate config={ASSAM_MAIN_MODULES['assam.materials.dispatch.view-inhouse']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="assam" mode="inhouse" />;
 }
-
-export default ViewInhouse;
-

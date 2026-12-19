@@ -2,6 +2,7 @@ import {
   buildStateModuleApi,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const JM_BASE = `${MAIN_PORTAL_API_BASE_URL}/jammu`;
@@ -209,54 +210,7 @@ export const JAMMU_MAIN_APIS = {
   }),
 
   // ── 9. Materials Detail ──
-  HO_DISPATCH: {
-    SIM: buildStateModuleApi('jammu', 'materials/ho-dispatch/sim', {
-      formInit: `${JM_BASE}/materials/ho-dispatch/sim`,
-      create: `${JM_BASE}/materials/ho-dispatch/sim/store`,
-      list: `${JM_BASE}/materials/ho-dispatch/sim/view`,
-    }),
-    PANEL: buildStateModuleApi('jammu', 'materials/ho-dispatch/panel', {
-      formInit: `${JM_BASE}/materials/ho-dispatch/panel`,
-      create: `${JM_BASE}/materials/ho-dispatch/panel/store`,
-      list: `${JM_BASE}/materials/ho-dispatch/panel/view`,
-    }),
-    BATTERY: buildStateModuleApi('jammu', 'materials/ho-dispatch/battery', {
-      formInit: `${JM_BASE}/materials/ho-dispatch/battery`,
-      create: `${JM_BASE}/materials/ho-dispatch/battery/store`,
-      list: `${JM_BASE}/materials/ho-dispatch/battery/view`,
-    }),
-    IMEI: buildStateModuleApi('jammu', 'materials/ho-dispatch/imei', {
-      formInit: `${JM_BASE}/materials/ho-dispatch/imei`,
-      create: `${JM_BASE}/materials/ho-dispatch/imei/store`,
-      list: `${JM_BASE}/materials/ho-dispatch/imei/view`,
-    }),
-  },
-  PRODUCTS_DETAIL: buildStateModuleApi('jammu', 'materials/products', {
-    formInit: `${JM_BASE}/materials/products/add`,
-    create: `${JM_BASE}/materials/products/store`,
-    list: `${JM_BASE}/materials/products/view`,
-  }),
-  REQUEST_DETAILS: buildStateModuleApi('jammu', 'materials/request', {
-    formInit: `${JM_BASE}/materials/request/add`,
-    create: `${JM_BASE}/materials/request/store`,
-    list: `${JM_BASE}/materials/request/view`,
-  }),
-  DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildStateModuleApi('jammu', 'materials/dispatch/inhouse', {
-      formInit: `${JM_BASE}/materials/dispatch/inhouse`,
-      create: `${JM_BASE}/materials/dispatch/inhouse/store`,
-    }),
-    VIEW_INHOUSE: buildStateModuleApi('jammu', 'materials/dispatch/inhouse-view', {
-      list: `${JM_BASE}/materials/dispatch/view-inhouse`,
-    }),
-    PRODUCT_DISPATCH: buildStateModuleApi('jammu', 'materials/dispatch/product', {
-      formInit: `${JM_BASE}/materials/dispatch/product`,
-      create: `${JM_BASE}/materials/dispatch/product/store`,
-    }),
-    VIEW_OUTER: buildStateModuleApi('jammu', 'materials/dispatch/outer-view', {
-      list: `${JM_BASE}/materials/dispatch/view-outer`,
-    }),
-  },
+  ...COMMON_MATERIALS_API,
 
   // ── 10. Other ──
   OTHER: {

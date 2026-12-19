@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { KASHMIR_MAIN_MODULES } from '../../../shared/configs/kashmirConfigs';
+import { CommonMaterialOrderForm } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={KASHMIR_MAIN_MODULES['kashmir.materials.dispatch.product']} />;
+  return <CommonMaterialOrderForm state="kashmir" mode="outer" />;
 }

@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { ASSAM_MAIN_MODULES } from '../../../shared/configs/assamConfigs';
+import { CommonProductFormPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={ASSAM_MAIN_MODULES['assam.materials.products.add']} />;
+  return <CommonProductFormPage state="assam" />;
 }

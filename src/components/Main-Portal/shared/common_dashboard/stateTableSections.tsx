@@ -1060,6 +1060,583 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
     ];
   }
 
+  if (configKey === 'jammu.dashboard.resco') {
+    const jmRescoCols = (nameCol: MainPortalDashboardTableColDef): MainPortalDashboardTableColDef[] => [
+      nameCol,
+      { key: 'total_site', header: 'Total Site', numeric: true, color: LIGHT_BLUE, statusKey: 'total', getValue: (r) => num(r.total_site), getFooterValue: (rs) => num(sumCol(rs, 'total_site')) },
+      makeSplitCol('survey', 'Survey Done / Pending', [
+        { field: 'survey_done', statusKey: 'survey-done', desc: 'Survey Done', color: LIGHT_GREEN },
+        { field: 'survey_pending', statusKey: 'survey-pending', desc: 'Survey Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('material', 'Material Done / Pending', [
+        { field: 'material_done', statusKey: 'material-done', desc: 'Material Done', color: LIGHT_CYAN },
+        { field: 'material_pending', statusKey: 'material-pending', desc: 'Material Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('install', 'Installed / Not Installed', [
+        { field: 'installed', statusKey: 'installed', desc: 'Installed', color: LIGHT_GREEN },
+        { field: 'not_installed', statusKey: 'not-installed', desc: 'Not Installed', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('doc', 'Doc Submit / Pending', [
+        { field: 'doc_submit', statusKey: 'doc-submit', desc: 'Doc Submitted', color: LIGHT_VIOLET },
+        { field: 'doc_pending', statusKey: 'doc-pending', desc: 'Doc Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('amc1', '1st AMC Done / Pend', [
+        { field: 'amc1_done', statusKey: 'amc1-done', desc: '1st AMC Done', color: LIGHT_GREEN },
+        { field: 'amc1_pending', statusKey: 'amc1-pending', desc: '1st AMC Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('amc2', '2nd AMC Done / Pend', [
+        { field: 'amc2_done', statusKey: 'amc2-done', desc: '2nd AMC Done', color: LIGHT_GREEN },
+        { field: 'amc2_pending', statusKey: 'amc2-pending', desc: '2nd AMC Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('amc3', '3rd AMC Done / Pend', [
+        { field: 'amc3_done', statusKey: 'amc3-done', desc: '3rd AMC Done', color: LIGHT_GREEN },
+        { field: 'amc3_pending', statusKey: 'amc3-pending', desc: '3rd AMC Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('amc4', '4th AMC Done / Pend', [
+        { field: 'amc4_done', statusKey: 'amc4-done', desc: '4th AMC Done', color: LIGHT_GREEN },
+        { field: 'amc4_pending', statusKey: 'amc4-pending', desc: '4th AMC Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('amc5', '5th AMC Done / Pend', [
+        { field: 'amc5_done', statusKey: 'amc5-done', desc: '5th AMC Done', color: LIGHT_GREEN },
+        { field: 'amc5_pending', statusKey: 'amc5-pending', desc: '5th AMC Pending', color: LIGHT_RED },
+      ]),
+    ];
+
+    return [
+      {
+        id: 'jammu-resco-bifurcation',
+        eyebrow: 'Execution & Finance Breakdown',
+        searchPlaceholder: 'Search district, vendor, phase or financeâ€¦',
+        tabs: [
+          {
+            key: 'district',
+            label: 'District Wise',
+            title: 'District Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu RESCO sites',
+            dataKey: 'districtwise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'district',
+            getDrillValue: (r) => String(r.district ?? 'Unknown'),
+            totalLabel: (rs) => `Total (${rs.length} Districts)`,
+            emptyMessage: 'No district wise records returned by backend.',
+            columns: jmRescoCols({ key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }),
+          },
+          {
+            key: 'vendor',
+            label: 'Vendor Wise',
+            title: 'Vendor Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu RESCO sites',
+            dataKey: 'vendorwise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'vendor',
+            getDrillValue: (r) => String(r.inst_vendor ?? r.vendors?.id ?? ''),
+            totalLabel: (rs) => `Total (${rs.length} Vendors)`,
+            emptyMessage: 'No vendor wise records returned by backend.',
+            columns: jmRescoCols({
+              key: 'inst_vendor',
+              header: 'Vendor',
+              bold: true,
+              getValue: (r) => String(r.vendors?.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : 'NA')),
+            }),
+          },
+          {
+            key: 'phase',
+            label: 'Phase Wise',
+            title: 'Phase Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu RESCO sites',
+            dataKey: 'phasewise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'phase',
+            getDrillValue: (r) => String(r.phase ?? 'N/A'),
+            totalLabel: (rs) => `Total (${rs.length} Phases)`,
+            emptyMessage: 'No phase wise records returned by backend.',
+            columns: jmRescoCols({ key: 'phase', header: 'Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }),
+          },
+          {
+            key: 'finance',
+            label: 'Finance Wise',
+            title: 'Finance Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu RESCO sites',
+            dataKey: 'financewise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            totalLabel: (rs) => `Total (${rs.length})`,
+            emptyMessage: 'No finance wise records returned by backend.',
+            columns: jmRescoCols({ key: 'finance_by', header: 'Finance By', bold: true, getValue: (r) => String(r.finance_by ?? 'NA') }),
+          },
+          {
+            key: 'sbiphase',
+            label: 'SBI Phase Wise',
+            title: 'SBI Phase Wise Summary',
+            subtitle: 'Click any count to inspect matching SBI-financed RESCO sites',
+            dataKey: 'sbiphasewise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'phase',
+            getDrillValue: (r) => String(r.phase ?? 'N/A'),
+            totalLabel: (rs) => `Total (${rs.length})`,
+            emptyMessage: 'No SBI phase wise records returned by backend.',
+            columns: jmRescoCols({ key: 'phase', header: 'SBI Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }),
+          },
+          {
+            key: 'hdfcphase',
+            label: 'HDFC Phase Wise',
+            title: 'HDFC Phase Wise Summary',
+            subtitle: 'Click any count to inspect matching HDFC-financed RESCO sites',
+            dataKey: 'hdfcphasewise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'phase',
+            getDrillValue: (r) => String(r.phase ?? 'N/A'),
+            totalLabel: (rs) => `Total (${rs.length})`,
+            emptyMessage: 'No HDFC phase wise records returned by backend.',
+            columns: jmRescoCols({ key: 'phase', header: 'HDFC Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }),
+          },
+        ],
+      },
+    ];
+  }
+
+  if (configKey === 'jammu.dashboard.ssl') {
+    const jmSslCols = (nameCol: MainPortalDashboardTableColDef): MainPortalDashboardTableColDef[] => [
+      nameCol,
+      { key: 'total_ssl', header: 'Total SSL', numeric: true, color: LIGHT_BLUE, statusKey: 'total', getValue: (r) => num(r.total_ssl), getFooterValue: (rs) => num(sumCol(rs, 'total_ssl')) },
+      makeSplitCol('material', 'Material Supply / Pending', [
+        { field: 'material_supply', statusKey: 'material-supply', desc: 'Material Supplied', color: LIGHT_CYAN },
+        { field: 'material_not_supply', statusKey: 'material-not-supply', desc: 'Material Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('insp', 'Inspection Done / Pending', [
+        { field: 'inspection_done', statusKey: 'inspection-done', desc: 'Inspection Done', color: LIGHT_VIOLET },
+        { field: 'inspection_not_done', statusKey: 'inspection-not-done', desc: 'Inspection Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('inst', 'Installation Done / Pending', [
+        { field: 'installation_done', statusKey: 'installation-done', desc: 'Installation Done', color: LIGHT_GREEN },
+        { field: 'installation_pending', statusKey: 'installation-pending', desc: 'Installation Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('inst_insp', 'Install Inspect / Pending', [
+        { field: 'installation_inspect', statusKey: 'installation-inspect', desc: 'Installation Inspected', color: LIGHT_GREEN },
+        { field: 'installation_not_inspect', statusKey: 'installation-not-inspect', desc: 'Installation Not Inspected', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('hoc', 'HOC Submit / Pending', [
+        { field: 'hoc_submit', statusKey: 'hoc-submit', desc: 'HOC Submitted', color: LIGHT_CYAN },
+        { field: 'hoc_pending', statusKey: 'hoc-pending', desc: 'HOC Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('sup_pay', 'Supply Pay Done / Pending', [
+        { field: 'supply_payment_done', statusKey: 'supply-payment-done', desc: 'Supply Payment Done', color: LIGHT_GREEN },
+        { field: 'supply_payment_pending', statusKey: 'supply-payment-pending', desc: 'Supply Payment Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('inst_pay', 'Install Pay Done / Pending', [
+        { field: 'installation_payment_done', statusKey: 'installation-payment-done', desc: 'Installation Payment Done', color: LIGHT_GREEN },
+        { field: 'installation_payment_pending', statusKey: 'installation-payment-pending', desc: 'Installation Payment Pending', color: LIGHT_RED },
+      ]),
+    ];
+
+    return [
+      {
+        id: 'jammu-ssl-bifurcation',
+        eyebrow: 'Execution Breakdown',
+        searchPlaceholder: 'Search district or phaseâ€¦',
+        tabs: [
+          {
+            key: 'district',
+            label: 'District Wise',
+            title: 'District Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu SSL sites',
+            dataKey: 'districtwise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'district',
+            getDrillValue: (r) => String(r.district ?? 'Unknown'),
+            totalLabel: (rs) => `Total (${rs.length} Districts)`,
+            emptyMessage: 'No district wise records returned by backend.',
+            columns: jmSslCols({ key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }),
+          },
+          {
+            key: 'phase',
+            label: 'Phase Wise',
+            title: 'Phase Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu SSL sites',
+            dataKey: 'phasewise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'phase',
+            getDrillValue: (r) => String(r.phase ?? 'N/A'),
+            totalLabel: (rs) => `Total (${rs.length} Phases)`,
+            emptyMessage: 'No phase wise records returned by backend.',
+            columns: jmSslCols({ key: 'phase', header: 'Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }),
+          },
+        ],
+      },
+    ];
+  }
+
+  if (configKey === 'jammu.dashboard.swp') {
+    const jmSwpCols = (nameCol: MainPortalDashboardTableColDef): MainPortalDashboardTableColDef[] => [
+      nameCol,
+      { key: 'allocate', header: 'Total Sites', numeric: true, color: LIGHT_BLUE, statusKey: 'total', getValue: (r) => num(r.allocate), getFooterValue: (rs) => num(sumCol(rs, 'allocate')) },
+      makeSplitCol('material', 'Material Supplied / Pending', [
+        { field: 'material_supplied', statusKey: 'material-supply', desc: 'Material Supplied', color: LIGHT_CYAN },
+        { field: 'not_supplied', statusKey: 'material-not-supply', desc: 'Material Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('install', 'Installed / Pending', [
+        { field: 'total_installed', statusKey: 'installed', desc: 'Installed', color: LIGHT_GREEN },
+        { field: 'pending_installed', statusKey: 'not-installed', desc: 'Not Installed', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('inspect', 'Inspection Done / Pending', [
+        { field: 'inspect_done', statusKey: 'inspection-done', desc: 'Inspection Done', color: LIGHT_VIOLET },
+        { field: 'pending_inspection', statusKey: 'inspection-not-done', desc: 'Inspection Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('pay90', '90% Pay Done / Pending', [
+        { field: 'pay90', statusKey: 'pay90', desc: '90% Payment Done', color: LIGHT_GREEN },
+        { field: 'notpay90', statusKey: 'notpay90', desc: '90% Payment Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('pay10', '10% Pay Done / Pending', [
+        { field: 'pay10', statusKey: 'pay10', desc: '10% Payment Done', color: LIGHT_GREEN },
+        { field: 'notpay10', statusKey: 'notpay10', desc: '10% Payment Pending', color: LIGHT_RED },
+      ]),
+      makeSplitCol('ut', 'UT Share Done / Pending', [
+        { field: 'ut_share', statusKey: 'ut-share', desc: 'UT Share Done', color: LIGHT_GREEN },
+        { field: 'ut_not_share', statusKey: 'ut-not-share', desc: 'UT Share Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('ben', 'Beneficiary Share Done / Pending', [
+        { field: 'beneficiary_share', statusKey: 'beneficiary-share', desc: 'Beneficiary Share Done', color: LIGHT_GREEN },
+        { field: 'beneficiary_not_share', statusKey: 'beneficiary-not-share', desc: 'Beneficiary Share Pending', color: LIGHT_AMBER },
+      ]),
+      makeSplitCol('mnre', 'MNRE Share Done / Pending', [
+        { field: 'mnre_share', statusKey: 'mnre-share', desc: 'MNRE Share Done', color: LIGHT_GREEN },
+        { field: 'mnre_not_share', statusKey: 'mnre-not-share', desc: 'MNRE Share Pending', color: LIGHT_RED },
+      ]),
+      makeSplitCol('scada', 'SCADA Upload / Pending', [
+        { field: 'data_upload_scada', statusKey: 'scada-done', desc: 'SCADA Uploaded', color: LIGHT_CYAN },
+        { field: 'data_pending_scada', statusKey: 'scada-pending', desc: 'SCADA Pending', color: LIGHT_AMBER },
+      ]),
+    ];
+
+    return [
+      {
+        id: 'jammu-swp-bifurcation',
+        eyebrow: 'Execution Breakdown',
+        searchPlaceholder: 'Search district, vendor or phaseâ€¦',
+        tabs: [
+          {
+            key: 'district',
+            label: 'District Wise',
+            title: 'District Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu SWP sites',
+            dataKey: 'districtwise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'district',
+            getDrillValue: (r) => String(r.district ?? 'Unknown'),
+            totalLabel: (rs) => `Total (${rs.length} Districts)`,
+            emptyMessage: 'No district wise records returned by backend.',
+            columns: jmSwpCols({ key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }),
+          },
+          {
+            key: 'vendor',
+            label: 'Vendor Wise',
+            title: 'Vendor Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu SWP sites',
+            dataKey: 'vendorwise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'vendor',
+            getDrillValue: (r) => String(r.c_contractor_name ?? 'NA'),
+            totalLabel: (rs) => `Total (${rs.length} Vendors)`,
+            emptyMessage: 'No vendor wise records returned by backend.',
+            columns: jmSwpCols({ key: 'c_contractor_name', header: 'Vendor / Contractor', bold: true, getValue: (r) => String(r.c_contractor_name ?? 'NA') }),
+          },
+          {
+            key: 'phase',
+            label: 'Phase Wise',
+            title: 'Phase Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu SWP sites',
+            dataKey: 'phasewise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'phase',
+            getDrillValue: (r) => String(r.monitering ?? 'N/A'),
+            totalLabel: (rs) => `Total (${rs.length} Phases)`,
+            emptyMessage: 'No phase wise records returned by backend.',
+            columns: jmSwpCols({ key: 'monitering', header: 'Monitoring / Phase', bold: true, getValue: (r) => String(r.monitering ?? 'N/A') }),
+          },
+        ],
+      },
+      {
+        id: 'jammu-swp-equipment',
+        eyebrow: 'Pump Configuration',
+        searchPlaceholder: 'Search capacity or pump typeâ€¦',
+        tabs: [
+          {
+            key: 'capacity',
+            label: 'Pump Capacity',
+            title: 'Pump Capacity Distribution',
+            subtitle: 'Site counts grouped by pump capacity',
+            dataKey: 'capacity',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            totalLabel: (rs) => `Total (${rs.length})`,
+            emptyMessage: 'No pump capacity records returned by backend.',
+            columns: [
+              { key: 'p_pump_capacity', header: 'Pump Capacity', bold: true, getValue: (r) => String(r.p_pump_capacity ?? 'â€”') },
+              { key: 'pump_count', header: 'Pump Count', numeric: true, color: LIGHT_BLUE, statusKey: 'total', getValue: (r) => num(r.pump_count), getFooterValue: (rs) => num(sumCol(rs, 'pump_count')) },
+            ],
+          },
+          {
+            key: 'pumptype',
+            label: 'Pump Type',
+            title: 'Pump Type Distribution',
+            subtitle: 'Site counts grouped by AC / DC pump type',
+            dataKey: 'pumptype',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            totalLabel: (rs) => `Total (${rs.length})`,
+            emptyMessage: 'No pump type records returned by backend.',
+            columns: [
+              { key: 'p_pump_type', header: 'Pump Type', bold: true, getValue: (r) => String(r.p_pump_type ?? 'â€”') },
+              { key: 'count_type', header: 'Count', numeric: true, color: LIGHT_CYAN, statusKey: 'total', getValue: (r) => num(r.count_type), getFooterValue: (rs) => num(sumCol(rs, 'count_type')) },
+            ],
+          },
+        ],
+      },
+    ];
+  }
+
+  if (configKey === 'jammu.dashboard.srt70mw') {
+    const jm70Cols = (
+      nameCol: MainPortalDashboardTableColDef
+    ): MainPortalDashboardTableColDef[] => [
+      nameCol,
+      { key: 'site_count', header: 'Sites', numeric: true, color: LIGHT_BLUE, statusKey: 'total', getValue: (r) => num(r.site_count), getFooterValue: (rs) => num(sumCol(rs, 'site_count')) },
+      { key: 'sanction_load', header: 'Total Capacity (Kw)', numeric: true, getValue: (r) => num(r.sanction_load), getFooterValue: (rs) => num(sumCol(rs, 'sanction_load')) },
+      { key: 'material_dispatch', header: 'Material Dispatch (Kw)', numeric: true, color: LIGHT_CYAN, statusKey: 'material-dispatch', getValue: (r) => num(r.material_dispatch), getFooterValue: (rs) => num(sumCol(rs, 'material_dispatch')) },
+      { key: 'material_dispatch_pending', header: 'Material Dispatch Pending (Kw)', numeric: true, color: LIGHT_AMBER, statusKey: 'material-not-dispatch', getValue: (r) => num(r.material_dispatch_pending), getFooterValue: (rs) => num(sumCol(rs, 'material_dispatch_pending')) },
+      { key: 'installation_complete', header: 'Installation Complete (Kw)', numeric: true, color: LIGHT_GREEN, statusKey: 'installation-done', getValue: (r) => num(r.installation_complete), getFooterValue: (rs) => num(sumCol(rs, 'installation_complete')) },
+      { key: 'installation_pending', header: 'Installation Pending (Kw)', numeric: true, color: LIGHT_AMBER, statusKey: 'installation-pending', getValue: (r) => num(r.installation_pending), getFooterValue: (rs) => num(sumCol(rs, 'installation_pending')) },
+      { key: 'meter_complete', header: 'Metter Install', numeric: true, color: LIGHT_VIOLET, statusKey: 'meter-done', getValue: (r) => num(r.meter_complete), getFooterValue: (rs) => num(sumCol(rs, 'meter_complete')) },
+      { key: 'meter_pending', header: 'Metter Pending', numeric: true, color: LIGHT_AMBER, statusKey: 'meter-pending', getValue: (r) => num(r.meter_pending), getFooterValue: (rs) => num(sumCol(rs, 'meter_pending')) },
+      { key: 'rms_complete', header: 'RMS Install', numeric: true, color: LIGHT_CYAN, statusKey: 'rms-done', getValue: (r) => num(r.rms_complete), getFooterValue: (rs) => num(sumCol(rs, 'rms_complete')) },
+      { key: 'rms_pending', header: 'RMS Pending', numeric: true, color: LIGHT_AMBER, statusKey: 'rms-pending', getValue: (r) => num(r.rms_pending), getFooterValue: (rs) => num(sumCol(rs, 'rms_pending')) },
+      { key: 'insurance_complete', header: 'Insurance Complete', numeric: true, color: LIGHT_GREEN, getValue: (r) => num(r.insurance_complete ?? r.insurance), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.insurance_complete ?? r.insurance ?? 0), 0)) },
+      { key: 'insurance_pending', header: 'Insurance Pending', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.insurance_pending), getFooterValue: (rs) => num(sumCol(rs, 'insurance_pending')) },
+      { key: 'bill_submit', header: 'Bill Submit', numeric: true, color: LIGHT_GREEN, statusKey: 'bill-submit', getValue: (r) => num(r.bill_submit ?? r.ic_bill_submit), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.bill_submit ?? r.ic_bill_submit ?? 0), 0)) },
+      { key: 'bill_pending', header: 'Bill Pending', numeric: true, color: LIGHT_AMBER, statusKey: 'bill-pending', getValue: (r) => num(r.bill_pending ?? r.ic_bill_nsubmit), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.bill_pending ?? r.ic_bill_nsubmit ?? 0), 0)) },
+      { key: 'payment_70', header: 'Payment 70% Complete (Kw)', numeric: true, color: LIGHT_GREEN, statusKey: 'payment-70-done', getValue: (r) => num(r.payment_70), getFooterValue: (rs) => num(sumCol(rs, 'payment_70')) },
+      { key: 'payment_not_70', header: 'Payment 70% Pending (Kw)', numeric: true, color: LIGHT_AMBER, statusKey: 'payment-70-pending', getValue: (r) => num(r.payment_not_70), getFooterValue: (rs) => num(sumCol(rs, 'payment_not_70')) },
+      { key: 'payment_10', header: 'Payment 10% Complete (Kw)', numeric: true, color: LIGHT_GREEN, statusKey: 'payment-10-done', getValue: (r) => num(r.payment_10), getFooterValue: (rs) => num(sumCol(rs, 'payment_10')) },
+      { key: 'payment_not_10', header: 'Payment 10% Pending (Kw)', numeric: true, color: LIGHT_RED, statusKey: 'payment-10-pending', getValue: (r) => num(r.payment_not_10), getFooterValue: (rs) => num(sumCol(rs, 'payment_not_10')) },
+      { key: 'amc_1_done', header: '1st Amc Done (Kw)', numeric: true, color: LIGHT_GREEN, getValue: (r) => num(r.amc_1_done ?? r.amc1_done ?? r.amc_1st_done), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_1_done ?? r.amc1_done ?? r.amc_1st_done ?? 0), 0)) },
+      { key: 'amc_1_pending', header: '1st Amc Pending (Kw)', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.amc_1_pending ?? r.amc1_pending ?? r.amc_1st_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_1_pending ?? r.amc1_pending ?? r.amc_1st_pending ?? 0), 0)) },
+      { key: 'amc_2_done', header: '2nd Amc Done (Kw)', numeric: true, color: LIGHT_GREEN, getValue: (r) => num(r.amc_2_done ?? r.amc2_done ?? r.amc_2nd_done), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_2_done ?? r.amc2_done ?? r.amc_2nd_done ?? 0), 0)) },
+      { key: 'amc_2_pending', header: '2nd Amc Pending (Kw)', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.amc_2_pending ?? r.amc2_pending ?? r.amc_2nd_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_2_pending ?? r.amc2_pending ?? r.amc_2nd_pending ?? 0), 0)) },
+      { key: 'amc_3_done', header: '3rd Amc Done (Kw)', numeric: true, color: LIGHT_GREEN, getValue: (r) => num(r.amc_3_done ?? r.amc3_done ?? r.amc_3rd_done), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_3_done ?? r.amc3_done ?? r.amc_3rd_done ?? 0), 0)) },
+      { key: 'amc_3_pending', header: '3rd Amc Pending (Kw)', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.amc_3_pending ?? r.amc3_pending ?? r.amc_3rd_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_3_pending ?? r.amc3_pending ?? r.amc_3rd_pending ?? 0), 0)) },
+      { key: 'amc_4_done', header: '4th Amc Done (Kw)', numeric: true, color: LIGHT_GREEN, getValue: (r) => num(r.amc_4_done ?? r.amc4_done ?? r.amc_4th_done), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_4_done ?? r.amc4_done ?? r.amc_4th_done ?? 0), 0)) },
+      { key: 'amc_4_pending', header: '4th Amc Pending (Kw)', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.amc_4_pending ?? r.amc4_pending ?? r.amc_4th_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_4_pending ?? r.amc4_pending ?? r.amc_4th_pending ?? 0), 0)) },
+      { key: 'amc_5_done', header: '5th Amc Done (Kw)', numeric: true, color: LIGHT_GREEN, getValue: (r) => num(r.amc_5_done ?? r.amc5_done ?? r.amc_5th_done), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_5_done ?? r.amc5_done ?? r.amc_5th_done ?? 0), 0)) },
+      { key: 'amc_5_pending', header: '5th Amc Pending (Kw)', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.amc_5_pending ?? r.amc5_pending ?? r.amc_5th_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.amc_5_pending ?? r.amc5_pending ?? r.amc_5th_pending ?? 0), 0)) },
+    ];
+
+    return [
+      {
+        id: 'jammu-srt70mw-phase-details',
+        eyebrow: 'Report Wise Bifurcation',
+        searchPlaceholder: 'Search phaseâ€¦',
+        tabs: [
+          {
+            key: 'phase-details',
+            label: 'Phase Details',
+            title: 'Phase Details',
+            subtitle: 'Phase wise material, installation, meter, RMS and image pending summary',
+            dataKey: 'phase_details',
+            fallbackDataKey: 'phases',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            totalLabel: (rs) => `Total (${rs.length})`,
+            emptyMessage: 'No phase details returned by backend.',
+            columns: [
+              { key: 'phase', header: 'Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') },
+              { key: 'material_pending', header: 'Material yet to be dispatched', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.material_yet_to_be_dispatched ?? r.material_dispatch_pending ?? r.material_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.material_yet_to_be_dispatched ?? r.material_dispatch_pending ?? r.material_pending ?? 0), 0)) },
+              { key: 'site_installed', header: 'Site installed', numeric: true, color: LIGHT_GREEN, getValue: (r) => num(r.site_installed ?? r.installation_complete ?? r.count_install), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.site_installed ?? r.installation_complete ?? r.count_install ?? 0), 0)) },
+              { key: 'site_not_installed', header: 'Site not installed', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.site_not_installed ?? r.installation_pending ?? r.count_not_install), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.site_not_installed ?? r.installation_pending ?? r.count_not_install ?? 0), 0)) },
+              { key: 'meter_installed', header: 'Meter installed', numeric: true, color: LIGHT_VIOLET, getValue: (r) => num(r.meter_installed ?? r.meter_complete), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.meter_installed ?? r.meter_complete ?? 0), 0)) },
+              { key: 'meter_not_installed', header: 'Meter not installed', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.meter_not_installed ?? r.meter_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.meter_not_installed ?? r.meter_pending ?? 0), 0)) },
+              { key: 'rms_installed', header: 'RMS installed', numeric: true, color: LIGHT_CYAN, getValue: (r) => num(r.rms_installed ?? r.rms_complete), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.rms_installed ?? r.rms_complete ?? 0), 0)) },
+              { key: 'rms_not_installed', header: 'RMS not installed', numeric: true, color: LIGHT_AMBER, getValue: (r) => num(r.rms_not_installed ?? r.rms_pending), getFooterValue: (rs) => num(rs.reduce((a, r) => a + Number(r.rms_not_installed ?? r.rms_pending ?? 0), 0)) },
+              { key: 'image_pending', header: 'Image Pending', numeric: true, color: LIGHT_RED, getValue: (r) => num(r.image_pending), getFooterValue: (rs) => num(sumCol(rs, 'image_pending')) },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'jammu-srt70mw-bifurcation',
+        eyebrow: 'Report Wise Bifurcation',
+        searchPlaceholder: 'Search phase, district, vendor or work orderâ€¦',
+        tabs: [
+          {
+            key: 'phase',
+            label: 'Phase Wise',
+            title: 'Phase Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu 70MW SRT sites',
+            dataKey: 'phasewise',
+            fallbackDataKey: 'phases',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'phase',
+            getDrillValue: (r) => String(r.phase ?? 'N/A'),
+            totalLabel: (rs) => `Total (${rs.length} Phases)`,
+            emptyMessage: 'No phase wise records returned by backend.',
+            columns: jm70Cols(
+              { key: 'phase', header: 'Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }
+            ),
+          },
+          {
+            key: 'district',
+            label: 'District Wise',
+            title: 'District Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu 70MW SRT sites',
+            dataKey: 'districts',
+            fallbackDataKey: 'districtwise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'district',
+            getDrillValue: (r) => String(r.district ?? 'Unknown'),
+            totalLabel: (rs) => `Total (${rs.length} Districts)`,
+            emptyMessage: 'No district wise records returned by backend.',
+            columns: jm70Cols(
+              { key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }
+            ),
+          },
+          {
+            key: 'vendor',
+            label: 'Vendor Wise',
+            title: 'Vendor Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu 70MW SRT sites',
+            dataKey: 'vendors',
+            fallbackDataKey: 'vendorswise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            drillMode: 'vendor',
+            getDrillValue: (r) => String(r.vendor ?? r.vendors?.id ?? ''),
+            totalLabel: (rs) => `Total (${rs.length} Vendors)`,
+            emptyMessage: 'No vendor wise records returned by backend.',
+            columns: jm70Cols(
+              {
+                key: 'vendor',
+                header: 'Vendor',
+                bold: true,
+                getValue: (r) =>
+                  String(
+                    r.vendors?.name ||
+                      r.vendor_name ||
+                      (r.vendor === 'NA' || !r.vendor ? 'NA' : `Vendor #${r.vendor}`)
+                  ),
+              }
+            ),
+          },
+          {
+            key: 'wono',
+            label: 'Work order Wise',
+            title: 'Work Order Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu 70MW SRT sites',
+            dataKey: 'wono',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            totalLabel: (rs) => `Total (${rs.length} Work Orders)`,
+            emptyMessage: 'No work order wise records returned by backend.',
+            columns: jm70Cols(
+              { key: 'wo_no', header: 'Work Order', bold: true, getValue: (r) => String(r.wo_no ?? 'N/A') }
+            ),
+          },
+        ],
+      },
+    ];
+  }
+
+  if (configKey === 'jammu.dashboard.srt') {
+    return [
+      {
+        id: 'jammu-srt-projectwise',
+        eyebrow: 'Project Breakdown',
+        searchPlaceholder: 'Search projectâ€¦',
+        tabs: [
+          {
+            key: 'projectwise',
+            label: 'Project Wise',
+            title: 'Project Wise Summary',
+            subtitle: 'Click any count to inspect matching Jammu SRT sites',
+            dataKey: 'projectwise',
+            skipDistrictFilter: true,
+            showSrNo: true,
+            totalLabel: (rs) => `Total (${rs.length} Projects)`,
+            emptyMessage: 'No project wise summary records returned by backend.',
+            columns: [
+              {
+                key: 'project_name',
+                header: 'Project Name',
+                bold: true,
+                getValue: (r) => String(r.project_name || 'â€”'),
+                renderCell: (r, _idx, drill) => (
+                  <button
+                    type="button"
+                    onClick={() => drill('total', `${r.project_name || 'Project'} Sites`)}
+                    style={{ ...SPLIT_BTN_BASE, color: LIGHT_BLUE, fontWeight: 600 }}
+                  >
+                    {String(r.project_name || 'â€”')}
+                  </button>
+                ),
+                getFooterValue: (rs) => `Total (${rs.length})`,
+              },
+              {
+                key: 'total_site',
+                header: 'Total Site',
+                numeric: true,
+                getValue: (r) => num(r.total_site),
+                renderCell: (r, _idx, drill) => (
+                  <button
+                    type="button"
+                    onClick={() => drill('total', `${r.project_name || 'Project'} Sites`)}
+                    style={{ ...SPLIT_BTN_BASE, color: LIGHT_BLUE }}
+                  >
+                    {num(r.total_site)}
+                  </button>
+                ),
+                getFooterValue: (rs) => num(sumCol(rs, 'total_site')),
+              },
+              makeSplitCol('inst', 'Installation Done / Pending', [
+                { field: 'installation_done', statusKey: 'installation-done', desc: 'Installation Done', color: LIGHT_GREEN },
+                { field: 'installation_not_done', statusKey: 'installation-not-done', desc: 'Installation Pending', color: LIGHT_AMBER },
+              ]),
+              makeSplitCol('hoc', 'HOC Submit / Pending', [
+                { field: 'hoc_submit', statusKey: 'hoc-submit', desc: 'HOC Submitted', color: LIGHT_CYAN },
+                { field: 'hoc_not_submit', statusKey: 'hoc-not-submit', desc: 'HOC Pending', color: LIGHT_AMBER },
+              ]),
+              makeSplitCol('insp', 'Site Inspection Done / Pending', [
+                { field: 'site_inspection_done', statusKey: 'site-inspection-done', desc: 'Site Inspection Done', color: LIGHT_VIOLET },
+                { field: 'site_inspection_not_done', statusKey: 'site-inspection-not-done', desc: 'Site Inspection Pending', color: LIGHT_AMBER },
+              ]),
+              makeSplitCol('ben', 'Beneficiary Share Done / Pending', [
+                { field: 'beneficery_share_done', statusKey: 'beneficery-share-done', desc: 'Beneficiary Share Done', color: LIGHT_GREEN },
+                { field: 'beneficery_share_pending', statusKey: 'beneficery-share-pending', desc: 'Beneficiary Share Pending', color: LIGHT_AMBER },
+              ]),
+              makeSplitCol('ut', 'UT Share Done / Pending', [
+                { field: 'ut_share_done', statusKey: 'ut-share-done', desc: 'UT Share Done', color: LIGHT_GREEN },
+                { field: 'ut_share_pending', statusKey: 'ut-share-pending', desc: 'UT Share Pending', color: LIGHT_AMBER },
+              ]),
+              makeSplitCol('mnre', 'MNRE Share Done / Pending', [
+                { field: 'mnre_share_done', statusKey: 'mnre-share-done', desc: 'MNRE Share Done', color: LIGHT_GREEN },
+                { field: 'mnre_share_pending', statusKey: 'mnre-share-pending', desc: 'MNRE Share Pending', color: LIGHT_RED },
+              ]),
+            ],
+          },
+        ],
+      },
+    ];
+  }
+
   if (isTripuraShl) {
     const yrOrds = ['1st', '2nd', '3rd', '4th', '5th'];
     const cmcCols: MainPortalDashboardTableColDef[] = [1, 2, 3, 4, 5].flatMap((yr) => {

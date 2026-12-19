@@ -127,6 +127,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
     sections.forEach((sec) => {
       sec.fields.forEach((f) => {
         if (f.defaultValue !== undefined) defaults[f.name] = f.defaultValue;
+        else if (f.type === 'repeater') defaults[f.name] = [''];
         else if (f.type === 'date') defaults[f.name] = new Date().toISOString().slice(0, 10);
         else defaults[f.name] = '';
       });
@@ -184,6 +185,8 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
           const record =
             initData.record ||
             initData.item ||
+            initData.kashmir ||
+            initData.jammu ||
             initData.srt ||
             initData.swp ||
             initData.ssl ||
@@ -220,7 +223,8 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                   date_of_installation: 'inst_date',
                   installed_by: 'inst_vendor',
                   remarks: 'inst_remarks',
-                  longitude: 'initial_longitude',
+                  survey: 'survey_status',
+                  longitude: 'longitute',
                   sys_inspectby: 'sys_inspect_by',
                   survey_by: 'survey_done_by',
                   irrigationmode: 'irrigation_mode',
@@ -238,6 +242,19 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
               if (f.type === 'file') {
                 const fileOrUrl = rawVal || record[`${f.name}_url`];
                 if (fileOrUrl) existingFiles[f.name] = String(fileOrUrl).split('/').pop();
+              } else if (f.type === 'repeater') {
+                const listSource = rawVal ?? record.jammu_modulee ?? record.modules;
+                if (Array.isArray(listSource) && listSource.length > 0) {
+                  const mapped = listSource
+                    .map((item: any) =>
+                      typeof item === 'string'
+                        ? item
+                        : String(item?.sr_no ?? item?.serial_no ?? item?.module_no ?? item?.value ?? '')
+                    )
+                    .map((s: string) => s.trim())
+                    .filter(Boolean);
+                  if (mapped.length > 0) hydrated[f.name] = mapped;
+                }
               } else if (rawVal !== undefined && rawVal !== null) {
                 let valStr = String(rawVal).trim();
                 if (f.type === 'date') {
@@ -399,6 +416,13 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
               `${f.label} size must not exceed ${f.maxSizeMb ?? (config.form?.isBulkUpload ? 10 : 5)} MB.`
             );
           }
+        } else if (f.type === 'repeater') {
+          const items = Array.isArray(values[f.name])
+            ? (values[f.name] as string[]).map((s) => String(s ?? '').trim()).filter(Boolean)
+            : [];
+          if (f.required && items.length === 0) {
+            recordError(f.name, `At least one ${f.label} is required.`);
+          }
         } else {
           const valStr = String(values[f.name] ?? '').trim();
           if (f.required && !valStr) {
@@ -483,6 +507,12 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
         sec.fields.forEach((f) => {
           if (f.visibleWhen && !f.visibleWhen(values, isEditing)) return;
           if (f.type === 'file') return;
+          if (f.type === 'repeater') {
+            jsonBody[f.name] = Array.isArray(values[f.name])
+              ? (values[f.name] as string[]).map((s) => String(s ?? '').trim()).filter(Boolean)
+              : [];
+            return;
+          }
           let valStr = String(values[f.name] ?? '').trim();
           if (f.type === 'date' && f.dateFormat === 'd-m-Y' && /^\d{4}-\d{2}-\d{2}$/.test(valStr)) {
             const [yyyy, mm, dd] = valStr.split('-');
@@ -510,6 +540,11 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
           if (f.visibleWhen && !f.visibleWhen(values, isEditing)) return;
           if (f.type === 'file') {
             if (files[f.name]) fd.append(f.name, files[f.name] as File);
+          } else if (f.type === 'repeater') {
+            const items = Array.isArray(values[f.name])
+              ? (values[f.name] as string[]).map((s) => String(s ?? '').trim()).filter(Boolean)
+              : [];
+            items.forEach((item) => fd.append(`${f.name}[]`, item));
           } else {
             let valStr = String(values[f.name] ?? '').trim();
             if (f.type === 'date' && f.dateFormat === 'd-m-Y' && /^\d{4}-\d{2}-\d{2}$/.test(valStr)) {
@@ -829,6 +864,95 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                               >
                                 {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
                               </label>
+                            </div>
+                            {fieldErr && (
+                              <span className="ax-float__error" role="alert">
+                                {fieldErr}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      if (field.type === 'repeater') {
+                        const items: string[] = Array.isArray(values[field.name]) && values[field.name].length > 0
+                          ? values[field.name]
+                          : [''];
+                        const updateItems = (next: string[]) => {
+                          handleFieldChange(field, next as any);
+                        };
+                        return (
+                          <div
+                            key={field.name}
+                            ref={(el) => {
+                              fieldRefs.current[field.name] = el;
+                            }}
+                            data-field-name={field.name}
+                            className={spanClass}
+                          >
+                            <div
+                              style={{
+                                border: fieldErr
+                                  ? '1px solid #ef4444'
+                                  : '1px solid var(--ax-border, #e2e8f0)',
+                                borderRadius: 10,
+                                padding: 14,
+                                background: fieldErr ? '#fffafa' : 'var(--ax-surface-subtle, #f8fafc)',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  marginBottom: 10,
+                                  gap: 8,
+                                }}
+                              >
+                                <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                                  {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="ax-btn ax-btn--secondary ax-btn--xs"
+                                  onClick={() => updateItems([...items, ''])}
+                                >
+                                  + Add {field.label}
+                                </button>
+                              </div>
+                              <div
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                                  gap: 10,
+                                }}
+                              >
+                                {items.map((itemVal, idx) => (
+                                  <div key={idx} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                    <input
+                                      type="text"
+                                      className="ax-input"
+                                      placeholder={field.placeholder || `${field.label} ${idx + 1}`}
+                                      value={itemVal}
+                                      onChange={(e) => {
+                                        const next = [...items];
+                                        next[idx] = e.target.value;
+                                        updateItems(next);
+                                      }}
+                                    />
+                                    {items.length > 1 && (
+                                      <button
+                                        type="button"
+                                        className="ax-btn ax-btn--danger ax-btn--xs"
+                                        onClick={() => updateItems(items.filter((_, i) => i !== idx))}
+                                        title="Remove"
+                                      >
+                                        ✕
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                             {fieldErr && (
                               <span className="ax-float__error" role="alert">

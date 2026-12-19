@@ -1,9 +1,5 @@
-import { KARNATAKA_MAIN_MODULES } from '../../../shared/configs/karnatakaConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewInhouse() {
-  return <MainPortalTableTemplate config={KARNATAKA_MAIN_MODULES['karnataka.materials.dispatch.view-inhouse']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="karnataka" mode="inhouse" />;
 }
-
-export default ViewInhouse;
-

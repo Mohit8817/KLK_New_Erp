@@ -1,6 +1,5 @@
-import { UP_MAIN_MODULES } from '../../shared/configs/upConfigs';
-﻿import { MainPortalTableTemplate } from '../../shared';
+import { CommonProductTablePage } from '../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={UP_MAIN_MODULES['up.stock.product']} />;
+  return <CommonProductTablePage state="up" />;
 }

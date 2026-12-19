@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { HIMACHAL_MAIN_MODULES } from '../../../shared/configs/himachalConfigs';
+import { CommonProductFormPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={HIMACHAL_MAIN_MODULES['himachal.materials.products.add']} />;
+  return <CommonProductFormPage state="himachal" />;
 }

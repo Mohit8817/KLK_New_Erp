@@ -142,7 +142,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
       },
     ],
   },
-
   /* ═══════════════════ JAMMU ═══════════════════ */
   {
     section: 'Jammu',
@@ -191,6 +190,15 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
         ],
       },
       {
+        id: 'jm.survey',
+        title: 'Survey',
+        icon: 'swp',
+        children: [
+          { id: 'jm.survey.add', title: 'Add Data', to: '/main-portal/jammu/swp/survey/add' },
+          { id: 'jm.survey.view', title: 'View Data', to: '/main-portal/jammu/swp/survey/view' },
+        ],
+      },
+      {
         id: 'jm.ssl',
         title: 'SSL',
         icon: 'ssl',
@@ -233,29 +241,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
             children: [
               { id: 'jm.swp.add', title: 'Add Data', to: '/main-portal/jammu/swp/add' },
               { id: 'jm.swp.view', title: 'View Data', to: '/main-portal/jammu/swp/view' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'jm.complaints',
-        title: 'Complaint Detail',
-        icon: 'complaints',
-        children: [
-          {
-            id: 'jm.cmp.ssl',
-            title: 'SSL Complaints',
-            children: [
-              { id: 'jm.cmp.ssl.add', title: 'Add SSL Complaint', to: '/main-portal/jammu/complaint/ssl/add' },
-              { id: 'jm.cmp.ssl.view', title: 'View SSL Complaint', to: '/main-portal/jammu/complaint/ssl/view' },
-            ],
-          },
-          {
-            id: 'jm.cmp.swp',
-            title: 'SWP Complaints',
-            children: [
-              { id: 'jm.cmp.swp.add', title: 'Add Complaint', to: '/main-portal/jammu/complaint/swp/add' },
-              { id: 'jm.cmp.swp.view', title: 'View Complaint', to: '/main-portal/jammu/complaint/swp/view' },
             ],
           },
         ],

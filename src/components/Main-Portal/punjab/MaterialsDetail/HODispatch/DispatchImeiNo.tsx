@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { PUNJAB_MAIN_MODULES } from '../../../shared/configs/punjabConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={PUNJAB_MAIN_MODULES['punjab.materials.ho-dispatch.imei']} />;
+  return <CommonHoDispatchPage state="punjab" type="imei" />;
 }

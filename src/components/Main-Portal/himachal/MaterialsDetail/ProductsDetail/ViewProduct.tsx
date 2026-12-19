@@ -1,7 +1,5 @@
-import { HIMACHAL_MAIN_MODULES } from '../../../shared/configs/himachalConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonProductTablePage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={HIMACHAL_MAIN_MODULES['himachal.materials.products.view']} />;
+  return <CommonProductTablePage state="himachal" />;
 }
-

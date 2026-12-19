@@ -2,6 +2,7 @@ import {
   buildStateModuleApi,
   MAIN_PORTAL_API_BASE_URL,
   type MainPortalApiEndpoints,
+  COMMON_MATERIALS_API,
 } from './MainPortalCommon_API';
 
 const UP_BASE = `${MAIN_PORTAL_API_BASE_URL}/up`;
@@ -341,27 +342,15 @@ export const UP_MAIN_APIS = {
     }),
   },
 
-  // ── 6. Stock ──
+  // ── 6. Stock / Materials (Shared /api/materials/*) ──
+  ...COMMON_MATERIALS_API,
   STOCK: {
-    PRODUCT: buildStateModuleApi('up', 'stock/product', {
-      list: `${UP_BASE}/stock/product`,
-      create: `${UP_BASE}/stock/product/store`,
-    }),
-    REQUEST: buildStateModuleApi('up', 'stock/request', {
-      formInit: `${UP_BASE}/stock/request/add`,
-      create: `${UP_BASE}/stock/request/store`,
-      list: `${UP_BASE}/stock/request/view`,
-    }),
-    DISPATCH_INHOUSE: buildStateModuleApi('up', 'stock/dispatch/inhouse', {
-      formInit: `${UP_BASE}/stock/dispatch/inhouse/add`,
-      create: `${UP_BASE}/stock/dispatch/inhouse/store`,
-      list: `${UP_BASE}/stock/dispatch/inhouse/view`,
-    }),
-    DISPATCH_OUTER: buildStateModuleApi('up', 'stock/dispatch/outer', {
-      formInit: `${UP_BASE}/stock/dispatch/outer/add`,
-      create: `${UP_BASE}/stock/dispatch/outer/store`,
-      list: `${UP_BASE}/stock/dispatch/outer/view`,
-    }),
+    PRODUCT: COMMON_MATERIALS_API.PRODUCTS_DETAIL,
+    REQUEST: COMMON_MATERIALS_API.REQUEST_DETAILS,
+    DISPATCH_INHOUSE: COMMON_MATERIALS_API.DISPATCH_DETAILS.INHOUSE_DISPATCH,
+    DISPATCH_INHOUSE_VIEW: COMMON_MATERIALS_API.DISPATCH_DETAILS.VIEW_INHOUSE,
+    DISPATCH_OUTER: COMMON_MATERIALS_API.DISPATCH_DETAILS.PRODUCT_DISPATCH,
+    DISPATCH_OUTER_VIEW: COMMON_MATERIALS_API.DISPATCH_DETAILS.VIEW_OUTER,
   },
 
   // ── 7. Complaints ──

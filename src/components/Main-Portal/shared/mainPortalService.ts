@@ -5,6 +5,9 @@ import type { MainPortalRecord, SelectOption } from './mainPortalTypes';
 export function resolveMainPortalUrl(endpoint: string): string {
   if (/^https?:\/\//i.test(endpoint)) return endpoint;
   const clean = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  if (clean === '/api' || clean.startsWith('/api/')) {
+    return `${MAIN_PORTAL_MEDIA_ROOT}${clean}`;
+  }
   return `${MAIN_PORTAL_API_BASE_URL}${clean}`;
 }
 
@@ -43,6 +46,7 @@ export function resolveMainPortalMediaCandidates(path?: string | null): string[]
   ];
   if (!clean.startsWith('uploads/') && !clean.startsWith('storage/') && !clean.startsWith('upload_images/')) {
     candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/${clean}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/jammussl/${filename}`);
     candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/upload_images/biharssl/${filename}`);
   }
   if (MAIN_PORTAL_R2_BASE) {
@@ -196,6 +200,8 @@ export function extractArray(raw: any): MainPortalRecord[] {
     raw.data?.ssl,
     raw.data?.shl,
     raw.data?.swp,
+    raw.data?.kashmirs,
+    raw.data?.kashmir,
     raw.data?.treda,
     raw.data?.rows,
     raw.data?.records,

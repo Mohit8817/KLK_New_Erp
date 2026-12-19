@@ -1,9 +1,5 @@
-import { ASSAM_MAIN_MODULES } from '../../../shared/configs/assamConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewRequest() {
-  return <MainPortalTableTemplate config={ASSAM_MAIN_MODULES['assam.materials.request.view']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="assam" mode="request" />;
 }
-
-export default ViewRequest;
-

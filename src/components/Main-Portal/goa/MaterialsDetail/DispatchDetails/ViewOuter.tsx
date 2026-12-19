@@ -1,9 +1,5 @@
-import { GOA_MAIN_MODULES } from '../../../shared/configs/goaConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewOuter() {
-  return <MainPortalTableTemplate config={GOA_MAIN_MODULES['goa.materials.dispatch.view-outer']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="goa" mode="outer" />;
 }
-
-export default ViewOuter;
-

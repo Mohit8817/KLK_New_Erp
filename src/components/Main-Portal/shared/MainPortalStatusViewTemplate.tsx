@@ -389,6 +389,168 @@ const HIMACHAL_SHL_QUICK_PILLS = [
   { key: 'installation-payment-pending', label: 'Pay Pending' },
 ];
 
+const JAMMU_SRT_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'installation-done', label: 'Installation Done' },
+  { key: 'installation-not-done', label: 'Installation Pending' },
+  { key: 'hoc-submit', label: 'HOC Submitted' },
+  { key: 'hoc-not-submit', label: 'HOC Pending' },
+  { key: 'site-inspection-done', label: 'Site Inspection Done' },
+  { key: 'site-inspection-not-done', label: 'Site Inspection Pending' },
+  { key: 'beneficery-share-done', label: 'Beneficiary Share Done' },
+  { key: 'beneficery-share-pending', label: 'Beneficiary Share Pending' },
+  { key: 'ut-share-done', label: 'UT Share Done' },
+  { key: 'ut-share-pending', label: 'UT Share Pending' },
+  { key: 'mnre-share-done', label: 'MNRE Share Done' },
+  { key: 'mnre-share-pending', label: 'MNRE Share Pending' },
+];
+
+const JAMMU_SRT_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'installation-done', label: 'Installed' },
+  { key: 'installation-not-done', label: 'Inst. Pending' },
+  { key: 'hoc-submit', label: 'HOC Done' },
+  { key: 'hoc-not-submit', label: 'HOC Pending' },
+  { key: 'site-inspection-done', label: 'Inspected' },
+  { key: 'beneficery-share-done', label: 'Beneficiary Paid' },
+  { key: 'ut-share-done', label: 'UT Paid' },
+  { key: 'mnre-share-done', label: 'MNRE Paid' },
+  { key: 'mnre-share-pending', label: 'MNRE Pending' },
+];
+
+const JAMMU_SRT70MW_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'survey-done', label: 'Survey Done' },
+  { key: 'survey-pending', label: 'Survey Pending' },
+  { key: 'not-cancel-site', label: 'Active Sites' },
+  { key: 'cancel-site', label: 'Cancelled Sites' },
+  { key: 'material-dispatch', label: 'Material Dispatched' },
+  { key: 'material-not-dispatch', label: 'Material Pending' },
+  { key: 'installation-done', label: 'Installation Complete' },
+  { key: 'installation-pending', label: 'Installation Pending' },
+  { key: 'meter-done', label: 'Meter Installed' },
+  { key: 'meter-pending', label: 'Meter Pending' },
+  { key: 'rms-done', label: 'RMS Installed' },
+  { key: 'rms-pending', label: 'RMS Pending' },
+  { key: 'bill-submit', label: 'I&C Bill Submitted' },
+  { key: 'bill-pending', label: 'I&C Bill Pending' },
+  { key: 'payment-70-done', label: '70% Payment Done' },
+  { key: 'payment-70-pending', label: '70% Payment Pending' },
+  { key: 'payment-10-done', label: '10% Payment Done' },
+  { key: 'payment-10-pending', label: '10% Payment Pending' },
+];
+
+const JAMMU_SRT70MW_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'material-dispatch', label: 'Material Done' },
+  { key: 'installation-done', label: 'Installed' },
+  { key: 'installation-pending', label: 'Inst. Pending' },
+  { key: 'meter-done', label: 'Meter Done' },
+  { key: 'rms-done', label: 'RMS Done' },
+  { key: 'payment-70-done', label: '70% Paid' },
+  { key: 'payment-10-done', label: '10% Paid' },
+  { key: 'cancel-site', label: 'Cancelled' },
+];
+
+const JAMMU_SWP_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'material-supply', label: 'Material Supplied' },
+  { key: 'material-not-supply', label: 'Material Pending' },
+  { key: 'installed', label: 'Installed' },
+  { key: 'not-installed', label: 'Not Installed' },
+  { key: 'inspection-done', label: 'Inspection Done' },
+  { key: 'inspection-not-done', label: 'Inspection Pending' },
+  { key: 'file-submit', label: 'File Submitted' },
+  { key: 'file-not-submit', label: 'File Pending' },
+  { key: 'pay90', label: '90% Payment Done' },
+  { key: 'notpay90', label: '90% Payment Pending' },
+  { key: 'pay10', label: '10% Payment Done' },
+  { key: 'notpay10', label: '10% Payment Pending' },
+  { key: 'ut-share', label: 'UT Share Done' },
+  { key: 'ut-not-share', label: 'UT Share Pending' },
+  { key: 'beneficiary-share', label: 'Beneficiary Share Done' },
+  { key: 'beneficiary-not-share', label: 'Beneficiary Share Pending' },
+  { key: 'mnre-share', label: 'MNRE Share Done' },
+  { key: 'mnre-not-share', label: 'MNRE Share Pending' },
+  { key: 'scada-done', label: 'SCADA Uploaded' },
+  { key: 'scada-pending', label: 'SCADA Pending' },
+];
+
+const JAMMU_SWP_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'material-supply', label: 'Supplied' },
+  { key: 'installed', label: 'Installed' },
+  { key: 'inspection-done', label: 'Inspected' },
+  { key: 'file-submit', label: 'File Submitted' },
+  { key: 'pay90', label: '90% Paid' },
+  { key: 'pay10', label: '10% Paid' },
+  { key: 'scada-done', label: 'SCADA Done' },
+];
+
+const JAMMU_SSL_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'material-supply', label: 'Material Supplied' },
+  { key: 'material-not-supply', label: 'Material Pending' },
+  { key: 'inspection-done', label: 'Inspection Done' },
+  { key: 'inspection-not-done', label: 'Inspection Pending' },
+  { key: 'installation-done', label: 'Installation Done' },
+  { key: 'installation-pending', label: 'Installation Pending' },
+  { key: 'installation-inspect', label: 'Installation Inspected' },
+  { key: 'installation-not-inspect', label: 'Installation Not Inspected' },
+  { key: 'hoc-submit', label: 'HOC Submitted' },
+  { key: 'hoc-pending', label: 'HOC Pending' },
+  { key: 'supply-payment-done', label: 'Supply Payment Done' },
+  { key: 'supply-payment-pending', label: 'Supply Payment Pending' },
+  { key: 'installation-payment-done', label: 'Installation Payment Done' },
+  { key: 'installation-payment-pending', label: 'Installation Payment Pending' },
+];
+
+const JAMMU_SSL_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'material-supply', label: 'Supplied' },
+  { key: 'inspection-done', label: 'Inspected' },
+  { key: 'installation-done', label: 'Installed' },
+  { key: 'installation-inspect', label: 'Inst. Inspected' },
+  { key: 'hoc-submit', label: 'HOC Done' },
+  { key: 'supply-payment-done', label: 'Supply Paid' },
+  { key: 'installation-payment-done', label: 'Install Paid' },
+];
+
+const JAMMU_RESCO_STATUS_OPTIONS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'survey-done', label: 'Survey Done' },
+  { key: 'survey-pending', label: 'Survey Pending' },
+  { key: 'material-done', label: 'Material Done' },
+  { key: 'material-pending', label: 'Material Pending' },
+  { key: 'installed', label: 'Installed' },
+  { key: 'not-installed', label: 'Not Installed' },
+  { key: 'doc-submit', label: 'Documents Submitted' },
+  { key: 'doc-pending', label: 'Documents Pending' },
+  { key: 'amc1-done', label: '1st AMC Done' },
+  { key: 'amc1-pending', label: '1st AMC Pending' },
+  { key: 'amc2-done', label: '2nd AMC Done' },
+  { key: 'amc2-pending', label: '2nd AMC Pending' },
+  { key: 'amc3-done', label: '3rd AMC Done' },
+  { key: 'amc3-pending', label: '3rd AMC Pending' },
+  { key: 'amc4-done', label: '4th AMC Done' },
+  { key: 'amc4-pending', label: '4th AMC Pending' },
+  { key: 'amc5-done', label: '5th AMC Done' },
+  { key: 'amc5-pending', label: '5th AMC Pending' },
+];
+
+const JAMMU_RESCO_QUICK_PILLS = [
+  { key: 'total', label: 'All Sites' },
+  { key: 'survey-done', label: 'Survey Done' },
+  { key: 'material-done', label: 'Material Done' },
+  { key: 'installed', label: 'Installed' },
+  { key: 'doc-submit', label: 'Doc Submitted' },
+  { key: 'amc1-done', label: '1st AMC' },
+  { key: 'amc2-done', label: '2nd AMC' },
+  { key: 'amc3-done', label: '3rd AMC' },
+  { key: 'amc4-done', label: '4th AMC' },
+  { key: 'amc5-done', label: '5th AMC' },
+];
+
 const BIHAR_SRT_STATUS_OPTIONS = [
   { key: 'total', label: 'All Sites' },
   { key: 'not-cancel-site', label: 'Feasible Sites' },
@@ -825,6 +987,11 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
   const isHimachal = isHimachalSsl || isHimachalShl;
   const isKashmirSrt = state === 'kashmir' && scheme === 'srt';
   const isKashmirSrt70 = state === 'kashmir' && scheme === 'srt-70mw';
+  const isJammuSrt = state === 'jammu' && scheme === 'srt';
+  const isJammuSrt70mw = state === 'jammu' && scheme === 'srt-70mw';
+  const isJammuSwp = state === 'jammu' && scheme === 'swp';
+  const isJammuSsl = state === 'jammu' && scheme === 'ssl';
+  const isJammuResco = state === 'jammu' && scheme === 'resco';
   const statusOptions = isKashmirSrt
     ? KASHMIR_SRT_STATUS_OPTIONS
     : isKashmirSrt70
@@ -853,6 +1020,16 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     ? HIMACHAL_SSL_STATUS_OPTIONS
     : isHimachalShl
     ? HIMACHAL_SHL_STATUS_OPTIONS
+    : isJammuSrt
+    ? JAMMU_SRT_STATUS_OPTIONS
+    : isJammuSrt70mw
+    ? JAMMU_SRT70MW_STATUS_OPTIONS
+    : isJammuSwp
+    ? JAMMU_SWP_STATUS_OPTIONS
+    : isJammuSsl
+    ? JAMMU_SSL_STATUS_OPTIONS
+    : isJammuResco
+    ? JAMMU_RESCO_STATUS_OPTIONS
     : MAIN_PORTAL_STATUS_OPTIONS;
   const quickPills = isKashmirSrt
     ? KASHMIR_SRT_QUICK_PILLS
@@ -876,6 +1053,16 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     ? HIMACHAL_SSL_QUICK_PILLS
     : isHimachalShl
     ? HIMACHAL_SHL_QUICK_PILLS
+    : isJammuSrt
+    ? JAMMU_SRT_QUICK_PILLS
+    : isJammuSrt70mw
+    ? JAMMU_SRT70MW_QUICK_PILLS
+    : isJammuSwp
+    ? JAMMU_SWP_QUICK_PILLS
+    : isJammuSsl
+    ? JAMMU_SSL_QUICK_PILLS
+    : isJammuResco
+    ? JAMMU_RESCO_QUICK_PILLS
     : isBiharSrt
     ? BIHAR_SRT_QUICK_PILLS
     : isBiharSsl
@@ -885,7 +1072,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
     : QUICK_STATUS_PILLS;
 
   const rawStatus = searchParams.get('status') || 'total';
-  const status = normalizeStatusKey(rawStatus, isKashmirSrt || isKashmirSrt70 || isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal);
+  const status = normalizeStatusKey(rawStatus, isKashmirSrt || isKashmirSrt70 || isPunjabSsl || isAssamSwp || isArunachalShl || isKarnatakaSwp || isMaharashtraSwp || isTripuraShl || isGoaSrt || isBiharSrt || isBiharSsl || isBiharUla || isHimachal || isJammuSrt || isJammuSrt70mw || isJammuSwp || isJammuSsl || isJammuResco);
   const mode =
     (searchParams.get('mode') as 'vendor' | 'district' | 'block' | 'phase' | 'lot' | 'division' | 'volume' | 'project' | 'wono' | null) ||
     (searchParams.get('district') ? 'district' : searchParams.get('block') ? 'block' : searchParams.get('lot') ? 'lot' : searchParams.get('project_name') ? 'project' : searchParams.get('wo_no') ? 'wono' : null);

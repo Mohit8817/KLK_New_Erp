@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { MAHARASHTRA_MAIN_MODULES } from '../../../shared/configs/maharashtraConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={MAHARASHTRA_MAIN_MODULES['maharashtra.materials.ho-dispatch.imei']} />;
+  return <CommonHoDispatchPage state="maharashtra" type="imei" />;
 }

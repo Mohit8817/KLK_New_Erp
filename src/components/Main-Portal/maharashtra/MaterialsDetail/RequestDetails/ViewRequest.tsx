@@ -1,9 +1,5 @@
-import { MAHARASHTRA_MAIN_MODULES } from '../../../shared/configs/maharashtraConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewRequest() {
-  return <MainPortalTableTemplate config={MAHARASHTRA_MAIN_MODULES['maharashtra.materials.request.view']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="maharashtra" mode="request" />;
 }
-
-export default ViewRequest;
-

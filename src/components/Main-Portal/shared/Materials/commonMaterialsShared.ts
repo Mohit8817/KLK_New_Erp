@@ -35,8 +35,53 @@ export const MATERIAL_STATUS_BADGE_MAP: NonNullable<MainPortalColumnConfig['badg
   dispatched: { label: 'Dispatched', tone: 'info' },
 };
 
+export const MATERIAL_BINARY_BADGE_MAP: NonNullable<MainPortalColumnConfig['badgeMap']> = {
+  '1': { label: 'YES', tone: 'success' },
+  '0': { label: 'NO', tone: 'warning' },
+  yes: { label: 'YES', tone: 'success' },
+  no: { label: 'NO', tone: 'warning' },
+  '2': { label: 'Rejected', tone: 'danger' },
+  active: { label: 'Active', tone: 'success' },
+};
+
 export function getMaterialStateLabel(state: string): string {
   return NOTIFICATION_STATE_LABELS[state.toLowerCase()] || state;
+}
+
+export function getMaterialRoutes(state: string) {
+  const s = state.toLowerCase();
+  if (s === 'up') {
+    return {
+      hoSim: '/main-portal/up/materials/ho-dispatch/sim',
+      hoPanel: '/main-portal/up/materials/ho-dispatch/panel',
+      hoBattery: '/main-portal/up/materials/ho-dispatch/battery',
+      hoImei: '/main-portal/up/materials/ho-dispatch/imei',
+      productsAdd: '/main-portal/up/stock/product/add',
+      productsView: '/main-portal/up/stock/product',
+      requestAdd: '/main-portal/up/stock/request/add',
+      requestView: '/main-portal/up/stock/request/view',
+      inhouseAdd: '/main-portal/up/stock/dispatch/inhouse/add',
+      inhouseView: '/main-portal/up/stock/dispatch/inhouse/view',
+      outerAdd: '/main-portal/up/stock/dispatch/outer/add',
+      outerView: '/main-portal/up/stock/dispatch/outer/view',
+      other: '/main-portal/up/materials/other',
+    };
+  }
+  return {
+    hoSim: `/main-portal/${s}/materials/ho-dispatch/sim`,
+    hoPanel: `/main-portal/${s}/materials/ho-dispatch/panel`,
+    hoBattery: `/main-portal/${s}/materials/ho-dispatch/battery`,
+    hoImei: `/main-portal/${s}/materials/ho-dispatch/imei`,
+    productsAdd: `/main-portal/${s}/materials/products/add`,
+    productsView: `/main-portal/${s}/materials/products/view`,
+    requestAdd: `/main-portal/${s}/materials/request/add`,
+    requestView: `/main-portal/${s}/materials/request/view`,
+    inhouseAdd: `/main-portal/${s}/materials/dispatch/inhouse`,
+    inhouseView: `/main-portal/${s}/materials/dispatch/view-inhouse`,
+    outerAdd: `/main-portal/${s}/materials/dispatch/product`,
+    outerView: `/main-portal/${s}/materials/dispatch/view-outer`,
+    other: `/main-portal/${s}/materials/other`,
+  };
 }
 
 export function normalizeVendorOptions(raw: any): SelectOption[] {

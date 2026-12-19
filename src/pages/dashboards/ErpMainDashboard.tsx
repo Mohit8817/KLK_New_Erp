@@ -9,6 +9,12 @@ import { PageHead } from '../../components/shell/PageHead';
 import { SearchInput } from '../../common/search/SearchInput';
 import { ApexChart } from '../../components/charts/ApexChart';
 import { dleService } from '../../components/DLE/dle-services/dleServices';
+import {
+  fetchStateContext,
+  getStateContextEndpoint,
+  hasStateContextAccess,
+  type StateContextData,
+} from '../../components/Main-Portal/shared';
 
 const AnyMapContainer = MapContainer as any;
 const AnyTileLayer = TileLayer as any;
@@ -86,13 +92,11 @@ const OPEN_COMPLAINTS = 18;
 
 type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 
-/* ───────── Access Settings ───────── */
-const ACCESS: { role: string; states: string[]; modules: Record<ModuleKey, boolean> } = {
+/* ───────── Access Settings (fallback when /api/state is unavailable) ───────── */
+const ACCESS: { role: string; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
-  states: ['up', 'bihar', 'punjab', 'jharkhand', 'assam', 'kashmir', 'jammu', 'himachal', 'goa', 'maharashtra', 'karnataka', 'tripura', 'arunachal'],
   modules: { dle: true, vendor: true, gallery: true, complaints: true },
 };
-const hasStateAccess = (id: string) => ACCESS.states.includes(id);
 
 type AccessFilter = 'all' | 'granted' | 'restricted';
 const ACCESS_FILTERS: Array<{ key: AccessFilter; label: string }> = [
@@ -184,7 +188,7 @@ const readRecent = (): string[] => {
   try {
     const raw = localStorage.getItem(RECENT_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string' && hasStateAccess(x)) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
   } catch {
     return [];
   }
@@ -413,11 +417,13 @@ export function ErpMainDashboard() {
   const noticeTimer = useRef<number | undefined>(undefined);
   const chartH = useChartHeight(320, 260);
 
-  /* total users (from /api/admin/users) */
+  /* total users (from /api/admin/users) & state context (from /api/state) */
   const [totalUsers, setTotalUsers] = useState<number | null>(null);
   const [, setAdminUsers] = useState<any[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState(false);
+  const [stateContext, setStateContext] = useState<StateContextData | null>(null);
+  const [statesLoading, setStatesLoading] = useState(true);
 
   /* hover link: state cards/rows <-> map */
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -455,10 +461,61 @@ export function ErpMainDashboard() {
     return () => { alive = false; ctrl.abort(); };
   }, []);
 
+  /* fetch state access context from GET /api/state */
+  useEffect(() => {
+    let alive = true;
+    setStatesLoading(true);
+    fetchStateContext()
+      .then((ctx) => {
+        if (alive && ctx) setStateContext(ctx);
+      })
+      .finally(() => {
+        if (alive) setStatesLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const statesList = useMemo(() => {
+    if (!stateContext?.states?.length) return STATES_DATA;
+    const byId = new Map(STATES_DATA.map((s) => [s.id, s]));
+    const merged: StateItem[] = [];
+    const seen = new Set<string>();
+    for (const apiState of stateContext.states) {
+      seen.add(apiState.key);
+      const existing = byId.get(apiState.key);
+      if (existing) {
+        merged.push({ ...existing, name: apiState.label || existing.name });
+      } else {
+        merged.push({
+          id: apiState.key,
+          name: apiState.label || apiState.key,
+          code: apiState.key.slice(0, 2).toUpperCase(),
+          region: 'North',
+          dles: 0,
+          vendors: 0,
+          lat: 22.5,
+          lng: 80.5,
+          route: `/state/${apiState.key}`,
+        });
+      }
+    }
+    for (const s of STATES_DATA) {
+      if (!seen.has(s.id)) merged.push(s);
+    }
+    return merged;
+  }, [stateContext]);
+
+  const hasStateAccess = useCallback(
+    (id: string) => hasStateContextAccess(stateContext, id),
+    [stateContext]
+  );
+
   const workByGeo = useMemo(() => {
     const m = new Map<string, GeoWork>();
-    STATES_DATA.forEach((s) => {
-      const k = norm(GEO_NAME[s.id]);
+    statesList.forEach((s) => {
+      const k = norm(GEO_NAME[s.id] ?? s.name);
       const c = m.get(k) ?? { names: [], ids: [], dles: 0, vendors: 0, open: false, color: stateColor(s.id) };
       c.names.push(s.name);
       c.ids.push(s.id);
@@ -468,38 +525,38 @@ export function ErpMainDashboard() {
       m.set(k, c);
     });
     return m;
-  }, []);
+  }, [statesList, hasStateAccess]);
 
   const totals = useMemo(
     () => ({
       states: workByGeo.size,
-      dles: STATES_DATA.reduce((a, s) => a + s.dles, 0),
-      vendors: STATES_DATA.reduce((a, s) => a + s.vendors, 0),
+      dles: statesList.reduce((a, s) => a + s.dles, 0),
+      vendors: statesList.reduce((a, s) => a + s.vendors, 0),
     }),
-    [workByGeo]
+    [workByGeo, statesList]
   );
 
   const access = useMemo(() => {
-    const granted = STATES_DATA.filter((s) => hasStateAccess(s.id));
+    const granted = statesList.filter((s) => hasStateAccess(s.id));
     const geoOpen = [...workByGeo.values()].filter((w) => w.open).length;
     return {
       grantedCount: granted.length,
-      restrictedCount: STATES_DATA.length - granted.length,
+      restrictedCount: statesList.length - granted.length,
       geoOpen,
       modulesOpen: Object.values(ACCESS.modules).filter(Boolean).length,
       modulesTotal: Object.keys(ACCESS.modules).length,
     };
-  }, [workByGeo]);
+  }, [workByGeo, statesList, hasStateAccess]);
 
   const regionCount = useMemo(() => {
-    const m: Record<string, number> = { All: STATES_DATA.length };
-    STATES_DATA.forEach((s) => { m[s.region] = (m[s.region] ?? 0) + 1; });
+    const m: Record<string, number> = { All: statesList.length };
+    statesList.forEach((s) => { m[s.region] = (m[s.region] ?? 0) + 1; });
     return m;
-  }, []);
+  }, [statesList]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return STATES_DATA
+    return statesList
       .filter((s) => {
         const ok = hasStateAccess(s.id);
         return (region === 'All' || s.region === region)
@@ -507,11 +564,16 @@ export function ErpMainDashboard() {
           && (!q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [query, region, accessFilter]);
+  }, [query, region, accessFilter, statesList, hasStateAccess]);
 
   const recentStates = useMemo(
-    () => recentIds.map((id) => STATES_DATA.find((s) => s.id === id)).filter((s): s is StateItem => !!s).slice(0, 4),
-    [recentIds]
+    () =>
+      recentIds
+        .filter((id) => hasStateAccess(id))
+        .map((id) => statesList.find((s) => s.id === id))
+        .filter((s): s is StateItem => !!s)
+        .slice(0, 4),
+    [recentIds, statesList, hasStateAccess]
   );
 
   const borderCol = useMemo(() => cssVar('--ax-border'), []);
@@ -529,7 +591,7 @@ export function ErpMainDashboard() {
     let s: StateItem | undefined;
     if (typeof itemOrName === 'string') {
       const q = itemOrName.trim().toLowerCase();
-      s = STATES_DATA.find((x) => x.name.toLowerCase() === q || x.code.toLowerCase() === q || x.id.toLowerCase() === q);
+      s = statesList.find((x) => x.name.toLowerCase() === q || x.code.toLowerCase() === q || x.id.toLowerCase() === q);
       if (!s) {
         navigate('/dle/dashboard');
         return;
@@ -545,8 +607,9 @@ export function ErpMainDashboard() {
     const next = [s.id, ...recentIds.filter((id) => id !== s.id)].slice(0, 4);
     setRecentIds(next);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-    navigate(`/state/${s.id}`);
-  }, [navigate, recentIds, notify]);
+    const endpoint = getStateContextEndpoint(stateContext, s.id);
+    navigate(`/state/${s.id}`, { state: endpoint ? { endpoint } : undefined });
+  }, [navigate, recentIds, notify, statesList, hasStateAccess, stateContext]);
 
   const openModule = useCallback((key: ModuleKey, label: string, route: string) => {
     if (!ACCESS.modules[key]) {
@@ -585,14 +648,14 @@ export function ErpMainDashboard() {
       mouseout: () => setHoverId(null),
       click: () => {
         if (!w.open) { notify(`${w.names.join(' + ')}: Access restricted.`); return; }
-        const s = STATES_DATA.find((x) => x.id === w.ids[0]);
+        const s = statesList.find((x) => x.id === w.ids[0]);
         if (s) openRef.current(s);
       },
     });
-  }, [workByGeo, notify]);
+  }, [workByGeo, notify, statesList]);
 
-  const hoverState = useMemo(() => STATES_DATA.find((s) => s.id === hoverId) ?? null, [hoverId]);
-  const hoverKey = hoverState ? norm(GEO_NAME[hoverState.id]) : null;
+  const hoverState = useMemo(() => statesList.find((s) => s.id === hoverId) ?? null, [hoverId, statesList]);
+  const hoverKey = hoverState ? norm(GEO_NAME[hoverState.id] ?? hoverState.name) : null;
 
   /* map glow on hover */
   useEffect(() => {
@@ -661,12 +724,12 @@ export function ErpMainDashboard() {
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
     });
-  }, []);
+  }, [hasStateAccess]);
 
   // Top active states for distribution comparison chart
   const sortedChartStates = useMemo(() => {
-    return [...STATES_DATA].sort((a, b) => (b.dles + b.vendors) - (a.dles + a.vendors));
-  }, []);
+    return [...statesList].sort((a, b) => (b.dles + b.vendors) - (a.dles + a.vendors));
+  }, [statesList]);
 
   const chartStateCategories = useMemo(() => sortedChartStates.map((s) => s.code), [sortedChartStates]);
   const chartDleSeries = useMemo(() => sortedChartStates.map((s) => s.dles), [sortedChartStates]);
@@ -699,7 +762,9 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)', flexWrap: 'nowrap' }}>
             <span className="ax-badge ax-badge--soft ax-badge--info ax-badge--pill">
               <Icon size={12} style={{ marginRight: 4 }}>{I_CHECK_CIRCLE}</Icon>
-              {ACCESS.role}
+              {stateContext?.loginName
+                ? `${stateContext.loginName} (${stateContext.is_admin ? 'Admin' : `Role ${stateContext.role}`})`
+                : ACCESS.role}
             </span>
             <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" aria-label="Refresh data" onClick={() => window.location.reload()}>
               {I_REFRESH}
@@ -964,6 +1029,9 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
               <p className="ax-card__subtitle">Select any operational state below or via the map to directly jump into that state's dedicated workspace.</p>
             </div>
             <div className="ax-card__actions ax-erp-header-actions-wrap">
+              {statesLoading && (
+                <span className="ax-badge ax-badge--soft ax-badge--info ax-badge--pill">Syncing access...</span>
+              )}
               <SearchInput value={query} onChange={setQuery} placeholder="Search state name or code..." ariaLabel="Search states" />
               <div className="ax-btn-group ax-btn-group--segmented" role="radiogroup" aria-label="View switch">
                 <button type="button" className={`ax-btn ax-btn--sm ax-btn--icon${view === 'grid' ? ' is-selected' : ''}`} role="radio" aria-checked={view === 'grid'} aria-label="Cards Grid" onClick={() => setView('grid')}>{I_GRID}</button>
@@ -993,7 +1061,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
 
               <div className="ax-btn-group ax-btn-group--segmented" role="radiogroup" aria-label="Filter by access permission">
                 {ACCESS_FILTERS.map((f) => {
-                  const count = f.key === 'all' ? STATES_DATA.length : f.key === 'granted' ? access.grantedCount : access.restrictedCount;
+                  const count = f.key === 'all' ? statesList.length : f.key === 'granted' ? access.grantedCount : access.restrictedCount;
                   return (
                     <button
                       key={f.key}
@@ -1048,7 +1116,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                     {geo && <AnyGeoJSON data={geo} style={geoStyle} onEachFeature={onEachFeature} />}
 
                     {/* KLK Logo Markers for every state */}
-                    {STATES_DATA.map((s) => {
+                    {statesList.map((s) => {
                       const isHot = hoverId === s.id;
                       return (
                         <AnyMarker
@@ -1325,10 +1393,10 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0, display: 'flex', flexDirection: 'column', gap: 0 }}>
             {(() => {
-              const top5 = [...STATES_DATA]
+              const top5 = [...statesList]
                 .sort((a, b) => (b.dles + b.vendors) - (a.dles + a.vendors))
                 .slice(0, 5);
-              const maxTotal = top5[0].dles + top5[0].vendors;
+              const maxTotal = Math.max(1, (top5[0]?.dles ?? 0) + (top5[0]?.vendors ?? 0));
               return top5.map((s, idx) => {
                 const total = s.dles + s.vendors;
                 const barWidth = Math.round((total / maxTotal) * 100);

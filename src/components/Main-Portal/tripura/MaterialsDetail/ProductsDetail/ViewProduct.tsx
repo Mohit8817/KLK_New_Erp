@@ -1,9 +1,5 @@
-import { TRIPURA_MAIN_MODULES } from '../../../shared/configs/tripuraConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonProductTablePage } from '../../../shared';
 
-export function ViewProduct() {
-  return <MainPortalTableTemplate config={TRIPURA_MAIN_MODULES['tripura.materials.products.view']} />;
+export default function MainPortalPage() {
+  return <CommonProductTablePage state="tripura" />;
 }
-
-export default ViewProduct;
-

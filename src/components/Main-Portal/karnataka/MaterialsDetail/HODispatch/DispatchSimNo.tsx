@@ -1,6 +1,5 @@
-import { MainPortalFormTemplate } from '../../../shared';
-import { KARNATAKA_MAIN_MODULES } from '../../../shared/configs/karnatakaConfigs';
+import { CommonHoDispatchPage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalFormTemplate config={KARNATAKA_MAIN_MODULES['karnataka.materials.ho-dispatch.sim']} />;
+  return <CommonHoDispatchPage state="karnataka" type="sim" />;
 }

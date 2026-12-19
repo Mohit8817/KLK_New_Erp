@@ -4,6 +4,7 @@ import {
   KARNATAKA_DISTRICTS,
   DEFAULT_MAIN_KPIS,
   STATUS_BADGE_MAP,
+  buildUploadFormSections,
 } from './sharedHelpers';
 
 const FEASIBLE_BADGE_MAP: MainPortalColumnConfig['badgeMap'] = {

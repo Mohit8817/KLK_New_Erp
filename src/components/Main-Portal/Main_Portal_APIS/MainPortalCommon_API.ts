@@ -7,11 +7,23 @@ export const MAIN_API_ROOT = RAW_MAIN_BASE.endsWith('/api')
 export const MAIN_PORTAL_API_BASE_URL = MAIN_API_ROOT;
 export const MAIN_PORTAL_MEDIA_ROOT = RAW_MAIN_BASE.replace(/\/api\/?$/, '');
 
+export const MAIN_PORTAL_STATE_API = {
+  stateContext: `${MAIN_API_ROOT}/state`,
+  solartype: (stateKey: string) =>
+    `${MAIN_API_ROOT}/main/${encodeURIComponent(stateKey)}/solartype`,
+  solartypeFallback: (stateKey: string) =>
+    `${MAIN_API_ROOT}/${encodeURIComponent(stateKey)}/solartype`,
+} as const;
+
 export const MAIN_PORTAL_DOCUMENTS_API = {
-  list: `${MAIN_PORTAL_API_BASE_URL}/documents`,
-  upload: `${MAIN_PORTAL_API_BASE_URL}/documents/store`,
-  deleteRecord: (id: string) => `${MAIN_PORTAL_API_BASE_URL}/documents/delete/${encodeURIComponent(id)}`,
+  list: `${MAIN_PORTAL_API_BASE_URL}/company/document/view`,
+  filter: `${MAIN_PORTAL_API_BASE_URL}/company/documents/filter`,
+  upload: `${MAIN_PORTAL_API_BASE_URL}/company/document/store`,
+  update: `${MAIN_PORTAL_API_BASE_URL}/company/document/update`,
+  deleteRecord: (id: string) =>
+    `${MAIN_PORTAL_API_BASE_URL}/company/document/delete?id=${encodeURIComponent(id)}`,
 };
+
 
 export const MAIN_PORTAL_NOTIFICATION_API = {
   // 2. Task Notification APIs

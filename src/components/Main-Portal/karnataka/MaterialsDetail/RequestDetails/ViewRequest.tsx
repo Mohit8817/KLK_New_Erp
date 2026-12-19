@@ -1,9 +1,5 @@
-import { KARNATAKA_MAIN_MODULES } from '../../../shared/configs/karnatakaConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewRequest() {
-  return <MainPortalTableTemplate config={KARNATAKA_MAIN_MODULES['karnataka.materials.request.view']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="karnataka" mode="request" />;
 }
-
-export default ViewRequest;
-

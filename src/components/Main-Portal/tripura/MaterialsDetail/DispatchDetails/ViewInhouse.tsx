@@ -1,9 +1,5 @@
-import { TRIPURA_MAIN_MODULES } from '../../../shared/configs/tripuraConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewInhouse() {
-  return <MainPortalTableTemplate config={TRIPURA_MAIN_MODULES['tripura.materials.dispatch.view-inhouse']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="tripura" mode="inhouse" />;
 }
-
-export default ViewInhouse;
-

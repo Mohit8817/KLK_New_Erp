@@ -257,6 +257,34 @@ ul.ax-pagination__pages,
 }
 
 /* ── 3. CARD HEADER & TOOLBARS (CLEAN HORIZONTAL FLOW) ──────────────────── */
+@media (max-width: 1024px) {
+  .solar-erp-page .ax-card__header,
+  .ax-card__header {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .solar-erp-page .ax-card__titles,
+  .ax-card__titles {
+    flex: 1 1 220px !important;
+    min-width: 0 !important;
+  }
+
+  .solar-erp-page .ax-card__actions,
+  .ax-card__actions {
+    flex: 1 1 auto !important;
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+  }
+
+  .solar-erp-page .ax-card__actions .ax-cluster,
+  .ax-card__actions .ax-cluster {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    max-width: 100% !important;
+  }
+}
+
 @media (max-width: 767.98px) {
   .solar-erp-page,
   .swp-inst-form,

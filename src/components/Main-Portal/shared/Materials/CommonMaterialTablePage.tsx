@@ -9,6 +9,7 @@ import {
   MATERIAL_STATUS_BADGE_MAP,
   formatDriverDetail,
   formatMaterialProducts,
+  getMaterialRoutes,
   getMaterialStateLabel,
   resolveDispatchBy,
   type MaterialOrderMode,
@@ -22,6 +23,7 @@ export function CommonMaterialTablePage({
   mode: MaterialOrderMode;
 }) {
   const stateLabel = getMaterialStateLabel(state);
+  const routes = getMaterialRoutes(state);
 
   const config = useMemo<MainPortalModuleConfig>(() => {
     if (mode === 'request') {
@@ -34,8 +36,8 @@ export function CommonMaterialTablePage({
         title: 'View Product Request Data',
         subtitle: 'View Product Request Data',
         mode: 'table',
-        route: `/main-portal/${state}/materials/request/view`,
-        addRoute: `/main-portal/${state}/materials/request/add`,
+        route: routes.requestView,
+        addRoute: routes.requestAdd,
         apis: COMMON_MATERIALS_API.REQUEST_DETAILS,
         breadcrumbs: [
           { label: 'Home', href: '/' },
@@ -73,8 +75,8 @@ export function CommonMaterialTablePage({
         title: 'Inhouse Dispatch Product Data',
         subtitle: 'Dispatch Product Data',
         mode: 'table',
-        route: `/main-portal/${state}/materials/dispatch/view-inhouse`,
-        addRoute: `/main-portal/${state}/materials/dispatch/inhouse`,
+        route: routes.inhouseView,
+        addRoute: routes.inhouseAdd,
         apis: COMMON_MATERIALS_API.DISPATCH_DETAILS.VIEW_INHOUSE,
         breadcrumbs: [
           { label: 'Home', href: '/' },
@@ -105,8 +107,8 @@ export function CommonMaterialTablePage({
       title: 'View Dispatch Product Data',
       subtitle: 'Dispatch Product Data',
       mode: 'table',
-      route: `/main-portal/${state}/materials/dispatch/view-outer`,
-      addRoute: `/main-portal/${state}/materials/dispatch/product`,
+      route: routes.outerView,
+      addRoute: routes.outerAdd,
       apis: COMMON_MATERIALS_API.DISPATCH_DETAILS.VIEW_OUTER,
       breadcrumbs: [
         { label: 'Home', href: '/' },
@@ -127,7 +129,7 @@ export function CommonMaterialTablePage({
         ],
       },
     };
-  }, [mode, state, stateLabel]);
+  }, [mode, routes, state, stateLabel]);
 
   return <MainPortalTableTemplate config={config} />;
 }

@@ -1,6 +1,5 @@
-import { JHARKHAND_MAIN_MODULES } from '../../../shared/configs/jharkhandConfigs';
-import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export default function ViewOuter() {
-  return <MainPortalTableTemplate config={JHARKHAND_MAIN_MODULES['jharkhand.materials.dispatch.view-outer']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="jharkhand" mode="outer" />;
 }

@@ -15,6 +15,7 @@ import type { SelectOption } from '../mainPortalTypes';
 import {
   DEFAULT_MATERIAL_UNITS,
   DEFAULT_WAREHOUSES,
+  getMaterialRoutes,
   getMaterialStateLabel,
   normalizeVendorOptions,
   type MaterialOrderMode,
@@ -38,7 +39,7 @@ const MODE_META: Record<
     subCategory: 'Request Details',
     viewLabel: 'View Product Request Data',
     submitLabel: 'Submit Request',
-    viewPath: (s) => `/main-portal/${s}/materials/request/view`,
+    viewPath: (s) => getMaterialRoutes(s).requestView,
   },
   inhouse: {
     pageTitle: 'Add Inhouse Dispatch Data',
@@ -46,7 +47,7 @@ const MODE_META: Record<
     subCategory: 'Dispatch Details',
     viewLabel: 'View Inhouse Dispatch',
     submitLabel: 'Submit Inhouse Dispatch',
-    viewPath: (s) => `/main-portal/${s}/materials/dispatch/view-inhouse`,
+    viewPath: (s) => getMaterialRoutes(s).inhouseView,
   },
   outer: {
     pageTitle: 'Add Outer Dispatch Data',
@@ -54,7 +55,7 @@ const MODE_META: Record<
     subCategory: 'Dispatch Details',
     viewLabel: 'View Outer Dispatch',
     submitLabel: 'Submit Outer Dispatch',
-    viewPath: (s) => `/main-portal/${s}/materials/dispatch/view-outer`,
+    viewPath: (s) => getMaterialRoutes(s).outerView,
   },
 };
 

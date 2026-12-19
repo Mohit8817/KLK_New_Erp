@@ -1,7 +1,5 @@
-import { BIHAR_MAIN_MODULES } from '../../../shared/configs/biharConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
 export default function MainPortalPage() {
-  return <MainPortalTableTemplate config={BIHAR_MAIN_MODULES['bihar.materials.request.view']} />;
+  return <CommonMaterialTablePage state="bihar" mode="request" />;
 }
-

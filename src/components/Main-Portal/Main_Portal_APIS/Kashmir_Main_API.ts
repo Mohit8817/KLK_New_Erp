@@ -43,8 +43,8 @@ export const KASHMIR_MAIN_APIS = {
       },
     } satisfies MainPortalApiEndpoints,
     SWP: {
-      dashboard: `${KM_BASE}/swp/view-dashboard?status=total`,
-      list: `${KM_BASE}/swp/view-data`,
+      dashboard: `${KM_BASE}/swp/dashboard`,
+      list: `${KM_BASE}/swp/view`,
       statusView: (status: string) =>
         `${KM_BASE}/swp/view-dashboard?status=${encodeURIComponent(status || 'total')}`,
       districtStatusView: (status: string, district: string) =>
@@ -73,12 +73,38 @@ export const KASHMIR_MAIN_APIS = {
       list: `${KM_BASE}/do/view-data`,
     } satisfies MainPortalApiEndpoints,
     RESCO: {
-      dashboard: `${KM_BASE}/dashboard/resco`,
-      list: `${KM_BASE}/resco/view-data`,
+      dashboard: `${KM_BASE}/resco/dashboard?volume=all`,
+      list: `${KM_BASE}/resco/view`,
+      statusView: (status: string) =>
+        `${KM_BASE}/resco/view-dashboard?status=${encodeURIComponent(status || 'all')}&volume=all`,
+      districtStatusView: (status: string, district: string) =>
+        `${KM_BASE}/resco/districtwise?status=${encodeURIComponent(status || 'all')}&district=${encodeURIComponent(district)}`,
+      vendorStatusView: (status: string, vendor: string) =>
+        `${KM_BASE}/resco/vendorwise?status=${encodeURIComponent(status || 'all')}&vendor=${encodeURIComponent(vendor)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${KM_BASE}/resco/phasewise?status=${encodeURIComponent(status || 'all')}&phase=${encodeURIComponent(phase)}`,
+      lookups: {
+        phasewise: (p: Record<string, string>) =>
+          `${KM_BASE}/resco/phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        sbiPhasewise: (p: Record<string, string>) =>
+          `${KM_BASE}/resco/sbi-phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        hdfcPhasewise: (p: Record<string, string>) =>
+          `${KM_BASE}/resco/hdfc-phasewise?status=${encodeURIComponent(p.status ?? 'all')}&phase=${encodeURIComponent(p.phase ?? '')}`,
+        financewise: (p: Record<string, string>) =>
+          `${KM_BASE}/resco/financewise?status=${encodeURIComponent(p.status ?? 'all')}&finance=${encodeURIComponent(p.finance ?? '')}`,
+        vendorwise: (p: Record<string, string>) =>
+          `${KM_BASE}/resco/vendorwise?status=${encodeURIComponent(p.status ?? 'all')}&vendor=${encodeURIComponent(p.vendor ?? '')}`,
+      },
     } satisfies MainPortalApiEndpoints,
     AMARNATH_SSL: {
-      dashboard: `${KM_BASE}/dashboard/amarnath-ssl`,
-      list: `${KM_BASE}/ssl/amarnath/view-data`,
+      dashboard: `${KM_BASE}/amarnath/ssl/dashboard`,
+      list: `${KM_BASE}/amarnath/ssl/view`,
+      statusView: (status: string) =>
+        `${KM_BASE}/amarnath/ssl/main-data?status=${encodeURIComponent(status || 'total')}`,
+      districtStatusView: (status: string, district: string) =>
+        `${KM_BASE}/amarnath/ssl/districtwise?status=${encodeURIComponent(status || 'total')}&district=${encodeURIComponent(district)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${KM_BASE}/amarnath/ssl/phasewise?status=${encodeURIComponent(status || 'total')}&phase=${encodeURIComponent(phase)}`,
     } satisfies MainPortalApiEndpoints,
   },
 
@@ -154,9 +180,28 @@ export const KASHMIR_MAIN_APIS = {
 
   // ── 4. Kashmir Resco & Survey ──
   RESCO: buildStateModuleApi('kashmir', 'resco', {
-    formInit: `${KM_BASE}/resco/add-data`,
-    create: `${KM_BASE}/resco/store-data`,
-    list: `${KM_BASE}/resco/view-data`,
+    dashboard: `${KM_BASE}/resco/dashboard?volume=all`,
+    formInit: undefined,
+    create: `${KM_BASE}/resco/store`,
+    list: `${KM_BASE}/resco/view`,
+    editFetch: (id: string) => `${KM_BASE}/resco/edit?id=${encodeURIComponent(id)}`,
+    update: `${KM_BASE}/resco/update`,
+    updateMethod: 'POST' as const,
+    viewFullData: (id: string) => `${KM_BASE}/resco/view-details?id=${encodeURIComponent(id)}`,
+    statusView: (status: string) =>
+      `${KM_BASE}/resco/view-dashboard?status=${encodeURIComponent(status || 'all')}&volume=all`,
+    districtStatusView: (status: string, district: string) =>
+      `${KM_BASE}/resco/districtwise?status=${encodeURIComponent(status || 'all')}&district=${encodeURIComponent(district)}`,
+    vendorStatusView: (status: string, vendor: string) =>
+      `${KM_BASE}/resco/vendorwise?status=${encodeURIComponent(status || 'all')}&vendor=${encodeURIComponent(vendor)}`,
+    phaseStatusView: (status: string, phase: string) =>
+      `${KM_BASE}/resco/phasewise?status=${encodeURIComponent(status || 'all')}&phase=${encodeURIComponent(phase)}`,
+    actions: {
+      surveySites: `${KM_BASE}/resco/survey-sites`,
+      billStore: `${KM_BASE}/resco/bill-store`,
+      billUpdate: `${KM_BASE}/resco/bill-update`,
+      billPayment: `${KM_BASE}/resco/bill-payment`,
+    },
   }),
   RESCO_SURVEY: buildStateModuleApi('kashmir', 'resco/survey', {
     formInit: `${KM_BASE}/resco/survey/add-data`,
@@ -171,26 +216,58 @@ export const KASHMIR_MAIN_APIS = {
     list: `${KM_BASE}/ssl/view-data`,
     upload: `${KM_BASE}/ssl/upload-data`,
   }),
-  AMARNATH_DETAIL: buildStateModuleApi('kashmir', 'ssl/amarnath', {
-    formInit: `${KM_BASE}/ssl/amarnath/add-data`,
-    create: `${KM_BASE}/ssl/amarnath/store-data`,
-    list: `${KM_BASE}/ssl/amarnath/view-data`,
+  AMARNATH_DETAIL: buildStateModuleApi('kashmir', 'amarnath/ssl', {
+    dashboard: `${KM_BASE}/amarnath/ssl/dashboard`,
+    formInit: undefined,
+    create: `${KM_BASE}/amarnath/ssl/store`,
+    list: `${KM_BASE}/amarnath/ssl/view`,
+    editFetch: (id: string) => `${KM_BASE}/amarnath/ssl/edit?id=${encodeURIComponent(id)}`,
+    update: `${KM_BASE}/amarnath/ssl/update`,
+    updateMethod: 'POST' as const,
+    statusView: (status: string) =>
+      `${KM_BASE}/amarnath/ssl/main-data?status=${encodeURIComponent(status || 'total')}`,
+    districtStatusView: (status: string, district: string) =>
+      `${KM_BASE}/amarnath/ssl/districtwise?status=${encodeURIComponent(status || 'total')}&district=${encodeURIComponent(district)}`,
+    phaseStatusView: (status: string, phase: string) =>
+      `${KM_BASE}/amarnath/ssl/phasewise?status=${encodeURIComponent(status || 'total')}&phase=${encodeURIComponent(phase)}`,
   }),
 
   // ── 6. SHL Detail ──
   SHL_DETAIL: buildStateModuleApi('kashmir', 'shl', {
-    formInit: `${KM_BASE}/shl/add-data`,
-    create: `${KM_BASE}/shl/store-data`,
-    list: `${KM_BASE}/shl/view-data`,
-    upload: `${KM_BASE}/shl/upload-data`,
+    formInit: undefined,
+    create: `${KM_BASE}/shl/store`,
+    list: `${KM_BASE}/shl/view`,
+    editFetch: (id: string) => `${KM_BASE}/shl/edit?id=${encodeURIComponent(id)}`,
+    update: `${KM_BASE}/shl/update`,
+    updateMethod: 'POST' as const,
+    upload: `${KM_BASE}/shl/upload-store`,
   }),
 
   // ── 7. SWP Detail ──
-  SWP_DETAIL: buildStateModuleApi('kashmir', 'swp', {
-    formInit: `${KM_BASE}/swp/add-data`,
-    create: `${KM_BASE}/swp/store-data`,
-    list: `${KM_BASE}/swp/view-data`,
-  }),
+  SWP_DETAIL: {
+    ...buildStateModuleApi('kashmir', 'swp', {
+      dashboard: `${KM_BASE}/swp/dashboard`,
+      formInit: `${KM_BASE}/swp/create`,
+      create: `${KM_BASE}/swp/store`,
+      list: `${KM_BASE}/swp/view`,
+      editFetch: (id: string) => `${KM_BASE}/swp/edit?id=${encodeURIComponent(id)}`,
+      update: `${KM_BASE}/swp/update`,
+      updateMethod: 'POST' as const,
+      statusView: (status: string) =>
+        `${KM_BASE}/swp/view-dashboard?status=${encodeURIComponent(status || 'total')}`,
+      districtStatusView: (status: string, district: string) =>
+        `${KM_BASE}/swp/districtwise?status=${encodeURIComponent(status || 'total')}&district=${encodeURIComponent(district)}`,
+      vendorStatusView: (status: string, vendor: string) =>
+        `${KM_BASE}/swp/vendorwise?status=${encodeURIComponent(status || 'total')}&vendor=${encodeURIComponent(vendor)}`,
+      phaseStatusView: (status: string, phase: string) =>
+        `${KM_BASE}/swp/phasewise?status=${encodeURIComponent(status || 'total')}&phase=${encodeURIComponent(phase)}`,
+    }),
+    actions: {
+      print: (id: string) => `${KM_BASE}/swp/print?id=${encodeURIComponent(id)}`,
+      modules: (id: string) => `${KM_BASE}/swp/modules?id=${encodeURIComponent(id)}`,
+      vendorDetails: (vid: string) => `${KM_BASE}/swp/vendor-details?vid=${encodeURIComponent(vid)}`,
+    },
+  },
 
   // ── 8. Complaint Detail ──
   SSL_COMPLAINT: buildStateModuleApi('kashmir', 'complaint/ssl', {

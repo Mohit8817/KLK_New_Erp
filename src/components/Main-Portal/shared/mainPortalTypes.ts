@@ -20,6 +20,7 @@ export type MainPortalFieldType =
   | 'textarea'
   | 'file'
   | 'radio'
+  | 'repeater'
   | 'readonly';
 
 export interface MainPortalFormFieldConfig {

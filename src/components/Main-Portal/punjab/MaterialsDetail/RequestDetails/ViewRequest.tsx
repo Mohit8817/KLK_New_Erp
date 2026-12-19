@@ -1,9 +1,5 @@
-import { PUNJAB_MAIN_MODULES } from '../../../shared/configs/punjabConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonMaterialTablePage } from '../../../shared';
 
-export function ViewRequest() {
-  return <MainPortalTableTemplate config={PUNJAB_MAIN_MODULES['punjab.materials.request.view']} />;
+export default function MainPortalPage() {
+  return <CommonMaterialTablePage state="punjab" mode="request" />;
 }
-
-export default ViewRequest;
-

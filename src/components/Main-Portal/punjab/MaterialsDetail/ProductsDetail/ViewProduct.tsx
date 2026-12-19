@@ -1,9 +1,5 @@
-import { PUNJAB_MAIN_MODULES } from '../../../shared/configs/punjabConfigs';
-﻿import { MainPortalTableTemplate } from '../../../shared';
+import { CommonProductTablePage } from '../../../shared';
 
-export function ViewProduct() {
-  return <MainPortalTableTemplate config={PUNJAB_MAIN_MODULES['punjab.materials.products.view']} />;
+export default function MainPortalPage() {
+  return <CommonProductTablePage state="punjab" />;
 }
-
-export default ViewProduct;
-
