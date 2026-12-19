@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { PageHead } from '../shell/PageHead';
 import { Pagination, usePagination, TableExportToolbar, type ExportColumn } from '../../common';
 import { SearchInput } from '../../common/search/SearchInput';
@@ -15,6 +15,9 @@ const ApexChart = lazy(() => import('../charts/ApexChart').then((m) => ({ defaul
 
 const LIGHT_BLUE = '#2f7df2';
 const LIGHT_GREEN = '#10b981';
+const LIGHT_AMBER = '#f59e0b';
+const LIGHT_VIOLET = '#7c3aed';
+const LIGHT_CYAN = '#06b6d4';
 
 const cv = (n: string) =>
   typeof document !== 'undefined'
@@ -24,37 +27,74 @@ const num = (x: number) => x.toLocaleString('en-IN');
 const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 
 const PAGE_CSS = `
-  .solar-erp-page .ax-page-head { margin-block-end: 10px; }
-  .solar-erp-page .ax-page-head .ax-breadcrumb { margin-block-end: 4px; }
-  .solar-erp-page .ax-dash-grid { margin-top: 0; }
-  .solar-erp-page .ax-card { min-width: 0; }
-  .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
-  .solar-erp-page .ula-pagination-left {
-    width: 100%; display: flex; justify-content: flex-start; align-items: center; margin: 0; overflow-x: auto;
+  .cd-page .ax-page-head { margin-block-end: 12px; }
+  .cd-page .ax-page-head .ax-breadcrumb { margin-block-end: 4px; }
+  .cd-page .ax-dash-grid { margin-top: 0; }
+  .cd-page .ax-card { min-width: 0; }
+  .cd-page .ax-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
   }
-  .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
-  .solar-erp-page .ax-card__header { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
-  .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 220px; max-width: 100%; }
-  .solar-erp-page .ax-card__title, .solar-erp-page .ax-card__eyebrow, .solar-erp-page .ax-card__subtitle { max-width: none; }
-  .solar-erp-page .ax-card__actions { flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-  .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: nowrap !important; min-width: 0; justify-content: flex-end; }
-  .solar-erp-page .ax-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
-  .solar-erp-page .ax-table { min-width: 480px; }
-  .solar-erp-page .ax-welcome__lede { max-width: 780px; }
-  .solar-erp-page .dle-filter-item { display: flex; align-items: center; gap: 6px; }
-  .solar-erp-page .dle-filter-item select { width: 175px; }
+  .cd-page .ax-card__titles {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .cd-page .ax-card__actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .cd-page .ax-card__actions .ax-cluster {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-end;
+  }
+  .cd-page .ax-card__footer { width: 100%; box-sizing: border-box; }
+  .cd-page .ula-pagination-left {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    margin: 0;
+    overflow-x: auto;
+  }
+  .cd-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
+  .cd-page .ax-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cd-page .ax-table { min-width: 780px; }
+  .cd-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ax-bg-subtle, rgba(148, 163, 184, 0.2));
+    overflow: hidden;
+  }
+  .cd-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
   @media (max-width: 1100px) {
-    .solar-erp-page .ax-col--8, .solar-erp-page .ax-col--6, .solar-erp-page .ax-col--4 { grid-column: span 12; }
-    .solar-erp-page .ax-col--3 { grid-column: span 6; }
+    .cd-page .ax-col--8, .cd-page .ax-col--6, .cd-page .ax-col--4 { grid-column: span 12; }
+    .cd-page .ax-col--3 { grid-column: span 6; }
   }
   @media (max-width: 760px) {
-    .solar-erp-page .ax-welcome__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .solar-erp-page .ax-card__header { flex-direction: column; align-items: stretch; gap: 10px; }
-    .solar-erp-page .ax-card__actions { width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: flex-start; }
+    .cd-page .ax-welcome__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .cd-page .ax-card__header { flex-direction: column; align-items: stretch; gap: 10px; }
+    .cd-page .ax-card__actions,
+    .cd-page .ax-card__actions .ax-cluster { width: 100%; justify-content: flex-start; }
   }
   @media (max-width: 490px) {
-    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
-    .solar-erp-page .ax-col--3 { grid-column: span 12; }
+    .cd-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
+    .cd-page .ax-col--3 { grid-column: span 12; }
   }
 `;
 
@@ -130,6 +170,8 @@ function KpiCard({
   value,
   unit,
   sub,
+  pct,
+  active,
   onClick,
 }: {
   icon: ReactNode;
@@ -138,39 +180,53 @@ function KpiCard({
   value: string;
   unit?: string;
   sub: string;
+  pct?: number;
+  active?: boolean;
   onClick?: () => void;
 }) {
   const t = TONE[tone];
   return (
     <div
-      className="ax-card ax-col--3"
+      className={`ax-card ax-col--3 ${onClick ? 'ax-card--interactive' : ''}`}
       role={onClick ? 'button' : 'region'}
       tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
-      style={{ borderRadius: 'var(--ax-radius-lg)', background: 'var(--ax-bg-surface)', cursor: onClick ? 'pointer' : undefined }}
+      style={{
+        borderRadius: 'var(--ax-radius-lg)',
+        background: 'var(--ax-bg-surface)',
+        cursor: onClick ? 'pointer' : undefined,
+        borderColor: active ? t.fg : undefined,
+        height: '100%',
+      }}
     >
-      <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ width: 28, height: 28, borderRadius: 'var(--ax-radius-md)', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px', height: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ax-text-muted)' }}>{label}</span>
+          <span style={{ width: 32, height: 32, borderRadius: 'var(--ax-radius-md)', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <span style={{ width: 16, height: 16, display: 'inline-flex' }}>{icon}</span>
           </span>
-          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ax-text-muted)' }}>{label}</span>
         </div>
         <div>
-          <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)' }}>
-            {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
+          <div className="ax-num" style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--ax-text-strong)' }}>
+            {value} {unit && <small style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)' }}>{unit}</small>}
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500 }}>{sub}</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--ax-text-muted)', marginTop: '4px', fontWeight: 500 }}>{sub}</div>
         </div>
+        {typeof pct === 'number' && (
+          <div className="cd-progress-track">
+            <div className="cd-progress-fill" style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: t.fg }} />
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 export function ComplaintsDashboard() {
-  const navigate = useNavigate();
   const [selectedState, setSelectedState] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'resolved'>('all');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -199,6 +255,11 @@ export function ComplaintsDashboard() {
     []
   );
 
+  const categories = useMemo(
+    () => Array.from(new Set(ALL_COMPLAINT_MODULES.map((m) => m.categoryLabel))),
+    []
+  );
+
   const moduleRows = useMemo<EnrichedComplaintModule[]>(() => {
     return ALL_COMPLAINT_MODULES.map((mod) => {
       const keys = MODULE_COUNT_KEYS[mod.id];
@@ -219,8 +280,11 @@ export function ComplaintsDashboard() {
 
   const filteredModules = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
-    return moduleRows.filter(({ mod }) => {
+    return moduleRows.filter(({ mod, open, total }) => {
       if (selectedState !== 'All' && mod.stateLabel !== selectedState) return false;
+      if (selectedCategory !== 'All' && mod.categoryLabel !== selectedCategory) return false;
+      if (statusFilter === 'open' && open === 0) return false;
+      if (statusFilter === 'resolved' && (total === 0 || open > 0)) return false;
       if (!q) return true;
       return (
         mod.stateLabel.toLowerCase().includes(q) ||
@@ -228,7 +292,7 @@ export function ComplaintsDashboard() {
         mod.id.toLowerCase().includes(q)
       );
     });
-  }, [deferredQuery, moduleRows, selectedState]);
+  }, [deferredQuery, moduleRows, selectedCategory, selectedState, statusFilter]);
 
   const { paged, curPage, pageSize, totalItems, setPage, setPageSize } = usePagination(
     filteredModules,
@@ -237,7 +301,7 @@ export function ComplaintsDashboard() {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedState, query, setPage]);
+  }, [selectedState, selectedCategory, statusFilter, query, setPage]);
 
   const overallTotals = useMemo(() => {
     return moduleRows.reduce(
@@ -277,16 +341,26 @@ export function ComplaintsDashboard() {
   }, [moduleRows]);
 
   const byCategory = useMemo(() => {
-    const map = new Map<string, { total: number; open: number; closed: number }>();
+    const map = new Map<string, { total: number; open: number; closed: number; modules: number }>();
     filteredModules.forEach(({ mod, open, closed, total }) => {
-      const entry = map.get(mod.categoryLabel) || { total: 0, open: 0, closed: 0 };
+      const entry = map.get(mod.categoryLabel) || { total: 0, open: 0, closed: 0, modules: 0 };
       entry.open += open;
       entry.closed += closed;
       entry.total += total;
+      entry.modules += 1;
       map.set(mod.categoryLabel, entry);
     });
     return [...map.entries()].sort((a, b) => b[1].total - a[1].total);
   }, [filteredModules]);
+
+  const hasActiveFilters = selectedState !== 'All' || selectedCategory !== 'All' || statusFilter !== 'all' || query.trim() !== '';
+
+  const resetFilters = () => {
+    setSelectedState('All');
+    setSelectedCategory('All');
+    setStatusFilter('all');
+    setQuery('');
+  };
 
   const exportCols: ExportColumn<EnrichedComplaintModule>[] = [
     { header: 'State', accessor: (r) => r.mod.stateLabel },
@@ -295,15 +369,18 @@ export function ComplaintsDashboard() {
     { header: 'Open', accessor: (r) => r.open },
     { header: 'Closed', accessor: (r) => r.closed },
     { header: 'Total', accessor: (r) => r.total },
+    { header: 'Resolution %', accessor: (r) => `${pctOf(r.closed, r.total)}%` },
     { header: 'Dashboard Route', accessor: (r) => r.mod.routes.dashboard },
     { header: 'Add Route', accessor: (r) => r.mod.routes.add },
     { header: 'View Route', accessor: (r) => r.mod.routes.view },
   ];
 
   const stamp = new Date().toISOString().slice(0, 10);
+  const overallResolution = pctOf(overallTotals.closed, overallTotals.total);
+  const filteredResolution = pctOf(filteredTotals.closed, filteredTotals.total);
 
   return (
-    <div className="solar-erp-page">
+    <div className="solar-erp-page cd-page">
       <style>{PAGE_CSS}</style>
 
       <PageHead
@@ -317,7 +394,7 @@ export function ComplaintsDashboard() {
         actions={
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
-              <span className="ax-badge__dot" /> {loading ? 'Syncing…' : `States: ${states.length}`}
+              <span className="ax-badge__dot" /> {loading ? 'Syncing…' : `${states.length} States Live`}
             </span>
             <button
               type="button"
@@ -327,12 +404,6 @@ export function ComplaintsDashboard() {
             >
               {I_REFRESH} {loading ? 'Refreshing…' : 'Refresh'}
             </button>
-            <Link to="/up-kusum-b-complaint" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-              + UP Kusum B
-            </Link>
-            <Link to="/view-up-kusum-b-complaint" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
-              View UP Kusum B
-            </Link>
           </div>
         }
       />
@@ -361,36 +432,23 @@ export function ComplaintsDashboard() {
         </div>
       )}
 
-      <div className="ax-dash-grid mt-0 pt-0">
-    
-
-        {/* Executive Welcome Banner */}
+      <div className="ax-dash-grid">
+        {/* 1 · EXECUTIVE HERO */}
         <section className="ax-card ax-welcome ax-col--12">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
               <p className="ax-welcome__eyebrow">KLK Solar ERP · Complaints Desk</p>
               <h2 className="ax-welcome__title">Unified Complaints Command Center</h2>
               <p className="ax-welcome__lede">
-                Manage breakdown tickets, vendor assignments, and closer approvals across{' '}
-                <b>{states.length} States</b> and <b>{ALL_COMPLAINT_MODULES.length} Program Portals</b> using one standardized form, table, and dashboard engine.
+                Monitor breakdown tickets, vendor assignments, and closure approvals across{' '}
+                <b>{states.length} States</b> and <b>{ALL_COMPLAINT_MODULES.length} Program Portals</b> from one centralized desk.
               </p>
-              <div className="ax-welcome__actions">
-                <Link to="/kusum-b-complaint-dashboard/up" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                  UP Kusum B Dashboard
-                </Link>
-                <Link to="/kusum-c-complaint-dashboard/up" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                  UP Kusum C Dashboard
-                </Link>
-                <Link to="/ongrid-complaint-dashboard/up" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                  UP OnGrid Dashboard
-                </Link>
-              </div>
             </div>
             <dl className="ax-welcome__stats">
               <div className="ax-welcome__stat">
-                <dt>Total Complaints</dt>
+                <dt>Total Tickets</dt>
                 <dd className="ax-num">{loading ? '—' : num(overallTotals.total)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{states.length} States · {ALL_COMPLAINT_MODULES.length} Portals</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{states.length} States · {ALL_COMPLAINT_MODULES.length} Portals</small>
               </div>
               <div className="ax-welcome__stat">
                 <dt>Open Tickets</dt>
@@ -400,18 +458,18 @@ export function ComplaintsDashboard() {
               <div className="ax-welcome__stat">
                 <dt>Closed Tickets</dt>
                 <dd className="ax-num">{loading ? '—' : num(overallTotals.closed)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{pctOf(overallTotals.closed, overallTotals.total)}% resolved</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald)' }}>{overallResolution}% resolved</small>
               </div>
               <div className="ax-welcome__stat">
-                <dt>Program Types</dt>
-                <dd className="ax-num">{byCategory.length}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-violet)' }}>SWP, SHL, SSL, SRT</small>
+                <dt>Schemes Covered</dt>
+                <dd className="ax-num">{categories.length}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-violet)' }}>SWP, SHL, SSL, SRT &amp; UP</small>
               </div>
             </dl>
           </div>
         </section>
 
-        {/* 4 Summary KPI Cards */}
+        {/* 2 · 4 SUMMARY KPI CARDS */}
         <KpiCard
           icon={I_MODULES}
           tone="accent"
@@ -419,7 +477,9 @@ export function ComplaintsDashboard() {
           value={loading ? '—' : num(filteredTotals.total)}
           unit="Tickets"
           sub={`${filteredModules.length} of ${ALL_COMPLAINT_MODULES.length} modules`}
-          onClick={() => setSelectedState('All')}
+          pct={100}
+          active={statusFilter === 'all' && !hasActiveFilters}
+          onClick={resetFilters}
         />
         <KpiCard
           icon={I_ALERT}
@@ -427,7 +487,10 @@ export function ComplaintsDashboard() {
           label="Open / Pending"
           value={loading ? '—' : num(filteredTotals.open)}
           unit="Open"
-          sub={`${pctOf(filteredTotals.open, filteredTotals.total)}% of filtered total`}
+          sub={`${pctOf(filteredTotals.open, filteredTotals.total)}% awaiting resolution`}
+          pct={pctOf(filteredTotals.open, filteredTotals.total)}
+          active={statusFilter === 'open'}
+          onClick={() => setStatusFilter(statusFilter === 'open' ? 'all' : 'open')}
         />
         <KpiCard
           icon={I_DONE}
@@ -435,7 +498,10 @@ export function ComplaintsDashboard() {
           label="Closed / Resolved"
           value={loading ? '—' : num(filteredTotals.closed)}
           unit="Closed"
-          sub={`${pctOf(filteredTotals.closed, filteredTotals.total)}% resolution rate`}
+          sub={`${filteredResolution}% resolution rate`}
+          pct={filteredResolution}
+          active={statusFilter === 'resolved'}
+          onClick={() => setStatusFilter(statusFilter === 'resolved' ? 'all' : 'resolved')}
         />
         <KpiCard
           icon={I_PIN}
@@ -443,11 +509,11 @@ export function ComplaintsDashboard() {
           label="States Covered"
           value={num(states.length)}
           unit="States"
-          sub={selectedState === 'All' ? states.slice(0, 4).join(', ') : `Filtered: ${selectedState}`}
-          onClick={() => navigate('/kusum-b-complaint-dashboard/up')}
+          sub={selectedState === 'All' ? 'All states selected' : `Filtered: ${selectedState}`}
+          pct={selectedState === 'All' ? 100 : Math.round((1 / states.length) * 100)}
         />
 
-        {/* State Charts */}
+        {/* 3 · CHARTS ROW: STATE BAR (8) + CATEGORY DONUT (4) */}
         <section className="ax-card ax-card--chart ax-col--8">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -455,13 +521,16 @@ export function ComplaintsDashboard() {
               <h2 className="ax-card__title">Complaints by State (Open vs Closed)</h2>
               <p className="ax-card__subtitle">Live open and closed ticket counts across all {states.length} states</p>
             </div>
+            <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontSize: 11 }}>
+              {num(overallTotals.total)} total tickets
+            </span>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            <Suspense fallback={<div className="ax-skeleton" style={{ height: 280 }} />}>
+            <Suspense fallback={<div className="ax-skeleton" style={{ height: 290 }} />}>
               <ApexChart
-                key={JSON.stringify(byState)}
+                key={`state-${byState.map((s) => `${s.state}:${s.open}:${s.closed}`).join('|')}`}
                 type="bar"
-                height={280}
+                height={290}
                 legend="bottom"
                 ariaLabel="Complaints by state"
                 series={[
@@ -469,9 +538,12 @@ export function ComplaintsDashboard() {
                   { name: 'Closed', data: byState.map((s) => s.closed) },
                 ]}
                 apex={{
-                  colors: ['#f59e0b', LIGHT_GREEN],
-                  plotOptions: { bar: { borderRadius: 4, columnWidth: '48%' } },
+                  colors: [cv('--ax-viz-amber') || LIGHT_AMBER, cv('--ax-viz-emerald') || LIGHT_GREEN],
+                  plotOptions: { bar: { borderRadius: 4, columnWidth: '52%' } },
+                  dataLabels: { enabled: false },
+                  grid: { strokeDashArray: 4, yaxis: { lines: { show: true } }, xaxis: { lines: { show: false } } },
                   xaxis: { categories: byState.map((s) => s.state) },
+                  tooltip: { y: { formatter: (v: number) => `${num(v)} tickets` } },
                 }}
               />
             </Suspense>
@@ -483,149 +555,67 @@ export function ComplaintsDashboard() {
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Program Mix</span>
               <h2 className="ax-card__title">Complaints by Category</h2>
-              <p className="ax-card__subtitle">Total tickets across solar schemes</p>
+              <p className="ax-card__subtitle">Distribution across solar schemes</p>
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            <Suspense fallback={<div className="ax-skeleton" style={{ height: 230 }} />}>
+            <Suspense fallback={<div className="ax-skeleton" style={{ height: 250 }} />}>
               <ApexChart
-                key={JSON.stringify(byCategory)}
+                key={`cat-${byCategory.map(([k, v]) => `${k}:${v.total}`).join('|')}`}
                 type="donut"
-                height={230}
+                height={250}
                 legend="bottom"
                 ariaLabel="Categories"
-                series={byCategory.map(([, v]) => v.total)}
+                series={filteredTotals.total > 0 ? byCategory.map(([, v]) => v.total) : [1]}
                 apex={{
-                  labels: byCategory.map(([name]) => name),
-                  colors: [cv('--ax-accent') || LIGHT_BLUE, cv('--ax-viz-emerald') || LIGHT_GREEN, cv('--ax-viz-amber') || '#f59e0b', cv('--ax-viz-violet') || '#7c3aed', cv('--ax-viz-cyan') || '#06b6d4'],
-                  stroke: { width: 0 },
+                  labels: filteredTotals.total > 0 ? byCategory.map(([name]) => name) : ['No Tickets'],
+                  colors: [
+                    cv('--ax-accent') || LIGHT_BLUE,
+                    cv('--ax-viz-emerald') || LIGHT_GREEN,
+                    cv('--ax-viz-amber') || LIGHT_AMBER,
+                    cv('--ax-viz-violet') || LIGHT_VIOLET,
+                    cv('--ax-viz-cyan') || LIGHT_CYAN,
+                    '#ec4899',
+                    '#64748b',
+                  ],
+                  stroke: { width: 2, colors: [cv('--ax-surface') || '#ffffff'] },
+                  dataLabels: { enabled: false },
+                  plotOptions: {
+                    pie: {
+                      donut: {
+                        size: '70%',
+                        labels: {
+                          show: true,
+                          name: { offsetY: 16, fontSize: '12px' },
+                          value: { offsetY: -12, fontSize: '22px', fontWeight: 800, formatter: (v: string) => num(Number(v) || 0) },
+                          total: {
+                            show: true,
+                            label: 'Filtered Tickets',
+                            formatter: () => num(filteredTotals.total),
+                          },
+                        },
+                      },
+                    },
+                  },
                 }}
               />
             </Suspense>
           </div>
         </section>
 
-        {/* Directory Table + State Ranklist */}
-        <section className="ax-card ax-col--8">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Portal Directory</span>
-              <h2 className="ax-card__title">All State &amp; Category Portals</h2>
-              <p className="ax-card__subtitle">
-                Showing {filteredModules.length} of {ALL_COMPLAINT_MODULES.length} modules
-                {selectedState !== 'All' && (
-                  <>
-                    {' · '}
-                    <button
-                      type="button"
-                      className="ax-btn ax-btn--ghost ax-btn--sm"
-                      style={{ padding: '0 6px', height: 'auto', fontSize: 'var(--ax-text-xs)' }}
-                      onClick={() => setSelectedState('All')}
-                    >
-                      Clear filter ({selectedState}) ×
-                    </button>
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="ax-card__actions">
-              <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
-                <SearchInput value={query} onChange={setQuery} placeholder="Search state or program…" />
-                <TableExportToolbar
-                  onCopy={() => copyRowsToClipboard(filteredModules, exportCols)}
-                  onExportCSV={() => exportRowsCSV(filteredModules, exportCols, `Complaint_Portals_${stamp}`)}
-                  onExportExcel={() => exportRowsExcel(filteredModules, exportCols, `Complaint_Portals_${stamp}`)}
-                  onExportPDF={() => exportRowsPDF(filteredModules, exportCols, 'Complaint Portals Directory')}
-                />
-              </div>
-            </div>
-          </div>
-          <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
-              <thead className="ax-table__head">
-                <tr>
-                  <th className="ax-table__th">Sr. No.</th>
-                  <th className="ax-table__th">State</th>
-                  <th className="ax-table__th">Category</th>
-                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Open</th>
-                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Closed</th>
-                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Total</th>
-                  <th className="ax-table__th" style={{ textAlign: 'center' }}>Navigation</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paged.map((row, idx) => {
-                  const { mod, open, closed, total, userOpen, userClosed } = row;
-                  return (
-                    <tr key={mod.id} className="ax-table__row">
-                      <td className="ax-table__td">{(curPage - 1) * pageSize + idx + 1}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{mod.stateLabel}</td>
-                      <td className="ax-table__td">
-                        <div>{mod.categoryLabel}</div>
-                        {userOpen !== undefined && userClosed !== undefined && (
-                          <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)' }}>
-                            My tickets: {num(userOpen)} open · {num(userClosed)} closed
-                          </div>
-                        )}
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'right' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--warning ax-num">
-                          {loading ? '—' : num(open)}
-                        </span>
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'right' }}>
-                        <span className="ax-badge ax-badge--soft ax-badge--success ax-num">
-                          {loading ? '—' : num(closed)}
-                        </span>
-                      </td>
-                      <td className="ax-table__td ax-num" style={{ textAlign: 'right', fontWeight: 700 }}>
-                        {loading ? '—' : num(total)}
-                      </td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
-                          <Link to={mod.routes.dashboard} className="ax-btn ax-btn--secondary ax-btn--sm">
-                            {I_LIST} Dashboard
-                          </Link>
-                          <Link to={mod.routes.add} className="ax-btn ax-btn--primary ax-btn--sm">
-                            {I_PLUS} Add
-                          </Link>
-                          <Link to={mod.routes.view} className="ax-btn ax-btn--secondary ax-btn--sm">
-                            View
-                          </Link>
-                          {mod.routes.viewAll && (
-                            <Link to={mod.routes.viewAll} className="ax-btn ax-btn--ghost ax-btn--sm">
-                              View All
-                            </Link>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="ax-card__footer" style={{ padding: 12 }}>
-            <div className="ula-pagination-left">
-              <Pagination
-                currentPage={curPage}
-                totalItems={totalItems}
-                pageSize={pageSize}
-                onPageChange={setPage}
-                onPageSizeChange={setPageSize}
-                pageSizeOptions={[15, 25, 50]}
-              />
-            </div>
-          </div>
-        </section>
-
+        {/* 4 · LEADERBOARD (4) + CATEGORY BREAKDOWN (8) */}
         <section className="ax-card ax-col--4">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Leaderboard</span>
-              <h2 className="ax-card__title">States by Complaint Volume</h2>
-              <p className="ax-card__subtitle">Click a state to filter</p>
+              <h2 className="ax-card__title">States by Volume</h2>
+              <p className="ax-card__subtitle">Click any state to filter dashboard</p>
             </div>
+            {selectedState !== 'All' && (
+              <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={() => setSelectedState('All')}>
+                Reset
+              </button>
+            )}
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
             <ol className="ax-ranklist">
@@ -660,6 +650,222 @@ export function ComplaintsDashboard() {
                 );
               })}
             </ol>
+          </div>
+        </section>
+
+        <section className="ax-card ax-col--8">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Scheme Performance</span>
+              <h2 className="ax-card__title">Category-wise Resolution Summary</h2>
+              <p className="ax-card__subtitle">Open vs closed breakdown across solar schemes</p>
+            </div>
+          </div>
+          <div className="ax-table-wrap">
+            <table className="ax-table ax-table--hover" style={{ minWidth: 520 }}>
+              <thead className="ax-table__head">
+                <tr>
+                  <th className="ax-table__th">Scheme / Category</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Portals</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Open</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Closed</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Total</th>
+                  <th className="ax-table__th" style={{ width: 160 }}>Resolution Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byCategory.map(([catName, stats]) => {
+                  const resPct = pctOf(stats.closed, stats.total);
+                  const isActiveCat = selectedCategory === catName;
+                  return (
+                    <tr
+                      key={catName}
+                      className="ax-table__row"
+                      style={{ cursor: 'pointer', background: isActiveCat ? 'var(--ax-accent-wash)' : undefined }}
+                      onClick={() => setSelectedCategory(isActiveCat ? 'All' : catName)}
+                    >
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{catName}</td>
+                      <td className="ax-table__td ax-num" style={{ textAlign: 'right' }}>{stats.modules}</td>
+                      <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                        <span className="ax-badge ax-badge--soft ax-badge--warning ax-num">{loading ? '—' : num(stats.open)}</span>
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                        <span className="ax-badge ax-badge--soft ax-badge--success ax-num">{loading ? '—' : num(stats.closed)}</span>
+                      </td>
+                      <td className="ax-table__td ax-num" style={{ textAlign: 'right', fontWeight: 700 }}>{loading ? '—' : num(stats.total)}</td>
+                      <td className="ax-table__td">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div className="cd-progress-track" style={{ flex: 1 }}>
+                            <div className="cd-progress-fill" style={{ width: `${resPct}%`, background: LIGHT_GREEN }} />
+                          </div>
+                          <span className="ax-num" style={{ fontSize: '11.5px', fontWeight: 600, minWidth: 40, textAlign: 'right' }}>{resPct}%</span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* 5 · FULL-WIDTH PORTAL DIRECTORY TABLE (12) */}
+        <section className="ax-card ax-col--12">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Portal Directory</span>
+              <h2 className="ax-card__title">All State &amp; Category Portals</h2>
+              <p className="ax-card__subtitle">
+                Showing <b className="ax-num">{filteredModules.length}</b> of <b className="ax-num">{ALL_COMPLAINT_MODULES.length}</b> modules
+                {selectedState !== 'All' && ` · State: ${selectedState}`}
+                {selectedCategory !== 'All' && ` · Scheme: ${selectedCategory}`}
+                {statusFilter !== 'all' && ` · Filter: ${statusFilter === 'open' ? 'Has Open' : 'All Resolved'}`}
+              </p>
+            </div>
+            <div className="ax-card__actions">
+              <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
+                <select
+                  className="ax-input ax-input--sm"
+                  style={{ width: 145, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                  value={selectedState}
+                  onChange={(e) => setSelectedState(e.target.value)}
+                  aria-label="Filter by state"
+                >
+                  <option value="All">All States</option>
+                  {states.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+                <select
+                  className="ax-input ax-input--sm"
+                  style={{ width: 155, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  aria-label="Filter by category"
+                >
+                  <option value="All">All Schemes</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+                {hasActiveFilters && (
+                  <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={resetFilters}>
+                    Reset
+                  </button>
+                )}
+                <div style={{ width: 210 }}>
+                  <SearchInput value={query} onChange={setQuery} placeholder="Search state or program…" size="sm" />
+                </div>
+                <TableExportToolbar
+                  onCopy={() => copyRowsToClipboard(filteredModules, exportCols)}
+                  onExportCSV={() => exportRowsCSV(filteredModules, exportCols, `Complaint_Portals_${stamp}`)}
+                  onExportExcel={() => exportRowsExcel(filteredModules, exportCols, `Complaint_Portals_${stamp}`)}
+                  onExportPDF={() => exportRowsPDF(filteredModules, exportCols, 'Complaint Portals Directory')}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="ax-table-wrap">
+            <table className="ax-table ax-table--hover">
+              <thead className="ax-table__head">
+                <tr>
+                  <th className="ax-table__th" style={{ width: 264 }}>Sr. No.</th>
+                  <th className="ax-table__th">State</th>
+                  <th className="ax-table__th">Category</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Open</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Closed</th>
+                  <th className="ax-table__th" style={{ textAlign: 'right' }}>Total</th>
+                  <th className="ax-table__th" style={{ width: 150 }}>Resolution</th>
+                  <th className="ax-table__th" style={{ textAlign: 'left', width: 350 , whiteSpace: 'nowrap' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="ax-table__td" style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--ax-text-muted)' }}>
+                      No matching complaint portals found.{' '}
+                      {hasActiveFilters && (
+                        <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={resetFilters}>
+                          Clear Filters
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ) : (
+                  paged.map((row, idx) => {
+                    const { mod, open, closed, total, userOpen, userClosed } = row;
+                    const resPct = pctOf(closed, total);
+                    return (
+                      <tr key={mod.id} className="ax-table__row">
+                        <td className="ax-table__td ax-num">{(curPage - 1) * pageSize + idx + 1}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{mod.stateLabel}</td>
+                        <td className="ax-table__td">
+                          <div style={{ fontWeight: 500 }}>{mod.categoryLabel}</div>
+                          {userOpen !== undefined && userClosed !== undefined && (
+                            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)' }}>
+                              My tickets: {num(userOpen)} open · {num(userClosed)} closed
+                            </div>
+                          )}
+                        </td>
+                        <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                          <span className="ax-badge ax-badge--soft ax-badge--warning ax-num">
+                            {loading ? '—' : num(open)}
+                          </span>
+                        </td>
+                        <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                          <span className="ax-badge ax-badge--soft ax-badge--success ax-num">
+                            {loading ? '—' : num(closed)}
+                          </span>
+                        </td>
+                        <td className="ax-table__td ax-num" style={{ textAlign: 'right', fontWeight: 700 }}>
+                          {loading ? '—' : num(total)}
+                        </td>
+                        <td className="ax-table__td">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div className="cd-progress-track" style={{ flex: 1 }}>
+                              <div className="cd-progress-fill" style={{ width: `${resPct}%`, background: LIGHT_GREEN }} />
+                            </div>
+                            <span className="ax-num" style={{ fontSize: '11px', fontWeight: 600, minWidth: 38, textAlign: 'right' }}>{resPct}%</span>
+                          </div>
+                        </td>
+                        <td className="ax-table__td" style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                            <Link to={mod.routes.dashboard} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
+                              {I_LIST} Dashboard
+                            </Link>
+                            <Link to={mod.routes.add} className="ax-btn ax-btn--primary ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
+                              {I_PLUS} Add
+                            </Link>
+                            <Link to={mod.routes.view} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
+                              View
+                            </Link>
+                            {mod.routes.viewAll && (
+                              <Link to={mod.routes.viewAll} className="ax-btn ax-btn--ghost ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
+                                View All
+                              </Link>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="ax-card__footer" style={{ padding: 12 }}>
+            <div className="ula-pagination-left">
+              <Pagination
+                currentPage={curPage}
+                totalItems={totalItems}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                pageSizeOptions={[15, 25, 50]}
+              />
+            </div>
           </div>
         </section>
       </div>
