@@ -163,8 +163,11 @@ export function CommonMaterialOrderForm({
         const whOpts = wh ? normalizeOptions(wh) : [];
         if (whOpts.length > 0) setWarehouses(whOpts);
 
-        const pr = d.products ?? d.product ?? d.product_list;
-        if (pr) setProductsList(normalizeOptions(pr));
+        const pr = Array.isArray(d) ? d : d.products ?? d.product ?? d.product_list ?? d.items;
+        if (pr) {
+          const pOpts = normalizeOptions(pr);
+          if (pOpts.length > 0) setProductsList(pOpts);
+        }
 
         const un = d.units ?? d.unit ?? d.unit_list;
         if (un) {
@@ -187,6 +190,33 @@ export function CommonMaterialOrderForm({
       active = false;
     };
   }, [apiSet.formInit, mode]);
+
+  // Fetch products filtered by selected warehouse for Dispatch forms
+  useEffect(() => {
+    if (mode === 'request' || !warehouse) return;
+    const getProductsUrl = (apiSet as any).actions?.getProducts;
+    if (!getProductsUrl) return;
+    let active = true;
+    const sep = String(getProductsUrl).includes('?') ? '&' : '?';
+    mainPortalService
+      .fetchFormInit(`${getProductsUrl}${sep}warehouse=${encodeURIComponent(warehouse)}`, 'GET')
+      .then((res) => {
+        if (!active) return;
+        const d = res?.data;
+        const rawProducts = Array.isArray(d)
+          ? d
+          : d?.products ?? d?.product ?? d?.data ?? [];
+        if (Array.isArray(rawProducts) && rawProducts.length > 0) {
+          setProductsList(normalizeOptions(rawProducts));
+        }
+      })
+      .catch(() => {
+        // Keep initial product list if warehouse filter fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiSet, mode, warehouse]);
 
   const updateItem = (idx: number, patch: Partial<MaterialProductRow>) => {
     clearFieldError('products');
@@ -575,32 +605,22 @@ export function CommonMaterialOrderForm({
                     <label style={{ fontSize: 11.5, fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>
                       Product Name <span style={{ color: '#ef4444' }}>*</span>
                     </label>
-                    {productsList.length > 0 ? (
-                      <select
-                        className="ax-input"
-                        value={row.product}
-                        onChange={(e) => updateItem(idx, { product: e.target.value })}
-                        required
-                        disabled={submitting}
-                      >
-                        <option value="">Select...</option>
-                        {productsList.map((p) => (
-                          <option key={p.value} value={p.value}>
-                            {p.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type="text"
-                        className="ax-input"
-                        placeholder="Enter Product Name"
-                        value={row.product}
-                        onChange={(e) => updateItem(idx, { product: e.target.value })}
-                        required
-                        disabled={submitting}
-                      />
-                    )}
+                    <select
+                      className="ax-input"
+                      value={row.product}
+                      onChange={(e) => updateItem(idx, { product: e.target.value })}
+                      required
+                      disabled={submitting || loadingInit}
+                    >
+                      <option value="">
+                        {loadingInit ? 'Loading products…' : productsList.length > 0 ? 'Select Product' : 'No products available'}
+                      </option>
+                      {productsList.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
@@ -609,7 +629,7 @@ export function CommonMaterialOrderForm({
                     </label>
                     <input
                       type="number"
-                      min="1"
+                      min="0.01"
                       step="any"
                       className="ax-input"
                       placeholder="Quantity"

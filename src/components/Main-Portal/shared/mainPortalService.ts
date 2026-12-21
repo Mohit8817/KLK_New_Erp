@@ -282,6 +282,7 @@ export function normalizeOptions(
           item.label ??
           item.volume ??
           item.district ??
+          item.warehouse ??
           item.site_name ??
           '';
         const label =
@@ -289,6 +290,7 @@ export function normalizeOptions(
           item.label ??
           item.name ??
           item.title ??
+          item.warehouse ??
           item.site_name ??
           item.district ??
           item.block ??
