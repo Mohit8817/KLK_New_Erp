@@ -86,6 +86,10 @@ export interface MainPortalApiEndpoints {
   actions?: Record<string, string | ((id: string) => string)>;
 }
 
+
+
+
+
 /**
  * Helper to scaffold consistent RESTful endpoints for any state + module slug.
  * Individual state API files can override any endpoint cleanly.
@@ -182,30 +186,52 @@ export const COMMON_MATERIALS_API = {
       create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/imei-import`,
     }),
   },
-  PRODUCTS_DETAIL: buildMaterialsModuleApi('materials/products', {
-    formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/products/add`,
-    create: `${MAIN_PORTAL_API_BASE_URL}/materials/products/store`,
-    list: `${MAIN_PORTAL_API_BASE_URL}/materials/products/view`,
+  PRODUCTS_DETAIL: buildMaterialsModuleApi('product', {
+    formInit: `${MAIN_PORTAL_API_BASE_URL}/product/add`,
+    create: `${MAIN_PORTAL_API_BASE_URL}/product/store`,
+    list: `${MAIN_PORTAL_API_BASE_URL}/product/list`,
+    editFetch: (id: string) => `${MAIN_PORTAL_API_BASE_URL}/product/edit?id=${encodeURIComponent(id)}`,
+    update: `${MAIN_PORTAL_API_BASE_URL}/product/update`,
+    updateMethod: 'POST',
   }),
-  REQUEST_DETAILS: buildMaterialsModuleApi('materials/request', {
-    formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/request/add`,
-    create: `${MAIN_PORTAL_API_BASE_URL}/materials/request/store`,
-    list: `${MAIN_PORTAL_API_BASE_URL}/materials/request/view`,
+  REQUEST_DETAILS: buildMaterialsModuleApi('product/request', {
+    formInit: `${MAIN_PORTAL_API_BASE_URL}/product/request/add`,
+    create: `${MAIN_PORTAL_API_BASE_URL}/product/request/store`,
+    list: `${MAIN_PORTAL_API_BASE_URL}/product/request/view`,
+    actions: {
+      accept: `${MAIN_PORTAL_API_BASE_URL}/product/request/accept`,
+    },
   }),
   DISPATCH_DETAILS: {
-    INHOUSE_DISPATCH: buildMaterialsModuleApi('materials/dispatch/inhouse', {
-      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/inhouse`,
-      create: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/inhouse/store`,
+    INHOUSE_DISPATCH: buildMaterialsModuleApi('dispatch/product', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/inhouse`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/store`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/view-inhouse`,
+      actions: {
+        getProducts: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/get-products`,
+        acceptOrder: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/accept-order`,
+      },
     }),
-    VIEW_INHOUSE: buildMaterialsModuleApi('materials/dispatch/inhouse-view', {
-      list: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/view-inhouse`,
+    VIEW_INHOUSE: buildMaterialsModuleApi('dispatch/product', {
+      list: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/view-inhouse`,
+      actions: {
+        acceptOrder: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/accept-order`,
+      },
     }),
-    PRODUCT_DISPATCH: buildMaterialsModuleApi('materials/dispatch/product', {
-      formInit: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/product`,
-      create: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/product/store`,
+    PRODUCT_DISPATCH: buildMaterialsModuleApi('dispatch/product', {
+      formInit: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/add`,
+      create: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/outer-dispatch`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/view`,
+      actions: {
+        getProducts: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/get-products`,
+        acceptOrder: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/accept-order`,
+      },
     }),
-    VIEW_OUTER: buildMaterialsModuleApi('materials/dispatch/outer-view', {
-      list: `${MAIN_PORTAL_API_BASE_URL}/materials/dispatch/view-outer`,
+    VIEW_OUTER: buildMaterialsModuleApi('dispatch/product', {
+      list: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/view`,
+      actions: {
+        acceptOrder: `${MAIN_PORTAL_API_BASE_URL}/dispatch/product/accept-order`,
+      },
     }),
   },
   MATERIALS_OTHER: buildMaterialsModuleApi('materials/other', {

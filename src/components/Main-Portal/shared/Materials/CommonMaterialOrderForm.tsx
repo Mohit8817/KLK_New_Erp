@@ -113,7 +113,7 @@ export function CommonMaterialOrderForm({
         label: mode === 'request' ? 'Product Required Date' : 'Date of Dispatch',
         aliases: ['date', 'dispatch_date'],
       },
-      { name: 'warehouse', label: 'Warehouse Name', aliases: ['warehouse_id'] },
+      { name: 'warehouse', label: 'Warehouse Name', aliases: ['d_warehouse', 'warehouse_id'] },
       { name: 'remarks', label: 'Remarks' },
     ];
     if (mode !== 'request') {
@@ -225,6 +225,9 @@ export function CommonMaterialOrderForm({
     }
     if (!warehouse) nextErrors.warehouse = 'Warehouse Name is required.';
 
+    if (mode === 'request' && !remarks.trim()) {
+      nextErrors.remarks = 'Remarks is required.';
+    }
     const badRow = items.findIndex(
       (r) => !r.product.trim() || !r.quantity.trim() || Number(r.quantity) <= 0 || !r.unit.trim()
     );
@@ -246,9 +249,9 @@ export function CommonMaterialOrderForm({
             required_date: dateVal,
             warehouse,
             remarks: remarks.trim(),
-            product: items.map((r) => r.product),
-            quantity: items.map((r) => Number(r.quantity)),
-            unit: items.map((r) => r.unit),
+            products: items.map((r) => Number(r.product) || r.product),
+            quantitiess: items.map((r) => Number(r.quantity)),
+            units: items.map((r) => r.unit),
           }
         : mode === 'inhouse'
         ? {
@@ -258,23 +261,23 @@ export function CommonMaterialOrderForm({
             phone: phone.trim(),
             warehouse,
             remarks: remarks.trim(),
-            product: items.map((r) => r.product),
-            quantity: items.map((r) => Number(r.quantity)),
-            unit: items.map((r) => r.unit),
+            products: items.map((r) => Number(r.product) || r.product),
+            quantitiess: items.map((r) => Number(r.quantity)),
+            units: items.map((r) => r.unit),
           }
         : {
+            d_warehouse: warehouse,
             datedispatch: dateVal,
-            vendor,
+            ...(vendor ? { vendor } : {}),
             truck: truck.trim(),
             challan: challan.trim(),
             phone: phone.trim(),
             site_name: siteName.trim(),
             location: location.trim(),
-            warehouse,
             remarks: remarks.trim(),
-            product: items.map((r) => r.product),
-            quantity: items.map((r) => Number(r.quantity)),
-            unit: items.map((r) => r.unit),
+            products: items.map((r) => Number(r.product) || r.product),
+            quantitiess: items.map((r) => Number(r.quantity)),
+            units: items.map((r) => r.unit),
           };
 
     setSubmitting(true);
