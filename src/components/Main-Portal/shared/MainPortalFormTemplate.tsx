@@ -775,8 +775,6 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
 
                       const fieldErr = fieldErrors[field.name];
                       if (field.type === 'file') {
-                        const inlineFile =
-                          field.colSpan === 1 || (sec.columns && sec.columns >= 3 && field.colSpan !== 'full');
                         return (
                           <div
                             key={field.name}
@@ -784,9 +782,9 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                               fieldRefs.current[field.name] = el;
                             }}
                             data-field-name={field.name}
-                            className={inlineFile ? spanClass : spanClass || 'swp-field-span-full'}
+                            className={spanClass}
                           >
-                            <div style={inlineFile ? { width: '100%' } : { maxWidth: 540 }}>
+                            <div style={{ width: '100%' }}>
                               <UploadDropzone
                                 id={`mp-file-${field.name}`}
                                 label={field.label}
@@ -907,51 +905,48 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                               fieldRefs.current[field.name] = el;
                             }}
                             data-field-name={field.name}
-                            className={spanClass}
+                            className="ax-col--full"
+                            style={{ gridColumn: '1 / -1' }}
                           >
                             <div
                               style={{
-                                border: fieldErr
-                                  ? '1px solid #ef4444'
-                                  : '1px solid var(--ax-border, #e2e8f0)',
-                                borderRadius: 10,
-                                padding: 14,
-                                background: fieldErr ? '#fffafa' : 'var(--ax-surface-subtle, #f8fafc)',
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                gap: 12,
                               }}
                             >
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  marginBottom: 10,
-                                  gap: 8,
-                                }}
-                              >
-                                <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
-                                  {field.label} {field.required && <span style={{ color: '#ef4444' }}>*</span>}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="ax-btn ax-btn--secondary ax-btn--xs"
-                                  onClick={() => updateItems([...items, ''])}
+                              {items.map((itemVal, idx) => (
+                                <div
+                                  key={idx}
+                                  style={{
+                                    border: fieldErr && idx === 0
+                                      ? '1px dashed #ef4444'
+                                      : '1px dashed var(--ax-border, #cbd5e1)',
+                                    borderRadius: 8,
+                                    padding: '10px 12px',
+                                    background: 'var(--ax-bg-surface, #ffffff)',
+                                  }}
                                 >
-                                  + Add {field.label}
-                                </button>
-                              </div>
-                              <div
-                                style={{
-                                  display: 'grid',
-                                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                                  gap: 10,
-                                }}
-                              >
-                                {items.map((itemVal, idx) => (
-                                  <div key={idx} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                  <label
+                                    htmlFor={idx === 0 ? `mp-${field.name}` : `mp-${field.name}-${idx}`}
+                                    style={{
+                                      display: 'block',
+                                      fontSize: 12,
+                                      fontWeight: 600,
+                                      color: 'var(--ax-text-strong, #1e293b)',
+                                      marginBottom: 6,
+                                    }}
+                                  >
+                                    {field.label} {idx + 1}
+                                    {idx === 0 && field.required && <span style={{ color: '#ef4444' }}> *</span>}
+                                  </label>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                     <input
+                                      id={idx === 0 ? `mp-${field.name}` : `mp-${field.name}-${idx}`}
                                       type="text"
-                                      className="ax-input"
-                                      placeholder={field.placeholder || `${field.label} ${idx + 1}`}
+                                      className={`ax-input${fieldErr && idx === 0 ? ' ax-input--error' : ''}`}
+                                      style={{ flex: 1, minWidth: 0, height: 38 }}
+                                      placeholder={field.placeholder || `Enter ${field.label}`}
                                       value={itemVal}
                                       onChange={(e) => {
                                         const next = [...items];
@@ -959,19 +954,52 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                                         updateItems(next);
                                       }}
                                     />
-                                    {items.length > 1 && (
+                                    {idx === 0 ? (
                                       <button
                                         type="button"
-                                        className="ax-btn ax-btn--danger ax-btn--xs"
+                                        className="ax-btn ax-btn--secondary"
+                                        style={{
+                                          height: 38,
+                                          width: 38,
+                                          padding: 0,
+                                          flexShrink: 0,
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          fontSize: 18,
+                                          fontWeight: 600,
+                                        }}
+                                        onClick={() => updateItems([...items, ''])}
+                                        title={`Add ${field.label}`}
+                                        aria-label={`Add ${field.label}`}
+                                      >
+                                        +
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="ax-btn ax-btn--secondary"
+                                        style={{
+                                          height: 38,
+                                          width: 38,
+                                          padding: 0,
+                                          flexShrink: 0,
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          fontSize: 18,
+                                          fontWeight: 600,
+                                        }}
                                         onClick={() => updateItems(items.filter((_, i) => i !== idx))}
                                         title="Remove"
+                                        aria-label={`Remove ${field.label} ${idx + 1}`}
                                       >
-                                        ✕
+                                        −
                                       </button>
                                     )}
                                   </div>
-                                ))}
-                              </div>
+                                </div>
+                              ))}
                             </div>
                             {fieldErr && (
                               <span className="ax-float__error" role="alert">

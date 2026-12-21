@@ -378,9 +378,9 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'up.swp.kc.view', title: 'View Data', to: '/main-portal/up/swp/kusum-c/view' },
               { id: 'up.swp.kc.import', title: 'Import Data', to: '/main-portal/up/swp/kusum-c/import' },
               { id: 'up.swp.kc.filter', title: 'Filter Data', to: '/main-portal/up/swp/kusum-c/filter' },
+              { id: 'up.swp.p3', title: 'Phase 3 Data', to: '/main-portal/up/swp/phase-3-data' },
             ],
           },
-          { id: 'up.swp.p3', title: 'Phase 3 Data', to: '/main-portal/up/swp/phase-3-data' },
         ],
       },
       {

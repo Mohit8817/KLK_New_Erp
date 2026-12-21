@@ -2905,7 +2905,15 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                     }}
                   />
                 </Suspense>
-                <ul className="ax-list ax-list--compact" style={{ marginTop: 'var(--ax-space-3)' }}>
+                <ul
+                  className="ax-list ax-list--compact"
+                  style={{
+                    marginTop: 'var(--ax-space-3)',
+                    ...((cfgDonutSegments?.length ?? 0) > 4
+                      ? { maxHeight: '220px', overflowY: 'auto', paddingRight: '4px' }
+                      : {}),
+                  }}
+                >
                   {(cfgDonutSegments
                     ? cfgDonutSegments
                     : isMaharashtraSwp
