@@ -171,7 +171,12 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
             } else if (f.optionsKey && optionsSource && !Array.isArray(optionsSource)) {
               const rawOpts =
                 optionsSource[f.optionsKey] ??
-                (f.optionsKey === 'vendors' ? optionsSource.vendor : f.optionsKey === 'vendor' ? optionsSource.vendors : undefined);
+                initData?.[f.optionsKey] ??
+                (f.optionsKey === 'vendors'
+                  ? optionsSource.vendor ?? initData?.vendor
+                  : f.optionsKey === 'vendor'
+                    ? optionsSource.vendors ?? initData?.vendors
+                    : undefined);
               if (rawOpts) {
                 optsMap[f.name] = normalizeOptions(rawOpts, f.optionValueKey, f.optionLabelKey);
               }
@@ -185,6 +190,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
           const record =
             initData.record ||
             initData.item ||
+            initData.srt70mw ||
             initData.kashmir ||
             initData.jammu ||
             initData.srt ||
@@ -234,6 +240,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                   doc_hoc_photo_date: 'photo_date',
                   mt_date: 'material_dispatch_date',
                   c_payment__date: 'c_payment_date',
+                  claim_invoice: 'inst_claim_invoice',
                 };
                 const altKey = aliasMap[f.name] || (f.name === 'pincode' ? 'pin' : '');
                 if (altKey && record[altKey] !== undefined) rawVal = record[altKey];
@@ -243,13 +250,25 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                 const fileOrUrl = rawVal || record[`${f.name}_url`];
                 if (fileOrUrl) existingFiles[f.name] = String(fileOrUrl).split('/').pop();
               } else if (f.type === 'repeater') {
-                const listSource = rawVal ?? record.jammu_modulee ?? record.modules;
+                let listSource = rawVal ?? record.jammu_modulee ?? record.modules;
+                if (typeof listSource === 'string') {
+                  const trimmed = listSource.trim();
+                  if (trimmed.startsWith('[')) {
+                    try {
+                      listSource = JSON.parse(trimmed);
+                    } catch {
+                      listSource = trimmed ? [trimmed] : [];
+                    }
+                  } else {
+                    listSource = trimmed ? trimmed.split(',').map((s) => s.trim()).filter(Boolean) : [];
+                  }
+                }
                 if (Array.isArray(listSource) && listSource.length > 0) {
                   const mapped = listSource
                     .map((item: any) =>
                       typeof item === 'string'
                         ? item
-                        : String(item?.sr_no ?? item?.serial_no ?? item?.module_no ?? item?.value ?? '')
+                        : String(item?.sr_no ?? item?.serial_no ?? item?.module_no ?? item?.panel_no ?? item?.value ?? '')
                     )
                     .map((s: string) => s.trim())
                     .filter(Boolean);

@@ -738,6 +738,327 @@ const dInr = (v: unknown) => {
   return `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 };
 
+const makeUpGridCols = (
+  labelHeader: string,
+  getLabel: (r: Record<string, any>) => string,
+  pending: boolean
+) => [
+  { key: 'group', header: labelHeader, bold: true, getValue: getLabel },
+  { key: 'total_target', header: 'Total Target', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.total_target ?? r.site_count ?? r.total_sites ?? r.total) },
+  { key: 'capacity', header: 'Capacity (In KW)', numeric: true, getValue: (r: Record<string, any>) => dNum(r.capacity ?? r.total_capacity ?? r.sanction_load ?? r.kw) },
+  {
+    key: 'supply',
+    header: pending ? 'Total Supply Pending' : 'Total supply',
+    numeric: true,
+    getValue: (r: Record<string, any>) =>
+      dNum(
+        pending
+          ? r.supply_pending ?? r.supply_not_done ?? r.not_supplied ?? r.material_pending
+          : r.supply_done ?? r.supplied ?? r.total_supply ?? r.material_done
+      ),
+  },
+  {
+    key: 'install',
+    header: pending ? 'Total Installation Pending' : 'Total Installed',
+    numeric: true,
+    getValue: (r: Record<string, any>) =>
+      dNum(
+        pending
+          ? r.install_pending ?? r.installation_not_done ?? r.not_installed ?? r.inst_pending
+          : r.installation_done ?? r.installed ?? r.total_installed ?? r.inst_complete
+      ),
+  },
+  {
+    key: 'pay_85',
+    header: pending ? '85% Payment Recieved Pending' : '85% Payment Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) =>
+      dNum(
+        pending
+          ? r.pay_not_85 ?? r.not_pay85 ?? r.payment_85_pending ?? r.pay85_pending
+          : r.pay_85 ?? r.pay85 ?? r.payment_85 ?? r.payment_85_done
+      ),
+  },
+  {
+    key: 'amc1',
+    header: pending ? 'AMC 1st Pending' : 'AMC 1st Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc1_pending ?? r.amc_not_1 ?? r.amc_not_1st : r.amc1_done ?? r.amc1 ?? r.amc_1st),
+  },
+  {
+    key: 'amc2',
+    header: pending ? 'AMC 2nd Pending' : 'AMC 2nd Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc2_pending ?? r.amc_not_2 ?? r.amc_not_2nd : r.amc2_done ?? r.amc2 ?? r.amc_2nd),
+  },
+  {
+    key: 'amc3',
+    header: pending ? 'AMC 3rd Pending' : 'AMC 3rd Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc3_pending ?? r.amc_not_3 ?? r.amc_not_3rd : r.amc3_done ?? r.amc3 ?? r.amc_3rd),
+  },
+  {
+    key: 'amc4',
+    header: pending ? 'AMC 4th Pending' : 'AMC 4th Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc4_pending ?? r.amc_not_4 ?? r.amc_not_4th : r.amc4_done ?? r.amc4 ?? r.amc_4th),
+  },
+  {
+    key: 'amc5',
+    header: pending ? 'AMC 5th Pending' : 'AMC 5th Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc5_pending ?? r.amc_not_5 ?? r.amc_not_5th : r.amc5_done ?? r.amc5 ?? r.amc_5th),
+  },
+];
+
+const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => ({
+  totalKey: 'site_count',
+  doneKey: 'installation_done',
+  pendingKey: 'installation_not_done',
+  kpis: [
+    {
+      key: 'total_sites',
+      label: 'Total Allocated Target Sites (Capacity)',
+      tone: 'accent' as const,
+      getValue: (_p: Record<string, any>, m: Record<string, any>) =>
+        `${dNum(m.total_sites ?? m.site_count ?? m.total_target)} (${dNum(m.total_capacity ?? m.capacity ?? m.sanction_load)} KW)`,
+      getSub: () => 'Total Sites',
+      route: viewRoute,
+    },
+    {
+      key: 'material_supply',
+      label: 'Material Supply Status',
+      tone: 'cyan' as const,
+      getValue: (_p: Record<string, any>, m: Record<string, any>) =>
+        `${dNum(m.supplied ?? m.supply_done)} (${dNum(m.supplied_kw ?? m.supply_done_kw)} KW) / ${dNum(m.not_supplied ?? m.supply_not_done)} (${dNum(m.not_supplied_kw ?? m.supply_not_done_kw)} KW)`,
+      getSub: () => 'Material Supplied / Material Pending',
+      statusKey: 'supplied',
+    },
+    {
+      key: 'installation_status',
+      label: 'Installation Status',
+      tone: 'emerald' as const,
+      getValue: (_p: Record<string, any>, m: Record<string, any>) =>
+        `${dNum(m.installed ?? m.installation_done)} (${dNum(m.installed_kw ?? m.installation_done_kw)} KW) / ${dNum(m.not_installed ?? m.installation_not_done)} (${dNum(m.not_installed_kw ?? m.installation_not_done_kw)} KW)`,
+      getSub: () => 'Total Installed / Pending',
+      statusKey: 'installation-done',
+    },
+    {
+      key: 'payment_85',
+      label: '85% Payment Status',
+      tone: 'violet' as const,
+      getValue: (_p: Record<string, any>, m: Record<string, any>) =>
+        `${dNum(m.pay85 ?? m.pay_85 ?? m.payment_85)} (${dNum(m.pay85_kw ?? m.pay_85_kw)} KW) / ${dNum(m.not_pay85 ?? m.pay_not_85 ?? m.payment_not_85)} (${dNum(m.not_pay85_kw ?? m.pay_not_85_kw)} KW)`,
+      getSub: () => '85% Payment Received / Payment Pending',
+      statusKey: 'payment-85',
+    },
+    {
+      key: 'amc_done',
+      label: 'AMC Done',
+      tone: 'emerald' as const,
+      getValue: (_p: Record<string, any>, m: Record<string, any>) =>
+        `${dNum(m.amc1_done ?? m.amc1)} / ${dNum(m.amc2_done ?? m.amc2)} / ${dNum(m.amc3_done ?? m.amc3)} / ${dNum(m.amc4_done ?? m.amc4)} / ${dNum(m.amc5_done ?? m.amc5)}`,
+      getSub: () => '1 / 2 / 3 / 4 / 5',
+      statusKey: 'amc-1st-6',
+    },
+    {
+      key: 'amc_pending',
+      label: 'AMC Pending',
+      tone: 'amber' as const,
+      getValue: (_p: Record<string, any>, m: Record<string, any>) =>
+        `${dNum(m.amc1_pending ?? m.amc_not_1)} / ${dNum(m.amc2_pending ?? m.amc_not_2)} / ${dNum(m.amc3_pending ?? m.amc_not_3)} / ${dNum(m.amc4_pending ?? m.amc_not_4)} / ${dNum(m.amc5_pending ?? m.amc_not_5)}`,
+      getSub: () => '1 / 2 / 3 / 4 / 5',
+      statusKey: 'amc-not-1st-6',
+    },
+  ],
+  charts: [
+    {
+      key: `${kind}-bar`,
+      type: 'bar' as const,
+      title: 'District Wise Progress',
+      dataKey: 'districtwise',
+      getLabel: (r: Record<string, any>) => String(r.district ?? ''),
+      series: [
+        { key: 'total_target', label: 'Total Target', color: '#2559bf', getValue: (r: Record<string, any>) => dNum(r.total_target ?? r.site_count ?? r.total) },
+        { key: 'supply_done', label: 'Total Supply', color: '#06b6d4', getValue: (r: Record<string, any>) => dNum(r.supply_done ?? r.supplied) },
+        { key: 'installation_done', label: 'Total Installed', color: '#10b981', getValue: (r: Record<string, any>) => dNum(r.installation_done ?? r.installed) },
+        { key: 'pay_85', label: '85% Payment', color: '#7c3aed', getValue: (r: Record<string, any>) => dNum(r.pay_85 ?? r.pay85) },
+      ],
+    },
+    {
+      key: `${kind}-donut`,
+      type: 'donut' as const,
+      title: 'Execution & Payment Distribution',
+      centerLabel: 'Target Sites',
+      getCenterValue: (_p: Record<string, any>, m: Record<string, any>) => dNum(m.total_sites ?? m.site_count ?? m.total_target),
+      segments: [
+        { label: 'Material Supplied', color: '#06b6d4', getValue: (_p: Record<string, any>, m: Record<string, any>) => dNum(m.supplied ?? m.supply_done) },
+        { label: 'Material Pending', color: '#f59e0b', getValue: (_p: Record<string, any>, m: Record<string, any>) => dNum(m.not_supplied ?? m.supply_not_done) },
+        { label: 'Total Installed', color: '#10b981', getValue: (_p: Record<string, any>, m: Record<string, any>) => dNum(m.installed ?? m.installation_done) },
+        { label: 'Install Pending', color: '#ef4444', getValue: (_p: Record<string, any>, m: Record<string, any>) => dNum(m.not_installed ?? m.installation_not_done) },
+        { label: '85% Pay Received', color: '#7c3aed', getValue: (_p: Record<string, any>, m: Record<string, any>) => dNum(m.pay85 ?? m.pay_85 ?? m.payment_85) },
+        { label: '85% Pay Pending', color: '#ec4899', getValue: (_p: Record<string, any>, m: Record<string, any>) => dNum(m.not_pay85 ?? m.pay_not_85 ?? m.payment_not_85) },
+      ],
+    },
+  ],
+  tableSections: [
+    {
+      id: `up-${kind}-district-progress`,
+      eyebrow: 'District Wise Progress',
+      searchPlaceholder: 'Search district…',
+      tabs: [
+        {
+          key: 'district_progress',
+          label: 'District Wise Progress',
+          title: 'District Wise Progress',
+          dataKey: 'districtwise',
+          fallbackDataKey: 'districts',
+          columns: makeUpGridCols('District', (r) => String(r.district || 'NA'), false),
+        },
+      ],
+    },
+    {
+      id: `up-${kind}-district-pendences`,
+      eyebrow: 'District Wise Pendences',
+      searchPlaceholder: 'Search district…',
+      tabs: [
+        {
+          key: 'district_pendences',
+          label: 'District Wise Pendences',
+          title: 'District Wise Pendences',
+          dataKey: 'districtwise',
+          fallbackDataKey: 'districts',
+          columns: makeUpGridCols('District', (r) => String(r.district || 'NA'), true),
+        },
+      ],
+    },
+    {
+      id: `up-${kind}-volume-progress`,
+      eyebrow: 'Volume Wise Progress',
+      searchPlaceholder: 'Search volume…',
+      tabs: [
+        {
+          key: 'volume_progress',
+          label: 'Volume Wise Progress',
+          title: 'Volume Wise Progress',
+          dataKey: 'volumewise',
+          fallbackDataKey: 'volumes',
+          columns: makeUpGridCols('Volume', (r) => String(r.volume ?? r.vol ?? 'NA'), false),
+        },
+      ],
+    },
+    {
+      id: `up-${kind}-volume-pendences`,
+      eyebrow: 'Volume Wise Pendences',
+      searchPlaceholder: 'Search volume…',
+      tabs: [
+        {
+          key: 'volume_pendences',
+          label: 'Volume Wise Pendences',
+          title: 'Volume Wise Pendences',
+          dataKey: 'volumewise',
+          fallbackDataKey: 'volumes',
+          columns: makeUpGridCols('Volume', (r) => String(r.volume ?? r.vol ?? 'NA'), true),
+        },
+      ],
+    },
+  ],
+});
+
+const makeUpPowerpackCols = (pending: boolean) => [
+  { key: 'district', header: 'District', bold: true, getValue: (r: Record<string, any>) => String(r.district || 'Unknown') },
+  { key: 'total_target', header: 'Total Target', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.total_target ?? r.site_count ?? r.total) },
+  {
+    key: 'supply',
+    header: pending ? 'Total Supply Pending' : 'Total supply',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.supply_pending ?? r.supply_not_done ?? r.not_supplied : r.supply_done ?? r.supplied),
+  },
+  {
+    key: 'install',
+    header: pending ? 'Total Installation Pending' : 'Total Installed',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.install_pending ?? r.installation_not_done ?? r.not_installed : r.installation_done ?? r.installed),
+  },
+  {
+    key: 'inspect',
+    header: pending ? 'Total Inspect Pending' : 'Total Inspect',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.inspection_pending ?? r.inspection_not_done : r.inspection_done ?? r.inspect_done),
+  },
+  {
+    key: 'pay_85',
+    header: pending ? '85% Payment Recieved Pending' : '85% Payment Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.pay_not_85 ?? r.not_pay85 : r.pay_85 ?? r.pay85),
+  },
+  {
+    key: 'amc1',
+    header: pending ? 'AMC 1st Payment Pending' : 'AMC 1st Payment Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc1_pending ?? r.amc_not_1 : r.amc1_done ?? r.amc1),
+  },
+  {
+    key: 'amc2',
+    header: pending ? 'AMC 2nd Payment Pending' : 'AMC 2nd Payment Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc2_pending ?? r.amc_not_2 : r.amc2_done ?? r.amc2),
+  },
+  {
+    key: 'amc3',
+    header: pending ? 'AMC 3rd Payment Pending' : 'AMC 3rd Payment Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc3_pending ?? r.amc_not_3 : r.amc3_done ?? r.amc3),
+  },
+  {
+    key: 'amc4',
+    header: pending ? 'AMC 4th Payment Pending' : 'AMC 4th Payment Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc4_pending ?? r.amc_not_4 : r.amc4_done ?? r.amc4),
+  },
+  {
+    key: 'amc5',
+    header: pending ? 'AMC 5th Payment Pending' : 'AMC 5th Payment Recieved',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc5_pending ?? r.amc_not_5 : r.amc5_done ?? r.amc5),
+  },
+  {
+    key: 'amc_visit',
+    header: pending ? 'AMC Pending' : 'AMC Visit',
+    numeric: true,
+    getValue: (r: Record<string, any>) => dNum(pending ? r.amc_pending : r.amc_visit),
+  },
+];
+
+const makeUpSsl18wCols = (labelHeader: string, getLabel: (r: Record<string, any>) => string) => [
+  { key: 'group', header: labelHeader, bold: true, getValue: getLabel },
+  { key: 'total', header: 'Total', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.total ?? r.site_count ?? r.total_lights) },
+  { key: 'wo_received', header: 'WO Received', numeric: true, getValue: (r: Record<string, any>) => dNum(r.wo_received ?? r.wo_done) },
+  { key: 'wo_pending', header: 'WO Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.wo_pending) },
+  { key: 'material_supplied', header: 'Material Supplied', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_supplied ?? r.supply_done) },
+  { key: 'material_pending', header: 'Material Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_pending ?? r.supply_not_done) },
+  { key: 'material_inspection', header: 'Material Inspection', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_inspection) },
+  { key: 'material_inspection_pending', header: 'Material Inspection Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.material_inspection_pending) },
+  { key: 'installed', header: 'Installed', numeric: true, getValue: (r: Record<string, any>) => dNum(r.installed ?? r.installation_done ?? r.inst_complete) },
+  { key: 'pending', header: 'Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.pending ?? r.installation_not_done ?? r.inst_pending) },
+  { key: 'installation_inspection', header: 'Installation Inspection', numeric: true, getValue: (r: Record<string, any>) => dNum(r.installation_inspection ?? r.inspection_done) },
+  { key: 'installation_inspection_pending', header: 'Installation Inspection Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.installation_inspection_pending ?? r.inspection_pending) },
+  { key: 'bill_submit85', header: '85% Bill Submmited', numeric: true, getValue: (r: Record<string, any>) => dNum(r.bill_submit85 ?? r.bill_85_submitted) },
+  { key: 'bill_submit85_pending', header: '85% Bill Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.bill_submit85_pending ?? r.bill_85_pending) },
+  { key: 'payment_85', header: '85% Payment Complete', numeric: true, getValue: (r: Record<string, any>) => dNum(r.payment_85 ?? r.pay_85) },
+  { key: 'payment_85_pending', header: '85% Payment Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.payment_85_pending ?? r.pay_not_85) },
+  { key: 'amc1', header: 'AMC 1 Complete', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc1 ?? r.amc1_done) },
+  { key: 'amc1_pending', header: 'AMC 1 Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc1_pending) },
+  { key: 'amc2', header: 'AMC 2 Complete', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc2 ?? r.amc2_done) },
+  { key: 'amc2_pending', header: 'AMC 2 Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc2_pending) },
+  { key: 'amc3', header: 'AMC 3 Complete', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc3 ?? r.amc3_done) },
+  { key: 'amc3_pending', header: 'AMC 3 Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc3_pending) },
+  { key: 'amc4', header: 'AMC 4 Complete', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc4 ?? r.amc4_done) },
+  { key: 'amc4_pending', header: 'AMC 4 Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc4_pending) },
+  { key: 'amc5', header: 'AMC 5 Complete', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc5 ?? r.amc5_done) },
+  { key: 'amc5_pending', header: 'AMC 5 Pending', numeric: true, getValue: (r: Record<string, any>) => dNum(r.amc5_pending) },
+];
+
 const makeUpSslCols = (pending: boolean) => [
   { key: 'district', header: 'District', bold: true, getValue: (r: Record<string, any>) => String(r.district || 'Unknown') },
   { key: 'site_count', header: 'Total Target', numeric: true, accent: true, getValue: (r: Record<string, any>) => dNum(r.site_count) },
@@ -856,6 +1177,39 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
         { key: 'pay_not_85', label: '85% Pay Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.pay_not_85), getSub: () => '85% payment awaiting' },
         { key: 'amc_visit', label: 'AMC Visits Done', tone: 'emerald', unit: 'Sites', getValue: (_p, m) => dNum(m.amc_visit), getSub: (_p, m) => `${dNum(m.amc_pending)} pending` },
         { key: 'amc_pending', label: 'AMC Visits Pending', tone: 'amber', unit: 'Sites', getValue: (_p, m) => dNum(m.amc_pending), getSub: () => 'AMC visits awaiting' },
+      ],
+      charts: [
+        {
+          key: 'up-ssl-bar',
+          type: 'bar',
+          title: 'District Wise Progress',
+          dataKey: 'districts',
+          getLabel: (r) => String(r.district ?? ''),
+          series: [
+            { key: 'site_count', label: 'Total Target', color: '#2559bf' },
+            { key: 'supply_done', label: 'Material Supplied', color: '#06b6d4' },
+            { key: 'installation_done', label: 'Installed Sites', color: '#10b981' },
+          ],
+        },
+        {
+          key: 'up-ssl-donut',
+          type: 'donut',
+          title: '9-Site Status Breakdown',
+          subtitle: 'All 9 UP SSL site metrics in pie view',
+          centerLabel: 'Total Target',
+          getCenterValue: (_p, m) => dNum(m.site_count),
+          segments: [
+            { label: 'Total Target', color: '#2559bf', getValue: (_p, m) => dNum(m.site_count), statusKey: 'total' },
+            { label: 'Material Supplied', color: '#06b6d4', getValue: (_p, m) => dNum(m.supply_done), statusKey: 'supplied' },
+            { label: 'Supply Pending', color: '#f59e0b', getValue: (_p, m) => dNum(m.supply_not_done), statusKey: 'not-supplied' },
+            { label: 'Installed Sites', color: '#10b981', getValue: (_p, m) => dNum(m.installation_done), statusKey: 'installation-done' },
+            { label: 'Install Pending', color: '#ef4444', getValue: (_p, m) => dNum(m.installation_not_done), statusKey: 'installation-not-done' },
+            { label: '85% Pay Received', color: '#7c3aed', getValue: (_p, m) => dNum(m.pay_85), statusKey: 'payment-85' },
+            { label: '85% Pay Pending', color: '#fb923c', getValue: (_p, m) => dNum(m.pay_not_85), statusKey: 'payment-not-85' },
+            { label: 'AMC Visits Done', color: '#14b8a6', getValue: (_p, m) => dNum(m.amc_visit), statusKey: 'amc-visit' },
+            { label: 'AMC Visits Pending', color: '#64748b', getValue: (_p, m) => dNum(m.amc_pending), statusKey: 'amc-pending' },
+          ],
+        },
       ],
       tableSections: [
         {
@@ -1285,6 +1639,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add Ongrid', to: '/main-portal/up/srt/ongrid/add', tone: 'primary' },
       { label: 'View Ongrid', to: '/main-portal/up/srt/ongrid/view', tone: 'secondary' },
     ],
+    dashboard: makeUpGridDashboard('ongrid', '/main-portal/up/srt/ongrid/view'),
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
   'up.dashboard.offgrid': {
@@ -1302,6 +1657,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add Offgrid', to: '/main-portal/up/srt/offgrid/add', tone: 'primary' },
       { label: 'View Offgrid', to: '/main-portal/up/srt/offgrid/view', tone: 'secondary' },
     ],
+    dashboard: makeUpGridDashboard('offgrid', '/main-portal/up/srt/offgrid/view'),
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
   'up.dashboard.powerpack': {
@@ -1319,6 +1675,69 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add Power Pack', to: '/main-portal/up/srt/power-pack/add', tone: 'primary' },
       { label: 'View Power Pack', to: '/main-portal/up/srt/power-pack/view', tone: 'secondary' },
     ],
+    dashboard: {
+      totalKey: 'site_count',
+      doneKey: 'installation_done',
+      pendingKey: 'installation_not_done',
+      kpis: [
+        { key: 'total_sites', label: 'Total Allocated Target', tone: 'accent', unit: 'Total Sites', getValue: (_p, m) => dNum(m.total_sites ?? m.site_count ?? m.total_target), getSub: () => 'Total Sites', route: '/main-portal/up/srt/power-pack/view' },
+        { key: 'material_supply', label: 'Material Supply Status', tone: 'cyan', getValue: (_p, m) => `${dNum(m.supplied ?? m.supply_done)} / ${dNum(m.not_supplied ?? m.supply_not_done)}`, getSub: () => 'Supplied / Pending', statusKey: 'supplied' },
+        { key: 'total_installation', label: 'Total Installation', tone: 'emerald', getValue: (_p, m) => `${dNum(m.installed ?? m.installation_done)} / ${dNum(m.not_installed ?? m.installation_not_done)}`, getSub: () => 'Installed / Pending', statusKey: 'installation-done' },
+        { key: 'inspection_status', label: 'Inspection Status', tone: 'violet', getValue: (_p, m) => `${dNum(m.inspection_done ?? m.inspect_done)} / ${dNum(m.inspection_pending ?? m.inspection_not_done)}`, getSub: () => 'Done / Pending', statusKey: 'inspection-done' },
+        { key: 'payment_85', label: '85 Percent Payment', tone: 'emerald', getValue: (_p, m) => `${dNum(m.pay85 ?? m.pay_85 ?? m.payment_85)} / ${dNum(m.not_pay85 ?? m.pay_not_85 ?? m.payment_not_85)}`, getSub: () => 'Received / Pending', statusKey: 'payment-85' },
+        { key: 'amc_visit', label: 'AMC Visit Status', tone: 'cyan', getValue: (_p, m) => `${dNum(m.amc_visit)} / ${dNum(m.amc_pending)}`, getSub: () => 'Done / Pending', statusKey: 'amc-visit' },
+        { key: 'amc_done', label: 'AMC Payment Done', tone: 'emerald', getValue: (_p, m) => `${dNum(m.amc1_done ?? m.amc1)} / ${dNum(m.amc2_done ?? m.amc2)} / ${dNum(m.amc3_done ?? m.amc3)} / ${dNum(m.amc4_done ?? m.amc4)} / ${dNum(m.amc5_done ?? m.amc5)}`, getSub: () => '1 / 2 / 3 / 4 / 5', statusKey: 'amc-1st-6' },
+        { key: 'amc_pending_pay', label: 'AMC Payment Pending', tone: 'amber', getValue: (_p, m) => `${dNum(m.amc1_pending ?? m.amc_not_1)} / ${dNum(m.amc2_pending ?? m.amc_not_2)} / ${dNum(m.amc3_pending ?? m.amc_not_3)} / ${dNum(m.amc4_pending ?? m.amc_not_4)} / ${dNum(m.amc5_pending ?? m.amc_not_5)}`, getSub: () => '1 / 2 / 3 / 4 / 5', statusKey: 'amc-not-1st-6' },
+      ],
+      charts: [
+        {
+          key: 'powerpack-bar',
+          type: 'bar',
+          title: 'District Wise Progress',
+          dataKey: 'districtwise',
+          getLabel: (r) => String(r.district ?? ''),
+          series: [
+            { key: 'total_target', label: 'Total Target', color: '#2559bf', getValue: (r) => dNum(r.total_target ?? r.site_count ?? r.total) },
+            { key: 'supply_done', label: 'Total Supply', color: '#06b6d4', getValue: (r) => dNum(r.supply_done ?? r.supplied) },
+            { key: 'installation_done', label: 'Total Installed', color: '#10b981', getValue: (r) => dNum(r.installation_done ?? r.installed) },
+            { key: 'pay_85', label: '85% Payment', color: '#7c3aed', getValue: (r) => dNum(r.pay_85 ?? r.pay85) },
+          ],
+        },
+        {
+          key: 'powerpack-donut',
+          type: 'donut',
+          title: 'Power Pack Execution Split',
+          centerLabel: 'Target Sites',
+          getCenterValue: (_p, m) => dNum(m.total_sites ?? m.site_count ?? m.total_target),
+          segments: [
+            { label: 'Material Supplied', color: '#06b6d4', getValue: (_p, m) => dNum(m.supplied ?? m.supply_done) },
+            { label: 'Total Installed', color: '#10b981', getValue: (_p, m) => dNum(m.installed ?? m.installation_done) },
+            { label: 'Inspection Done', color: '#7c3aed', getValue: (_p, m) => dNum(m.inspection_done ?? m.inspect_done) },
+            { label: '85% Pay Received', color: '#2559bf', getValue: (_p, m) => dNum(m.pay85 ?? m.pay_85 ?? m.payment_85) },
+            { label: 'AMC Visit Done', color: '#14b8a6', getValue: (_p, m) => dNum(m.amc_visit) },
+            { label: 'AMC Pending', color: '#f59e0b', getValue: (_p, m) => dNum(m.amc_pending) },
+          ],
+        },
+      ],
+      tableSections: [
+        {
+          id: 'up-powerpack-district-progress',
+          eyebrow: 'District Wise Progress',
+          searchPlaceholder: 'Search district…',
+          tabs: [
+            { key: 'district_progress', label: 'District Wise Progress', title: 'District Wise Progress', dataKey: 'districtwise', fallbackDataKey: 'districts', columns: makeUpPowerpackCols(false) },
+          ],
+        },
+        {
+          id: 'up-powerpack-district-pendences',
+          eyebrow: 'District Wise Pendences',
+          searchPlaceholder: 'Search district…',
+          tabs: [
+            { key: 'district_pendences', label: 'District Wise Pendences', title: 'District Wise Pendences', dataKey: 'districtwise', fallbackDataKey: 'districts', columns: makeUpPowerpackCols(true) },
+          ],
+        },
+      ],
+    },
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
   'up.dashboard.ssl-18w': {
@@ -1336,6 +1755,87 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       { label: '+ Add SSL 18W', to: '/main-portal/up/ssl-18w/add', tone: 'primary' },
       { label: 'View SSL 18W', to: '/main-portal/up/ssl-18w/view', tone: 'secondary' },
     ],
+    dashboard: {
+      totalKey: 'total_lights',
+      doneKey: 'installed',
+      pendingKey: 'pending',
+      kpis: [
+        { key: 'total_lights', label: 'Total Lights', tone: 'accent', unit: 'Active Light', getValue: (_p, m) => dNum(m.total_lights ?? m.site_count ?? m.total), getSub: () => 'Active Light', route: '/main-portal/up/ssl-18w/view' },
+        { key: 'wo_status', label: 'WO Status', tone: 'cyan', getValue: (_p, m) => `${dNum(m.wo_received ?? m.wo_done)} / ${dNum(m.wo_pending)}`, getSub: () => 'WO Received / WO Pending', statusKey: 'wo-received' },
+        { key: 'material_supply', label: 'Material Supply', tone: 'emerald', getValue: (_p, m) => `${dNum(m.material_supplied ?? m.supply_done)} / ${dNum(m.material_pending ?? m.supply_not_done)}`, getSub: () => 'Supplied / Pending', statusKey: 'material-supplied' },
+        { key: 'material_inspection', label: 'Material Inspection', tone: 'violet', getValue: (_p, m) => `${dNum(m.material_inspection)} / ${dNum(m.material_inspection_pending)}`, getSub: () => 'Done / Pending', statusKey: 'material-inspection' },
+        { key: 'installation', label: 'Installation', tone: 'emerald', getValue: (_p, m) => `${dNum(m.installed ?? m.installation_done)} / ${dNum(m.pending ?? m.installation_not_done)}`, getSub: () => 'Installed / Pending', statusKey: 'installed' },
+        { key: 'install_inspection', label: 'Install Inspection', tone: 'cyan', getValue: (_p, m) => `${dNum(m.installation_inspection ?? m.inspection_done)} / ${dNum(m.installation_inspection_pending ?? m.inspection_pending)}`, getSub: () => 'Done / Pending', statusKey: 'installation-inspection' },
+        { key: 'bill_85', label: '85 Percent Bill', tone: 'violet', getValue: (_p, m) => `${dNum(m.bill_submit85 ?? m.bill_85_submitted)} / ${dNum(m.bill_submit85_pending ?? m.bill_85_pending)}`, getSub: () => 'Submitted / Pending', statusKey: 'bill-submit85' },
+        { key: 'payment_85', label: '85 Percent Payment', tone: 'emerald', getValue: (_p, m) => `${dNum(m.payment_85 ?? m.pay_85)} / ${dNum(m.payment_85_pending ?? m.pay_not_85)}`, getSub: () => 'Recieved / Pending', statusKey: 'payment-85' },
+        { key: 'amc_done', label: 'AMC Done', tone: 'emerald', getValue: (_p, m) => `${dNum(m.amc1 ?? m.amc1_done)} / ${dNum(m.amc2 ?? m.amc2_done)} / ${dNum(m.amc3 ?? m.amc3_done)} / ${dNum(m.amc4 ?? m.amc4_done)} / ${dNum(m.amc5 ?? m.amc5_done)}`, getSub: () => '1 / 2 / 3 / 4 / 5', statusKey: 'amc1' },
+        { key: 'amc_pending', label: 'AMC Pending', tone: 'amber', getValue: (_p, m) => `${dNum(m.amc1_pending)} / ${dNum(m.amc2_pending)} / ${dNum(m.amc3_pending)} / ${dNum(m.amc4_pending)} / ${dNum(m.amc5_pending)}`, getSub: () => '1 / 2 / 3 / 4 / 5', statusKey: 'amc1-pending' },
+      ],
+      charts: [
+        {
+          key: 'ssl18w-bar',
+          type: 'bar',
+          title: 'District Wise Progress',
+          dataKey: 'districtwise',
+          getLabel: (r) => String(r.district ?? ''),
+          series: [
+            { key: 'total', label: 'Total', color: '#2559bf', getValue: (r) => dNum(r.total ?? r.site_count) },
+            { key: 'wo_received', label: 'WO Received', color: '#06b6d4', getValue: (r) => dNum(r.wo_received ?? r.wo_done) },
+            { key: 'material_supplied', label: 'Supplied', color: '#7c3aed', getValue: (r) => dNum(r.material_supplied ?? r.supply_done) },
+            { key: 'installed', label: 'Installed', color: '#10b981', getValue: (r) => dNum(r.installed ?? r.installation_done) },
+          ],
+        },
+        {
+          key: 'ssl18w-donut',
+          type: 'donut',
+          title: 'SSL 18W Status Distribution',
+          centerLabel: 'Total Lights',
+          getCenterValue: (_p, m) => dNum(m.total_lights ?? m.site_count ?? m.total),
+          segments: [
+            { label: 'WO Received', color: '#2559bf', getValue: (_p, m) => dNum(m.wo_received ?? m.wo_done), statusKey: 'wo-received' },
+            { label: 'Material Supplied', color: '#06b6d4', getValue: (_p, m) => dNum(m.material_supplied ?? m.supply_done), statusKey: 'material-supplied' },
+            { label: 'Material Inspection', color: '#7c3aed', getValue: (_p, m) => dNum(m.material_inspection), statusKey: 'material-inspection' },
+            { label: 'Installed', color: '#10b981', getValue: (_p, m) => dNum(m.installed ?? m.installation_done), statusKey: 'installed' },
+            { label: 'Install Pending', color: '#f59e0b', getValue: (_p, m) => dNum(m.pending ?? m.installation_not_done), statusKey: 'pending' },
+            { label: '85% Payment Done', color: '#14b8a6', getValue: (_p, m) => dNum(m.payment_85 ?? m.pay_85), statusKey: 'payment-85' },
+          ],
+        },
+      ],
+      tableSections: [
+        {
+          id: 'up-ssl18w-district',
+          eyebrow: 'District Breakdown',
+          searchPlaceholder: 'Search district…',
+          tabs: [
+            { key: 'district', label: 'District Wise', title: 'District Wise', dataKey: 'districtwise', fallbackDataKey: 'districts', columns: makeUpSsl18wCols('District', (r) => String(r.district || 'NA')) },
+          ],
+        },
+        {
+          id: 'up-ssl18w-block',
+          eyebrow: 'Block Breakdown',
+          searchPlaceholder: 'Search block…',
+          tabs: [
+            { key: 'block', label: 'Block Wise', title: 'Block Wise', dataKey: 'blockwise', fallbackDataKey: 'blocks', columns: makeUpSsl18wCols('Block', (r) => String(r.block || 'NA')) },
+          ],
+        },
+        {
+          id: 'up-ssl18w-phase',
+          eyebrow: 'Phase Breakdown',
+          searchPlaceholder: 'Search phase…',
+          tabs: [
+            { key: 'phase', label: 'Phase Wise', title: 'Phase Wise', dataKey: 'phasewise', fallbackDataKey: 'phases', columns: makeUpSsl18wCols('Phase', (r) => String(r.phase || 'NA')) },
+          ],
+        },
+        {
+          id: 'up-ssl18w-vendor',
+          eyebrow: 'Vendor Breakdown',
+          searchPlaceholder: 'Search vendor…',
+          tabs: [
+            { key: 'vendor', label: 'Vendor Wise', title: 'Vendor Wise', dataKey: 'vendorwise', fallbackDataKey: 'vendors', columns: makeUpSsl18wCols('Vendor', (r) => String(r.vendor_name ?? r.vendor ?? r.inst_vendor ?? 'NA')) },
+          ],
+        },
+      ],
+    },
     table: { columns: COMMON_PROJECT_COLUMNS },
   },
 

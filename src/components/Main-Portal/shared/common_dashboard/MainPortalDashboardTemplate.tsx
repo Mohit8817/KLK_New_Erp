@@ -546,6 +546,16 @@ function findSummaryObject(raw: any): Record<string, any> {
 export function MainPortalDashboardTemplate({ config }: { config: MainPortalModuleConfig }) {
   const dashConfig = config.dashboard;
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      const mainEl = document.querySelector('.ax-main, main');
+      if (mainEl && typeof (mainEl as HTMLElement).scrollTo === 'function') {
+        (mainEl as HTMLElement).scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      }
+    }
+  }, [config.key]);
   const [rawPayload, setRawPayload] = useState<Record<string, any>>({});
   const [rows, setRows] = useState<MainPortalRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -3468,17 +3478,32 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
         )}
 
         {/* 10. Shared Breakdown Tables (DashboardTableSection / TableTemplate Design) */}
-        {(dashConfig?.tableSections?.length ? dashConfig.tableSections : stateTableSections).map((sec) => (
-          <DashboardTableSection
-            key={sec.id}
-            section={sec}
-            payload={tablePayload}
-            loading={loading}
-            exportBaseName={`${safeBase}_${sec.id}_${stamp}`}
-            selectedDistrict={selectedDistrict}
-            onDrillDown={openDrillDown}
-          />
-        ))}
+        {(() => {
+          const baseTableSections = dashConfig?.tableSections?.length ? dashConfig.tableSections : stateTableSections;
+          const renderedTableSections =
+            config.state === 'up'
+              ? baseTableSections.flatMap((sec) =>
+                  sec.tabs.length > 1
+                    ? sec.tabs.map((tab) => ({
+                        ...sec,
+                        id: `${sec.id}-${tab.key}`,
+                        tabs: [tab],
+                      }))
+                    : [sec]
+                )
+              : baseTableSections;
+          return renderedTableSections.map((sec) => (
+            <DashboardTableSection
+              key={sec.id}
+              section={sec}
+              payload={tablePayload}
+              loading={loading}
+              exportBaseName={`${safeBase}_${sec.id}_${stamp}`}
+              selectedDistrict={selectedDistrict}
+              onDrillDown={openDrillDown}
+            />
+          ));
+        })()}
       </div>
     </div>
   );

@@ -82,6 +82,52 @@ const PAGE_CSS = `
     border-radius: 999px;
     transition: width 0.3s ease;
   }
+  .cd-page .cd-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .cd-page .cd-actions .ax-btn {
+    min-height: 30px;
+    padding-inline: 10px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .cd-page .cd-actions .ax-btn .ax-btn__icon,
+  .cd-page .cd-actions .ax-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .cd-page .cd-actions__dash {
+    color: var(--ax-accent);
+    border-color: color-mix(in oklab, var(--ax-accent) 28%, var(--ax-border));
+    background: color-mix(in oklab, var(--ax-accent) 8%, var(--ax-bg-surface, #fff));
+  }
+  .cd-page .cd-actions__dash:hover {
+    background: color-mix(in oklab, var(--ax-accent) 14%, var(--ax-bg-surface, #fff));
+    border-color: var(--ax-accent);
+  }
+  .cd-page .cd-actions__view {
+    color: var(--ax-text-strong);
+    border-color: var(--ax-border);
+    background: var(--ax-bg-surface, #fff);
+  }
+  .cd-page .cd-actions__view:hover {
+    border-color: color-mix(in oklab, var(--ax-viz-cyan) 45%, var(--ax-border));
+    color: var(--ax-viz-cyan);
+    background: color-mix(in oklab, var(--ax-viz-cyan) 8%, var(--ax-bg-surface, #fff));
+  }
+  .cd-page .cd-dir-table .ax-table__th,
+  .cd-page .cd-dir-table .ax-table__td {
+    vertical-align: middle;
+  }
+  .cd-page .cd-dir-table .ax-table__th:first-child,
+  .cd-page .cd-dir-table .ax-table__td:first-child {
+    width: 64px;
+    text-align: center;
+  }
   @media (max-width: 1100px) {
     .cd-page .ax-col--8, .cd-page .ax-col--6, .cd-page .ax-col--4 { grid-column: span 12; }
     .cd-page .ax-col--3 { grid-column: span 6; }
@@ -107,8 +153,9 @@ const I_PIN = svg(<><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M17.
 const I_MODULES = svg(<><path d="M4 4h6v6h-6z" /><path d="M14 4h6v6h-6z" /><path d="M4 14h6v6h-6z" /><path d="M17 17m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /></>);
 const I_ALERT = svg(<><path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /><path d="M12 17h.01" /></>);
 const I_DONE = svg(<><path d="M7 12l5 5l10 -10" /><path d="M2 12l5 5m5 -5l5 -5" /></>);
-const I_LIST = svg(<><path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" /></>);
 const I_PLUS = svg(<><path d="M12 5v14" /><path d="M5 12h14" /></>);
+const I_EYE = svg(<><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></>);
+const I_LAYOUT = svg(<><path d="M4 4h6v8h-6z" /><path d="M14 4h6v5h-6z" /><path d="M14 13h6v7h-6z" /><path d="M4 16h6v4h-6z" /></>);
 const I_REFRESH = svg(<><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></>);
 
 interface ModuleCountMapping {
@@ -766,18 +813,18 @@ export function ComplaintsDashboard() {
             </div>
           </div>
 
-          <div className="ax-table-wrap">
+          <div className="ax-table-wrap cd-dir-table">
             <table className="ax-table ax-table--hover">
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" style={{ width: 264 }}>Sr. No.</th>
+                  <th className="ax-table__th">Sr. No.</th>
                   <th className="ax-table__th">State</th>
                   <th className="ax-table__th">Category</th>
                   <th className="ax-table__th" style={{ textAlign: 'right' }}>Open</th>
                   <th className="ax-table__th" style={{ textAlign: 'right' }}>Closed</th>
                   <th className="ax-table__th" style={{ textAlign: 'right' }}>Total</th>
-                  <th className="ax-table__th" style={{ width: 150 }}>Resolution</th>
-                  <th className="ax-table__th" style={{ textAlign: 'left', width: 350 , whiteSpace: 'nowrap' }}>Actions</th>
+                  <th className="ax-table__th" style={{ width: 160 }}>Resolution</th>
+                  <th className="ax-table__th" style={{ width: 280 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -829,22 +876,32 @@ export function ComplaintsDashboard() {
                             <span className="ax-num" style={{ fontSize: '11px', fontWeight: 600, minWidth: 38, textAlign: 'right' }}>{resPct}%</span>
                           </div>
                         </td>
-                        <td className="ax-table__td" style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
-                            <Link to={mod.routes.dashboard} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
-                              {I_LIST} Dashboard
+                        <td className="ax-table__td">
+                          <div className="cd-actions" role="group" aria-label={`${mod.stateLabel} ${mod.categoryLabel} actions`}>
+                            <Link
+                              to={mod.routes.dashboard}
+                              className="ax-btn ax-btn--sm cd-actions__dash"
+                              title="Open module dashboard"
+                            >
+                              <span className="ax-btn__icon">{I_LAYOUT}</span>
+                              <span className="ax-btn__label">Dashboard</span>
                             </Link>
-                            <Link to={mod.routes.add} className="ax-btn ax-btn--primary ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
-                              {I_PLUS} Add
+                            <Link
+                              to={mod.routes.add}
+                              className="ax-btn ax-btn--primary ax-btn--sm"
+                              title="Add new complaint"
+                            >
+                              <span className="ax-btn__icon">{I_PLUS}</span>
+                              <span className="ax-btn__label">Add</span>
                             </Link>
-                            <Link to={mod.routes.view} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
-                              View
+                            <Link
+                              to={mod.routes.view}
+                              className="ax-btn ax-btn--sm cd-actions__view"
+                              title="View complaints"
+                            >
+                              <span className="ax-btn__icon">{I_EYE}</span>
+                              <span className="ax-btn__label">View</span>
                             </Link>
-                            {mod.routes.viewAll && (
-                              <Link to={mod.routes.viewAll} className="ax-btn ax-btn--ghost ax-btn--sm" style={{ whiteSpace: 'nowrap' }}>
-                                View All
-                              </Link>
-                            )}
                           </div>
                         </td>
                       </tr>

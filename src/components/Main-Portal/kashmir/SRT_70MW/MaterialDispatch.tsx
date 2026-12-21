@@ -263,9 +263,11 @@ export default function MaterialDispatch() {
               name="site_name"
               label="Site Name"
               required
+              readOnly
               value={siteName}
               onChange={(e) => setSiteName(e.target.value)}
               placeholder="Enter Site Name"
+              style={{ background: 'var(--ax-bg-subtle)', cursor: 'not-allowed' }}
             />
             <FloatingInput
               id="md_dispatch_date"
