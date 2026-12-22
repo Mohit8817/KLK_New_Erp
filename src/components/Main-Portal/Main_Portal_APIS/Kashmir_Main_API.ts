@@ -211,10 +211,19 @@ export const KASHMIR_MAIN_APIS = {
 
   // ── 5. SSL & Amarnath Details ──
   SSL_DETAIL: buildStateModuleApi('kashmir', 'ssl', {
-    formInit: `${KM_BASE}/ssl/add-data`,
-    create: `${KM_BASE}/ssl/store-data`,
-    list: `${KM_BASE}/ssl/view-data`,
-    upload: `${KM_BASE}/ssl/upload-data`,
+    dashboard: `${KM_BASE}/ssl/dashboard`,
+    formInit: undefined,
+    create: `${KM_BASE}/ssl/store`,
+    list: `${KM_BASE}/ssl/view`,
+    editFetch: (id: string) => `${KM_BASE}/ssl/edit?id=${encodeURIComponent(id)}`,
+    update: `${KM_BASE}/ssl/update`,
+    updateMethod: 'POST' as const,
+    upload: `${KM_BASE}/ssl/upload-store`,
+    deleteRecord: (id: string) => `${KM_BASE}/ssl/import-delete?id=${encodeURIComponent(id)}`,
+    actions: {
+      uploadHistory: `${KM_BASE}/ssl/upload`,
+      importDelete: (id: string) => `${KM_BASE}/ssl/import-delete?id=${encodeURIComponent(id)}`,
+    },
   }),
   AMARNATH_DETAIL: buildStateModuleApi('kashmir', 'amarnath/ssl', {
     dashboard: `${KM_BASE}/amarnath/ssl/dashboard`,
@@ -268,6 +277,15 @@ export const KASHMIR_MAIN_APIS = {
       vendorDetails: (vid: string) => `${KM_BASE}/swp/vendor-details?vid=${encodeURIComponent(vid)}`,
     },
   },
+  SWP_SURVEY: buildStateModuleApi('kashmir', 'swp', {
+    formInit: undefined,
+    list: `${KM_BASE}/swp/view-survey`,
+    create: `${KM_BASE}/swp/store-survey`,
+    editFetch: (id: string) => `${KM_BASE}/swp/edit-survey?id=${encodeURIComponent(id)}`,
+    update: `${KM_BASE}/swp/update-survey`,
+    updateMethod: 'POST' as const,
+    upload: `${KM_BASE}/swp/import-survey`,
+  }),
 
   // ── 8. Complaint Detail ──
   SSL_COMPLAINT: buildStateModuleApi('kashmir', 'complaint/ssl', {

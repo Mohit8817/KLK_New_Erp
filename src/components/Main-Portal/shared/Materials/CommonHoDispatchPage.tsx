@@ -33,7 +33,7 @@ const HO_DISPATCH_META: Record<
     sampleHeaders: ['sim_no', 'telecom_operator', 'dispatch_date'],
     sampleFilename: 'ho_sim_dispatch_sample.csv',
     routeKey: 'hoSim',
-    api: COMMON_MATERIALS_API.HO_DISPATCH.SIM,
+    api: COMMON_MATERIALS_API.HO_DISPATCH.SIM_IMPORT,
   },
   panel: {
     title: 'Dispatch Panel No',
@@ -46,7 +46,7 @@ const HO_DISPATCH_META: Record<
     sampleHeaders: ['panel_no', 'make', 'wattage'],
     sampleFilename: 'ho_panel_dispatch_sample.csv',
     routeKey: 'hoPanel',
-    api: COMMON_MATERIALS_API.HO_DISPATCH.PANEL,
+    api: COMMON_MATERIALS_API.HO_DISPATCH.PANEL_IMPORT,
   },
   battery: {
     title: 'Dispatch Battery No',
@@ -59,7 +59,7 @@ const HO_DISPATCH_META: Record<
     sampleHeaders: ['battery_no', 'make', 'capacity'],
     sampleFilename: 'ho_battery_dispatch_sample.csv',
     routeKey: 'hoBattery',
-    api: COMMON_MATERIALS_API.HO_DISPATCH.BATTERY,
+    api: COMMON_MATERIALS_API.HO_DISPATCH.BATTERY_IMPORT,
   },
   imei: {
     title: 'Dispatch IMEI No',
@@ -72,7 +72,7 @@ const HO_DISPATCH_META: Record<
     sampleHeaders: ['imei_no', 'device_model', 'dispatch_date'],
     sampleFilename: 'ho_imei_dispatch_sample.csv',
     routeKey: 'hoImei',
-    api: COMMON_MATERIALS_API.HO_DISPATCH.IMEI,
+    api: COMMON_MATERIALS_API.HO_DISPATCH.IMEI_IMPORT,
   },
 };
 

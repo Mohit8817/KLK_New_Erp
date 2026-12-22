@@ -54,6 +54,9 @@ const KmShlView = lazy(() => import('../components/Main-Portal/kashmir/SHL/SHLDe
 const KmShlUpload = lazy(() => import('../components/Main-Portal/kashmir/SHL/SHLDetail/UploadData'));
 const KmSwpAdd = lazy(() => import('../components/Main-Portal/kashmir/SWP/SWPDetail/AddData'));
 const KmSwpView = lazy(() => import('../components/Main-Portal/kashmir/SWP/SWPDetail/ViewData'));
+const KmSwpSurveyAdd = lazy(() => import('../components/Main-Portal/kashmir/SWP/Survey/AddData'));
+const KmSwpSurveyView = lazy(() => import('../components/Main-Portal/kashmir/SWP/Survey/ViewData'));
+const KmSwpSurveyImport = lazy(() => import('../components/Main-Portal/kashmir/SWP/Survey/UploadData'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN PORTAL: KASHMIR — COMPLAINT DETAIL
@@ -108,6 +111,9 @@ const JmSrt70Upload = lazy(() => import('../components/Main-Portal/jammu/SRT_70M
 const JmSrt70HoImport = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/HoPanelImport'));
 const JmSrt70Dispatch = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/ViewDispatch'));
 const JmSrt70SiteDispatch = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/SiteViewDispatch'));
+const JmSrt70EditDispatch = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/SiteEditDispatch'));
+const JmSrt70AddAmc = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/AddAmc'));
+const JmSrt70ViewAmc = lazy(() => import('../components/Main-Portal/jammu/SRT_70MW/ViewAmc'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN PORTAL: JAMMU — RESCO, SSL, SHL, SWP
@@ -527,6 +533,9 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/kashmir/shl/upload': KmShlUpload,
   'main-portal/kashmir/swp/add': KmSwpAdd,
   'main-portal/kashmir/swp/view': KmSwpView,
+  'main-portal/kashmir/swp/survey/add': KmSwpSurveyAdd,
+  'main-portal/kashmir/swp/survey/view': KmSwpSurveyView,
+  'main-portal/kashmir/swp/survey/import': KmSwpSurveyImport,
   'main-portal/kashmir/complaint/ssl/add': KmSslCmpAdd,
   'main-portal/kashmir/complaint/ssl/view': KmSslCmpView,
   'main-portal/kashmir/complaint/swp/add': KmSwpCmpAdd,
@@ -563,6 +572,9 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/jammu/srt-70mw/ho-panel-import': JmSrt70HoImport,
   'main-portal/jammu/srt-70mw/view-dispatch': JmSrt70Dispatch,
   'main-portal/jammu/srt-70mw/site-dispatch': JmSrt70SiteDispatch,
+  'main-portal/jammu/srt-70mw/edit-dispatch': JmSrt70EditDispatch,
+  'main-portal/jammu/srt-70mw/add-amc': JmSrt70AddAmc,
+  'main-portal/jammu/srt-70mw/view-amc': JmSrt70ViewAmc,
   'main-portal/jammu/resco/add': JmRescoAdd,
   'main-portal/jammu/resco/view': JmRescoView,
   'main-portal/jammu/ssl/add': JmSslAdd,

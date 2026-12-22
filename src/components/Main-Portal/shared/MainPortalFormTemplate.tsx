@@ -17,7 +17,7 @@ import type {
   SelectOption,
 } from './mainPortalTypes';
 
-const FORM_EXTRA_CSS = `
+export const FORM_EXTRA_CSS = `
   ${SINGLE_CARD_FORM_CSS}
   .swp-inst-form .ax-float textarea.ax-float__input {
     height: auto;

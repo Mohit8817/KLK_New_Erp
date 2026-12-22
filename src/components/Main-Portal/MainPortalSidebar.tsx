@@ -76,11 +76,11 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
             ],
           },
           {
-            id: 'km.resco.survey',
+            id: 'km.swp.survey',
             title: 'Survey',
             children: [
-              { id: 'km.resco.survey.add', title: 'Add Data', to: '/main-portal/kashmir/resco/survey/add' },
-              { id: 'km.resco.survey.view', title: 'View Data', to: '/main-portal/kashmir/resco/survey/view' },
+              { id: 'km.swp.survey.add', title: 'Add Survey', to: '/main-portal/kashmir/swp/survey/add' },
+              { id: 'km.swp.survey.view', title: 'View Sites Report', to: '/main-portal/kashmir/swp/survey/view' },
             ],
           },
         ],
@@ -138,6 +138,68 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'km.swp.view', title: 'View Data', to: '/main-portal/kashmir/swp/view' },
             ],
           },
+        ],
+      },
+      {
+        id: 'km.materials',
+        title: 'Materials Detail',
+        icon: 'materials',
+        children: [
+          {
+            id: 'km.mat.ho',
+            title: 'HO Dispatch',
+            children: [
+              { id: 'km.mat.ho.sim', title: 'Dispatch Sim No', to: '/main-portal/kashmir/materials/ho-dispatch/sim' },
+              { id: 'km.mat.ho.panel', title: 'Dispatch Panel No', to: '/main-portal/kashmir/materials/ho-dispatch/panel' },
+              { id: 'km.mat.ho.battery', title: 'Dispatch Battery No', to: '/main-portal/kashmir/materials/ho-dispatch/battery' },
+              { id: 'km.mat.ho.imei', title: 'Dispatch IMEI No', to: '/main-portal/kashmir/materials/ho-dispatch/imei' },
+            ],
+          },
+          {
+            id: 'km.mat.products',
+            title: 'Products Detail',
+            children: [
+              { id: 'km.mat.prod.add', title: 'Add Product', to: '/main-portal/kashmir/materials/products/add' },
+              { id: 'km.mat.prod.view', title: 'View Product', to: '/main-portal/kashmir/materials/products/view' },
+            ],
+          },
+          {
+            id: 'km.mat.requests',
+            title: 'Request Details',
+            children: [
+              { id: 'km.mat.req.add', title: 'Add Request', to: '/main-portal/kashmir/materials/request/add' },
+              { id: 'km.mat.req.view', title: 'View Request', to: '/main-portal/kashmir/materials/request/view' },
+            ],
+          },
+          {
+            id: 'km.mat.dispatch',
+            title: 'Dispatch Details',
+            children: [
+              { id: 'km.mat.disp.inhouse', title: 'Inhouse Dispatch', to: '/main-portal/kashmir/materials/dispatch/inhouse' },
+              { id: 'km.mat.disp.view-inhouse', title: 'View Inhouse', to: '/main-portal/kashmir/materials/dispatch/view-inhouse' },
+              { id: 'km.mat.disp.product', title: 'Product Dispatch', to: '/main-portal/kashmir/materials/dispatch/product' },
+              { id: 'km.mat.disp.view-outer', title: 'View Outer', to: '/main-portal/kashmir/materials/dispatch/view-outer' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'km.other',
+        title: 'Other',
+        icon: 'other',
+        children: [
+          { id: 'km.other.kb', title: 'Kusum B', to: '/main-portal/kashmir/other/kusum-b' },
+          { id: 'km.other.kc', title: 'Kusum C', to: '/main-portal/kashmir/other/kusum-c' },
+        ],
+      },
+      {
+        id: 'km.task',
+        title: 'Task Assign',
+        icon: 'task',
+        children: [
+          { id: 'km.task.add', title: 'Add Task Assign', to: '/main-portal/kashmir/other/task-assign' },
+          { id: 'km.task.view', title: 'View Task Assign', to: '/main-portal/kashmir/other/task-assign/view' },
+          { id: 'km.task.byme', title: 'Task Assign By Me', to: '/main-portal/kashmir/other/task-assign/by-me' },
         ],
       },
     ],

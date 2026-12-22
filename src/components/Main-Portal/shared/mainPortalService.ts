@@ -208,6 +208,7 @@ export function extractArray(raw: any): MainPortalRecord[] {
     raw.data?.items,
     raw.data?.list,
     raw.data?.sites,
+    raw.data?.site,
     raw.data?.districts,
     raw.data,
     raw.ssl,

@@ -130,6 +130,20 @@ export const JAMMU_MAIN_APIS = {
     VIEW_DISPATCH: {
       list: `${JM_BASE}/srt70mw/view-material`,
     } satisfies MainPortalApiEndpoints,
+    AMC: {
+      ...buildStateModuleApi('jammu', 'srt70mw/amc', {
+        list: `${JM_BASE}/srt70mw/view-amc`,
+        formInit: `${JM_BASE}/srt70mw/add-amc`,
+        create: `${JM_BASE}/srt70mw/store-amc`,
+        update: `${JM_BASE}/srt70mw/update-amc`,
+        deleteRecord: (id: string) => `${JM_BASE}/srt70mw/delete-amc/${encodeURIComponent(id)}`,
+      }),
+      actions: {
+        amcCreate: (id: string) => `${JM_BASE}/srt70mw/add-amc?id=${encodeURIComponent(id)}`,
+        amcEdit: (id: string) => `${JM_BASE}/srt70mw/edit-amc?id=${encodeURIComponent(id)}`,
+        amcDetails: (id: string) => `${JM_BASE}/srt70mw/view-amc?id=${encodeURIComponent(id)}`,
+      },
+    },
   },
 
   // ── 4. Jammu Resco ──

@@ -239,6 +239,11 @@ export function JammuSrt70mwRowModals({ mode, row, onClose, onUpdated }: Props) 
       setErrorMsg('Please select an Excel or CSV file.');
       return;
     }
+    const ext = panelFile.name.split('.').pop()?.toLowerCase() || '';
+    if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+      setErrorMsg('Invalid file type. Please upload a .xlsx, .xls, or .csv file.');
+      return;
+    }
     setSaving(true);
     setErrorMsg('');
     setSuccessMsg('');
@@ -483,8 +488,27 @@ export function JammuSrt70mwRowModals({ mode, row, onClose, onUpdated }: Props) 
         </form>
       ) : mode === 'excel-import' ? (
         <form onSubmit={handleExcelImportSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 13, color: 'var(--ax-text-muted)' }}>
-            Upload Excel/CSV (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>) with panel serial numbers for <b>{siteName}</b>.
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 13, color: 'var(--ax-text-muted)' }}>
+              Upload Excel/CSV (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>) with panel serial numbers for <b>{siteName}</b>.
+            </div>
+            <button
+              type="button"
+              className="ax-btn ax-btn--secondary ax-btn--sm"
+              onClick={() => {
+                const blob = new Blob(['\ufeffpanel_no\r\nPN001\r\n'], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'jammu-panel-import-sample.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Download Sample CSV
+            </button>
           </div>
           <input
             type="file"
@@ -492,6 +516,11 @@ export function JammuSrt70mwRowModals({ mode, row, onClose, onUpdated }: Props) 
             required
             onChange={(e) => setPanelFile(e.target.files?.[0] ?? null)}
           />
+          {panelFile && (
+            <div style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
+              Selected: <strong>{panelFile.name}</strong>
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" className="ax-btn ax-btn--ghost ax-btn--sm" onClick={onClose}>Cancel</button>
             <button type="submit" className="ax-btn ax-btn--primary ax-btn--sm" disabled={saving}>{saving ? 'Uploading...' : 'Upload Panels'}</button>

@@ -44,7 +44,7 @@ export function createMaterialsConfigs(params: MaterialsConfigParams): Record<st
       subtitle: 'Bulk import HO SIM numbers from Excel / CSV',
       mode: 'upload',
       route: routes.hoSim,
-      apis: COMMON_MATERIALS_API.HO_DISPATCH.SIM,
+      apis: COMMON_MATERIALS_API.HO_DISPATCH.SIM_IMPORT,
       breadcrumbs: materialsCrumb('Dispatch Sim No'),
       form: {
         isBulkUpload: true,
@@ -83,7 +83,7 @@ export function createMaterialsConfigs(params: MaterialsConfigParams): Record<st
       subtitle: 'Bulk import HO Panel serial numbers from Excel / CSV',
       mode: 'upload',
       route: routes.hoPanel,
-      apis: COMMON_MATERIALS_API.HO_DISPATCH.PANEL,
+      apis: COMMON_MATERIALS_API.HO_DISPATCH.PANEL_IMPORT,
       breadcrumbs: materialsCrumb('Dispatch Panel No'),
       form: {
         isBulkUpload: true,
@@ -122,7 +122,7 @@ export function createMaterialsConfigs(params: MaterialsConfigParams): Record<st
       subtitle: 'Bulk import HO Battery serial numbers from Excel / CSV',
       mode: 'upload',
       route: routes.hoBattery,
-      apis: COMMON_MATERIALS_API.HO_DISPATCH.BATTERY,
+      apis: COMMON_MATERIALS_API.HO_DISPATCH.BATTERY_IMPORT,
       breadcrumbs: materialsCrumb('Dispatch Battery No'),
       form: {
         isBulkUpload: true,
@@ -161,7 +161,7 @@ export function createMaterialsConfigs(params: MaterialsConfigParams): Record<st
       subtitle: 'Bulk import HO IMEI numbers from Excel / CSV',
       mode: 'upload',
       route: routes.hoImei,
-      apis: COMMON_MATERIALS_API.HO_DISPATCH.IMEI,
+      apis: COMMON_MATERIALS_API.HO_DISPATCH.IMEI_IMPORT,
       breadcrumbs: materialsCrumb('Dispatch IMEI No'),
       form: {
         isBulkUpload: true,

@@ -1289,7 +1289,13 @@ export function MainPortalTableTemplate({
                               icon={ACTION_ICONS.edit}
                               tone="warning"
                               title="Edit Dispatch"
-                              onClick={() => setJmSrtModal({ mode: 'edit-dispatch', row })}
+                              onClick={() =>
+                                navigate(
+                                  `/main-portal/jammu/srt-70mw/edit-dispatch?id=${encodeURIComponent(
+                                    String(rowId)
+                                  )}&name=${encodeURIComponent(String(row.site_name || row.site_code || ''))}`
+                                )
+                              }
                             />
                           </div>
                         </td>
@@ -1301,14 +1307,22 @@ export function MainPortalTableTemplate({
                               <ActionBadgeIcon
                                 icon={ACTION_ICONS.amc}
                                 tone="success"
-                                title="Add / Edit AMC"
-                                onClick={() => setJmSrtModal({ mode: 'add-amc', row })}
+                                title="Add AMC"
+                                onClick={() =>
+                                  navigate(
+                                    `/main-portal/jammu/srt-70mw/add-amc?id=${encodeURIComponent(String(rowId))}`
+                                  )
+                                }
                               />
                               <ActionBadgeIcon
                                 icon={ACTION_ICONS.view}
                                 tone="info"
                                 title="View AMC"
-                                onClick={() => setJmSrtModal({ mode: 'view-amc', row })}
+                                onClick={() =>
+                                  navigate(
+                                    `/main-portal/jammu/srt-70mw/view-amc?id=${encodeURIComponent(String(rowId))}`
+                                  )
+                                }
                               />
                             </div>
                           ) : (
@@ -1339,12 +1353,14 @@ export function MainPortalTableTemplate({
                       {showActions && (
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                          <ActionBadgeIcon
-                            icon={ACTION_ICONS.view}
-                            tone="accent"
-                            title="View Details"
-                            onClick={() => void handleOpenViewRow(row)}
-                          />
+                          {!isJammuSrt70mw && (
+                            <ActionBadgeIcon
+                              icon={ACTION_ICONS.view}
+                              tone="accent"
+                              title="View Details"
+                              onClick={() => void handleOpenViewRow(row)}
+                            />
+                          )}
                           {config.table?.allowEdit !== false && config.addRoute && (
                             <ActionBadgeIcon
                               icon={ACTION_ICONS.edit}

@@ -1,54 +1,76 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
-import { TableEmptyState } from '../../../../common';
+import {
+  FloatingInput,
+  StatusFeedbackBanners,
+} from '../../shared/mainPortalUi';
+import { FORM_EXTRA_CSS } from '../../shared/MainPortalFormTemplate';
+import { mainPortalService, normalizeOptions } from '../../shared/mainPortalService';
+import type { SelectOption } from '../../shared/mainPortalTypes';
 import { JAMMU_MAIN_APIS } from '../../Main_Portal_APIS';
-import { mainPortalService } from '../../shared/mainPortalService';
 
-interface DispatchMaterialItem {
-  id?: number;
-  product?: string | number;
-  product_name?: string;
-  unit?: string;
-  quantity?: string | number;
+interface MaterialRow {
+  id: string;
+  product: string;
+  unit: string;
+  quantity: string;
 }
 
-interface DispatchRow {
-  id?: number;
-  state?: string;
-  project?: string;
-  site_id?: string | number;
-  concern_person?: string;
-  concern_person_conatct?: string;
-  date?: string;
-  truck_no?: string;
-  challan_no?: string;
-  driver_no?: string;
-  warehouse?: string;
-  solarmeter_no?: string;
-  nm_sm_no?: string;
-  inverter_no?: string;
-  loger_no?: string;
-  material?: DispatchMaterialItem[];
+interface PanelRow {
+  id: string;
+  panel_no: string;
 }
 
-interface DispatchPanelRow {
-  id?: number;
-  panel_no?: string;
-  status?: string | number;
-  created_by?: string;
-}
+const DEFAULT_UNITS: SelectOption[] = [
+  { value: 'Nos', label: 'Nos' },
+  { value: 'Pcs', label: 'Pcs' },
+  { value: 'Set', label: 'Set' },
+  { value: 'Meter', label: 'Meter' },
+  { value: 'Kg', label: 'Kg' },
+  { value: 'Box', label: 'Box' },
+];
 
-export default function SiteViewDispatch() {
+export function SiteMaterialDispatchForm({ readOnly }: { readOnly: boolean }) {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const siteId = searchParams.get('id') || '';
   const siteNameParam = searchParams.get('name') || '';
 
+  const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const [siteName, setSiteName] = useState(siteNameParam);
+  const [dispatchId, setDispatchId] = useState('');
+  const [dispatchDate, setDispatchDate] = useState('');
+  const [concernPerson, setConcernPerson] = useState('');
+  const [contact, setContact] = useState('');
+  const [truckNumber, setTruckNumber] = useState('');
+  const [challanNumber, setChallanNumber] = useState('');
+  const [driverNumber, setDriverNumber] = useState('');
+  const [warehouseName, setWarehouseName] = useState('');
+
+  const [products, setProducts] = useState<MaterialRow[]>([
+    { id: '', product: '', unit: 'Nos', quantity: '' },
+  ]);
+
+  const [netMeterNumber, setNetMeterNumber] = useState('');
+  const [solarMeterNumber, setSolarMeterNumber] = useState('');
+  const [inverterNo, setInverterNo] = useState('');
+  const [rmsLogerNumber, setRmsLogerNumber] = useState('');
+  const [panelRows, setPanelRows] = useState<PanelRow[]>([{ id: '', panel_no: '' }]);
+
+  const [warehouseOptions, setWarehouseOptions] = useState<SelectOption[]>([]);
+  const [productOptions, setProductOptions] = useState<SelectOption[]>([]);
+  const [unitOptions, setUnitOptions] = useState<SelectOption[]>(DEFAULT_UNITS);
+
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [dispatchMaterial, setDispatchMaterial] = useState<DispatchRow | null>(null);
-  const [dispatches, setDispatches] = useState<DispatchRow[]>([]);
-  const [panels, setPanels] = useState<DispatchPanelRow[]>([]);
+
+  const scrollTo = (id: string) => {
+    sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   useEffect(() => {
     if (!siteId) {
@@ -56,212 +78,763 @@ export default function SiteViewDispatch() {
       setLoading(false);
       return;
     }
+
+    let active = true;
     setLoading(true);
     setErrorMsg('');
-    mainPortalService
-      .fetchRecord(JAMMU_MAIN_APIS.SRT_70MW.actions.viewDispatch(siteId))
-      .then((rec) => {
-        const d = (rec || {}) as Record<string, any>;
-        setDispatchMaterial(d.dispatchmaterial || null);
-        setDispatches(Array.isArray(d.dispatches) ? d.dispatches : []);
-        setPanels(Array.isArray(d.dispatchpanel) ? d.dispatchpanel : []);
-      })
-      .catch((err: any) => {
-        setErrorMsg(err?.message || 'Unable to load dispatch details.');
-      })
-      .finally(() => setLoading(false));
-  }, [siteId]);
 
-  const displayName = siteNameParam || (siteId ? `Site #${siteId}` : 'Site');
+    const load = async () => {
+      try {
+        let rec = (await mainPortalService
+          .fetchRecord(JAMMU_MAIN_APIS.SRT_70MW.actions.materialDispatchUpdate(siteId))
+          .catch(() => null)) as Record<string, any> | null;
 
-  const flattenedMaterials = dispatches.flatMap((d) => {
-    const mats = Array.isArray(d.material) && d.material.length > 0 ? d.material : [{}];
-    return mats.map((m, idx) => ({ dispatch: d, mat: m, key: `${d.id ?? 'd'}-${m.id ?? idx}` }));
-  });
+        if (!rec || (!rec.srt70mw && !rec.dispatchmaterial && !rec.warehouse)) {
+          const fallback = (await mainPortalService
+            .fetchRecord(
+              readOnly
+                ? JAMMU_MAIN_APIS.SRT_70MW.actions.viewDispatch(siteId)
+                : JAMMU_MAIN_APIS.SRT_70MW.actions.materialDispatch(siteId)
+            )
+            .catch(() => ({}))) as Record<string, any>;
+          rec = fallback;
+        }
+
+        if (!active || !rec) return;
+
+        const siteObj = (rec.srt70mw || rec.site || {}) as Record<string, any>;
+        if (siteObj.site_name || siteNameParam) {
+          setSiteName(String(siteObj.site_name || siteNameParam || ''));
+        }
+
+        const wh = rec.warehouse || rec.warehouses;
+        if (wh) setWarehouseOptions(normalizeOptions(wh));
+
+        const pr = rec.products || rec.product;
+        if (pr) setProductOptions(normalizeOptions(pr));
+
+        const un = rec.units || rec.unit;
+        if (un) {
+          const normalized = normalizeOptions(un);
+          if (normalized.length > 0) setUnitOptions(normalized);
+        }
+
+        const dispatchesArr = Array.isArray(rec.dispatches) ? rec.dispatches : [];
+        const dm = (rec.dispatchmaterial || dispatchesArr[0] || null) as Record<string, any> | null;
+
+        if (dm && typeof dm === 'object') {
+          if (dm.id) setDispatchId(String(dm.id));
+          if (dm.date || dm.dispatch_date) setDispatchDate(String(dm.date ?? dm.dispatch_date).slice(0, 10));
+          setConcernPerson(String(dm.c_person ?? dm.concern_person ?? ''));
+          setContact(String(dm.c_contact ?? dm.concern_person_conatct ?? dm.concern_person_contact ?? ''));
+          setTruckNumber(String(dm.truck_no ?? dm.truck ?? ''));
+          setChallanNumber(String(dm.challan_no ?? dm.challan ?? ''));
+          setDriverNumber(String(dm.driver_no ?? dm.phone ?? ''));
+          setWarehouseName(String(dm.warehouse ?? ''));
+          setNetMeterNumber(String(dm.nm_sm_no ?? siteObj.nm_sm_no ?? ''));
+          setSolarMeterNumber(String(dm.solarmeter_no ?? siteObj.solarmeter_no ?? ''));
+          setInverterNo(String(dm.inverter_no ?? siteObj.inverter_no ?? ''));
+          setRmsLogerNumber(String(dm.loger_no ?? siteObj.loger_no ?? ''));
+        } else if (!readOnly) {
+          setDispatchDate(new Date().toISOString().slice(0, 10));
+          setNetMeterNumber(String(siteObj.nm_sm_no ?? ''));
+          setSolarMeterNumber(String(siteObj.solarmeter_no ?? ''));
+          setInverterNo(String(siteObj.inverter_no ?? ''));
+          setRmsLogerNumber(String(siteObj.loger_no ?? ''));
+        }
+
+        const matList = Array.isArray(dispatchesArr[0]?.material)
+          ? dispatchesArr[0].material
+          : Array.isArray(dispatchesArr) && dispatchesArr.some((d: any) => d?.product !== undefined)
+            ? dispatchesArr
+            : [];
+
+        if (matList.length > 0) {
+          setProducts(
+            matList.map((m: Record<string, any>) => ({
+              id: String(m.id ?? ''),
+              product: String(m.product ?? ''),
+              unit: String(m.unit ?? 'Nos'),
+              quantity: String(m.quantity ?? ''),
+            }))
+          );
+        }
+
+        const panels = Array.isArray(rec.dispatchpanel) ? rec.dispatchpanel : [];
+        if (panels.length > 0) {
+          setPanelRows(
+            panels.map((p: any) => ({
+              id: String(p?.id ?? ''),
+              panel_no: String(p?.panel_no ?? p ?? ''),
+            }))
+          );
+        } else if (readOnly) {
+          setPanelRows([
+            { id: '', panel_no: '' },
+            { id: '', panel_no: '' },
+            { id: '', panel_no: '' },
+            { id: '', panel_no: '' },
+            { id: '', panel_no: '' },
+          ]);
+        }
+      } catch (err: any) {
+        if (active) setErrorMsg(err?.message || 'Unable to load dispatch details.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [readOnly, siteId, siteNameParam]);
+
+  const handleProductChange = (idx: number, field: keyof MaterialRow, val: string) => {
+    setProducts((prev) => prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row)));
+  };
+
+  const handleAddProductRow = () => {
+    setProducts((prev) => [...prev, { id: '', product: '', unit: 'Nos', quantity: '' }]);
+  };
+
+  const handleRemoveProductRow = (idx: number) => {
+    setProducts((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+  };
+
+  const handlePanelChange = (idx: number, val: string) => {
+    setPanelRows((prev) => prev.map((row, i) => (i === idx ? { ...row, panel_no: val } : row)));
+  };
+
+  const handleAddPanel = () => {
+    setPanelRows((prev) => [...prev, { id: '', panel_no: '' }]);
+  };
+
+  const handleRemovePanel = (idx: number) => {
+    setPanelRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (readOnly) return;
+
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    const validProducts = products.filter((p) => p.product.trim() || p.quantity.trim());
+    const hasInvalidProduct =
+      validProducts.length > 0 &&
+      validProducts.some((p) => !p.product.trim() || !p.unit.trim() || !p.quantity.trim());
+    if (hasInvalidProduct) {
+      setErrorMsg('Please fill Product, Unit, and Quantity for all Product Requirement rows.');
+      return;
+    }
+
+    const activePanels = panelRows
+      .map((p) => ({ id: p.id.trim(), panel_no: p.panel_no.trim() }))
+      .filter((p) => p.panel_no.length > 0);
+    const panelNames = activePanels.map((p) => p.panel_no);
+    if (new Set(panelNames).size !== panelNames.length) {
+      setErrorMsg('Duplicate panel numbers found. Please remove duplicate panel numbers.');
+      return;
+    }
+    if (dispatchId && activePanels.length === 0) {
+      setErrorMsg('Please enter at least one Panel Number.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const isUpdate = Boolean(dispatchId);
+      const endpoint = isUpdate
+        ? JAMMU_MAIN_APIS.SRT_70MW.actions.materialDispatchUpdateStore
+        : JAMMU_MAIN_APIS.SRT_70MW.actions.materialDispatchStore;
+
+      const payload: Record<string, any> = {
+        id: isUpdate ? Number(dispatchId) || dispatchId : Number(siteId) || siteId,
+        dispatch_date: dispatchDate,
+        panel_no: panelNames,
+        product: validProducts.map((p) => (Number.isFinite(Number(p.product)) ? Number(p.product) : p.product.trim())),
+        quantity: validProducts.map((p) => Number(p.quantity) || 0),
+        unit: validProducts.map((p) => p.unit.trim() || 'Nos'),
+        solarmeter_no: solarMeterNumber.trim(),
+        nm_sm_no: netMeterNumber.trim(),
+        loger_no: rmsLogerNumber.trim(),
+        inverter_no: inverterNo.trim(),
+        c_person: concernPerson.trim(),
+        c_contact: contact.trim(),
+        truck: truckNumber.trim(),
+        challan: challanNumber.trim(),
+        phone: driverNumber.trim(),
+        warehouse: warehouseName,
+      };
+
+      if (isUpdate) {
+        payload.panel_id = activePanels.map((p) => (p.id ? Number(p.id) || p.id : ''));
+        payload.material_id = validProducts.map((p) => (p.id ? Number(p.id) || p.id : ''));
+      }
+
+      const res = await mainPortalService.submitForm(endpoint, payload, 'POST');
+      setSuccessMsg(res?.message || (isUpdate ? 'Material Updated Successfully!' : 'Material Dispatch Successfully!'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => {
+        navigate('/main-portal/jammu/srt-70mw/view');
+      }, 900);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to save material dispatch.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const displayName = siteName || (siteId ? `Site #${siteId}` : 'Site');
+  const pageTitle = readOnly
+    ? 'Jammu SRT 70MW Material Dispatch'
+    : dispatchId
+      ? 'Edit Jammu SRT 70MW Material Dispatch'
+      : 'Add Jammu SRT 70MW Material Dispatch';
+
+  const sectionTabs = [
+    { id: 'site-dispatch', label: 'Site & Dispatch' },
+    { id: 'product-req', label: 'Product Requirement' },
+    { id: 'meter-inverter', label: 'Meter & Inverter' },
+    { id: 'panel-numbers', label: 'Panel Numbers' },
+  ];
 
   return (
-    <div className="solar-erp-page" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="ax-page swp-inst-form">
+      <style>{FORM_EXTRA_CSS}</style>
+
       <PageHead
+        title={pageTitle}
+        subtitle={
+          readOnly
+            ? `View dispatched material & serial numbers for ${displayName}`
+            : `The field labels marked with * are required input fields.`
+        }
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
           { label: 'Jammu', href: '/state/jammu' },
-          { label: 'Jammu SRT 70MW' },
-          { label: 'View Data', href: '/main-portal/jammu/srt-70mw/view' },
-          { label: `View Dispatch - ${displayName}` },
+          { label: 'Jammu SRT 70MW', href: '/main-portal/jammu/srt-70mw/view' },
+          { label: readOnly ? 'View Dispatch' : 'Edit Dispatch' },
         ]}
-        title={`View Dispatch - ${displayName}`}
-        subtitle={`Dispatched materials, challan details & panel serials for ${displayName}`}
         actions={
-          <Link to="/main-portal/jammu/srt-70mw/view" className="ax-btn ax-btn--outline ax-btn--sm">
-            ← Back to View Data
-          </Link>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {readOnly && siteId && (
+              <Link
+                to={`/main-portal/jammu/srt-70mw/edit-dispatch?id=${encodeURIComponent(siteId)}&name=${encodeURIComponent(displayName)}`}
+                className="ax-btn ax-btn--primary ax-btn--sm"
+              >
+                Edit Dispatch
+              </Link>
+            )}
+            <Link to="/main-portal/jammu/srt-70mw/view" className="ax-btn ax-btn--secondary ax-btn--sm">
+              ← Back to View Data
+            </Link>
+          </div>
         }
       />
 
-      {errorMsg && (
-        <div
-          className="ax-card"
-          style={{
-            padding: '12px 16px',
-            borderRadius: 12,
-            borderColor: 'rgba(220, 38, 38, 0.35)',
-            background: 'rgba(220, 38, 38, 0.06)',
-            color: '#b91c1c',
-            fontWeight: 600,
-            fontSize: 13,
-          }}
-        >
-          {errorMsg}
-        </div>
-      )}
+      <StatusFeedbackBanners
+        successMsg={successMsg}
+        errorMsg={errorMsg}
+        onClearError={() => setErrorMsg('')}
+        onClearSuccess={() => setSuccessMsg('')}
+      />
 
-      {dispatchMaterial && (
-        <section className="ax-card" style={{ padding: 16, borderRadius: 12 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, color: 'var(--ax-text-strong)' }}>
-            Latest Dispatch Summary
+      <form onSubmit={handleSubmit} noValidate className="ax-card">
+        <div className="ax-card__header">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <h2
+                className="ax-card__title"
+                style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}
+              >
+                {pageTitle}
+              </h2>
+              <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: readOnly ? 'var(--ax-text-muted, #64748b)' : '#ef4444', margin: '4px 0 0' }}>
+                {readOnly
+                  ? 'All fields are locked in read-only mode.'
+                  : 'The field labels marked with * are required input fields.'}
+              </p>
+            </div>
+            {loading ? (
+              <span style={{ fontSize: 12, color: '#2563eb', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span className="ax-spinner" /> Loading dispatch data...
+              </span>
+            ) : (
+              <span
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  background: '#eff6ff',
+                  color: '#2563eb',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                }}
+              >
+                Jammu • Material Dispatch
+              </span>
+            )}
           </div>
+
+          <div className="swp-section-pills">
+            {sectionTabs.map((sec, idx) => (
+              <button
+                key={sec.id}
+                type="button"
+                className="swp-section-pill-btn"
+                onClick={() => scrollTo(sec.id)}
+              >
+                <span className="pill-num">{idx + 1}</span> {sec.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="ax-card__body" style={{ opacity: loading ? 0.65 : 1 }}>
+          {/* 1. Site & Dispatch Details */}
+          <div
+            ref={(el) => {
+              sectionRefs.current['site-dispatch'] = el;
+            }}
+            className="swp-section-block"
+          >
+            <div className="swp-section-header">
+              <div className="swp-section-title-wrap">
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                  1. Site & Dispatch Details <span style={{ color: '#ef4444' }}>*</span>
+                </h3>
+              </div>
+            </div>
+
+            <div className="mp-form-grid mp-form-grid--3">
+              <FloatingInput
+                id="jm-md-site-name"
+                label="Site Name"
+                required
+                value={siteName}
+                readOnly
+                disabled
+              />
+              <FloatingInput
+                id="jm-md-dispatch-date"
+                label="Dispatch Date"
+                type="date"
+                required
+                value={dispatchDate}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setDispatchDate(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-concern-person"
+                label="Concern Person"
+                required
+                placeholder="Enter the Name"
+                value={concernPerson}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setConcernPerson(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-contact"
+                label="Conatct"
+                type="tel"
+                required
+                placeholder="Enter Conatct Number"
+                value={contact}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setContact(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-truck"
+                label="Truck Number"
+                required
+                placeholder="Enter Truck Number"
+                value={truckNumber}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setTruckNumber(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-challan"
+                label="Challan Number"
+                required
+                placeholder="Enter Challan Number"
+                value={challanNumber}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setChallanNumber(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-driver"
+                label="Driver Number"
+                type="tel"
+                required
+                placeholder="Enter Driver Number"
+                value={driverNumber}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setDriverNumber(e.target.value)}
+              />
+              <div className="ax-float ax-float--select">
+                <select
+                  id="jm-md-warehouse"
+                  className="ax-float__input ax-float__select"
+                  required
+                  value={warehouseName}
+                  disabled={readOnly}
+                  onChange={(e) => setWarehouseName(e.target.value)}
+                >
+                  <option value="">-- Select Warehouse --</option>
+                  {warehouseName &&
+                    !warehouseOptions.some((o) => String(o.value) === String(warehouseName)) && (
+                      <option value={warehouseName}>{warehouseName}</option>
+                    )}
+                  {warehouseOptions.map((o) => (
+                    <option key={String(o.value)} value={String(o.value)}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <label
+                  htmlFor="jm-md-warehouse"
+                  className={`ax-float__label ${warehouseName ? 'has-val' : ''}`}
+                >
+                  Warehouse Name *
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <hr className="swp-section-divider" />
+
+          {/* 2. Product Requirement */}
+          <div
+            ref={(el) => {
+              sectionRefs.current['product-req'] = el;
+            }}
+            className="swp-section-block"
+          >
+            <div className="swp-section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <div className="swp-section-title-wrap">
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                  2. Product Requirement <span style={{ color: '#ef4444' }}>*</span>
+                </h3>
+              </div>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="ax-btn ax-btn--secondary ax-btn--sm"
+                  onClick={handleAddProductRow}
+                >
+                  + Add Product
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {products.map((row, idx) => (
+                <div
+                  key={idx}
+                  className="mp-form-grid mp-form-grid--3"
+                  style={
+                    readOnly
+                      ? undefined
+                      : { gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto' }
+                  }
+                >
+                  <div className="ax-float ax-float--select">
+                    <select
+                      id={`jm-md-product-${idx}`}
+                      className="ax-float__input ax-float__select"
+                      value={row.product}
+                      disabled={readOnly}
+                      onChange={(e) => handleProductChange(idx, 'product', e.target.value)}
+                    >
+                      <option value="">-- Choose Product --</option>
+                      {row.product &&
+                        !productOptions.some((o) => String(o.value) === String(row.product)) && (
+                          <option value={row.product}>{row.product}</option>
+                        )}
+                      {productOptions.map((o) => (
+                        <option key={String(o.value)} value={String(o.value)}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                    <label
+                      htmlFor={`jm-md-product-${idx}`}
+                      className={`ax-float__label ${row.product ? 'has-val' : ''}`}
+                    >
+                      Product
+                    </label>
+                  </div>
+
+                  <div className="ax-float ax-float--select">
+                    <select
+                      id={`jm-md-unit-${idx}`}
+                      className="ax-float__input ax-float__select"
+                      value={row.unit}
+                      disabled={readOnly}
+                      onChange={(e) => handleProductChange(idx, 'unit', e.target.value)}
+                    >
+                      <option value="">-- Select Unit --</option>
+                      {row.unit &&
+                        !unitOptions.some((o) => String(o.value) === String(row.unit)) && (
+                          <option value={row.unit}>{row.unit}</option>
+                        )}
+                      {unitOptions.map((o) => (
+                        <option key={String(o.value)} value={String(o.value)}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                    <label
+                      htmlFor={`jm-md-unit-${idx}`}
+                      className={`ax-float__label ${row.unit ? 'has-val' : ''}`}
+                    >
+                      Unit
+                    </label>
+                  </div>
+
+                  <FloatingInput
+                    id={`jm-md-qty-${idx}`}
+                    label="Quantity"
+                    type="number"
+                    placeholder="Enter Quantity"
+                    value={row.quantity}
+                    readOnly={readOnly}
+                    disabled={readOnly}
+                    onChange={(e) => handleProductChange(idx, 'quantity', e.target.value)}
+                  />
+
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="ax-btn ax-btn--secondary"
+                      style={{
+                        height: 44,
+                        minWidth: 44,
+                      }}
+                      onClick={() => handleRemoveProductRow(idx)}
+                      disabled={products.length === 1}
+                      title="Remove product row"
+                    >
+                      −
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <hr className="swp-section-divider" />
+
+          {/* 3. Meter, Inverter & Logger Details */}
+          <div
+            ref={(el) => {
+              sectionRefs.current['meter-inverter'] = el;
+            }}
+            className="swp-section-block"
+          >
+            <div className="swp-section-header">
+              <div className="swp-section-title-wrap">
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                  3. Meter, Inverter & Logger Details <span style={{ color: '#ef4444' }}>*</span>
+                </h3>
+              </div>
+            </div>
+
+            <div className="mp-form-grid mp-form-grid--3">
+              <FloatingInput
+                id="jm-md-net-meter"
+                label="Net Meter/Smart Meter Number"
+                required
+                placeholder="Enter Net/Smart Meter Number"
+                value={netMeterNumber}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setNetMeterNumber(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-solar-meter"
+                label="Solar Meter Number"
+                required
+                placeholder="Enter Solar Meter Number"
+                value={solarMeterNumber}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setSolarMeterNumber(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-inverter-no"
+                label="Inverter No"
+                required
+                placeholder="Enter Inverter Number"
+                value={inverterNo}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setInverterNo(e.target.value)}
+              />
+              <FloatingInput
+                id="jm-md-rms-logger"
+                label="RMS Loger Number"
+                required
+                placeholder="Enter RMS Loger Number"
+                value={rmsLogerNumber}
+                readOnly={readOnly}
+                disabled={readOnly}
+                onChange={(e) => setRmsLogerNumber(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <hr className="swp-section-divider" />
+
+          {/* 4. Panel Numbers */}
+          <div
+            ref={(el) => {
+              sectionRefs.current['panel-numbers'] = el;
+            }}
+            className="swp-section-block"
+          >
+            <div className="swp-section-header">
+              <div className="swp-section-title-wrap">
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                  4. Panel Numbers
+                </h3>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: 12,
+              }}
+            >
+              {panelRows.map((row, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    border: '1px dashed var(--ax-border, #cbd5e1)',
+                    borderRadius: 8,
+                    padding: '10px 12px',
+                    background: 'var(--ax-bg-surface, #ffffff)',
+                  }}
+                >
+                  <label
+                    htmlFor={`jm-md-panel-${idx}`}
+                    style={{
+                      display: 'block',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'var(--ax-text-strong, #1e293b)',
+                      marginBottom: 6,
+                    }}
+                  >
+                    Panel No {idx + 1}
+                  </label>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      id={`jm-md-panel-${idx}`}
+                      type="text"
+                      className="ax-float__input"
+                      style={{ flex: 1, height: 40, padding: '8px 12px' }}
+                      placeholder="Enter Panel Number"
+                      value={row.panel_no}
+                      readOnly={readOnly}
+                      disabled={readOnly}
+                      onChange={(e) => handlePanelChange(idx, e.target.value)}
+                    />
+                    {!readOnly && (idx === 0 ? (
+                      <button
+                        type="button"
+                        className="ax-btn ax-btn--secondary"
+                        onClick={handleAddPanel}
+                        title="Add Panel No"
+                        style={{
+                          width: 38,
+                          height: 38,
+                          padding: 0,
+                          flexShrink: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 18,
+                          fontWeight: 600,
+                        }}
+                      >
+                        +
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ax-btn ax-btn--secondary"
+                        onClick={() => handleRemovePanel(idx)}
+                        title="Remove Panel No"
+                        style={{
+                          width: 38,
+                          height: 38,
+                          padding: 0,
+                          flexShrink: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 18,
+                          fontWeight: 600,
+                        }}
+                      >
+                        −
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              marginTop: 24,
+              paddingTop: 18,
+              borderTop: '1px solid var(--ax-border, #e2e8f0)',
+              display: 'flex',
+              justifyContent: 'flex-end',
               gap: 12,
             }}
           >
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Challan No</small><div style={{ fontWeight: 700, color: '#2559bf' }}>{dispatchMaterial.challan_no || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Dispatch Date</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.date || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Warehouse</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.warehouse || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Truck No</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.truck_no || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Concern Person</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.concern_person || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Contact</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.concern_person_conatct || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Driver No</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.driver_no || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Solar Meter No</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.solarmeter_no || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Net/Smart Meter No</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.nm_sm_no || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>Inverter No</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.inverter_no || '—'}</div></div>
-            <div><small style={{ color: 'var(--ax-text-muted)' }}>RMS Loger No</small><div style={{ fontWeight: 600 }}>{dispatchMaterial.loger_no || '—'}</div></div>
-          </div>
-        </section>
-      )}
-
-      {/* Dispatched Materials Table */}
-      <section className="ax-card" style={{ borderRadius: 12 }}>
-        <div className="ax-card__header">
-          <div className="ax-card__titles">
-            <span className="ax-card__eyebrow">Material Dispatch</span>
-            <h2 className="ax-card__title">Dispatched Materials ({flattenedMaterials.length})</h2>
-          </div>
-        </div>
-        <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
-            <thead className="ax-table__head">
-              <tr>
-                <th className="ax-table__th" style={{ width: 55, textAlign: 'center' }}>Sr. No.</th>
-                <th className="ax-table__th">Challan No</th>
-                <th className="ax-table__th">Dispatch Date</th>
-                <th className="ax-table__th">Warehouse</th>
-                <th className="ax-table__th">Truck No</th>
-                <th className="ax-table__th">Concern Person</th>
-                <th className="ax-table__th">Contact</th>
-                <th className="ax-table__th">Driver No</th>
-                <th className="ax-table__th">Product</th>
-                <th className="ax-table__th">Quantity</th>
-                <th className="ax-table__th">Unit</th>
-                <th className="ax-table__th">Solar Meter No</th>
-                <th className="ax-table__th">Net/Smart Meter No</th>
-                <th className="ax-table__th">Inverter No</th>
-                <th className="ax-table__th">RMS Loger No</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={15} style={{ textAlign: 'center', padding: 28, color: 'var(--ax-text-muted)' }}>
-                    Loading dispatch records...
-                  </td>
-                </tr>
-              ) : flattenedMaterials.length === 0 ? (
-                <tr>
-                  <td colSpan={15} style={{ textAlign: 'center', padding: 20 }}>
-                    <TableEmptyState title="No Dispatch Materials" message="No material dispatch records found for this site." />
-                  </td>
-                </tr>
-              ) : (
-                flattenedMaterials.map(({ dispatch: d, mat: m, key }, idx) => (
-                  <tr key={key} className="ax-table__row">
-                    <td className="ax-table__td" style={{ textAlign: 'center' }}>{idx + 1}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 600, color: '#2559bf' }}>{d.challan_no || '—'}</td>
-                    <td className="ax-table__td">{d.date || '—'}</td>
-                    <td className="ax-table__td">{d.warehouse || '—'}</td>
-                    <td className="ax-table__td">{d.truck_no || '—'}</td>
-                    <td className="ax-table__td">{d.concern_person || '—'}</td>
-                    <td className="ax-table__td">{d.concern_person_conatct || '—'}</td>
-                    <td className="ax-table__td">{d.driver_no || '—'}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 600 }}>{m.product_name || m.product || '—'}</td>
-                    <td className="ax-table__td">{m.quantity ?? '—'}</td>
-                    <td className="ax-table__td">{m.unit || '—'}</td>
-                    <td className="ax-table__td">{d.solarmeter_no || '—'}</td>
-                    <td className="ax-table__td">{d.nm_sm_no || '—'}</td>
-                    <td className="ax-table__td">{d.inverter_no || '—'}</td>
-                    <td className="ax-table__td">{d.loger_no || '—'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Dispatched Panel Numbers Table */}
-      <section className="ax-card" style={{ borderRadius: 12 }}>
-        <div className="ax-card__header">
-          <div className="ax-card__titles">
-            <span className="ax-card__eyebrow">Panel Tracking</span>
-            <h2 className="ax-card__title">Dispatched Panel Numbers ({panels.length})</h2>
+            <Link to="/main-portal/jammu/srt-70mw/view" className="ax-btn ax-btn--secondary">
+              {readOnly ? 'Back to View Data' : 'Cancel'}
+            </Link>
+            {!readOnly && (
+              <button
+                type="submit"
+                className="ax-btn ax-btn--primary"
+                disabled={submitting || loading}
+                style={{ minWidth: 200, fontWeight: 700 }}
+              >
+                {submitting ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span className="ax-spinner" /> Saving...
+                  </span>
+                ) : dispatchId ? (
+                  'Update Material Dispatch →'
+                ) : (
+                  'Save Material Dispatch →'
+                )}
+              </button>
+            )}
           </div>
         </div>
-        <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
-            <thead className="ax-table__head">
-              <tr>
-                <th className="ax-table__th" style={{ width: 55, textAlign: 'center' }}>Sr. No.</th>
-                <th className="ax-table__th">Panel No.</th>
-                <th className="ax-table__th">Status</th>
-                <th className="ax-table__th">Created By</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', padding: 28, color: 'var(--ax-text-muted)' }}>
-                    Loading panel serials...
-                  </td>
-                </tr>
-              ) : panels.length === 0 ? (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', padding: 20 }}>
-                    <TableEmptyState title="No Panels" message="No panel numbers dispatched for this site yet." />
-                  </td>
-                </tr>
-              ) : (
-                panels.map((p, idx) => {
-                  const isUsed = String(p.status) === '1';
-                  return (
-                    <tr key={p.id ?? idx} className="ax-table__row">
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>{idx + 1}</td>
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>{p.panel_no || '—'}</td>
-                      <td className="ax-table__td">
-                        <span className={`ax-badge ax-badge--soft ax-badge--${isUsed ? 'success' : 'warning'} ax-badge--pill`}>
-                          {isUsed ? 'Used / Installed' : 'Pending'}
-                        </span>
-                      </td>
-                      <td className="ax-table__td">{p.created_by || '—'}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      </form>
     </div>
   );
+}
+
+export default function SiteViewDispatch() {
+  return <SiteMaterialDispatchForm readOnly={true} />;
 }

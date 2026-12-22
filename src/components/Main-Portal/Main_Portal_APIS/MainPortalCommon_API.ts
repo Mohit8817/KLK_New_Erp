@@ -167,22 +167,22 @@ export const COMMON_MATERIALS_API = {
     // Bulk Import APIs (Excel/CSV upload)
     SIM_IMPORT: buildMaterialsModuleApi('ho/dispatch/sim-import', {
       upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/sim-import`,
-      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/sim-import`,
+      formInit: undefined,
       create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/sim-import`,
     }),
     PANEL_IMPORT: buildMaterialsModuleApi('ho/dispatch/panel-import', {
       upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/panel-import`,
-      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/panel-import`,
+      formInit: undefined,
       create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/panel-import`,
     }),
     BATTERY_IMPORT: buildMaterialsModuleApi('ho/dispatch/battery-import', {
       upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/battery-import`,
-      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/battery-import`,
+      formInit: undefined,
       create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/battery-import`,
     }),
     IMEI_IMPORT: buildMaterialsModuleApi('ho/dispatch/imei-import', {
       upload: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/imei-import`,
-      formInit: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/imei-import`,
+      formInit: undefined,
       create: `${MAIN_PORTAL_API_BASE_URL}/ho/dispatch/imei-import`,
     }),
   },
