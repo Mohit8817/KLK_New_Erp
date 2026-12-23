@@ -8,6 +8,7 @@ export const normState = (s: any): string => {
   if (v === 'arunachal pradesh' || v === 'arunachal' || v === 'ar') return 'arunachal';
   if (v === 'madhya pradesh' || v === 'm.p.' || v === 'mp') return 'mp';
   if (v === 'himachal pradesh' || v === 'h.p.' || v === 'hp') return 'hp';
+  if (v === 'jk' || v === 'j&k' || v === 'jammu & kashmir' || v === 'jammu and kashmir') return 'jammu';
   return v;
 };
 

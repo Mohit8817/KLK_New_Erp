@@ -254,4 +254,14 @@ export const DLE_CACHE_KEYS = {
   biharSslBlocks: (volume: string, district: string) => `bihar-ssl-blocks:${volume}:${district}`,
   biharSslPanchayats: (volume: string, district: string, block: string) =>
     `bihar-ssl-panchayats:${volume}:${district}:${block}`,
+  JK_SRT_LIST: 'jk-srt-list',
+  JK_SRT_REPORT: 'jk-srt-report',
+  JK_SRT_SITES: 'jk-srt-sites',
+  JK_SRT_ASSIGNMENTS: 'jk-srt-assignments',
+  JK_SRT_ASSIGNEES: 'jk-srt-assignees',
+  jkSrtDetail: (id: string | number) => `jk-srt-detail:${id}`,
+  JK_PRE_LIST: 'jk-pre-list',
+  JK_PRE_REPORT: 'jk-pre-report',
+  JK_PRE_SIGNATURE: 'jk-pre-signature',
+  jkPreDetail: (id: string | number) => `jk-pre-detail:${id}`,
 } as const;
