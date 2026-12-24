@@ -79,7 +79,7 @@ export const GOA_MAIN_APIS = {
     VIEW_CREATED: {
       list: `${GA_SRT_BASE}/task/view-assign`,
       actions: {
-        approvalStatus: `${GA_SRT_BASE}/task/approval-status`,
+        approvalStatus: `${GA_BASE}//srt/task/approval-status`,
         viewClaimApproval: `${GA_SRT_BASE}/task/view-claim-approval`,
         claimApprovalStatus: `${GA_SRT_BASE}/task/claim-approval-status`,
         claimPaymentStatus: `${GA_SRT_BASE}/task/claim-payment-status`,

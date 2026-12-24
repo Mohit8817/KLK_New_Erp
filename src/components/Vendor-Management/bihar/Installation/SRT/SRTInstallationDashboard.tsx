@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -37,7 +37,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (same as Karnataka SWP dashboard) ───────── */
+/* --------- Responsive page CSS (same as Karnataka SWP dashboard) --------- */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -134,7 +134,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Icons ───────── */
+/* --------- Icons --------- */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -150,7 +150,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI Card ───────── */
+/* --------- KPI Card --------- */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -232,7 +232,7 @@ const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems
 const labelStyle = { fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', fontWeight: 500 } as const;
 const footerStyle = { borderTop: '1px solid var(--ax-border, #e2e8f0)', padding: 'var(--ax-space-3) var(--ax-space-4)' } as const;
 
-/* ───────── Export helpers ───────── */
+/* --------- Export helpers --------- */
 const getExportValue = <T,>(row: T, column: ExportColumn<T>) =>
   typeof column.accessor === 'function'
     ? (column.accessor as any)(row)
@@ -300,7 +300,7 @@ const exportToPDF = <T,>(list: T[], columns: ExportColumn<T>[], title: string) =
   w.focus();
 };
 
-/* ───────── Types ───────── */
+/* --------- Types --------- */
 export interface DistrictSRTInstStat {
   district: string;
   totalSites: number;
@@ -308,6 +308,9 @@ export interface DistrictSRTInstStat {
   pending: number;
   approved: number;
   rejected: number;
+  pay1Complete: number;
+  pay2Complete: number;
+  pay3Complete: number;
   sanctionLoadTotal: number;
 }
 
@@ -318,10 +321,16 @@ export interface VendorSRTInstStat {
   pending: number;
   approved: number;
   rejected: number;
+  pay1Complete: number;
+  pay2Complete: number;
+  pay3Complete: number;
 }
 
 const EMPTY_STATS = {
   totalsite: 0,
+  assigned: 0,
+  assignPending: 0,
+  siteCancel: 0,
   complete: 0,
   pendingsite: 0,
   approvedsite: 0,
@@ -329,11 +338,19 @@ const EMPTY_STATS = {
   verifypending: 0,
   claimedapplicable: 0,
   claimraised: 0,
+  inspectionDone: 0,
+  inspectionPending: 0,
   paymentsitecount: 0,
   payment1: 0,
   payment2: 0,
   payment3: 0,
+  payment1Amount: 0,
+  payment2Amount: 0,
+  payment3Amount: 0,
   docsubmit: 0,
+  docPending: 0,
+  docApprove: 0,
+  docReject: 0,
 };
 
 const isComplete = (item: any) => item.installation_status === 'CI' || item.installation_status === 'Complete';
@@ -379,6 +396,9 @@ export function BiharSRTInstallationDashboard() {
         const s = dashData.srtdatas;
         setRawStats({
           totalsite: Number(s.site_count ?? s.totalsite ?? 0),
+          assigned: Number(s.site_assigned ?? s.total_srt_assign_sites ?? s.assigned ?? s.site_count ?? 0),
+          assignPending: Number(s.site_not_assigned ?? s.assign_pending ?? s.total_srt_pending_sites ?? 0),
+          siteCancel: Number(s.site_cancel ?? s.cancel ?? 0),
           complete: Number(s.complete ?? 0),
           pendingsite: Number(s.pending ?? s.pendingsite ?? 0),
           approvedsite: Number(s.verify_approved ?? s.approvedsite ?? 0),
@@ -386,23 +406,34 @@ export function BiharSRTInstallationDashboard() {
           rejectsite: Number(s.verify_reject ?? s.rejectsite ?? 0),
           claimedapplicable: Number(s.claim_applicable ?? s.claimedapplicable ?? 0),
           claimraised: Number(s.claim_raised ?? s.claimraised ?? 0),
-          docsubmit: Number(s.inst_doc_complete ?? s.docsubmit ?? 0),
+          inspectionDone: Number(s.inspection_done ?? s.inspect_done ?? 0),
+          inspectionPending: Number(s.inspection_pending ?? s.inspect_pending ?? 0),
+          docsubmit: Number(s.inst_doc_complete ?? s.doc_submit ?? s.docsubmit ?? 0),
+          docPending: Number(s.inst_doc_pending ?? s.doc_pending ?? 0),
+          docApprove: Number(s.doc_approve ?? s.doc_approved ?? s.inst_doc_approve ?? 0),
+          docReject: Number(s.doc_reject ?? s.doc_rejected ?? s.inst_doc_reject ?? 0),
           paymentsitecount: Number(s.inst_pay1 ?? 0) + Number(s.inst_pay2 ?? 0) + Number(s.inst_pay3 ?? 0),
-          payment1: Number(s.inst_pay1 ?? 0),
-          payment2: Number(s.inst_pay2 ?? 0),
-          payment3: Number(s.inst_pay3 ?? 0),
+          payment1: Number(s.inst_pay1 ?? s.pay1_done ?? 0),
+          payment2: Number(s.inst_pay2 ?? s.pay2_done ?? 0),
+          payment3: Number(s.inst_pay3 ?? s.pay3_done ?? 0),
+          payment1Amount: Number(s.inst_pay1_amount ?? s.pay1_amount ?? 0),
+          payment2Amount: Number(s.inst_pay2_amount ?? s.pay2_amount ?? 0),
+          payment3Amount: Number(s.inst_pay3_amount ?? s.pay3_amount ?? 0),
         });
 
         if (Array.isArray(dashData.districtwise)) {
           setDistrictData(
             dashData.districtwise.map((d: any) => ({
               district: d.district || 'Unknown',
-              totalSites: Number(d.site_count ?? d.total_assigned ?? 0),
-              completed: Number(d.inst_complete ?? 0),
-              pending: Number(d.inst_pending ?? 0),
-              approved: Number(d.inst_complete ?? 0),
-              rejected: 0,
-              sanctionLoadTotal: 0,
+              totalSites: Number(d.site_count ?? d.total_assigned ?? d.total_allocation ?? 0),
+              completed: Number(d.inst_complete ?? d.complete ?? 0),
+              pending: Number(d.inst_pending ?? d.pending ?? 0),
+              approved: Number(d.verify_approved ?? d.inst_complete ?? 0),
+              rejected: Number(d.verify_reject ?? 0),
+              pay1Complete: Number(d.inst_pay1 ?? d.pay1_complete ?? d.pay1_done ?? 0),
+              pay2Complete: Number(d.inst_pay2 ?? d.pay2_complete ?? d.pay2_done ?? 0),
+              pay3Complete: Number(d.inst_pay3 ?? d.pay3_complete ?? d.pay3_done ?? 0),
+              sanctionLoadTotal: Number(d.sanction_load ?? 0),
             }))
           );
         }
@@ -411,14 +442,18 @@ export function BiharSRTInstallationDashboard() {
           setVendorData(
             dashData.vendorswise.map((v: any) => ({
               vendor: v.name || v.vendor || `Vendor #${v.inst_vendor}`,
-              assignedSites: Number(v.site_count ?? 0),
-              completed: Number(v.inst_complete ?? 0),
-              pending: Number(v.inst_pending ?? 0),
-              approved: Number(v.inst_complete ?? 0),
-              rejected: 0,
+              assignedSites: Number(v.site_count ?? v.total_allocation ?? 0),
+              completed: Number(v.inst_complete ?? v.complete ?? 0),
+              pending: Number(v.inst_pending ?? v.pending ?? 0),
+              approved: Number(v.verify_approved ?? v.inst_complete ?? 0),
+              rejected: Number(v.verify_reject ?? 0),
+              pay1Complete: Number(v.inst_pay1 ?? v.pay1_complete ?? v.pay1_done ?? 0),
+              pay2Complete: Number(v.inst_pay2 ?? v.pay2_complete ?? v.pay2_done ?? 0),
+              pay3Complete: Number(v.inst_pay3 ?? v.pay3_complete ?? v.pay3_done ?? 0),
             }))
           );
         }
+        setUpdatedAt(new Date());
         return;
       }
 
@@ -452,7 +487,7 @@ export function BiharSRTInstallationDashboard() {
       const dMap = new Map<string, DistrictSRTInstStat>();
       rawItems.forEach((item) => {
         const dist = item.district || item.location || 'Unknown';
-        const cur = dMap.get(dist) || { district: dist, totalSites: 0, completed: 0, pending: 0, approved: 0, rejected: 0, sanctionLoadTotal: 0 };
+        const cur = dMap.get(dist) || { district: dist, totalSites: 0, completed: 0, pending: 0, approved: 0, rejected: 0, pay1Complete: 0, pay2Complete: 0, pay3Complete: 0, sanctionLoadTotal: 0 };
         cur.totalSites += 1;
         if (isComplete(item)) cur.completed += 1;
         else cur.pending += 1;
@@ -467,7 +502,7 @@ export function BiharSRTInstallationDashboard() {
       const vMap = new Map<string, VendorSRTInstStat>();
       rawItems.forEach((item) => {
         const v = item.firm_name || item.vendor || 'Unknown Vendor';
-        const cur = vMap.get(v) || { vendor: v, assignedSites: 0, completed: 0, pending: 0, approved: 0, rejected: 0 };
+        const cur = vMap.get(v) || { vendor: v, assignedSites: 0, completed: 0, pending: 0, approved: 0, rejected: 0, pay1Complete: 0, pay2Complete: 0, pay3Complete: 0 };
         cur.assignedSites += 1;
         if (isComplete(item)) cur.completed += 1;
         else cur.pending += 1;
@@ -544,7 +579,7 @@ export function BiharSRTInstallationDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setPage(1);
@@ -564,7 +599,7 @@ export function BiharSRTInstallationDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -603,21 +638,22 @@ export function BiharSRTInstallationDashboard() {
 
   const districtCols: ExportColumn<DistrictSRTInstStat>[] = useMemo(() => [
     { header: 'District', accessor: 'district' },
-    { header: 'Total Sites', accessor: 'totalSites' },
-    { header: 'Completed', accessor: 'completed' },
-    { header: 'Pending', accessor: 'pending' },
-    { header: 'Approved', accessor: 'approved' },
-    { header: 'Rejected', accessor: 'rejected' },
-    { header: 'Sanction Load (KW)', accessor: 'sanctionLoadTotal' },
+    { header: 'Total allocation', accessor: 'totalSites' },
+    { header: 'Total Installed', accessor: 'completed' },
+    { header: 'Pending Installation', accessor: 'pending' },
+    { header: 'Pay1 Complete', accessor: 'pay1Complete' },
+    { header: 'Pay2 Complete', accessor: 'pay2Complete' },
+    { header: 'Pay3 Complete', accessor: 'pay3Complete' },
   ], []);
 
   const vendorCols: ExportColumn<VendorSRTInstStat>[] = useMemo(() => [
-    { header: 'Vendor Name', accessor: 'vendor' },
-    { header: 'Assigned Sites', accessor: 'assignedSites' },
-    { header: 'Completed', accessor: 'completed' },
-    { header: 'Pending', accessor: 'pending' },
-    { header: 'Approved', accessor: 'approved' },
-    { header: 'Rejected', accessor: 'rejected' },
+    { header: 'Vendor', accessor: 'vendor' },
+    { header: 'Total allocation', accessor: 'assignedSites' },
+    { header: 'Total Installed', accessor: 'completed' },
+    { header: 'Pending Installation', accessor: 'pending' },
+    { header: 'Pay1 Complete', accessor: 'pay1Complete' },
+    { header: 'Pay2 Complete', accessor: 'pay2Complete' },
+    { header: 'Pay3 Complete', accessor: 'pay3Complete' },
   ], []);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -638,7 +674,7 @@ export function BiharSRTInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` � Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -823,15 +859,35 @@ export function BiharSRTInstallationDashboard() {
           </div>
         </section>
 
-        {/* 4. Core KPI Cards */}
-        <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(stats.totalsite)} unit="Sites" sub="Allocated Bihar SRT sites" spark={siteSpark} onClick={() => go('view-assign')} />
-        <KpiCard icon={I_DONE} tone="emerald" label="Complete Installation" value={num(stats.complete)} unit="Sites" sub="Field work completed" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_CLOCK} tone="amber" label="Pending Sites" value={num(stats.pendingsite)} unit="Sites" sub="Awaiting field execution" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => go('view-assign')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Verify Approved" value={num(stats.approvedsite)} unit="Sites" sub={`${num(stats.verifypending)} Audit in progress`} badge={`${pctApproved}%`} spark={approvedSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_CLOCK} tone="amber" label="Verification Pending" value={num(stats.verifypending)} unit="Sites" sub="Awaiting admin approval" onClick={() => go('verify')} />
-        <KpiCard icon={I_X} tone="red" label="Rejected Sites" value={num(stats.rejectsite)} unit="Sites" sub="Re-inspection required" onClick={() => go('verify')} />
-        <KpiCard icon={I_DOC} tone="violet" label="Claim Applicable" value={num(stats.claimedapplicable)} unit="Sites" sub={`${num(stats.claimraised)} Claims raised`} badge={`${pctClaim}%`} onClick={() => go('claim')} />
-        <KpiCard icon={I_CREDIT} tone="emerald" label="Payments Disbursed" value={num(stats.paymentsitecount)} unit="Sites" sub="Milestone settlements" badge={`${pctPaid}%`} onClick={() => go('payment')} />
+        {/* 4. Core KPI Cards (Separated Individual Metric Cards) */}
+        <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(stats.totalsite)} unit="Sites" sub="Total Bihar SRT sites" spark={siteSpark} onClick={() => go('view-assign?status=total-srt-sites')} />
+        <KpiCard icon={I_PIN} tone="cyan" label="Sites Assigned" value={num(stats.assigned)} unit="Sites" sub="Sites Assign Status" onClick={() => go('view-assign?status=total-srt-assign-sites')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Sites Assign Pending" value={num(stats.assignPending)} unit="Sites" sub="Sites Assign Status" onClick={() => go('view-assign?status=total-srt-pending-sites')} />
+        <KpiCard icon={I_X} tone="red" label="Sites Cancel" value={num(stats.siteCancel)} unit="Sites" sub="Sites Assign Status" onClick={() => go('view-assign?status=site-cancel')} />
+
+        <KpiCard icon={I_DONE} tone="emerald" label="Installation Installed" value={num(stats.complete)} unit="Sites" sub="Installation Status" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('verify?status=install')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Installation Pending" value={num(stats.pendingsite)} unit="Sites" sub="Installation Status" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => go('verify?status=not-install')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Verification Approved" value={num(stats.approvedsite)} unit="Sites" sub="Verification Status" badge={`${pctApproved}%`} spark={approvedSpark} onClick={() => go('verify?status=site-verified')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Verification Pending" value={num(stats.verifypending)} unit="Sites" sub="Verification Status" onClick={() => go('verify?status=verification-pending')} />
+
+        <KpiCard icon={I_X} tone="red" label="Verification Rejected" value={num(stats.rejectsite)} unit="Sites" sub="Verification Status" onClick={() => go('verify?status=site-rejected')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim Applicable" value={num(stats.claimedapplicable)} unit="Sites" sub="Claim Status" onClick={() => go('claim?status=claim-applicable')} />
+        <KpiCard icon={I_DOC} tone="cyan" label="Claim Raised" value={num(stats.claimraised)} unit="Sites" sub="Claim Status" badge={`${pctClaim}%`} onClick={() => go('claim?status=claim-raised')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Inspection Done" value={num(stats.inspectionDone)} unit="Sites" sub="Inspection Status" onClick={() => go('verify?status=inspection-done')} />
+
+        <KpiCard icon={I_CLOCK} tone="amber" label="Inspection Pending" value={num(stats.inspectionPending)} unit="Sites" sub="Inspection Status" onClick={() => go('verify?status=inspection-pending')} />
+        <KpiCard icon={I_DOC} tone="emerald" label="Documents Submitted" value={num(stats.docsubmit)} unit="Sites" sub="Documents Status" onClick={() => go('verify?status=doc-submit')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Documents Pending" value={num(stats.docPending)} unit="Sites" sub="Documents Status" onClick={() => go('verify?status=doc-pending')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Document Approved" value={num(stats.docApprove)} unit="Sites" sub="Document Approval" onClick={() => go('verify?status=doc-approve')} />
+
+        <KpiCard icon={I_X} tone="red" label="Document Rejected" value={num(stats.docReject)} unit="Sites" sub="Document Approval" onClick={() => go('verify?status=doc-reject')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 1st Claimed" value={num(stats.payment1)} unit="Sites" sub="Payment Claimed Status" onClick={() => go('payment?status=pay1-done')} />
+        <KpiCard icon={I_CREDIT} tone="cyan" label="Payment 2nd Claimed" value={num(stats.payment2)} unit="Sites" sub="Payment Claimed Status" onClick={() => go('payment?status=pay2-done')} />
+        <KpiCard icon={I_CREDIT} tone="violet" label="Payment 3rd Claimed" value={num(stats.payment3)} unit="Sites" sub="Payment Claimed Status" onClick={() => go('payment?status=pay3-done')} />
+
+        <KpiCard icon={I_CREDIT} tone="accent" label="Payment 1st Amount" value={`? ${num(stats.payment1Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay1-amount')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 2nd Amount" value={`? ${num(stats.payment2Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay2-amount')} />
+        <KpiCard icon={I_CREDIT} tone="cyan" label="Payment 3rd Amount" value={`? ${num(stats.payment3Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay3-amount')} />
 
         {/* 5. Operations header */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -851,7 +907,7 @@ export function BiharSRTInstallationDashboard() {
         </div>
 
         <KpiCard icon={I_BOLT} tone="emerald" label="Execution Rate" value={`${pctComplete}%`} sub={`${num(stats.complete)} of ${num(stats.totalsite)} sites installed`} badge="Installed" spark={execRateSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Audit Pass Rate" value={`${pctOf(stats.approvedsite, stats.approvedsite + stats.rejectsite || 1)}%`} sub={`${num(stats.approvedsite)} Passed · ${num(stats.rejectsite)} Rejected`} spark={auditPassSpark} onClick={() => go('verify')} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Audit Pass Rate" value={`${pctOf(stats.approvedsite, stats.approvedsite + stats.rejectsite || 1)}%`} sub={`${num(stats.approvedsite)} Passed � ${num(stats.rejectsite)} Rejected`} spark={auditPassSpark} onClick={() => go('verify')} />
         <KpiCard icon={I_DOC} tone="violet" label="Claim Raise Rate" value={`${pctClaim}%`} sub={`${num(stats.claimraised)} claims raised`} onClick={() => go('claim')} />
         <KpiCard icon={I_CREDIT} tone="accent" label="Payment Disbursement" value={`${pctPaid}%`} sub={`${num(stats.paymentsitecount)} sites disbursed`} onClick={() => go('payment')} />
 
@@ -860,11 +916,11 @@ export function BiharSRTInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar · Solar Rooftop (SRT) Operations</h3>
+              <h3 className="ax-card__title">Bihar � Solar Rooftop (SRT) Operations</h3>
               <p className="ax-card__subtitle">{num(stats.complete)} rooftop plants installed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to={`${BASE}/verify`} className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register →
+              View Installation Register ?
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -896,7 +952,7 @@ export function BiharSRTInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(stats.approvedsite)} sites approved by auditor ({pctApproved}%) · {num(stats.claimraised)} claims raised · {num(stats.paymentsitecount)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(stats.approvedsite)} sites approved by auditor ({pctApproved}%) � {num(stats.claimraised)} claims raised � {num(stats.paymentsitecount)} payment settlements confirmed.
             </div>
           </div>
         </section>
@@ -1005,13 +1061,98 @@ export function BiharSRTInstallationDashboard() {
           </div>
         </section>
 
-        {/* 7. District table + Milestones */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District wise summary table">
+        {/* 7. Vendor Wise Bifurcation */}
+        <section className="ax-card ax-col--12" role="region" aria-label="Vendor Wise Bifurcation">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Field Partner Analytics</span>
+              <h2 className="ax-card__title">Vendor Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Allocation, installation & Pay1/Pay2/Pay3 completion per vendor</p>
+            </div>
+            <div className="ax-card__actions">
+              <div className="ax-cluster" style={actionsRowStyle}>
+                <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendor..." ariaLabel="Search vendors" />
+                <TableExportToolbar
+                  onCopy={() => copyToClipboard(tableVendors, vendorCols)}
+                  onExportCSV={() => exportToCSV(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
+                  onExportExcel={() => exportToExcel(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
+                  onExportPDF={() => exportToPDF(tableVendors, vendorCols, vendorFileTitle)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="ax-table-wrap">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
+              <thead className="ax-table__head">
+                <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">Vendor</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Complete</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagedVendors.map((v, idx) => (
+                  <tr key={`${v.vendor}-${idx}`} className="ax-table__row">
+                    <td className="ax-table__td">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.vendor}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(v.assignedSites)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.completed)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.pending)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(v.pay1Complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(v.pay2Complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.pay3Complete)}</td>
+                  </tr>
+                ))}
+                {!loading && pagedVendors.length === 0 && (
+                  <tr>
+                    <td className="ax-table__td" colSpan={8} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                      No vendors match the search criteria.
+                    </td>
+                  </tr>
+                )}
+                {pagedVendors.length > 0 && (
+                  <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, v) => a + v.assignedSites, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + v.completed, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a, v) => a + v.pending, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((a, v) => a + v.pay1Complete, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(tableVendors.reduce((a, v) => a + v.pay2Complete, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + v.pay3Complete, 0))}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="ax-card__footer" style={footerStyle}>
+            <div className="ula-pagination-left">
+              <Pagination
+                currentPage={vendorCurrentPage}
+                totalItems={vendorTotalItems}
+                pageSize={vendorPageSize}
+                onPageChange={setVendorPage}
+                onPageSizeChange={setVendorPageSize}
+                pageSizeOptions={[10, 15, 25, 50, 100]}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 8. District Wise Bifurcation */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District Wise Bifurcation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District Wise SRT Summary</h2>
-              <p className="ax-card__subtitle">Total, completed, verification & sanction load per district</p>
+              <h2 className="ax-card__title">District Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Allocation, installation & Pay1/Pay2/Pay3 completion per district</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1027,30 +1168,30 @@ export function BiharSRTInstallationDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
                   <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Total Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Completed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Rejected</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Sanction Load</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Complete</th>
                 </tr>
               </thead>
               <tbody>
                 {pagedDistricts.map((d, idx) => (
-                  <tr key={d.district} className="ax-table__row">
+                  <tr key={`${d.district}-${idx}`} className="ax-table__row">
                     <td className="ax-table__td">{(currentPage - 1) * pageSize + idx + 1}</td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(d.totalSites)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.completed)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(d.approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.rejected)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(d.sanctionLoadTotal)} KW</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(d.pay1Complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(d.pay2Complete)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.pay3Complete)}</td>
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
@@ -1063,13 +1204,13 @@ export function BiharSRTInstallationDashboard() {
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
                     <td className="ax-table__td" />
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistricts.length} Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(stats.totalsite)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(stats.complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(stats.pendingsite)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(stats.approvedsite)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(stats.rejectsite)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(totalSanction)} KW</td>
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, d) => a + d.totalSites, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + d.completed, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + d.pending, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a, d) => a + d.pay1Complete, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(tableDistricts.reduce((a, d) => a + d.pay2Complete, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + d.pay3Complete, 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1084,13 +1225,13 @@ export function BiharSRTInstallationDashboard() {
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
         </section>
 
-        <section className="ax-card ax-col--4" role="region" aria-label="SRT Workflow Milestones and quick actions">
+        <section className="ax-card ax-col--12" role="region" aria-label="SRT Workflow Milestones and quick actions">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Workflow Lifecycle</span>
@@ -1123,107 +1264,20 @@ export function BiharSRTInstallationDashboard() {
                 Quick Module Actions
               </span>
               <Link to={`${BASE}/view-assign`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Assigned Sites</span><span>→</span>
+                <span>View Assigned Sites</span><span>?</span>
               </Link>
               <Link to={`${BASE}/assign`} className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Assign New Sites</span><span>+</span>
               </Link>
               <Link to={`${BASE}/verify`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Review Site Verification</span><span>👁</span>
+                <span>Review Site Verification</span><span>??</span>
               </Link>
               <Link to={`${BASE}/claim`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Review Claims</span><span>→</span>
+                <span>Review Claims</span><span>?</span>
               </Link>
               <Link to={`${BASE}/payment`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Review Payments</span><span>₹</span>
+                <span>Review Payments</span><span>?</span>
               </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 8. Vendor table */}
-        <section className="ax-card ax-col--12" role="region" aria-label="Vendor wise performance table">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Field Partner Analytics</span>
-              <h2 className="ax-card__title">Vendor-Wise Installation Performance</h2>
-              <p className="ax-card__subtitle">Assigned rooftop quotas, completion and verification across Bihar</p>
-            </div>
-            <div className="ax-card__actions">
-              <div className="ax-cluster" style={actionsRowStyle}>
-                <SearchInput value={vendorTableQuery} onChange={setVendorTableQuery} placeholder="Search vendor name..." ariaLabel="Search vendors" />
-                <TableExportToolbar
-                  onCopy={() => copyToClipboard(tableVendors, vendorCols)}
-                  onExportCSV={() => exportToCSV(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
-                  onExportExcel={() => exportToExcel(tableVendors, vendorCols, `${vendorFileBase}_${stamp}`)}
-                  onExportPDF={() => exportToPDF(tableVendors, vendorCols, vendorFileTitle)}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
-              <thead className="ax-table__head">
-                <tr>
-                  <th className="ax-table__th" scope="col">Sr. No.</th>
-                  <th className="ax-table__th" scope="col">Vendor / Agency</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Assigned Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Completed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Rejected</th>
-                  <th className="ax-table__th" scope="col">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedVendors.map((v, idx) => (
-                  <tr key={v.vendor} className="ax-table__row">
-                    <td className="ax-table__td">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.vendor}</b></td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(v.assignedSites)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.completed)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>{num(v.approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.rejected)}</td>
-                    <td className="ax-table__td">
-                      <Link to={`${BASE}/view-assign`} className="ax-btn ax-btn--secondary ax-btn--sm">View Orders</Link>
-                    </td>
-                  </tr>
-                ))}
-                {!loading && pagedVendors.length === 0 && (
-                  <tr>
-                    <td className="ax-table__td" colSpan={8} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
-                      No vendors match the search criteria.
-                    </td>
-                  </tr>
-                )}
-                {pagedVendors.length > 0 && (
-                  <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" />
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({vendorData.length} Vendors)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(vendorData.reduce((a, v) => a + v.assignedSites, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorData.reduce((a, v) => a + v.completed, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorData.reduce((a, v) => a + v.pending, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(vendorData.reduce((a, v) => a + v.approved, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(vendorData.reduce((a, v) => a + v.rejected, 0))}</td>
-                    <td className="ax-table__td" />
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="ax-card__footer" style={footerStyle}>
-            <div className="ula-pagination-left">
-              <Pagination
-                currentPage={vendorCurrentPage}
-                totalItems={vendorTotalItems}
-                pageSize={vendorPageSize}
-                onPageChange={setVendorPage}
-                onPageSizeChange={setVendorPageSize}
-                pageSizeOptions={[10, 15, 25, 50, 100]}
-              />
             </div>
           </div>
         </section>

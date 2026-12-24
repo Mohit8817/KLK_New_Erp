@@ -811,6 +811,12 @@ const makeUpGridCols = (
   },
 ];
 
+const fmtCountKw = (count: unknown, kw: unknown): string => {
+  const c = dNum(count);
+  const k = Number(kw ?? 0);
+  return Number.isFinite(k) && k > 0 ? `${c} (${dNum(k)} KW)` : String(c);
+};
+
 const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => ({
   totalKey: 'site_count',
   doneKey: 'installation_done',
@@ -821,7 +827,7 @@ const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => (
       label: 'Total Allocated Target Sites',
       tone: 'accent' as const,
       getValue: (_p: Record<string, any>, m: Record<string, any>) =>
-        `${dNum(m.total_sites ?? m.site_count ?? m.total_target)} (${dNum(m.total_capacity ?? m.capacity ?? m.sanction_load)} KW)`,
+        fmtCountKw(m.total_sites ?? m.site_count ?? m.total_target, m.total_capacity ?? m.capacity ?? m.sanction_load),
       getSub: () => 'Total Sites & Capacity',
       route: viewRoute,
     },
@@ -830,7 +836,7 @@ const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => (
       label: 'Material Supplied',
       tone: 'cyan' as const,
       getValue: (_p: Record<string, any>, m: Record<string, any>) =>
-        `${dNum(m.supplied ?? m.supply_done)} (${dNum(m.supplied_kw ?? m.supply_done_kw)} KW)`,
+        fmtCountKw(m.supplied ?? m.supply_done, m.supplied_kw ?? m.supply_done_kw),
       getSub: () => 'Material supply done',
       statusKey: 'supplied',
     },
@@ -839,7 +845,7 @@ const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => (
       label: 'Material Pending',
       tone: 'amber' as const,
       getValue: (_p: Record<string, any>, m: Record<string, any>) =>
-        `${dNum(m.not_supplied ?? m.supply_not_done)} (${dNum(m.not_supplied_kw ?? m.supply_not_done_kw)} KW)`,
+        fmtCountKw(m.not_supplied ?? m.supply_not_done, m.not_supplied_kw ?? m.supply_not_done_kw),
       getSub: () => 'Material supply pending',
       statusKey: 'not-supplied',
     },
@@ -848,7 +854,7 @@ const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => (
       label: 'Total Installed',
       tone: 'emerald' as const,
       getValue: (_p: Record<string, any>, m: Record<string, any>) =>
-        `${dNum(m.installed ?? m.installation_done)} (${dNum(m.installed_kw ?? m.installation_done_kw)} KW)`,
+        fmtCountKw(m.installed ?? m.installation_done, m.installed_kw ?? m.installation_done_kw),
       getSub: () => 'Installation completed',
       statusKey: 'installation-done',
     },
@@ -857,7 +863,7 @@ const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => (
       label: 'Installation Pending',
       tone: 'amber' as const,
       getValue: (_p: Record<string, any>, m: Record<string, any>) =>
-        `${dNum(m.not_installed ?? m.installation_not_done)} (${dNum(m.not_installed_kw ?? m.installation_not_done_kw)} KW)`,
+        fmtCountKw(m.not_installed ?? m.installation_not_done, m.not_installed_kw ?? m.installation_not_done_kw),
       getSub: () => 'Installation awaiting',
       statusKey: 'installation-not-done',
     },
@@ -866,7 +872,7 @@ const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => (
       label: '85% Payment Received',
       tone: 'violet' as const,
       getValue: (_p: Record<string, any>, m: Record<string, any>) =>
-        `${dNum(m.pay85 ?? m.pay_85 ?? m.payment_85)} (${dNum(m.pay85_kw ?? m.pay_85_kw)} KW)`,
+        fmtCountKw(m.pay85 ?? m.pay_85 ?? m.payment_85, m.pay85_kw ?? m.pay_85_kw),
       getSub: () => '85% payment received',
       statusKey: 'payment-85',
     },
@@ -875,7 +881,7 @@ const makeUpGridDashboard = (kind: 'ongrid' | 'offgrid', viewRoute: string) => (
       label: '85% Payment Pending',
       tone: 'amber' as const,
       getValue: (_p: Record<string, any>, m: Record<string, any>) =>
-        `${dNum(m.not_pay85 ?? m.pay_not_85 ?? m.payment_not_85)} (${dNum(m.not_pay85_kw ?? m.pay_not_85_kw)} KW)`,
+        fmtCountKw(m.not_pay85 ?? m.pay_not_85 ?? m.payment_not_85, m.not_pay85_kw ?? m.pay_not_85_kw),
       getSub: () => '85% payment awaiting',
       statusKey: 'payment-not-85',
     },

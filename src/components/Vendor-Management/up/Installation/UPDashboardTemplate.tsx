@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
 import {
@@ -49,7 +49,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Exact AssamSwpDashboard / Solar ERP Responsive CSS ───────── */
+/* --------- Exact AssamSwpDashboard / Solar ERP Responsive CSS --------- */
 export const DASHBOARD_PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -294,7 +294,7 @@ export function DashKpiCard({ icon, tone, label, value, unit, sub, badge, spark,
   );
 }
 
-/* ───────── Normalized Data Contract for All 3 UP Dashboards ───────── */
+/* --------- Normalized Data Contract for All 3 UP Dashboards --------- */
 export interface NormalizedUpTotals {
   total: number;
   assigned: number;
@@ -491,7 +491,7 @@ export function UPDashboardTemplate({
     return filteredDistricts.filter((d) => !q || d.district.toLowerCase().includes(q));
   }, [filteredDistricts, deferredDistrictQuery]);
 
-  const districtPagination = usePagination(tableDistricts, { initialPageSize: 100 });
+  const districtPagination = usePagination(tableDistricts, { initialPageSize: 15 });
   useEffect(() => {
     districtPagination.setPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -503,7 +503,7 @@ export function UPDashboardTemplate({
     return vendors.filter((v) => !q || v.vendor_name.toLowerCase().includes(q) || String(v.vendor_id).includes(q));
   }, [vendors, deferredVendorQuery]);
 
-  const vendorPagination = usePagination(tableVendors, { initialPageSize: 100 });
+  const vendorPagination = usePagination(tableVendors, { initialPageSize: 15 });
   useEffect(() => {
     vendorPagination.setPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -594,7 +594,7 @@ export function UPDashboardTemplate({
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             {pageSubtitle}
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` � Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -885,7 +885,7 @@ export function UPDashboardTemplate({
           label="Claims Approved"
           value={dashNum(totals.claim_approved)}
           unit={unitLabel}
-          sub={`${dashNum(totals.claim_raised)} Raised · ${dashNum(totals.claim_applicable)} Applicable`}
+          sub={`${dashNum(totals.claim_raised)} Raised � ${dashNum(totals.claim_applicable)} Applicable`}
           badge={`${pctClaimApproved}%`}
           onClick={onDrillDown ? () => drill('claim-approved') : undefined}
         />
@@ -923,7 +923,7 @@ export function UPDashboardTemplate({
           label={`Assigned ${unitLabel}`}
           value={dashNum(totals.assigned)}
           unit={unitLabel}
-          sub={`${dashNum(totals.not_assigned)} unassigned · ${dashNum(totals.accepted)} accepted`}
+          sub={`${dashNum(totals.not_assigned)} unassigned � ${dashNum(totals.accepted)} accepted`}
           badge={`${dashPct(totals.assigned, totals.total || 1)}%`}
           spark={siteSpark}
           onClick={onDrillDown ? () => drill('assigned') : undefined}
@@ -943,7 +943,7 @@ export function UPDashboardTemplate({
           label="Payment Claims"
           value={dashNum(totals.claim_raised)}
           unit="Claims"
-          sub={`${dashNum(totals.claim_approved)} Approved · ${dashNum(totals.claim_reject)} Rejected`}
+          sub={`${dashNum(totals.claim_approved)} Approved � ${dashNum(totals.claim_reject)} Rejected`}
           badge="Invoices"
           onClick={onDrillDown ? () => drill('claim-raised') : undefined}
         />
@@ -963,11 +963,11 @@ export function UPDashboardTemplate({
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Uttar Pradesh · {moduleName} Installation Operations</h3>
+              <h3 className="ax-card__title">Uttar Pradesh � {moduleName} Installation Operations</h3>
               <p className="ax-card__subtitle">{dashNum(totals.complete)} {unitShort} installed across {districtOptions.length} districts in Uttar Pradesh</p>
             </div>
             <Link to={routes.verify} className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register →
+              View Installation Register ?
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1001,7 +1001,7 @@ export function UPDashboardTemplate({
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {dashNum(totals.assigned)} assigned ({dashNum(totals.not_assigned)} unassigned) · {dashNum(totals.verify_approved)} verified approved ({dashNum(totals.verify_pending)} QA pending, {dashNum(totals.verify_reject)} rejected) · {dashNum(totals.claim_raised)} claims raised ({dashNum(totals.claim_approved)} approved) · {dashNum(totals.pay_complete)} payments settled ({dashNum(totals.pay_partially)} partial, {dashNum(totals.pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {dashNum(totals.assigned)} assigned ({dashNum(totals.not_assigned)} unassigned) � {dashNum(totals.verify_approved)} verified approved ({dashNum(totals.verify_pending)} QA pending, {dashNum(totals.verify_reject)} rejected) � {dashNum(totals.claim_raised)} claims raised ({dashNum(totals.claim_approved)} approved) � {dashNum(totals.pay_complete)} payments settled ({dashNum(totals.pay_partially)} partial, {dashNum(totals.pay_pending)} pending).
             </div>
           </div>
         </section>
@@ -1326,7 +1326,7 @@ export function UPDashboardTemplate({
                 pageSize={districtPagination.pageSize}
                 onPageChange={districtPagination.setPage}
                 onPageSizeChange={districtPagination.setPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
@@ -1508,7 +1508,7 @@ export function UPDashboardTemplate({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Link to={routes.viewAssign} className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>View Assigned {moduleName} Requests</span>
-                <span>→</span>
+                <span>?</span>
               </Link>
               <Link to={routes.assign} className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Assign New {moduleName} Installation</span>
@@ -1516,11 +1516,11 @@ export function UPDashboardTemplate({
               </Link>
               <Link to={routes.verify} className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Verify Master Installation Registry</span>
-                <span>📋</span>
+                <span>??</span>
               </Link>
               <Link to={routes.viewPayment} className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Review Claims & Disburse Payments</span>
-                <span>₹</span>
+                <span>?</span>
               </Link>
             </div>
           </div>

@@ -47,17 +47,30 @@ export const MAIN_PORTAL_NOTIFICATION_API = {
 
 export const MAIN_ERP_SETTINGS_API = {
   employees: {
-    list: `${MAIN_API_ROOT}/settings/employees`,
-    create: `${MAIN_API_ROOT}/settings/employees/store`,
-    update: (id: string) => `${MAIN_API_ROOT}/settings/employees/update/${encodeURIComponent(id)}`,
-    deleteRecord: (id: string) => `${MAIN_API_ROOT}/settings/employees/delete/${encodeURIComponent(id)}`,
-    toggleStatus: (id: string) => `${MAIN_API_ROOT}/settings/employees/${encodeURIComponent(id)}/status`,
-    updateAccess: (id: string) => `${MAIN_API_ROOT}/settings/employees/${encodeURIComponent(id)}/portal-access`,
+    addMeta: `${MAIN_API_ROOT}/setting/user/add`,
+    create: `${MAIN_API_ROOT}/setting/user/create`,
+    list: `${MAIN_API_ROOT}/setting/user/view`,
+    edit: (id: string | number) =>
+      `${MAIN_API_ROOT}/setting/user/edit?id=${encodeURIComponent(String(id))}`,
+    update: `${MAIN_API_ROOT}/setting/user/update`,
+    deleteRecord: (id: string | number) =>
+      `${MAIN_API_ROOT}/setting/user/delete?id=${encodeURIComponent(String(id))}`,
+    approveProfile: `${MAIN_API_ROOT}/setting/user/employee-profile-approval`,
+    uploadDocument: `${MAIN_API_ROOT}/setting/user/upload-employee-document`,
+    profile: (encryptedId: string | number) =>
+      `${MAIN_API_ROOT}/setting/user/employee-profile?id=${encodeURIComponent(String(encryptedId))}`,
+    viewProfile: (encryptedId: string | number) =>
+      `${MAIN_API_ROOT}/setting/user/view-employee-profile?id=${encodeURIComponent(String(encryptedId))}`,
+    profileUpdate: `${MAIN_API_ROOT}/setting/user/employee-profile-update`,
+    changePassword: `${MAIN_API_ROOT}/setting/user/employee-change-password`,
+    updateAccess: `${MAIN_API_ROOT}/setting/user/update-portal-access`,
   },
   departments: {
-    list: `${MAIN_API_ROOT}/settings/departments`,
-    create: `${MAIN_API_ROOT}/settings/departments/store`,
-    deleteRecord: (id: string) => `${MAIN_API_ROOT}/settings/departments/delete/${encodeURIComponent(id)}`,
+    list: `${MAIN_API_ROOT}/setting/departments`,
+    create: `${MAIN_API_ROOT}/setting/departments/store`,
+    update: `${MAIN_API_ROOT}/setting/departments/update`,
+    deleteRecord: (id: string | number) =>
+      `${MAIN_API_ROOT}/setting/departments/delete?id=${encodeURIComponent(String(id))}`,
   },
 };
 

@@ -309,14 +309,7 @@ export const SINGLE_CARD_FORM_CSS = `
   color: #dc2626 !important;
 }
 .ax-float__error {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 5px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #dc2626;
-  line-height: 1.35;
+  display: none !important;
 }
 .ax-field-triggered {
   animation: ax-field-error-pulse 1.15s ease-out;
@@ -672,6 +665,7 @@ export interface UploadDropzoneProps {
   onRemove?: () => void;
   onClear?: () => void;
   error?: string;
+  compact?: boolean;
 }
 
 export function UploadDropzone({
@@ -691,6 +685,7 @@ export function UploadDropzone({
   onRemove,
   onClear,
   error,
+  compact,
 }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -713,6 +708,125 @@ export function UploadDropzone({
     fireRemove();
     if (inputRef.current) inputRef.current.value = '';
   };
+
+  if (compact) {
+    const displayText = file ? file.name : effectiveExisting || 'Choose file or drag & drop';
+    const hasFile = Boolean(file || preview || effectiveExisting);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <input
+          ref={inputRef}
+          id={id}
+          type="file"
+          accept={accept}
+          disabled={disabled}
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            if (disabled) return;
+            const f = e.target.files?.[0];
+            if (f) fireSelect(f);
+          }}
+        />
+        <div
+          onClick={() => !disabled && inputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!disabled) setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (disabled) return;
+            setIsDragging(false);
+            const chosen = e.dataTransfer.files?.[0];
+            if (chosen) fireSelect(chosen);
+          }}
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          onKeyDown={(e) => {
+            if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
+          style={{
+            position: 'relative',
+            height: 46,
+            borderRadius: 10,
+            border: error
+              ? '1px solid var(--ax-danger-500, #ef4444)'
+              : isDragging
+              ? '1px solid var(--ax-accent, #2563eb)'
+              : '1px solid var(--ax-border, #cbd5e1)',
+            background: disabled ? 'var(--ax-surface-subtle, #f8fafc)' : 'var(--ax-surface, #ffffff)',
+            padding: '0 12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            cursor: disabled ? 'not-allowed' : 'pointer',
+          }}
+        >
+          <span
+            style={{
+              position: 'absolute',
+              top: -8,
+              left: 10,
+              padding: '0 4px',
+              background: 'var(--ax-surface, #ffffff)',
+              fontSize: 11,
+              fontWeight: 600,
+              color: error ? 'var(--ax-danger-500, #ef4444)' : 'var(--ax-accent, #2563eb)',
+              lineHeight: 1.2,
+              pointerEvents: 'none',
+            }}
+          >
+            {label}
+            {required && <span style={{ color: 'var(--ax-danger-500, #ef4444)', marginLeft: 2 }}>*</span>}
+          </span>
+          <span
+            style={{
+              fontSize: 13,
+              color: hasFile ? 'var(--ax-text-strong, #1e293b)' : 'var(--ax-text-muted, #64748b)',
+              fontWeight: hasFile ? 500 : 400,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              minWidth: 0,
+            }}
+          >
+            {displayText}
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            {hasFile && !disabled && (
+              <button
+                type="button"
+                onClick={handleClear}
+                aria-label={`Remove ${label}`}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#ef4444',
+                  cursor: 'pointer',
+                  fontSize: 15,
+                  lineHeight: 1,
+                  padding: '2px 4px',
+                }}
+              >
+                ×
+              </button>
+            )}
+            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--ax-text-muted, #64748b)" strokeWidth={1.75}>
+              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+              <path d="M12 12v9" />
+              <path d="m8 16 4-4 4 4" />
+            </svg>
+          </span>
+        </div>
+        {error && <span style={{ fontSize: 11.5, color: 'var(--ax-danger-500, #ef4444)' }}>{error}</span>}
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -872,7 +986,7 @@ export function UploadDropzone({
               </svg>
             </div>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>
-              Click to upload or drag & drop installation work order document
+              Click to upload or drag &amp; drop file
             </div>
             <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
               {effectiveExisting ? `Current file: ${effectiveExisting} (upload new to replace)` : effectiveHelper}
@@ -1100,7 +1214,7 @@ export function MediaFileThumbnail({
 
   const activeUrl = effectiveCandidates[candidateIdx] || url || '';
   const isPdf = /\.pdf($|\?)/i.test(activeUrl);
-  const isImage = !isPdf && (/\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(activeUrl) || !/\.[a-z0-9]{2,5}($|\?)/i.test(activeUrl));
+  const isImage = !isPdf && (/\.(jpe?g|png|webp|avif|gif|bmp|svg)($|\?)/i.test(activeUrl) || !/\.[a-z0-9]{2,5}($|\?)/i.test(activeUrl));
   const displayTitle = title || alt || filename || 'File Preview';
 
   const handleClick = () => {
@@ -1283,6 +1397,46 @@ export function MediaLightbox({
         >
           <span style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{title}</span>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button
+              type="button"
+              onClick={async () => {
+                const name = activeUrl.split('/').pop()?.split('?')[0] || 'image';
+                try {
+                  const resp = await fetch(activeUrl);
+                  if (!resp.ok) throw new Error('fetch failed');
+                  const blob = await resp.blob();
+                  const blobUrl = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = blobUrl;
+                  a.download = name;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                } catch {
+                  const a = document.createElement('a');
+                  a.href = activeUrl;
+                  a.download = name;
+                  a.target = '_blank';
+                  a.rel = 'noopener noreferrer';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                }
+              }}
+              style={{
+                fontSize: 12,
+                color: '#ffffff',
+                fontWeight: 600,
+                padding: '4px 10px',
+                borderRadius: 6,
+                border: '1px solid #2563eb',
+                background: '#2563eb',
+                cursor: 'pointer',
+              }}
+            >
+              Download ↓
+            </button>
             <a
               href={activeUrl}
               target="_blank"
@@ -1654,8 +1808,6 @@ export function StatusFeedbackBanners({
   successMsg,
   onClearError,
   onClearSuccess,
-  fieldErrors,
-  onFocusField,
 }: {
   errorMsg?: string | null;
   successMsg?: string | null;
@@ -1664,64 +1816,40 @@ export function StatusFeedbackBanners({
   fieldErrors?: BannerFieldErrorLink[];
   onFocusField?: (fieldName: string) => void;
 }) {
+  const cleanError = errorMsg
+    ? String(errorMsg)
+        .replace(/^validation\s+(failed|error)[.:\s-]*/i, '')
+        .trim() || String(errorMsg)
+    : '';
   return (
     <>
-      {errorMsg && (
+      {cleanError && (
         <div
           role="alert"
           style={{
-            padding: '12px 16px',
+            padding: '10px 14px',
             background: '#fef2f2',
             border: '1px solid #fecaca',
             color: '#b91c1c',
             borderRadius: 8,
-            marginBottom: 16,
+            marginBottom: 14,
             fontSize: 13,
             display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontWeight: 600 }}>✕ {errorMsg}</span>
-            {onClearError && (
-              <button
-                type="button"
-                onClick={onClearError}
-                aria-label="Dismiss error"
-                style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16, flexShrink: 0 }}
-              >
-                ×
-              </button>
-            )}
-          </div>
-          {fieldErrors && fieldErrors.length > 0 && onFocusField && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {fieldErrors.map((fe) => (
-                <button
-                  key={fe.name}
-                  type="button"
-                  onClick={() => onFocusField(fe.name)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                    border: '1px solid #fca5a5',
-                    background: '#ffffff',
-                    color: '#991b1b',
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span>{fe.label}:</span>
-                  <span style={{ fontWeight: 400 }}>{fe.message}</span>
-                  <span aria-hidden="true">↗</span>
-                </button>
-              ))}
-            </div>
+          <span style={{ fontWeight: 500 }}>✕ {cleanError}</span>
+          {onClearError && (
+            <button
+              type="button"
+              onClick={onClearError}
+              aria-label="Dismiss error"
+              style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16, flexShrink: 0 }}
+            >
+              ×
+            </button>
           )}
         </div>
       )}

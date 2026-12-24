@@ -150,7 +150,7 @@ export const KASHMIR_MAIN_APIS = {
       create: `${KM_BASE}/srt70mw/ho-panel-import-store`,
     }),
     VIEW_DISPATCH: buildStateModuleApi('kashmir', 'srt70mw/dispatch', {
-      list: `${KM_BASE}/srt70mw/view-dispatch`,
+      list: `${KM_BASE}/srt70mw/view-material`,
     }),
     MATERIAL_DISPATCH: buildStateModuleApi('kashmir', 'srt70mw/material-dispatch', {
       formInit: `${KM_BASE}/srt70mw/material-dispatch`,
@@ -305,10 +305,18 @@ export const KASHMIR_MAIN_APIS = {
   // ── 10. Other ──
   OTHER: {
     KUSUM_B: buildStateModuleApi('kashmir', 'other/kusum-b', {
-      list: `${KM_BASE}/other/kusum-b`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/swp-view-event-registration`,
+      actions: {
+        downloadPdf: (id: string) =>
+          `${MAIN_PORTAL_API_BASE_URL}/swp-download-pdf?id=${encodeURIComponent(id)}`,
+      },
     }),
     KUSUM_C: buildStateModuleApi('kashmir', 'other/kusum-c', {
-      list: `${KM_BASE}/other/kusum-c`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/view-kcswp-event-registration`,
+      actions: {
+        downloadPdf: (id: string) =>
+          `${MAIN_PORTAL_API_BASE_URL}/kusum-c-download-pdf?id=${encodeURIComponent(id)}`,
+      },
     }),
     TASK_ASSIGN: buildStateModuleApi('kashmir', 'other/task-assign', {
       formInit: `${KM_BASE}/other/task-assign`,

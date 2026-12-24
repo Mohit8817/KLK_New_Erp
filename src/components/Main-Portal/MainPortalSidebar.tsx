@@ -64,7 +64,7 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'km.srt70.view', title: 'View Data', to: '/main-portal/kashmir/srt-70mw/view' },
               { id: 'km.srt70.upload', title: 'Upload Data', to: '/main-portal/kashmir/srt-70mw/upload' },
               { id: 'km.srt70.ho', title: 'HO Panel No. Import', to: '/main-portal/kashmir/srt-70mw/ho-panel-import' },
-              { id: 'km.srt70.disp', title: 'View Dispatch', to: '/main-portal/kashmir/srt-70mw/view-dispatch' },
+              { id: 'km.srt70.disp', title: 'View Material', to: '/main-portal/kashmir/srt-70mw/view-dispatch' },
             ],
           },
           {
@@ -571,14 +571,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
               { id: 'hp.ssl.add', title: 'Add Data', to: '/main-portal/himachal/ssl/add' },
               { id: 'hp.ssl.view', title: 'View Data', to: '/main-portal/himachal/ssl/view' },
               { id: 'hp.ssl.upload', title: 'Upload Data', to: '/main-portal/himachal/ssl/upload' },
-            ],
-          },
-          {
-            id: 'hp.ssl.complaint',
-            title: 'Complaint',
-            children: [
-              { id: 'hp.ssl.cmp.add', title: 'Add Complaint', to: '/main-portal/himachal/ssl/complaint/add' },
-              { id: 'hp.ssl.cmp.view', title: 'View Complaint', to: '/main-portal/himachal/ssl/complaint/view' },
             ],
           },
         ],

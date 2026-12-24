@@ -46,12 +46,20 @@ export function resolveMainPortalMediaCandidates(path?: string | null): string[]
   ];
   if (!clean.startsWith('uploads/') && !clean.startsWith('storage/') && !clean.startsWith('upload_images/')) {
     candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/${clean}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/upload_images/${filename}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/image/karnatakaswp/${filename}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/karnataka/swp/${filename}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/karnataka/swp/survey/${filename}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/karnataka/installation/swp/${filename}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/karnataka/swp/installation/${filename}`);
+    candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/karnatakaswp/${filename}`);
     candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/uploads/jammussl/${filename}`);
     candidates.push(`${MAIN_PORTAL_MEDIA_ROOT}/upload_images/biharssl/${filename}`);
   }
   if (MAIN_PORTAL_R2_BASE) {
     candidates.push(`${MAIN_PORTAL_R2_BASE}/${clean}`);
     candidates.push(`${MAIN_PORTAL_R2_BASE}/${filename}`);
+    candidates.push(`${MAIN_PORTAL_R2_BASE}/uploads/${clean}`);
   }
   return Array.from(new Set(candidates));
 }
@@ -169,6 +177,10 @@ export function extractArray(raw: any): MainPortalRecord[] {
     raw.srts?.data,
     raw.data?.srts,
     raw.srts,
+    raw.data?.amcs,
+    raw.amcs,
+    raw.data?.event,
+    raw.event,
     raw.data?.ulas,
     raw.ulas,
     raw.data?.product,

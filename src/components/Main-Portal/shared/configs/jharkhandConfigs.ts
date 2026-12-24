@@ -186,16 +186,21 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
         return `Jharkhand SHL execution overview: ${jNum(total)} sites across ${Array.isArray(p?.districts) ? p.districts.length : 0} districts and ${Array.isArray(p?.blocks) ? p.blocks.length : 0} blocks. ${jNum(s.supply_done)} supplied, ${jNum(inst)} (${pct}%) installed, ${jNum(s.y1_cmc_done)} Y1 CMC completed.`;
       },
       kpis: [
-        { key: 'site_count', label: 'Total Sites', tone: 'accent', unit: 'Sites', statusKey: 'total', getValue: (p, m) => jNum((p?.summary ?? m).site_count), getSub: () => 'All Jharkhand SHL Sites' },
-        { key: 'supply_done', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', statusKey: 'supply-done', getValue: (p, m) => jNum((p?.summary ?? m).supply_done), getSub: (p, m) => `${jNum((p?.summary ?? m).supply_not_done)} supply pending` },
-        { key: 'supply_not_done', label: 'Supply Pending', tone: 'amber', unit: 'Sites', statusKey: 'supply-pending', getValue: (p, m) => jNum((p?.summary ?? m).supply_not_done), getSub: () => 'Material supply pending' },
-        { key: 'installation_done', label: 'Installed Sites', tone: 'emerald', unit: 'Sites', statusKey: 'installation-done', getValue: (p, m) => jNum((p?.summary ?? m).installation_done), getSub: (p, m) => `${jNum((p?.summary ?? m).installation_not_done)} install pending` },
-        { key: 'installation_not_done', label: 'Install Pending', tone: 'amber', unit: 'Sites', statusKey: 'installation-pending', getValue: (p, m) => jNum((p?.summary ?? m).installation_not_done), getSub: () => 'Installation awaiting' },
-        { key: 'y1_cmc_done', label: 'Y1 CMC Done', tone: 'violet', unit: 'Sites', statusKey: 'y1-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y1_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y1_cmc_not_done)} Y1 pending` },
-        { key: 'y2_cmc_done', label: 'Y2 CMC Done', tone: 'cyan', unit: 'Sites', statusKey: 'y2-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y2_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y2_cmc_not_done)} Y2 pending` },
-        { key: 'y3_cmc_done', label: 'Y3 CMC Done', tone: 'emerald', unit: 'Sites', statusKey: 'y3-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y3_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y3_cmc_not_done)} Y3 pending` },
-        { key: 'y4_cmc_done', label: 'Y4 CMC Done', tone: 'amber', unit: 'Sites', statusKey: 'y4-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y4_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y4_cmc_not_done)} Y4 pending` },
-        { key: 'y5_cmc_done', label: 'Y5 CMC Done', tone: 'pink', unit: 'Sites', statusKey: 'y5-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y5_cmc_done), getSub: (p, m) => `${jNum((p?.summary ?? m).y5_cmc_not_done)} Y5 pending` },
+        { key: 'site_count', label: 'Total Sites', tone: 'accent', unit: 'Sites', statusKey: 'total', getValue: (p, m) => jNum((p?.summary ?? m).site_count), getSub: () => 'Total Sites' },
+        { key: 'supply_done', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', statusKey: 'supply-done', getValue: (p, m) => jNum((p?.summary ?? m).supply_done), getSub: () => 'Material Supply Status' },
+        { key: 'supply_not_done', label: 'Material Supply Pending', tone: 'amber', unit: 'Sites', statusKey: 'supply-pending', getValue: (p, m) => jNum((p?.summary ?? m).supply_not_done), getSub: () => 'Material Supply Status' },
+        { key: 'installation_done', label: 'Installation Done', tone: 'emerald', unit: 'Sites', statusKey: 'installation-done', getValue: (p, m) => jNum((p?.summary ?? m).installation_done), getSub: () => 'Total Installation' },
+        { key: 'installation_not_done', label: 'Installation Pending', tone: 'amber', unit: 'Sites', statusKey: 'installation-pending', getValue: (p, m) => jNum((p?.summary ?? m).installation_not_done), getSub: () => 'Total Installation' },
+        { key: 'y1_cmc_done', label: '1st Year CMC Done', tone: 'violet', unit: 'Sites', statusKey: 'y1-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y1_cmc_done), getSub: () => '1st Year CMC Status' },
+        { key: 'y1_cmc_not_done', label: '1st Year CMC Pending', tone: 'amber', unit: 'Sites', statusKey: 'y1-cmc-pending', getValue: (p, m) => jNum((p?.summary ?? m).y1_cmc_not_done), getSub: () => '1st Year CMC Status' },
+        { key: 'y2_cmc_done', label: '2nd Year CMC Done', tone: 'cyan', unit: 'Sites', statusKey: 'y2-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y2_cmc_done), getSub: () => '2nd Year CMC Status' },
+        { key: 'y2_cmc_not_done', label: '2nd Year CMC Pending', tone: 'amber', unit: 'Sites', statusKey: 'y2-cmc-pending', getValue: (p, m) => jNum((p?.summary ?? m).y2_cmc_not_done), getSub: () => '2nd Year CMC Status' },
+        { key: 'y3_cmc_done', label: '3rd Year CMC Done', tone: 'emerald', unit: 'Sites', statusKey: 'y3-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y3_cmc_done), getSub: () => '3rd Year CMC Status' },
+        { key: 'y3_cmc_not_done', label: '3rd Year CMC Pending', tone: 'amber', unit: 'Sites', statusKey: 'y3-cmc-pending', getValue: (p, m) => jNum((p?.summary ?? m).y3_cmc_not_done), getSub: () => '3rd Year CMC Status' },
+        { key: 'y4_cmc_done', label: '4th Year CMC Done', tone: 'violet', unit: 'Sites', statusKey: 'y4-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y4_cmc_done), getSub: () => '4th Year CMC Status' },
+        { key: 'y4_cmc_not_done', label: '4th Year CMC Pending', tone: 'amber', unit: 'Sites', statusKey: 'y4-cmc-pending', getValue: (p, m) => jNum((p?.summary ?? m).y4_cmc_not_done), getSub: () => '4th Year CMC Status' },
+        { key: 'y5_cmc_done', label: '5th Year CMC Done', tone: 'pink', unit: 'Sites', statusKey: 'y5-cmc-done', getValue: (p, m) => jNum((p?.summary ?? m).y5_cmc_done), getSub: () => '5th Year CMC Status' },
+        { key: 'y5_cmc_not_done', label: '5th Year CMC Pending', tone: 'amber', unit: 'Sites', statusKey: 'y5-cmc-pending', getValue: (p, m) => jNum((p?.summary ?? m).y5_cmc_not_done), getSub: () => '5th Year CMC Status' },
       ],
       charts: [
         {
@@ -246,6 +251,13 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
               getDrillValue: (r) => String(r.district || 'Unknown'),
               columns: makeJhShlSummaryCols(false),
             },
+          ],
+        },
+        {
+          id: 'jh-shl-blocks',
+          eyebrow: 'Geographic Breakdown',
+          searchPlaceholder: 'Search block…',
+          tabs: [
             {
               key: 'block',
               label: 'Block Wise Summary',
@@ -291,18 +303,33 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
         return `Jharkhand SSL execution overview: ${jNum(total)} sites, ${jNum(s.wo_recieved)} work orders received, ${jNum(s.supply_done)} supplied, ${jNum(inst)} (${pct}%) installed, and ${jNum(s.installation_inspect)} BREDA inspected.`;
       },
       kpis: [
-        { key: 'site_count', label: 'Total Sites', tone: 'accent', unit: 'Sites', statusKey: 'total', getValue: (p, m) => jNum((p?.query ?? m).site_count), getSub: () => 'All Jharkhand SSL Sites' },
-        { key: 'wo_recieved', label: 'WO Received', tone: 'cyan', unit: 'Sites', statusKey: 'work-order-recieved', getValue: (p, m) => jNum((p?.query ?? m).wo_recieved), getSub: (p, m) => `${jNum((p?.query ?? m).wo_not_recieved)} WO pending` },
-        { key: 'supply_done', label: 'Material Supplied', tone: 'cyan', unit: 'Sites', statusKey: 'supplied', getValue: (p, m) => jNum((p?.query ?? m).supply_done), getSub: (p, m) => `${jNum((p?.query ?? m).supply_not_done)} supply pending` },
-        { key: 'supply_not_done', label: 'Supply Pending', tone: 'amber', unit: 'Sites', statusKey: 'not-supplied', getValue: (p, m) => jNum((p?.query ?? m).supply_not_done), getSub: () => 'Material supply pending' },
-        { key: 'inspection_done', label: 'Material Inspected', tone: 'violet', unit: 'Sites', statusKey: 'inspection-done', getValue: (p, m) => jNum((p?.query ?? m).inspection_done), getSub: (p, m) => `${jNum((p?.query ?? m).inspection_not_done)} pending` },
-        { key: 'installation_done', label: 'Installed Sites', tone: 'emerald', unit: 'Sites', statusKey: 'installation-done', getValue: (p, m) => jNum((p?.query ?? m).installation_done), getSub: (p, m) => `${jNum((p?.query ?? m).installation_not_done)} install pending` },
-        { key: 'installation_not_done', label: 'Install Pending', tone: 'amber', unit: 'Sites', statusKey: 'installation-not-done', getValue: (p, m) => jNum((p?.query ?? m).installation_not_done), getSub: () => 'Installation pending' },
-        { key: 'installation_inspect', label: 'BREDA Inspected', tone: 'emerald', unit: 'Sites', statusKey: 'installation-inspection-done', getValue: (p, m) => jNum((p?.query ?? m).installation_inspect), getSub: (p, m) => `${jNum((p?.query ?? m).installation_not_inspect)} pending` },
-        { key: 'pay_40', label: '40% Pay Done', tone: 'cyan', unit: 'Sites', statusKey: 'payment-40', getValue: (p, m) => jNum((p?.query ?? m).pay_40), getSub: (p, m) => `${jNum((p?.query ?? m).pay_not_40)} pending` },
-        { key: 'pay_5', label: '5% Pay Done', tone: 'violet', unit: 'Sites', statusKey: 'payment-5', getValue: (p, m) => jNum((p?.query ?? m).pay_5), getSub: (p, m) => `${jNum((p?.query ?? m).pay_not_5)} pending` },
-        { key: 'pay_25', label: '25% Pay Done', tone: 'emerald', unit: 'Sites', statusKey: 'payment-25', getValue: (p, m) => jNum((p?.query ?? m).pay_25), getSub: (p, m) => `${jNum((p?.query ?? m).pay_not_25)} pending` },
-        { key: 'amc_1st_6', label: 'AMC 1st Done', tone: 'accent', unit: 'Sites', statusKey: 'amc-1st-6', getValue: (p, m) => jNum((p?.query ?? m).amc_1st_6), getSub: (p, m) => `${jNum((p?.query ?? m).amc_not_1st_6)} pending` },
+        { key: 'site_count', label: 'Total Target', tone: 'accent', statusKey: 'total', getValue: (p, m) => jNum((p?.query ?? m).site_count), getSub: () => 'Active Targets' },
+        { key: 'wo_recieved', label: 'Workorder Received', tone: 'cyan', statusKey: 'work-order-recieved', getValue: (p, m) => jNum((p?.query ?? m).wo_recieved), getSub: () => 'Workorder Status' },
+        { key: 'wo_not_recieved', label: 'Workorder Pending', tone: 'amber', statusKey: 'work-order-not-recieved', getValue: (p, m) => jNum((p?.query ?? m).wo_not_recieved), getSub: () => 'Workorder Status' },
+        { key: 'supply_done', label: 'Total Supplied', tone: 'cyan', statusKey: 'supplied', getValue: (p, m) => jNum((p?.query ?? m).supply_done), getSub: () => 'Total Supply Status' },
+        { key: 'supply_not_done', label: 'Total Supply Pending', tone: 'amber', statusKey: 'not-supplied', getValue: (p, m) => jNum((p?.query ?? m).supply_not_done), getSub: () => 'Total Supply Status' },
+        { key: 'inspection_done', label: 'Material Inspect Done', tone: 'violet', statusKey: 'inspection-done', getValue: (p, m) => jNum((p?.query ?? m).inspection_done), getSub: () => 'Material Inspect Status' },
+        { key: 'inspection_not_done', label: 'Material Inspect Pending', tone: 'amber', statusKey: 'inspection-not-done', getValue: (p, m) => jNum((p?.query ?? m).inspection_not_done), getSub: () => 'Material Inspect Status' },
+        { key: 'installation_done', label: 'Installation Done', tone: 'emerald', statusKey: 'installation-done', getValue: (p, m) => jNum((p?.query ?? m).installation_done), getSub: () => 'Installation Status' },
+        { key: 'installation_not_done', label: 'Installation Pending', tone: 'amber', statusKey: 'installation-not-done', getValue: (p, m) => jNum((p?.query ?? m).installation_not_done), getSub: () => 'Installation Status' },
+        { key: 'installation_inspect', label: 'Install Inspection Done', tone: 'emerald', statusKey: 'installation-inspection-done', getValue: (p, m) => jNum((p?.query ?? m).installation_inspect), getSub: () => 'Install Inspection Status' },
+        { key: 'installation_not_inspect', label: 'Install Inspection Pending', tone: 'amber', statusKey: 'installation-inspection-not-done', getValue: (p, m) => jNum((p?.query ?? m).installation_not_inspect), getSub: () => 'Install Inspection Status' },
+        { key: 'pay_40', label: '40% Payment Done', tone: 'cyan', statusKey: 'payment-40', getValue: (p, m) => jNum((p?.query ?? m).pay_40), getSub: () => '40% Payment Status' },
+        { key: 'pay_not_40', label: '40% Payment Pending', tone: 'amber', statusKey: 'payment-not-40', getValue: (p, m) => jNum((p?.query ?? m).pay_not_40), getSub: () => '40% Payment Status' },
+        { key: 'pay_5', label: '5% Payment Done', tone: 'violet', statusKey: 'payment-5', getValue: (p, m) => jNum((p?.query ?? m).pay_5), getSub: () => '5% Payment Status' },
+        { key: 'pay_not_5', label: '5% Payment Pending', tone: 'amber', statusKey: 'payment-not-5', getValue: (p, m) => jNum((p?.query ?? m).pay_not_5), getSub: () => '5% Payment Status' },
+        { key: 'pay_25', label: '25% Payment Received', tone: 'emerald', statusKey: 'payment-25', getValue: (p, m) => jNum((p?.query ?? m).pay_25), getSub: () => '25% Payment Status' },
+        { key: 'pay_not_25', label: '25% Payment Pending', tone: 'amber', statusKey: 'payment-not-25', getValue: (p, m) => jNum((p?.query ?? m).pay_not_25), getSub: () => '25% Payment Status' },
+        { key: 'amc_1st_6', label: 'AMC 1st Done', tone: 'accent', statusKey: 'amc-1st-6', getValue: (p, m) => jNum((p?.query ?? m).amc_1st_6), getSub: () => 'AMC Done Status' },
+        { key: 'amc_2nd_6', label: 'AMC 2nd Done', tone: 'cyan', statusKey: 'amc-2nd-6', getValue: (p, m) => jNum((p?.query ?? m).amc_2nd_6), getSub: () => 'AMC Done Status' },
+        { key: 'amc_3rd_6', label: 'AMC 3rd Done', tone: 'violet', statusKey: 'amc-3rd-6', getValue: (p, m) => jNum((p?.query ?? m).amc_3rd_6), getSub: () => 'AMC Done Status' },
+        { key: 'amc_4th_6', label: 'AMC 4th Done', tone: 'emerald', statusKey: 'amc-4th-6', getValue: (p, m) => jNum((p?.query ?? m).amc_4th_6), getSub: () => 'AMC Done Status' },
+        { key: 'amc_5th_6', label: 'AMC 5th Done', tone: 'pink', statusKey: 'amc-5th-6', getValue: (p, m) => jNum((p?.query ?? m).amc_5th_6), getSub: () => 'AMC Done Status' },
+        { key: 'amc_not_1st_6', label: 'AMC 1st Pending', tone: 'amber', statusKey: 'amc-not-1st-6', getValue: (p, m) => jNum((p?.query ?? m).amc_not_1st_6), getSub: () => 'AMC Pending Status' },
+        { key: 'amc_not_2nd_6', label: 'AMC 2nd Pending', tone: 'amber', statusKey: 'amc-not-2nd-6', getValue: (p, m) => jNum((p?.query ?? m).amc_not_2nd_6), getSub: () => 'AMC Pending Status' },
+        { key: 'amc_not_3rd_6', label: 'AMC 3rd Pending', tone: 'amber', statusKey: 'amc-not-3rd-6', getValue: (p, m) => jNum((p?.query ?? m).amc_not_3rd_6), getSub: () => 'AMC Pending Status' },
+        { key: 'amc_not_4th_6', label: 'AMC 4th Pending', tone: 'amber', statusKey: 'amc-not-4th-6', getValue: (p, m) => jNum((p?.query ?? m).amc_not_4th_6), getSub: () => 'AMC Pending Status' },
+        { key: 'amc_not_5th_6', label: 'AMC 5th Pending', tone: 'amber', statusKey: 'amc-not-5th-6', getValue: (p, m) => jNum((p?.query ?? m).amc_not_5th_6), getSub: () => 'AMC Pending Status' },
       ],
       charts: [
         {
@@ -342,9 +369,9 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       ],
       tableSections: [
         {
-          id: 'jh-ssl-breakdown',
+          id: 'jh-ssl-district',
           eyebrow: 'Execution & Billing Breakdown',
-          searchPlaceholder: 'Search district, block, phase, vendor…',
+          searchPlaceholder: 'Search district…',
           tabs: [
             {
               key: 'district',
@@ -355,6 +382,13 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
               getDrillValue: (r) => String(r.district || 'Unknown'),
               columns: makeJhSslSummaryCols('District', (r) => String(r.district || 'Unknown')),
             },
+          ],
+        },
+        {
+          id: 'jh-ssl-block',
+          eyebrow: 'Execution & Billing Breakdown',
+          searchPlaceholder: 'Search block…',
+          tabs: [
             {
               key: 'block',
               label: 'Block Wise',
@@ -364,6 +398,13 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
               getDrillValue: (r) => String(r.block || 'Unknown'),
               columns: makeJhSslSummaryCols('Block', (r) => String(r.block || 'Unknown')),
             },
+          ],
+        },
+        {
+          id: 'jh-ssl-phase',
+          eyebrow: 'Execution & Billing Breakdown',
+          searchPlaceholder: 'Search phase…',
+          tabs: [
             {
               key: 'phase',
               label: 'Phase Wise',
@@ -373,6 +414,13 @@ export const JHARKHAND_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
               getDrillValue: (r) => String(r.phase || 'Unknown'),
               columns: makeJhSslSummaryCols('Phase', (r) => String(r.phase || 'Unknown')),
             },
+          ],
+        },
+        {
+          id: 'jh-ssl-vendor',
+          eyebrow: 'Execution & Billing Breakdown',
+          searchPlaceholder: 'Search vendor…',
+          tabs: [
             {
               key: 'vendor',
               label: 'Vendor Wise',

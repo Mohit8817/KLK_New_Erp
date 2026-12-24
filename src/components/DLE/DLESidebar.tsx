@@ -124,6 +124,46 @@ const DLE_SECTIONS: NavSection[] = [
       },
     ],
   },
+  {
+    section: 'DLE · JAMMU & KASHMIR',
+    state: 'jammu',
+    items: [
+      {
+        id: 'grp.dle.jk.srt',
+        title: 'SRT Survey',
+        icon: 'inspection',
+        children: [
+          {
+            id: 'grp.dle.jk.srt.sub',
+            title: 'SRT',
+            tag: 'SRT',
+            children: [
+              { id: 'dle.jk.srt.assignments', title: 'Assign Sites', to: '/dle/jk/srt/assignments', iconType: 'assign' },
+              { id: 'dle.jk.srt.view-assignments', title: 'View Assign Sites', to: '/dle/jk/srt/view-assignments', iconType: 'view-assign' },
+              { id: 'dle.jk.srt.create', title: 'Create Survey', to: '/dle/jk/srt/create-survey', iconType: 'assign' },
+              { id: 'dle.jk.srt.view', title: 'View Surveys', to: '/dle/jk/srt/view-survey', iconType: 'view-survey' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'grp.dle.jk.pre',
+        title: 'SRT Pre Survey',
+        icon: 'installation',
+        children: [
+          {
+            id: 'grp.dle.jk.pre.sub',
+            title: 'Pre Survey',
+            tag: 'PRE',
+            children: [
+              { id: 'dle.jk.pre.create', title: 'Create Pre Survey', to: '/dle/jk/pre-survey/create', iconType: 'assign' },
+              { id: 'dle.jk.pre.view', title: 'View Pre Surveys', to: '/dle/jk/pre-survey/view', iconType: 'view-data' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 
     {
     section: 'ATTENDANCE',

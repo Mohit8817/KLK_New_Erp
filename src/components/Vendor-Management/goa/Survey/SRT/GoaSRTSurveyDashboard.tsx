@@ -507,7 +507,7 @@ export function GoaSRTSurveyDashboard() {
     totalItems: totalDistItems,
     setPage: setDistPage,
     setPageSize: setDistPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setDistPage(1);
@@ -531,7 +531,7 @@ export function GoaSRTSurveyDashboard() {
     totalItems: totalVendorItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -1277,7 +1277,7 @@ export function GoaSRTSurveyDashboard() {
                 pageSize={distPageSize}
                 onPageChange={setDistPage}
                 onPageSizeChange={setDistPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
+                pageSizeOptions={[10, 15, 25, 50, 100]}
               />
             </div>
           </div>
@@ -1453,7 +1453,7 @@ export function GoaSRTSurveyDashboard() {
                 pageSize={vendorPageSize}
                 onPageChange={setVendorPage}
                 onPageSizeChange={setVendorPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
+                pageSizeOptions={[10, 15, 25, 50, 100]}
               />
             </div>
           </div>

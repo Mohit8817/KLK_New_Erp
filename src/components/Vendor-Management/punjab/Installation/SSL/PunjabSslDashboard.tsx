@@ -573,7 +573,7 @@ export function PunjabSslDashboard() {
     totalItems: districtTotalItems,
     setPage: setDistrictPage,
     setPageSize: setDistrictPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 10 });
 
   useEffect(() => {
     setDistrictPage(1);
@@ -600,7 +600,7 @@ export function PunjabSslDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 10 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -989,90 +989,80 @@ export function PunjabSslDashboard() {
         <KpiCard
           icon={I_PIN}
           tone="accent"
-          label="Total Allocated Lights"
+          label="Total Light"
           value={num(ssl.site_count)}
           unit="Lights"
-          sub={`${num(ssl.site_assigned)} Assigned · ${num(ssl.site_not_assigned)} Unassigned`}
+          sub="Total allocated lights"
           spark={siteSpark}
-          onClick={() => openDrillDown('total', 'Total Allocated Lights')}
+          onClick={() => openDrillDown('total', 'Total Light')}
+        />
+
+        <KpiCard
+          icon={I_PIN}
+          tone="cyan"
+          label="Assign Status"
+          value={`${num(ssl.site_assigned)} / ${num(ssl.site_not_assigned)}`}
+          sub="Assigned / Pending"
+          onClick={() => openDrillDown('assign-light', 'Assigned Lights')}
         />
 
         <KpiCard
           icon={I_DONE}
           tone="emerald"
-          label="Installed Lights"
-          value={num(ssl.complete)}
-          unit="Lights"
-          sub="Equipment & photos uploaded"
+          label="Installation Status"
+          value={`${num(ssl.complete)} / ${num(ssl.pending)}`}
+          sub="Installed / Pending"
           badge={`${pctComplete}%`}
           spark={completeSpark}
-          onClick={() => openDrillDown('complete', 'Completed Installations')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Installation"
-          value={num(ssl.pending)}
-          unit="Lights"
-          sub="Awaiting field execution"
-          badge={`${pctPending}%`}
-          spark={pendingSpark}
-          onClick={() => openDrillDown('pending', 'Pending Installations')}
+          onClick={() => openDrillDown('complete', 'Installation Status')}
         />
 
         <KpiCard
           icon={I_SHIELD}
           tone="cyan"
-          label="Verify Approved"
-          value={num(ssl.verify_approved)}
-          unit="Lights"
-          sub={`${num(ssl.verify_pending)} Audit in progress`}
+          label="Verification Status"
+          value={`${num(ssl.verify_approved)} / ${num(ssl.verify_pending)} / ${num(ssl.verify_reject)}`}
+          sub="Approved / Pending / Rejected"
           badge={`${pctVerified}%`}
           spark={verifySpark}
-          onClick={() => openDrillDown('verify-approved', 'Verified Approved Lights')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Verification Pending"
-          value={num(ssl.verify_pending)}
-          unit="Lights"
-          sub="Field audit pending review"
-          onClick={() => openDrillDown('verify-pending', 'Verification Pending Lights')}
-        />
-
-        <KpiCard
-          icon={I_X}
-          tone="red"
-          label="Verification Rejected"
-          value={num(ssl.verify_reject)}
-          unit="Lights"
-          sub="Requires vendor rework"
-          onClick={() => openDrillDown('verify-reject', 'Verification Rejected Lights')}
+          onClick={() => openDrillDown('verify-approved', 'Verification Status')}
         />
 
         <KpiCard
           icon={I_DOC}
           tone="violet"
-          label="Claim Applicable"
-          value={num(ssl.claim_applicable)}
-          unit="Lights"
-          sub={`${num(ssl.claim_approved)} Approved · ${num(ssl.claim_pending)} Pending`}
+          label="Claim Status"
+          value={`${num(ssl.claim_applicable)} / ${num(ssl.claim_raised)}`}
+          sub="Applicable / Raised"
+          onClick={() => openDrillDown('claim-applicable', 'Claim Status')}
+        />
+
+        <KpiCard
+          icon={I_SHIELD}
+          tone="amber"
+          label="Claim Verify Status"
+          value={`${num(ssl.claim_approved)} / ${num(ssl.claim_pending)}`}
+          sub="Approved / Pending"
           badge={`${pctClaimApproved}%`}
-          onClick={() => openDrillDown('claim-applicable', 'Claim Applicable Lights')}
+          onClick={() => openDrillDown('claim-approved', 'Claim Verify Status')}
         />
 
         <KpiCard
           icon={I_CREDIT}
           tone="emerald"
-          label="Payment Settled"
-          value={num(ssl.inst_pay_done)}
-          unit="Lights"
-          sub={Number(data?.payment_amount) > 0 ? `₹${data?.payment_amount} settled` : '₹0.00 disbursement confirmed'}
+          label="Payment Status"
+          value={`${num(ssl.inst_pay_done)} / ${num(ssl.inst_pay_pending)}`}
+          sub="Done / Pending"
           badge={`${pctPaid}%`}
-          onClick={() => openDrillDown('pay-done', 'Payment Settled Lights')}
+          onClick={() => openDrillDown('pay-done', 'Payment Status')}
+        />
+
+        <KpiCard
+          icon={I_CREDIT}
+          tone="cyan"
+          label="Payment Amount"
+          value={`₹${num(Number(data?.payment_amount) || 0)}`}
+          sub="Done"
         />
 
         {/* 5. Operational Highlights & Execution Tracker */}
@@ -1575,7 +1565,7 @@ export function PunjabSslDashboard() {
                 onPageChange={setDistrictPage}
                 setPage={setDistrictPage}
                 onPageSizeChange={setDistrictPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
@@ -1856,7 +1846,7 @@ export function PunjabSslDashboard() {
                 onPageChange={setVendorPage}
                 setPage={setVendorPage}
                 onPageSizeChange={setVendorPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>

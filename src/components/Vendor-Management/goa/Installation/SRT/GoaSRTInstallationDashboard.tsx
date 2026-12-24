@@ -474,6 +474,7 @@ export function GoaSRTInstallationDashboard() {
       material_pending: Number(s.material_pending) || 0,
       site_assigned: Number(s.site_assigned) || 0,
       site_not_assigned: Number(s.site_not_assigned) || 0,
+      site_cancel: Number(s.site_cancel) || 0,
       complete: Number(s.complete) || 0,
       pending: Number(s.pending) || 0,
       verify_pending: Number(s.verify_pending) || 0,
@@ -481,8 +482,8 @@ export function GoaSRTInstallationDashboard() {
       verify_reject: Number(s.verify_reject) || 0,
       claim_applicable: Number(s.claim_applicable) || 0,
       claim_raised: Number(s.claim_raised) || 0,
-      inpection_pending: Number(s.inpection_pending) || 0,
-      inpection_complete: Number(s.inpection_complete) || 0,
+      inpection_pending: Number(s.inspection_pending ?? s.inpection_pending) || 0,
+      inpection_complete: Number(s.inspection_complete ?? s.inpection_complete) || 0,
       inst_doc_complete: Number(s.inst_doc_complete) || 0,
       inst_doc_pending: Number(s.inst_doc_pending) || 0,
       inst_doc_approve: Number(s.inst_doc_approve) || 0,
@@ -507,11 +508,13 @@ export function GoaSRTInstallationDashboard() {
     }
     if (filteredDistricts.length === 0) {
       return {
+        ...rawSrt,
         site_count: 0,
         material_dispatch: 0,
         material_pending: 0,
         site_assigned: 0,
         site_not_assigned: 0,
+        site_cancel: 0,
         complete: 0,
         pending: 0,
         verify_pending: 0,
@@ -529,6 +532,7 @@ export function GoaSRTInstallationDashboard() {
     }
     return filteredDistricts.reduce(
       (acc: any, d: any) => ({
+        ...acc,
         site_count: acc.site_count + (Number(d.site_count) || 0),
         material_dispatch: acc.material_dispatch + (Number(d.material_dispatch) || 0),
         material_pending: acc.material_pending + (Number(d.material_pending) || 0),
@@ -589,7 +593,7 @@ export function GoaSRTInstallationDashboard() {
     totalItems: totalDistItems,
     setPage: setDistPage,
     setPageSize: setDistPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setDistPage(1);
@@ -613,7 +617,7 @@ export function GoaSRTInstallationDashboard() {
     totalItems: totalVendorItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -657,22 +661,23 @@ export function GoaSRTInstallationDashboard() {
   // Export Columns definition for District Table
   const districtCols: ExportColumn<any>[] = useMemo(() => [
     { header: 'District', accessor: 'district' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Installed Sites', accessor: 'inst_complete' },
-    { header: 'Pending Sites', accessor: 'inst_pending' },
-    { header: 'Verify Approved', accessor: 'verify_approved' },
-    { header: 'Verify Pending', accessor: 'verify_pending' },
-    { header: '80% Payment Settled', accessor: 'inst_pay80_complete' },
+    { header: 'Total allocation', accessor: (r: any) => Number(r.site_count ?? r.total_assigned ?? 0) },
+    { header: 'Total Installed', accessor: (r: any) => Number(r.inst_complete ?? r.complete ?? 0) },
+    { header: 'Pending Installation', accessor: (r: any) => Number(r.inst_pending ?? r.pending ?? 0) },
+    { header: 'Pay1 Complete', accessor: (r: any) => Number(r.inst_pay1 ?? r.inst_pay80_complete ?? 0) },
+    { header: 'Pay2 Complete', accessor: (r: any) => Number(r.inst_pay2 ?? 0) },
+    { header: 'Pay3 Complete', accessor: (r: any) => Number(r.inst_pay3 ?? r.inst_pay20_complete ?? 0) },
   ], []);
 
   // Export Columns definition for Vendor Table
   const vendorCols: ExportColumn<any>[] = useMemo(() => [
     { header: 'Vendor', accessor: (r: any) => getVendorName(r.inst_vendor) },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Installed Sites', accessor: 'inst_complete' },
-    { header: 'Pending Sites', accessor: 'inst_pending' },
-    { header: 'Verify Approved', accessor: 'verify_approved' },
-    { header: '80% Paid', accessor: 'inst_pay80_complete' },
+    { header: 'Total allocation', accessor: (r: any) => Number(r.site_count ?? 0) },
+    { header: 'Total Installed', accessor: (r: any) => Number(r.inst_complete ?? r.complete ?? 0) },
+    { header: 'Pending Installation', accessor: (r: any) => Number(r.inst_pending ?? r.pending ?? 0) },
+    { header: 'Pay1 Complete', accessor: (r: any) => Number(r.inst_pay1 ?? r.inst_pay80_complete ?? 0) },
+    { header: 'Pay2 Complete', accessor: (r: any) => Number(r.inst_pay2 ?? 0) },
+    { header: 'Pay3 Complete', accessor: (r: any) => Number(r.inst_pay3 ?? r.inst_pay20_complete ?? 0) },
   ], [getVendorName]);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -958,94 +963,35 @@ export function GoaSRTInstallationDashboard() {
           </div>
         </section>
 
-        {/* 4. Core KPI Cards (interactive with sparklines) */}
-        <KpiCard
-          icon={I_PIN}
-          tone="accent"
-          label="Total Allocated Sites"
-          value={num(srt.site_count)}
-          unit="Sites"
-          sub="Sanctioned rooftop sites"
-          spark={siteSpark}
-          onClick={() => openDrillDown('total-site', 'Total Allocated Sites')}
-        />
+        {/* 4. Core KPI Cards (Separated Individual Metric Cards) */}
+        <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(srt.site_count)} unit="Sites" sub="Total Goa SRT sites" spark={siteSpark} onClick={() => openDrillDown('total-srt-sites', 'Total Sites')} />
+        <KpiCard icon={I_PIN} tone="cyan" label="Sites Assigned" value={num(srt.site_assigned)} unit="Sites" sub="Sites Assign Status" onClick={() => openDrillDown('total-srt-assign-sites', 'Sites Assigned')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Sites Assign Pending" value={num(srt.site_not_assigned)} unit="Sites" sub="Sites Assign Status" onClick={() => openDrillDown('total-srt-pending-sites', 'Sites Assign Pending')} />
+        <KpiCard icon={I_X} tone="red" label="Sites Cancel" value={num(srt.site_cancel)} unit="Sites" sub="Sites Assign Status" onClick={() => openDrillDown('site-cancel', 'Sites Cancel')} />
 
-        <KpiCard
-          icon={I_DONE}
-          tone="emerald"
-          label="Installed Sites"
-          value={num(srt.complete)}
-          unit="Sites"
-          sub="Equipment & photos uploaded"
-          badge={`${pctComplete}%`}
-          spark={completeSpark}
-          onClick={() => openDrillDown('complete', 'Completed Installations')}
-        />
+        <KpiCard icon={I_DONE} tone="emerald" label="Installation Installed" value={num(srt.complete)} unit="Sites" sub="Installation Status" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('install', 'Installation Installed')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Installation Pending" value={num(srt.pending)} unit="Sites" sub="Installation Status" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('not-install', 'Installation Pending')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Verification Approved" value={num(srt.verify_approved)} unit="Sites" sub="Verification Status" badge={`${pctVerified}%`} spark={verifySpark} onClick={() => openDrillDown('site-verified', 'Verification Approved')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Verification Pending" value={num(srt.verify_pending)} unit="Sites" sub="Verification Status" onClick={() => openDrillDown('verification-pending', 'Verification Pending')} />
 
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Installation"
-          value={num(srt.pending)}
-          unit="Sites"
-          sub="Awaiting field execution"
-          badge={`${pctPending}%`}
-          spark={pendingSpark}
-          onClick={() => openDrillDown('pending', 'Pending Installations')}
-        />
+        <KpiCard icon={I_X} tone="red" label="Verification Rejected" value={num(srt.verify_reject)} unit="Sites" sub="Verification Status" onClick={() => openDrillDown('site-rejected', 'Verification Rejected')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim Applicable" value={num(srt.claim_applicable)} unit="Sites" sub="Claim Status" onClick={() => openDrillDown('claim-applicable', 'Claim Applicable')} />
+        <KpiCard icon={I_DOC} tone="cyan" label="Claim Raised" value={num(srt.claim_raised)} unit="Sites" sub="Claim Status" onClick={() => openDrillDown('claim-raised', 'Claim Raised')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Inspection Done" value={num(srt.inpection_complete)} unit="Sites" sub="Inspection Status" onClick={() => openDrillDown('inspection-done', 'Inspection Done')} />
 
-        <KpiCard
-          icon={I_SHIELD}
-          tone="cyan"
-          label="Verify Approved"
-          value={num(srt.verify_approved)}
-          unit="Sites"
-          sub={`${num(srt.verify_pending)} Audit in progress`}
-          badge={`${pctVerified}%`}
-          spark={verifySpark}
-          onClick={() => openDrillDown('verify-approved', 'Verified Approved Sites')}
-        />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Inspection Pending" value={num(srt.inpection_pending)} unit="Sites" sub="Inspection Status" onClick={() => openDrillDown('inspection-pending', 'Inspection Pending')} />
+        <KpiCard icon={I_DOC} tone="emerald" label="Documents Submitted" value={num(srt.inst_doc_complete)} unit="Sites" sub="Documents Status" onClick={() => openDrillDown('doc-submit', 'Documents Submitted')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Documents Pending" value={num(srt.inst_doc_pending)} unit="Sites" sub="Documents Status" onClick={() => openDrillDown('doc-pending', 'Documents Pending')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Document Approved" value={num(srt.inst_doc_approve)} unit="Sites" sub="Document Approval" onClick={() => openDrillDown('doc-approve', 'Document Approved')} />
 
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Verification Pending"
-          value={num(srt.verify_pending)}
-          unit="Sites"
-          sub="Field audit pending review"
-          onClick={() => openDrillDown('verify-pending', 'Verification Pending Sites')}
-        />
+        <KpiCard icon={I_X} tone="red" label="Document Rejected" value={num(srt.inst_doc_reject)} unit="Sites" sub="Document Approval" onClick={() => openDrillDown('doc-reject', 'Document Rejected')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 1st Claimed" value={num(srt.inst_pay1)} unit="Sites" sub="Payment Claimed Status" onClick={() => openDrillDown('pay1-done', 'Payment 1st Claimed')} />
+        <KpiCard icon={I_CREDIT} tone="cyan" label="Payment 2nd Claimed" value={num(srt.inst_pay2)} unit="Sites" sub="Payment Claimed Status" onClick={() => openDrillDown('pay2-done', 'Payment 2nd Claimed')} />
+        <KpiCard icon={I_CREDIT} tone="violet" label="Payment 3rd Claimed" value={num(srt.inst_pay3)} unit="Sites" sub="Payment Claimed Status" onClick={() => openDrillDown('pay3-done', 'Payment 3rd Claimed')} />
 
-        <KpiCard
-          icon={I_X}
-          tone="red"
-          label="Verification Rejected"
-          value={num(srt.verify_reject)}
-          unit="Sites"
-          sub="Requires vendor rework"
-          onClick={() => openDrillDown('verify-reject', 'Verification Rejected Sites')}
-        />
-
-        <KpiCard
-          icon={I_DOC}
-          tone="violet"
-          label="Claim Raised"
-          value={num(srt.claim_raised)}
-          unit="Sites"
-          sub={`${num(srt.claim_applicable || 0)} claims applicable`}
-          onClick={() => openDrillDown('claim-raised', 'Claim Raised Sites')}
-        />
-
-        <KpiCard
-          icon={I_CREDIT}
-          tone="emerald"
-          label="80% Payment Settled"
-          value={num(srt.inst_pay80_complete)}
-          unit="Sites"
-          sub={`${num(srt.inst_pay20_complete)} 20% payments completed`}
-          badge={`${pctPay80}%`}
-          onClick={() => openDrillDown('pay80-complete', '80% Payment Settled Sites')}
-        />
+        <KpiCard icon={I_CREDIT} tone="accent" label="Payment 1st Amount" value={`₹ ${num(srt.inst_pay1_amount)}`} sub="Payment Amount Claimed" onClick={() => openDrillDown('inst-pay1-amount', 'Payment 1st Amount')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 2nd Amount" value={`₹ ${num(srt.inst_pay2_amount)}`} sub="Payment Amount Claimed" onClick={() => openDrillDown('inst-pay2-amount', 'Payment 2nd Amount')} />
+        <KpiCard icon={I_CREDIT} tone="cyan" label="Payment 3rd Amount" value={`₹ ${num(srt.inst_pay3_amount)}`} sub="Payment Amount Claimed" onClick={() => openDrillDown('inst-pay3-amount', 'Payment 3rd Amount')} />
 
         {/* 5. Operational Highlights & Execution Tracker */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -1365,13 +1311,13 @@ export function GoaSRTInstallationDashboard() {
           </div>
         </section>
 
-        {/* 8. District Wise Detailed Table */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District wise summary table">
+        {/* 8. District Wise Bifurcation Table */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District Wise Bifurcation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District / Taluka Wise SRT Summary</h2>
-              <p className="ax-card__subtitle">Allocated, installed, verification & payment metrics per district</p>
+              <h2 className="ax-card__title">District Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Allocation, installation & Pay1/Pay2/Pay3 completion per district</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1392,98 +1338,57 @@ export function GoaSRTInstallationDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" scope="col">District / Taluka</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">80% Settled</th>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">District</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Complete</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d: any) => (
+                {pagedDistricts.map((d: any, idx: number) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
                     role="button"
                     tabIndex={0}
-                    onClick={() => openDrillDown('complete', 'District Installations', d.district)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'District Installations', d.district); } }}
+                    onClick={() => openDrillDown('install', 'District Installations', d.district)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('install', 'District Installations', d.district); } }}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                      <b>{d.district}</b>
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all allocated sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('total-site', 'Allocated Sites', d.district); }}
-                    >
-                      {num(d.site_count || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View completed sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Installed Sites', d.district); }}
-                    >
-                      {num(d.inst_complete || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View pending sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Sites', d.district); }}
-                    >
-                      {num(d.inst_pending || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify approved sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved Sites', d.district); }}
-                    >
-                      {num(d.verify_approved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify pending sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending Sites', d.district); }}
-                    >
-                      {num(d.verify_pending || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View 80% payment settled sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay80-complete', '80% Settled Sites', d.district); }}
-                    >
-                      {num(d.inst_pay80_complete || 0)}
-                    </td>
+                    <td className="ax-table__td">{(currentDistPage - 1) * distPageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total-srt-sites', 'Total allocation', d.district); }}>{num(d.site_count ?? d.total_assigned ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('install', 'Total Installed', d.district); }}>{num(d.inst_complete ?? d.complete ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-install', 'Pending Installation', d.district); }}>{num(d.inst_pending ?? d.pending ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay1-done', 'Pay1 Complete', d.district); }}>{num(d.inst_pay1 ?? d.inst_pay80_complete ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay2-done', 'Pay2 Complete', d.district); }}>{num(d.inst_pay2 ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay3-done', 'Pay3 Complete', d.district); }}>{num(d.inst_pay3 ?? d.inst_pay20_complete ?? 0)}</td>
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={8} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No districts match the filter criteria.
                     </td>
                   </tr>
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all allocated sites" onClick={() => openDrillDown('total-site', 'Total Allocated Sites')}>{num(srt.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View completed sites" onClick={() => openDrillDown('complete', 'Total Installed Sites')}>{num(srt.complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View pending sites" onClick={() => openDrillDown('pending', 'Total Pending Sites')}>{num(srt.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View verify approved sites" onClick={() => openDrillDown('verify-approved', 'Total Verify Approved Sites')}>{num(srt.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View verify pending sites" onClick={() => openDrillDown('verify-pending', 'Total Verify Pending Sites')}>{num(srt.verify_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View 80% payment settled sites" onClick={() => openDrillDown('pay80-complete', 'Total 80% Settled Sites')}>{num(srt.inst_pay80_complete)}</td>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.site_count ?? d.total_assigned) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.inst_complete ?? d.complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.inst_pending ?? d.pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.inst_pay1 ?? d.inst_pay80_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.inst_pay2) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.inst_pay3 ?? d.inst_pay20_complete) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1498,14 +1403,14 @@ export function GoaSRTInstallationDashboard() {
                 pageSize={distPageSize}
                 onPageChange={setDistPage}
                 onPageSizeChange={setDistPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
         </section>
 
         {/* 9. District Quick-Access & Quick Actions */}
-        <section className="ax-card ax-col--4" role="region" aria-label="District Status & Quick Navigation">
+        <section className="ax-card ax-col--12" role="region" aria-label="District Status & Quick Navigation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">District Operations</span>
@@ -1563,13 +1468,13 @@ export function GoaSRTInstallationDashboard() {
           </div>
         </section>
 
-        {/* 10. Vendor-Wise Performance Table */}
-        <section className="ax-card ax-col--12" role="region" aria-label="Vendor wise performance table" style={{ marginTop: 'var(--ax-space-3)' }}>
+        {/* 10. Vendor Wise Bifurcation Table */}
+        <section className="ax-card ax-col--12" role="region" aria-label="Vendor Wise Bifurcation" style={{ marginTop: 'var(--ax-space-3)' }}>
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Contractors & Vendors</span>
-              <h2 className="ax-card__title">Vendor-Wise Performance</h2>
-              <p className="ax-card__subtitle">Contractor throughput, field audit verification and milestone payment disbursements in Goa</p>
+              <h2 className="ax-card__title">Vendor Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Allocation, installation & Pay1/Pay2/Pay3 completion per vendor</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1590,67 +1495,57 @@ export function GoaSRTInstallationDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" scope="col">Vendor Name</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Execution</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">80% Paid</th>
-                  <th className="ax-table__th" scope="col" style={{ width: 140 }}>Progress</th>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">Vendor</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Complete</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedVendors.map((v: any) => {
-                  const pct = pctOf(v.inst_complete || 0, v.site_count || 1);
-                  return (
-                    <tr
-                      key={v.inst_vendor}
-                      className="ax-table__row"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => openDrillDown('complete', 'Vendor Installations', undefined, v.inst_vendor)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'Vendor Installations', undefined, v.inst_vendor); } }}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                        <b>{getVendorName(v.inst_vendor)}</b>
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
-                        {num(v.site_count || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
-                        {num(v.inst_complete || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>
-                        {num(v.inst_pending || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>
-                        {num(v.verify_approved || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
-                        {num(v.inst_pay80_complete || 0)}
-                      </td>
-                      <td className="ax-table__td">
-                        <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'nowrap', alignItems: 'center' }}>
-                          <div className="ax-progress ax-progress--sm" style={{ minWidth: 60, width: 60 }}>
-                            <div className="ax-progress__track">
-                              <div className="ax-progress__fill" style={{ width: `${pct}%`, background: pct >= 90 ? 'var(--ax-viz-emerald, #10b981)' : 'var(--asw-primary)' }} />
-                            </div>
-                          </div>
-                          <span className="ax-num" style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{pct}%</span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {pagedVendors.map((v: any, idx: number) => (
+                  <tr
+                    key={v.inst_vendor}
+                    className="ax-table__row"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDrillDown('install', 'Vendor Installations', undefined, v.inst_vendor)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('install', 'Vendor Installations', undefined, v.inst_vendor); } }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <td className="ax-table__td">{(currentVendorPage - 1) * vendorPageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{getVendorName(v.inst_vendor)}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total-srt-sites', 'Total allocation', undefined, v.inst_vendor); }}>{num(v.site_count ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('install', 'Total Installed', undefined, v.inst_vendor); }}>{num(v.inst_complete ?? v.complete ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('not-install', 'Pending Installation', undefined, v.inst_vendor); }}>{num(v.inst_pending ?? v.pending ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay1-done', 'Pay1 Complete', undefined, v.inst_vendor); }}>{num(v.inst_pay1 ?? v.inst_pay80_complete ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay2-done', 'Pay2 Complete', undefined, v.inst_vendor); }}>{num(v.inst_pay2 ?? 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay3-done', 'Pay3 Complete', undefined, v.inst_vendor); }}>{num(v.inst_pay3 ?? v.inst_pay20_complete ?? 0)}</td>
+                  </tr>
+                ))}
                 {!loading && pagedVendors.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={8} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No vendor records match your query.
                     </td>
+                  </tr>
+                )}
+                {pagedVendors.length > 0 && (
+                  <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.site_count) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.inst_complete ?? v.complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.inst_pending ?? v.pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.inst_pay1 ?? v.inst_pay80_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.inst_pay2) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.inst_pay3 ?? v.inst_pay20_complete) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1665,7 +1560,7 @@ export function GoaSRTInstallationDashboard() {
                 pageSize={vendorPageSize}
                 onPageChange={setVendorPage}
                 onPageSizeChange={setVendorPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>

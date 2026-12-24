@@ -72,6 +72,28 @@ export const DLE_ENDPOINTS = {
   BIHAR_AMC_LIGHT_APPROVAL_PENDING: `${DLE_BASE_URL}/api/bihar/amc/light/approval/pending`,
   DLE_DASHBOARD_INTEGRATION: `${DLE_BASE_URL}/api/portal/integration/dle-dashboard`,
   ATTENDANCE_INTEGRATION_LIST: `${DLE_BASE_URL}/api/attendance/integration/list`,
+
+  // J&K SRT Survey
+  JK_SRT_LIST: `${DLE_BASE_URL}/api/jk/srt/list`,
+  JK_SRT_REPORT: `${DLE_BASE_URL}/api/jk/srt/report`,
+  JK_SRT_SITES: `${DLE_BASE_URL}/api/jk/srt/sites`,
+  JK_SRT_ASSIGNMENTS: `${DLE_BASE_URL}/api/jk/srt/assignments`,
+  JK_SRT_ASSIGNEES: `${DLE_BASE_URL}/api/jk/srt/assignees`,
+  JK_SRT_DETAIL: (id: string | number) => `${DLE_BASE_URL}/api/jk/srt/${id}`,
+  JK_SRT_IMAGES: (id: string | number) => `${DLE_BASE_URL}/api/jk/srt/${id}/images`,
+  JK_SRT_STORE: `${DLE_BASE_URL}/api/jk/srt/store`,
+  JK_SRT_APPROVAL_STATUS: `${DLE_BASE_URL}/api/jk/srt/approval/status`,
+  JK_SRT_APPROVAL_BY_ID: (id: string | number) => `${DLE_BASE_URL}/api/jk/srt/${id}/approval`,
+
+  // J&K SRT Pre Survey
+  JK_PRE_LIST: `${DLE_BASE_URL}/api/jk/pre/list`,
+  JK_PRE_REPORT: `${DLE_BASE_URL}/api/jk/pre/report`,
+  JK_PRE_SIGNATURE: `${DLE_BASE_URL}/api/jk/pre/signature`,
+  JK_PRE_DETAIL: (id: string | number) => `${DLE_BASE_URL}/api/jk/pre/${id}`,
+  JK_PRE_IMAGES: (id: string | number) => `${DLE_BASE_URL}/api/jk/pre/${id}/images`,
+  JK_PRE_STORE: `${DLE_BASE_URL}/api/jk/pre/store`,
+  JK_PRE_APPROVAL_STATUS: `${DLE_BASE_URL}/api/jk/pre/approval/status`,
+  JK_PRE_APPROVAL_BY_ID: (id: string | number) => `${DLE_BASE_URL}/api/jk/pre/${id}/approval`,
 };
 
 export const getDleToken = (): string | null => {
@@ -921,6 +943,370 @@ export class DleService {
   }) {
     const qs = params ? buildQuery(params) : '';
     return peekDleCache<any>(DLE_CACHE_KEYS.attendanceList(qs), 5 * 60_000);
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     6. J&K SRT Survey Endpoints (/api/jk/srt/*)
+     ───────────────────────────────────────────────────────────── */
+
+  private async downloadZipFile(url: string, filename: string): Promise<void> {
+    const token = getDleToken();
+    const headers = getDleAuthHeaders(
+      token ? { Authorization: `Bearer ${token}` } : undefined
+    );
+    try {
+      const res = await fetch(url, { method: 'GET', headers });
+      if (!res.ok) {
+        throw new Error(`Download failed with status ${res.status}`);
+      }
+      const blob = await res.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      window.open(url, '_blank');
+      throw err;
+    }
+  }
+
+  async getJkSrtList(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_SRT_LIST,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_SRT_LIST, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkSrtReport(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_SRT_REPORT,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_SRT_REPORT, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkSrtSites(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_SRT_SITES,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_SRT_SITES, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkSrtAssignments(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_SRT_ASSIGNMENTS,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_SRT_ASSIGNMENTS, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkSrtAssignees(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_SRT_ASSIGNEES,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_SRT_ASSIGNEES, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 60_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkSrtDetail(
+    id: string | number,
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
+  ) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.jkSrtDetail(id),
+      () =>
+        this.request(DLE_ENDPOINTS.JK_SRT_DETAIL(id), {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, persist: false, ...options, signal }
+    );
+  }
+
+  async downloadJkSrtImagesZip(id: string | number): Promise<void> {
+    return this.downloadZipFile(
+      DLE_ENDPOINTS.JK_SRT_IMAGES(id),
+      `jk_srt_${id}_images.zip`
+    );
+  }
+
+  async storeJkSrtSurvey(formData: FormData, signal?: AbortSignal) {
+    const res = await this.request(DLE_ENDPOINTS.JK_SRT_STORE, {
+      method: 'POST',
+      body: formData,
+      signal,
+    });
+    invalidateDleCache([
+      DLE_CACHE_KEYS.JK_SRT_LIST,
+      DLE_CACHE_KEYS.JK_SRT_REPORT,
+      DLE_CACHE_KEYS.JK_SRT_SITES,
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
+  }
+
+  async updateJkSrtAssignments(
+    payload: {
+      user_id: string | number;
+      sites: Array<string | number>;
+    },
+    signal?: AbortSignal
+  ) {
+    const cleanSites = payload.sites
+      .map((s) => String(s).trim())
+      .filter(Boolean)
+      .map((s) => (/^\d+$/.test(s) ? Number(s) : s));
+
+    const res = await this.request(DLE_ENDPOINTS.JK_SRT_ASSIGNMENTS, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        user_id: payload.user_id === '' ? '' : payload.user_id,
+        sites: cleanSites,
+      }),
+      signal,
+    });
+    invalidateDleCache([
+      DLE_CACHE_KEYS.JK_SRT_SITES,
+      DLE_CACHE_KEYS.JK_SRT_ASSIGNMENTS,
+    ]);
+    return res;
+  }
+
+  async updateJkSrtApproval(
+    payload: {
+      id: string | number;
+      approval_status: number;
+      remarks?: string;
+      approval_remarks?: string;
+    },
+    options?: { method?: 'PATCH' | 'POST'; useIdPath?: boolean },
+    signal?: AbortSignal
+  ) {
+    const useIdPath = options?.useIdPath ?? true;
+    const method = options?.method ?? (useIdPath ? 'PATCH' : 'POST');
+    const url = useIdPath
+      ? DLE_ENDPOINTS.JK_SRT_APPROVAL_BY_ID(payload.id)
+      : DLE_ENDPOINTS.JK_SRT_APPROVAL_STATUS;
+
+    const remarkText = payload.approval_remarks ?? payload.remarks ?? '';
+    const body = {
+      ...(useIdPath ? {} : { id: payload.id }),
+      approval_status: payload.approval_status,
+      remarks: remarkText,
+      approval_remarks: remarkText,
+    };
+
+    const res = await this.request(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+    invalidateDleCache([
+      DLE_CACHE_KEYS.JK_SRT_LIST,
+      DLE_CACHE_KEYS.JK_SRT_REPORT,
+      DLE_CACHE_KEYS.jkSrtDetail(payload.id),
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
+  }
+
+  peekJkSrtList() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.JK_SRT_LIST, 10 * 60_000);
+  }
+  peekJkSrtReport() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.JK_SRT_REPORT, 10 * 60_000);
+  }
+  peekJkSrtDetail(id: string | number) {
+    const direct = peekDleCache<any>(DLE_CACHE_KEYS.jkSrtDetail(id), 10 * 60_000);
+    if (direct) return direct;
+    const listSnap = peekDleCache<any>(DLE_CACHE_KEYS.JK_SRT_LIST, 10 * 60_000);
+    if (!listSnap) return null;
+    const list = extractList(listSnap.data);
+    const match = list.find(
+      (r: any) => String(r?.id ?? r?._id ?? r?.survey_id) === String(id)
+    );
+    return match ? { ...listSnap, data: match } : null;
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     7. J&K SRT Pre Survey Endpoints (/api/jk/pre/*)
+     ───────────────────────────────────────────────────────────── */
+
+  async getJkPreList(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_PRE_LIST,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_PRE_LIST, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkPreReport(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_PRE_REPORT,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_PRE_REPORT, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkPreSignature(signal?: AbortSignal, options?: CachedRequestOptions) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.JK_PRE_SIGNATURE,
+      () =>
+        this.request(DLE_ENDPOINTS.JK_PRE_SIGNATURE, {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 60_000, ttlMs: 10 * 60_000, ...options, signal }
+    );
+  }
+
+  async getJkPreDetail(
+    id: string | number,
+    signal?: AbortSignal,
+    options?: CachedRequestOptions
+  ) {
+    return cachedDleRequest(
+      DLE_CACHE_KEYS.jkPreDetail(id),
+      () =>
+        this.request(DLE_ENDPOINTS.JK_PRE_DETAIL(id), {
+          method: 'GET',
+          cache: 'no-store',
+        }),
+      { staleTimeMs: 45_000, ttlMs: 10 * 60_000, persist: false, ...options, signal }
+    );
+  }
+
+  async downloadJkPreImagesZip(id: string | number): Promise<void> {
+    return this.downloadZipFile(
+      DLE_ENDPOINTS.JK_PRE_IMAGES(id),
+      `jk_pre_${id}_images.zip`
+    );
+  }
+
+  async storeJkPreSurvey(formData: FormData, signal?: AbortSignal) {
+    const res = await this.request(DLE_ENDPOINTS.JK_PRE_STORE, {
+      method: 'POST',
+      body: formData,
+      signal,
+    });
+    invalidateDleCache([
+      DLE_CACHE_KEYS.JK_PRE_LIST,
+      DLE_CACHE_KEYS.JK_PRE_REPORT,
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
+  }
+
+  async uploadJkPreSignature(file: File, signal?: AbortSignal) {
+    const fd = new FormData();
+    fd.append('signature_image', file);
+    const res = await this.request(DLE_ENDPOINTS.JK_PRE_SIGNATURE, {
+      method: 'POST',
+      body: fd,
+      signal,
+    });
+    invalidateDleCache([DLE_CACHE_KEYS.JK_PRE_SIGNATURE]);
+    return res;
+  }
+
+  async updateJkPreApproval(
+    payload: {
+      id: string | number;
+      approval_status: number;
+      remarks?: string;
+      approval_remarks?: string;
+    },
+    options?: { method?: 'PATCH' | 'POST'; useIdPath?: boolean },
+    signal?: AbortSignal
+  ) {
+    const useIdPath = options?.useIdPath ?? true;
+    const method = options?.method ?? (useIdPath ? 'PATCH' : 'POST');
+    const url = useIdPath
+      ? DLE_ENDPOINTS.JK_PRE_APPROVAL_BY_ID(payload.id)
+      : DLE_ENDPOINTS.JK_PRE_APPROVAL_STATUS;
+
+    const remarkText = payload.approval_remarks ?? payload.remarks ?? '';
+    const body = {
+      ...(useIdPath ? {} : { id: payload.id }),
+      approval_status: payload.approval_status,
+      remarks: remarkText,
+      approval_remarks: remarkText,
+    };
+
+    const res = await this.request(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+    invalidateDleCache([
+      DLE_CACHE_KEYS.JK_PRE_LIST,
+      DLE_CACHE_KEYS.JK_PRE_REPORT,
+      DLE_CACHE_KEYS.jkPreDetail(payload.id),
+      DLE_CACHE_KEYS.DASHBOARD_INTEGRATION,
+    ]);
+    return res;
+  }
+
+  peekJkPreList() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.JK_PRE_LIST, 10 * 60_000);
+  }
+  peekJkPreReport() {
+    return peekDleCache<any>(DLE_CACHE_KEYS.JK_PRE_REPORT, 10 * 60_000);
+  }
+  peekJkPreDetail(id: string | number) {
+    const direct = peekDleCache<any>(DLE_CACHE_KEYS.jkPreDetail(id), 10 * 60_000);
+    if (direct) return direct;
+    const listSnap = peekDleCache<any>(DLE_CACHE_KEYS.JK_PRE_LIST, 10 * 60_000);
+    if (!listSnap) return null;
+    const list = extractList(listSnap.data);
+    const match = list.find(
+      (r: any) => String(r?.id ?? r?._id ?? r?.survey_id) === String(id)
+    );
+    return match ? { ...listSnap, data: match } : null;
   }
 }
 

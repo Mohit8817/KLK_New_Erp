@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -49,7 +49,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact DLE Dashboard & Solar ERP reference) ───────── */
+/* --------- Responsive page CSS (Exact DLE Dashboard & Solar ERP reference) --------- */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -65,7 +65,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
+  /* ----- Card header (desktop): prioritize title width, condense actions ----- */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -152,7 +152,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* ───── Tablet (<=1100px) ───── */
+  /* ----- Tablet (<=1100px) ----- */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -174,7 +174,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* ───── Mobile (<=760px): Stack and full width ───── */
+  /* ----- Mobile (<=760px): Stack and full width ----- */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -243,7 +243,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
+  /* ----- Small phones (<=490px) ----- */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -257,7 +257,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── SVG Icons matching Solar ERP design language ───────── */
+/* --------- SVG Icons matching Solar ERP design language --------- */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -273,7 +273,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI card Component matching DLE Dashboard ───────── */
+/* --------- KPI card Component matching DLE Dashboard --------- */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -449,12 +449,24 @@ function normalizeUpRescoStatus(key: string): string {
     'claim-reject': 'claim-rejected',
     'claim-rejected': 'claim-rejected',
     claim_reject: 'claim-rejected',
+    'claim1-pending': 'claim1-pending',
+    'claim1-approved': 'claim1-approved',
+    'claim1-rejected': 'claim1-rejected',
+    'claim2-pending': 'claim2-pending',
+    'claim2-approved': 'claim2-approved',
+    'claim2-rejected': 'claim2-rejected',
     'pay-complete': 'inst-pay1-complete',
     'inst-pay1-complete': 'inst-pay1-complete',
     'pay-partially': 'inst-pay1-partially',
     'inst-pay1-partially': 'inst-pay1-partially',
     'pay-pending': 'inst-pay1-pending',
     'inst-pay1-pending': 'inst-pay1-pending',
+    'inst-pay2-complete': 'inst-pay2-complete',
+    'inst-pay2-partially': 'inst-pay2-partially',
+    'inst-pay2-pending': 'inst-pay2-pending',
+    'inst-pay3-complete': 'inst-pay3-complete',
+    'inst-pay3-partially': 'inst-pay3-partially',
+    'inst-pay3-pending': 'inst-pay3-pending',
   };
   return m[key] || key;
 }
@@ -536,7 +548,7 @@ export function UPRescoInstallationDashboard() {
     [vendorMap]
   );
 
-  // ── Status Drill-down Navigation (Includes Volume, District, Vendor) ──
+  // -- Status Drill-down Navigation (Includes Volume, District, Vendor) --
   const openDrillDown = (statusKey: string, _label?: string, district?: string, vendor?: string | number) => {
     const normalizedStatus = normalizeUpRescoStatus(statusKey);
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
@@ -574,9 +586,27 @@ export function UPRescoInstallationDashboard() {
       doc_reject: Number(d.doc_reject ?? d.document_rejected ?? 0),
       inst_claim_raised: Number(d.inst_claim_raised ?? d.claim_raised ?? d.inst_claim1_pending ?? 0),
       inst_claim_approved: Number(d.inst_claim_approved ?? d.claim_approved ?? d.inst_claim1_approved ?? 0),
+      inst_claim1_approved: Number(d.inst_claim1_approved ?? d.claim1_approved ?? d.claim_approved ?? 0),
+      inst_claim1_pending: Number(d.inst_claim1_pending ?? d.claim1_pending ?? d.claim_pending ?? 0),
+      inst_claim1_reject: Number(d.inst_claim1_reject ?? d.claim1_reject ?? d.claim_reject ?? 0),
+      inst_claim2_approved: Number(d.inst_claim2_approved ?? d.claim2_approved ?? 0),
+      inst_claim2_pending: Number(d.inst_claim2_pending ?? d.claim2_pending ?? 0),
+      inst_claim2_reject: Number(d.inst_claim2_reject ?? d.claim2_reject ?? 0),
+      inst_claim3_approved: Number(d.inst_claim3_approved ?? d.claim3_approved ?? 0),
+      inst_claim3_pending: Number(d.inst_claim3_pending ?? d.claim3_pending ?? 0),
+      inst_claim3_reject: Number(d.inst_claim3_reject ?? d.claim3_reject ?? 0),
       inst_pay_complete: Number(d.inst_pay_complete ?? d.paid ?? d.inst_pay1_complete ?? 0),
       inst_pay_partially: Number(d.inst_pay_partially ?? d.inst_pay1_partially ?? 0),
       inst_pay_pending: Number(d.inst_pay_pending ?? d.payment_pending ?? d.inst_pay1_pending ?? 0),
+      inst_pay1_complete: Number(d.inst_pay1_complete ?? d.pay1_complete ?? d.inst_pay_complete ?? 0),
+      inst_pay1_partially: Number(d.inst_pay1_partially ?? d.pay1_partially ?? 0),
+      inst_pay1_pending: Number(d.inst_pay1_pending ?? d.pay1_pending ?? 0),
+      inst_pay2_complete: Number(d.inst_pay2_complete ?? d.pay2_complete ?? 0),
+      inst_pay2_partially: Number(d.inst_pay2_partially ?? d.pay2_partially ?? 0),
+      inst_pay2_pending: Number(d.inst_pay2_pending ?? d.pay2_pending ?? 0),
+      inst_pay3_complete: Number(d.inst_pay3_complete ?? d.pay3_complete ?? 0),
+      inst_pay3_partially: Number(d.inst_pay3_partially ?? d.pay3_partially ?? 0),
+      inst_pay3_pending: Number(d.inst_pay3_pending ?? d.pay3_pending ?? 0),
     }));
   }, [data?.districtwise]);
 
@@ -593,13 +623,32 @@ export function UPRescoInstallationDashboard() {
         verify_approved: Number(v.verify_approved ?? 0),
         verify_pending: Number(v.verify_pending ?? 0),
         verify_reject: Number(v.verify_reject ?? v.verify_rejected ?? 0),
-        doc_approved: Number(v.doc_approved ?? 0),
-        doc_pending: Number(v.doc_pending ?? 0),
+        doc_approved: Number(v.doc_approved ?? v.document_approved ?? 0),
+        doc_pending: Number(v.doc_pending ?? v.document_pending ?? 0),
+        doc_reject: Number(v.doc_reject ?? v.document_rejected ?? 0),
         inst_claim_raised: Number(v.inst_claim_raised ?? v.claim_raised ?? 0),
         inst_claim_approved: Number(v.inst_claim_approved ?? v.claim_approved ?? 0),
+        inst_claim1_approved: Number(v.inst_claim1_approved ?? v.claim1_approved ?? v.claim_approved ?? 0),
+        inst_claim1_pending: Number(v.inst_claim1_pending ?? v.claim1_pending ?? v.claim_pending ?? 0),
+        inst_claim1_reject: Number(v.inst_claim1_reject ?? v.claim1_reject ?? v.claim_reject ?? 0),
+        inst_claim2_approved: Number(v.inst_claim2_approved ?? v.claim2_approved ?? 0),
+        inst_claim2_pending: Number(v.inst_claim2_pending ?? v.claim2_pending ?? 0),
+        inst_claim2_reject: Number(v.inst_claim2_reject ?? v.claim2_reject ?? 0),
+        inst_claim3_approved: Number(v.inst_claim3_approved ?? v.claim3_approved ?? 0),
+        inst_claim3_pending: Number(v.inst_claim3_pending ?? v.claim3_pending ?? 0),
+        inst_claim3_reject: Number(v.inst_claim3_reject ?? v.claim3_reject ?? 0),
         inst_pay_complete: Number(v.inst_pay_complete ?? v.paid ?? 0),
         inst_pay_partially: Number(v.inst_pay_partially ?? 0),
         inst_pay_pending: Number(v.inst_pay_pending ?? 0),
+        inst_pay1_complete: Number(v.inst_pay1_complete ?? v.pay1_complete ?? v.inst_pay_complete ?? 0),
+        inst_pay1_partially: Number(v.inst_pay1_partially ?? v.pay1_partially ?? 0),
+        inst_pay1_pending: Number(v.inst_pay1_pending ?? v.pay1_pending ?? 0),
+        inst_pay2_complete: Number(v.inst_pay2_complete ?? v.pay2_complete ?? 0),
+        inst_pay2_partially: Number(v.inst_pay2_partially ?? v.pay2_partially ?? 0),
+        inst_pay2_pending: Number(v.inst_pay2_pending ?? v.pay2_pending ?? 0),
+        inst_pay3_complete: Number(v.inst_pay3_complete ?? v.pay3_complete ?? 0),
+        inst_pay3_partially: Number(v.inst_pay3_partially ?? v.pay3_partially ?? 0),
+        inst_pay3_pending: Number(v.inst_pay3_pending ?? v.pay3_pending ?? 0),
       };
     });
   }, [data, getVendorName]);
@@ -698,9 +747,27 @@ export function UPRescoInstallationDashboard() {
       inst_claim_raised: claimRaised,
       inst_claim_approved: claimApproved,
       inst_claim_reject: claimReject,
+      inst_claim1_pending: Number(r?.inst_claim1_pending ?? 0),
+      inst_claim1_approved: Number(r?.inst_claim1_approved ?? 0),
+      inst_claim1_reject: Number(r?.inst_claim1_reject ?? 0),
+      inst_claim2_pending: Number(r?.inst_claim2_pending ?? 0),
+      inst_claim2_approved: Number(r?.inst_claim2_approved ?? 0),
+      inst_claim2_reject: Number(r?.inst_claim2_reject ?? 0),
+      inst_claim3_pending: Number(r?.inst_claim3_pending ?? 0),
+      inst_claim3_approved: Number(r?.inst_claim3_approved ?? 0),
+      inst_claim3_reject: Number(r?.inst_claim3_reject ?? 0),
       inst_pay_complete: payComplete,
       inst_pay_partially: payPartially,
       inst_pay_pending: payPending,
+      inst_pay1_complete: Number(r?.inst_pay1_complete ?? 0),
+      inst_pay1_partially: Number(r?.inst_pay1_partially ?? 0),
+      inst_pay1_pending: Number(r?.inst_pay1_pending ?? 0),
+      inst_pay2_complete: Number(r?.inst_pay2_complete ?? 0),
+      inst_pay2_partially: Number(r?.inst_pay2_partially ?? 0),
+      inst_pay2_pending: Number(r?.inst_pay2_pending ?? 0),
+      inst_pay3_complete: Number(r?.inst_pay3_complete ?? 0),
+      inst_pay3_partially: Number(r?.inst_pay3_partially ?? 0),
+      inst_pay3_pending: Number(r?.inst_pay3_pending ?? 0),
     };
   }, [data?.resco]);
 
@@ -711,6 +778,7 @@ export function UPRescoInstallationDashboard() {
     }
     if (filteredDistricts.length === 0) {
       return {
+        ...rawResco,
         site_count: 0,
         assigned: 0,
         not_assigned: 0,
@@ -725,13 +793,32 @@ export function UPRescoInstallationDashboard() {
         inst_claim_raised: 0,
         inst_claim_approved: 0,
         inst_claim_reject: 0,
+        inst_claim1_pending: 0,
+        inst_claim1_approved: 0,
+        inst_claim1_reject: 0,
+        inst_claim2_pending: 0,
+        inst_claim2_approved: 0,
+        inst_claim2_reject: 0,
+        inst_claim3_pending: 0,
+        inst_claim3_approved: 0,
+        inst_claim3_reject: 0,
         inst_pay_complete: 0,
         inst_pay_partially: 0,
         inst_pay_pending: 0,
+        inst_pay1_complete: 0,
+        inst_pay1_partially: 0,
+        inst_pay1_pending: 0,
+        inst_pay2_complete: 0,
+        inst_pay2_partially: 0,
+        inst_pay2_pending: 0,
+        inst_pay3_complete: 0,
+        inst_pay3_partially: 0,
+        inst_pay3_pending: 0,
       };
     }
     return filteredDistricts.reduce(
       (acc, d) => ({
+        ...acc,
         site_count: acc.site_count + (Number(d.site_count) || 0),
         assigned: acc.assigned + (Number(d.assigned) || 0),
         not_assigned: acc.not_assigned + (Number(d.not_assigned) || 0),
@@ -746,29 +833,29 @@ export function UPRescoInstallationDashboard() {
         inst_claim_raised: acc.inst_claim_raised + (Number(d.inst_claim_raised) || 0),
         inst_claim_approved: acc.inst_claim_approved + (Number(d.inst_claim_approved) || 0),
         inst_claim_reject: acc.inst_claim_reject + (Number(d.doc_reject) || 0),
+        inst_claim1_approved: acc.inst_claim1_approved + (Number(d.inst_claim1_approved) || 0),
+        inst_claim1_pending: acc.inst_claim1_pending + (Number(d.inst_claim1_pending) || 0),
+        inst_claim1_reject: acc.inst_claim1_reject + (Number(d.inst_claim1_reject) || 0),
+        inst_claim2_approved: acc.inst_claim2_approved + (Number(d.inst_claim2_approved) || 0),
+        inst_claim2_pending: acc.inst_claim2_pending + (Number(d.inst_claim2_pending) || 0),
+        inst_claim2_reject: acc.inst_claim2_reject + (Number(d.inst_claim2_reject) || 0),
+        inst_claim3_approved: acc.inst_claim3_approved + (Number(d.inst_claim3_approved) || 0),
+        inst_claim3_pending: acc.inst_claim3_pending + (Number(d.inst_claim3_pending) || 0),
+        inst_claim3_reject: acc.inst_claim3_reject + (Number(d.inst_claim3_reject) || 0),
         inst_pay_complete: acc.inst_pay_complete + (Number(d.inst_pay_complete) || 0),
         inst_pay_partially: acc.inst_pay_partially + (Number(d.inst_pay_partially) || 0),
         inst_pay_pending: acc.inst_pay_pending + (Number(d.inst_pay_pending) || 0),
+        inst_pay1_complete: acc.inst_pay1_complete + (Number(d.inst_pay1_complete) || 0),
+        inst_pay1_partially: acc.inst_pay1_partially + (Number(d.inst_pay1_partially) || 0),
+        inst_pay1_pending: acc.inst_pay1_pending + (Number(d.inst_pay1_pending) || 0),
+        inst_pay2_complete: acc.inst_pay2_complete + (Number(d.inst_pay2_complete) || 0),
+        inst_pay2_partially: acc.inst_pay2_partially + (Number(d.inst_pay2_partially) || 0),
+        inst_pay2_pending: acc.inst_pay2_pending + (Number(d.inst_pay2_pending) || 0),
+        inst_pay3_complete: acc.inst_pay3_complete + (Number(d.inst_pay3_complete) || 0),
+        inst_pay3_partially: acc.inst_pay3_partially + (Number(d.inst_pay3_partially) || 0),
+        inst_pay3_pending: acc.inst_pay3_pending + (Number(d.inst_pay3_pending) || 0),
       }),
-      {
-        site_count: 0,
-        assigned: 0,
-        not_assigned: 0,
-        complete: 0,
-        pending: 0,
-        verify_approved: 0,
-        verify_pending: 0,
-        verify_reject: 0,
-        doc_approved: 0,
-        doc_pending: 0,
-        doc_reject: 0,
-        inst_claim_raised: 0,
-        inst_claim_approved: 0,
-        inst_claim_reject: 0,
-        inst_pay_complete: 0,
-        inst_pay_partially: 0,
-        inst_pay_pending: 0,
-      }
+      { ...rawResco, site_count: 0, assigned: 0, not_assigned: 0, complete: 0, pending: 0, verify_approved: 0, verify_pending: 0, verify_reject: 0, doc_approved: 0, doc_pending: 0, doc_reject: 0, inst_claim_raised: 0, inst_claim_approved: 0, inst_claim_reject: 0, inst_claim1_pending: 0, inst_claim1_approved: 0, inst_claim1_reject: 0, inst_claim2_pending: 0, inst_claim2_approved: 0, inst_claim2_reject: 0, inst_claim3_pending: 0, inst_claim3_approved: 0, inst_claim3_reject: 0, inst_pay_complete: 0, inst_pay_partially: 0, inst_pay_pending: 0, inst_pay1_complete: 0, inst_pay1_partially: 0, inst_pay1_pending: 0, inst_pay2_complete: 0, inst_pay2_partially: 0, inst_pay2_pending: 0, inst_pay3_complete: 0, inst_pay3_partially: 0, inst_pay3_pending: 0 }
     );
   }, [rawResco, filteredDistricts, selectedDistrict, selectedStatus]);
 
@@ -790,7 +877,7 @@ export function UPRescoInstallationDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setPage(1);
@@ -815,7 +902,7 @@ export function UPRescoInstallationDashboard() {
     totalItems: totalVendorItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -854,35 +941,66 @@ export function UPRescoInstallationDashboard() {
   // Export Columns definition for District Table
   const districtCols: ExportColumn<RescoDistrictWiseDetail>[] = useMemo(() => [
     { header: 'District', accessor: 'district' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Assigned Sites', accessor: (d) => d.assigned ?? 0 },
-    { header: 'Not Assigned', accessor: (d) => d.not_assigned ?? 0 },
-    { header: 'Installed Sites', accessor: 'complete' },
-    { header: 'Pending Sites', accessor: 'pending' },
+    { header: 'Total Sites', accessor: 'site_count' },
+    { header: 'Total Assigned', accessor: (d) => d.assigned ?? 0 },
+    { header: 'Total Installed', accessor: 'complete' },
+    { header: 'Pending Installation', accessor: 'pending' },
     { header: 'Verify Approved', accessor: 'verify_approved' },
     { header: 'Verify Pending', accessor: 'verify_pending' },
-    { header: 'Verify Rejected', accessor: (d) => d.verify_reject ?? d.verify_rejected ?? 0 },
-    { header: 'Doc Approved', accessor: 'doc_approved' },
-    { header: 'Doc Pending', accessor: 'doc_pending' },
-    { header: 'Claims Raised', accessor: (d) => d.inst_claim_raised ?? d.claim_raised ?? 0 },
-    { header: 'Claims Approved', accessor: (d) => d.inst_claim_approved ?? d.claim_approved ?? 0 },
-    { header: 'Payment Settled', accessor: (d) => d.inst_pay_complete ?? d.paid ?? 0 },
-    { header: 'Partially Paid', accessor: (d) => d.inst_pay_partially ?? 0 },
-    { header: 'Payment Pending', accessor: (d) => d.inst_pay_pending ?? d.payment_pending ?? 0 },
+    { header: 'Verify Reject', accessor: (d) => d.verify_reject ?? 0 },
+    { header: 'Document Approved', accessor: 'doc_approved' },
+    { header: 'Document Pending', accessor: 'doc_pending' },
+    { header: 'Document Reject', accessor: (d) => d.doc_reject ?? 0 },
+    { header: 'Claim 1 Approved', accessor: (d) => d.inst_claim1_approved ?? 0 },
+    { header: 'Claim 1 Pending', accessor: (d) => d.inst_claim1_pending ?? 0 },
+    { header: 'Claim 1 Reject', accessor: (d) => d.inst_claim1_reject ?? 0 },
+    { header: 'Claim 2 Approved', accessor: (d) => d.inst_claim2_approved ?? 0 },
+    { header: 'Claim 2 Pending', accessor: (d) => d.inst_claim2_pending ?? 0 },
+    { header: 'Claim 2 Reject', accessor: (d) => d.inst_claim2_reject ?? 0 },
+    { header: 'Claim 3 Approved', accessor: (d) => d.inst_claim3_approved ?? 0 },
+    { header: 'Claim 3 Pending', accessor: (d) => d.inst_claim3_pending ?? 0 },
+    { header: 'Claim 3 Reject', accessor: (d) => d.inst_claim3_reject ?? 0 },
+    { header: 'Pay1 Complete', accessor: (d) => d.inst_pay1_complete ?? 0 },
+    { header: 'Pay1 Partially', accessor: (d) => d.inst_pay1_partially ?? 0 },
+    { header: 'Pay1 Pending', accessor: (d) => d.inst_pay1_pending ?? 0 },
+    { header: 'Pay2 Complete', accessor: (d) => d.inst_pay2_complete ?? 0 },
+    { header: 'Pay2 Partially', accessor: (d) => d.inst_pay2_partially ?? 0 },
+    { header: 'Pay2 Pending', accessor: (d) => d.inst_pay2_pending ?? 0 },
+    { header: 'Pay3 Complete', accessor: (d) => d.inst_pay3_complete ?? 0 },
+    { header: 'Pay3 Partially', accessor: (d) => d.inst_pay3_partially ?? 0 },
+    { header: 'Pay3 Pending', accessor: (d) => d.inst_pay3_pending ?? 0 },
   ], []);
 
   // Export Columns definition for Vendor Performance Table
   const vendorCols: ExportColumn<RescoVendorWiseRow>[] = useMemo(() => [
-    { header: 'Vendor Name', accessor: (v) => v.vendor_name || getVendorName(v.inst_vendor) },
-    { header: 'Vendor ID', accessor: 'inst_vendor' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'Installed Sites', accessor: 'complete' },
-    { header: 'Pending Sites', accessor: 'pending' },
+    { header: 'Vendor', accessor: (v) => v.vendor_name || getVendorName(v.inst_vendor) },
+    { header: 'Total Assigned', accessor: 'site_count' },
+    { header: 'Total Installed', accessor: 'complete' },
+    { header: 'Pending Installation', accessor: 'pending' },
     { header: 'Verify Approved', accessor: 'verify_approved' },
     { header: 'Verify Pending', accessor: 'verify_pending' },
-    { header: 'Doc Approved', accessor: 'doc_approved' },
-    { header: 'Claims Raised', accessor: 'inst_claim_raised' },
-    { header: 'Payment Settled', accessor: 'inst_pay_complete' },
+    { header: 'Verify Reject', accessor: (v) => v.verify_reject ?? 0 },
+    { header: 'Document Approved', accessor: 'doc_approved' },
+    { header: 'Document Pending', accessor: 'doc_pending' },
+    { header: 'Document Reject', accessor: (v) => v.doc_reject ?? 0 },
+    { header: 'Claim 1 Approved', accessor: (v) => v.inst_claim1_approved ?? 0 },
+    { header: 'Claim 1 Pending', accessor: (v) => v.inst_claim1_pending ?? 0 },
+    { header: 'Claim 1 Reject', accessor: (v) => v.inst_claim1_reject ?? 0 },
+    { header: 'Claim 2 Approved', accessor: (v) => v.inst_claim2_approved ?? 0 },
+    { header: 'Claim 2 Pending', accessor: (v) => v.inst_claim2_pending ?? 0 },
+    { header: 'Claim 2 Reject', accessor: (v) => v.inst_claim2_reject ?? 0 },
+    { header: 'Claim 3 Approved', accessor: (v) => v.inst_claim3_approved ?? 0 },
+    { header: 'Claim 3 Pending', accessor: (v) => v.inst_claim3_pending ?? 0 },
+    { header: 'Claim 3 Reject', accessor: (v) => v.inst_claim3_reject ?? 0 },
+    { header: 'Pay1 Complete', accessor: (v) => v.inst_pay1_complete ?? 0 },
+    { header: 'Pay1 Partially', accessor: (v) => v.inst_pay1_partially ?? 0 },
+    { header: 'Pay1 Pending', accessor: (v) => v.inst_pay1_pending ?? 0 },
+    { header: 'Pay2 Complete', accessor: (v) => v.inst_pay2_complete ?? 0 },
+    { header: 'Pay2 Partially', accessor: (v) => v.inst_pay2_partially ?? 0 },
+    { header: 'Pay2 Pending', accessor: (v) => v.inst_pay2_pending ?? 0 },
+    { header: 'Pay3 Complete', accessor: (v) => v.inst_pay3_complete ?? 0 },
+    { header: 'Pay3 Partially', accessor: (v) => v.inst_pay3_partially ?? 0 },
+    { header: 'Pay3 Pending', accessor: (v) => v.inst_pay3_pending ?? 0 },
   ], [getVendorName]);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -971,7 +1089,7 @@ export function UPRescoInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Uttar Pradesh Resco Rooftop Solar Installation Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` � Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1200,171 +1318,119 @@ export function UPRescoInstallationDashboard() {
           </div>
         </section>
 
-        {/* 4. Core 8 KPI Cards */}
-        <KpiCard
-          icon={I_PIN}
-          tone="accent"
-          label="Total Allocated Sites"
-          value={num(resco.site_count)}
-          unit="Sites"
-          sub="Allocated rooftop solar sites"
-          spark={siteSpark}
-          onClick={() => openDrillDown('total', 'Total Allocated Sites')}
-        />
+        {/* 4. Core KPI Cards: 5 Single Installation Cards + 8 Multi-Status Cards (13 Cards Total) */}
+        <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(resco.site_count)} unit="Sites" sub="Total Resco sites" spark={siteSpark} onClick={() => openDrillDown('total-resco-sites', 'Total Sites')} />
+        <KpiCard icon={I_USER} tone="cyan" label="Assigned Sites" value={num(resco.assigned)} unit="Sites" sub="Site Assignment Status" onClick={() => openDrillDown('assigned', 'Assigned Sites')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Not Assigned" value={num(resco.not_assigned)} unit="Sites" sub="Site Assignment Status" onClick={() => openDrillDown('not-assigned', 'Not Assigned Sites')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Installed Sites" value={num(resco.complete)} unit="Sites" sub="Installation Status" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('installed', 'Installed Sites')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Pending Installation" value={num(resco.pending)} unit="Sites" sub="Installation Status" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('pending', 'Pending Installation')} />
 
-        <KpiCard
-          icon={I_DONE}
-          tone="emerald"
-          label="Installed Sites"
-          value={num(resco.complete)}
-          unit="Sites"
-          sub="Equipment & photos uploaded"
-          badge={`${pctComplete}%`}
-          spark={completeSpark}
-          onClick={() => openDrillDown('complete', 'Completed Installations')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Installation"
-          value={num(resco.pending)}
-          unit="Sites"
-          sub="Awaiting field execution"
-          badge={`${pctPending}%`}
-          spark={pendingSpark}
-          onClick={() => openDrillDown('pending', 'Pending Installations')}
-        />
-
-        <KpiCard
-          icon={I_SHIELD}
-          tone="cyan"
-          label="Verify Approved"
-          value={num(resco.verify_approved)}
-          unit="Sites"
-          sub={`${num(resco.verify_pending)} Audit in progress`}
-          badge={`${pctVerified}%`}
-          spark={verifySpark}
-          onClick={() => openDrillDown('verify-approved', 'Verified Approved Sites')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Verification Pending"
-          value={num(resco.verify_pending)}
-          unit="Sites"
-          sub="Field audit pending review"
-          onClick={() => openDrillDown('verify-pending', 'Verification Pending Sites')}
-        />
-
-        <KpiCard
-          icon={I_X}
-          tone="red"
-          label="Verification Rejected"
-          value={num(resco.verify_reject)}
-          unit="Sites"
-          sub="Requires vendor rework"
-          onClick={() => openDrillDown('verify-reject', 'Verification Rejected Sites')}
-        />
-
-        <KpiCard
-          icon={I_DOC}
-          tone="violet"
-          label="Document Approved"
-          value={num(resco.doc_approved)}
-          unit="Sites"
-          sub={`${num(resco.doc_pending)} Document pending`}
-          badge={`${pctDocApproved}%`}
-          onClick={() => openDrillDown('doc-approved', 'Document Approved Sites')}
-        />
-
-        <KpiCard
-          icon={I_CREDIT}
-          tone="emerald"
-          label="Payment Settled"
-          value={num(resco.inst_pay_complete)}
-          unit="Sites"
-          sub={`${num(resco.inst_pay_partially)} Partially paid`}
-          badge={`${pctPaid}%`}
-          onClick={() => openDrillDown('pay-complete', 'Payment Settled Sites')}
-        />
-
-        {/* 5. Additional Operational Highlights */}
-        <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
-          <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-2)' }}>
-            <div>
-              <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
-                Operations & Quality Performance
-              </span>
-              <h2 className="ax-card__title" style={{ fontSize: 'var(--ax-text-lg)', margin: 0 }}>
-                Full Operational Metrics & Governance
-              </h2>
-            </div>
-            <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill" style={{ fontSize: 'var(--ax-text-xs)' }}>
-              UP Resco Full Response Tracker {selectedVolume !== 'all' ? `· Volume ${selectedVolume}` : ''}
-            </span>
-          </div>
-        </div>
-
-        {/* Secondary Operational Metrics Cards */}
-        <KpiCard
-          icon={I_USER}
-          tone="accent"
-          label="Assigned Sites"
-          value={num(resco.assigned || 0)}
-          unit="Sites"
-          sub={`${num(resco.not_assigned || 0)} unassigned sites`}
-          badge={`${pctOf(resco.assigned || 0, resco.site_count || 1)}%`}
-          spark={siteSpark}
-          onClick={() => openDrillDown('assigned', 'Assigned Sites')}
-        />
-
-        <KpiCard
-          icon={I_DOC}
-          tone="violet"
-          label="Document Cleared"
-          value={`${pctDocApproved}%`}
-          sub={`${num(resco.doc_approved)} approved · ${num(resco.doc_pending)} pending`}
-          spark={docClearedSpark}
-          onClick={() => openDrillDown('doc-approved', 'Document Cleared Sites')}
-        />
-
-        <KpiCard
-          icon={I_CREDIT}
-          tone="cyan"
-          label="Payment Claims"
-          value={num(resco.inst_claim_raised || 0)}
-          unit="Claims"
-          sub={`${num(resco.inst_claim_approved || 0)} Approved · ${num(resco.inst_claim_reject || 0)} Rejected`}
-          badge="Invoices"
-          onClick={() => openDrillDown('claim-raised', 'Raised Claims')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Disbursement"
-          value={num(resco.inst_pay_pending || 0)}
-          unit="Claims"
-          sub={`${num(resco.inst_pay_partially || 0)} Partially settled`}
-          spark={claimSpark}
-          onClick={() => openDrillDown('pay-pending', 'Pending Disbursements')}
-        />
+        {[
+          {
+            title: 'Verification Status',
+            tone: 'cyan' as const,
+            icon: I_SHIELD,
+            items: [
+              { label: 'Approved', val: resco.verify_approved, key: 'verify-approved', color: '#10b981' },
+              { label: 'Pending', val: resco.verify_pending, key: 'verify-pending', color: '#f59e0b' },
+              { label: 'Rejected', val: resco.verify_reject, key: 'verify-rejected', color: '#ef4444' },
+            ],
+          },
+          {
+            title: 'Documents Status',
+            tone: 'violet' as const,
+            icon: I_DOC,
+            items: [
+              { label: 'Approved', val: resco.doc_approved, key: 'document-approved', color: '#10b981' },
+              { label: 'Pending', val: resco.doc_pending, key: 'document-pending', color: '#f59e0b' },
+              { label: 'Rejected', val: resco.doc_reject, key: 'document-rejected', color: '#ef4444' },
+            ],
+          },
+          {
+            title: 'Claim 1st Status',
+            tone: 'accent' as const,
+            icon: I_DOC,
+            items: [
+              { label: 'Pending', val: resco.inst_claim1_pending, key: 'claim-pending', color: '#f59e0b' },
+              { label: 'Approved', val: resco.inst_claim1_approved, key: 'claim-approved', color: '#10b981' },
+              { label: 'Rejected', val: resco.inst_claim1_reject, key: 'claim-rejected', color: '#ef4444' },
+            ],
+          },
+          {
+            title: 'Claim 2nd Status',
+            tone: 'cyan' as const,
+            icon: I_DOC,
+            items: [
+              { label: 'Pending', val: resco.inst_claim2_pending, key: 'claim1-pending', color: '#f59e0b' },
+              { label: 'Approved', val: resco.inst_claim2_approved, key: 'claim1-approved', color: '#10b981' },
+              { label: 'Rejected', val: resco.inst_claim2_reject, key: 'claim1-rejected', color: '#ef4444' },
+            ],
+          },
+          {
+            title: 'Claim 3rd Status',
+            tone: 'violet' as const,
+            icon: I_DOC,
+            items: [
+              { label: 'Pending', val: resco.inst_claim3_pending, key: 'claim2-pending', color: '#f59e0b' },
+              { label: 'Approved', val: resco.inst_claim3_approved, key: 'claim2-approved', color: '#10b981' },
+              { label: 'Reject', val: resco.inst_claim3_reject, key: 'claim2-rejected', color: '#ef4444' },
+            ],
+          },
+          {
+            title: 'Payment 1st Status',
+            tone: 'emerald' as const,
+            icon: I_CREDIT,
+            items: [
+              { label: 'Complete', val: resco.inst_pay1_complete, key: 'inst-pay1-complete', color: '#10b981' },
+              { label: 'Partially', val: resco.inst_pay1_partially, key: 'inst-pay1-partially', color: '#0891b2' },
+              { label: 'Pending', val: resco.inst_pay1_pending, key: 'inst-pay1-pending', color: '#f59e0b' },
+            ],
+          },
+          {
+            title: 'Payment 2nd Status',
+            tone: 'emerald' as const,
+            icon: I_CREDIT,
+            items: [
+              { label: 'Complete', val: resco.inst_pay2_complete, key: 'inst-pay2-complete', color: '#10b981' },
+              { label: 'Partially', val: resco.inst_pay2_partially, key: 'inst-pay2-partially', color: '#0891b2' },
+              { label: 'Pending', val: resco.inst_pay2_pending, key: 'inst-pay2-pending', color: '#f59e0b' },
+            ],
+          },
+          {
+            title: 'Payment 3rd Status',
+            tone: 'emerald' as const,
+            icon: I_CREDIT,
+            items: [
+              { label: 'Complete', val: resco.inst_pay3_complete, key: 'inst-pay3-complete', color: '#10b981' },
+              { label: 'Partially', val: resco.inst_pay3_partially, key: 'inst-pay3-partially', color: '#0891b2' },
+              { label: 'Pending', val: resco.inst_pay3_pending, key: 'inst-pay3-pending', color: '#f59e0b' },
+            ],
+          },
+        ].map((grp) => (
+          <KpiCard
+            key={grp.title}
+            icon={grp.icon}
+            tone={grp.tone}
+            label={grp.title}
+            value={grp.items.map((it) => num(it.val)).join(' / ')}
+            sub={grp.items.map((it) => it.label).join(' / ')}
+            onClick={() => openDrillDown(grp.items[0].key, `${grp.title} - ${grp.items[0].label}`)}
+          />
+        ))}
 
         {/* State Operations Executive Card */}
         <section className="ax-card ax-col--12" role="region" aria-label="UP Resco Operations Overview">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Uttar Pradesh · Resco Rooftop Solar Operations</h3>
+              <h3 className="ax-card__title">Uttar Pradesh � Resco Rooftop Solar Operations</h3>
               <p className="ax-card__subtitle">{num(resco.complete)} rooftop installations completed across {districtOptions.length} districts in Uttar Pradesh</p>
             </div>
             <Link
               to={`/vendor-management/up/resco/installation/status-view?status=installed${selectedVolume !== 'all' ? `&volume=${selectedVolume}` : ''}`}
               className="ax-btn ax-btn--sm ax-btn--primary"
             >
-              View Installation Register →
+              View Installation Register ?
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1398,7 +1464,7 @@ export function UPRescoInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(resco.assigned)} assigned ({num(resco.not_assigned)} unassigned) · {num(resco.verify_approved)} verified approved ({num(resco.verify_pending)} QA pending, {num(resco.verify_reject)} rejected) · {num(resco.doc_approved)} handover docs approved ({num(resco.doc_pending)} pending) · {num(resco.inst_claim_raised)} claims raised · {num(resco.inst_pay_complete)} payments settled ({num(resco.inst_pay_partially)} partial, {num(resco.inst_pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {num(resco.assigned)} assigned ({num(resco.not_assigned)} unassigned) � {num(resco.verify_approved)} verified approved ({num(resco.verify_pending)} QA pending, {num(resco.verify_reject)} rejected) � {num(resco.doc_approved)} handover docs approved ({num(resco.doc_pending)} pending) � {num(resco.inst_claim_raised)} claims raised � {num(resco.inst_pay_complete)} payments settled ({num(resco.inst_pay_partially)} partial, {num(resco.inst_pay_pending)} pending).
             </div>
           </div>
         </section>
@@ -1645,187 +1711,123 @@ export function UPRescoInstallationDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover" style={{ minWidth: 1600, whiteSpace: 'nowrap' }}>
+            <table className="ax-table ax-table--hover" style={{ minWidth: 2600, whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Assigned</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Unassigned</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Sites</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Assigned</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claims Raised</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claims Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
-                  <th className="ax-table__th" scope="col" style={{ width: 140 }}>Progress</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 1 Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 1 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 1 Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 2 Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 2 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 2 Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 3 Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 3 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 3 Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d) => {
-                  const pct = pctOf(d.complete, d.site_count);
-                  return (
-                    <tr
-                      key={d.district}
-                      className="ax-table__row"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => openDrillDown('complete', 'District Installations', d.district)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'District Installations', d.district); } }}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                        <b>{d.district}</b>
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ fontWeight: 600, cursor: 'pointer' }}
-                        title={`View all allocated sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Allocated Sites', d.district); }}
-                      >
-                        {num(d.site_count || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View assigned sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('assigned', 'Assigned Sites', d.district); }}
-                      >
-                        {num((d as any).assigned || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-text-muted)', fontWeight: 500 }}
-                      >
-                        {num((d as any).not_assigned || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View completed sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Installed Sites', d.district); }}
-                      >
-                        {num(d.complete || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View pending sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Sites', d.district); }}
-                      >
-                        {num(d.pending || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View verify approved sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved Sites', d.district); }}
-                      >
-                        {num(d.verify_approved || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View verify pending sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending Sites', d.district); }}
-                      >
-                        {num(d.verify_pending || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-red, #dc2626)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View verify rejected sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Verify Rejected Sites', d.district); }}
-                      >
-                        {num(d.verify_reject || d.verify_rejected || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View doc approved sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('doc-approved', 'Doc Approved Sites', d.district); }}
-                      >
-                        {num(d.doc_approved || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-text-muted)', fontWeight: 600 }}
-                      >
-                        {num(d.doc_pending || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--asw-primary)', fontWeight: 600, cursor: 'pointer' }}
-                        title={`View claim raised in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('claim-raised', 'Claim Raised', d.district); }}
-                      >
-                        {num(d.inst_claim_raised || d.claim_raised || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}
-                      >
-                        {num(d.inst_claim_approved || d.claim_approved || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }}
-                        title={`View payment settled sites in ${d.district}`}
-                        onClick={(e) => { e.stopPropagation(); openDrillDown('pay-complete', 'Payment Settled Sites', d.district); }}
-                      >
-                        {num(d.inst_pay_complete || d.paid || 0)}
-                      </td>
-                      <td
-                        className="ax-table__td ax-table__td--num ax-num"
-                        style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}
-                      >
-                        {num(d.inst_pay_pending || d.payment_pending || 0)}
-                      </td>
-                      <td className="ax-table__td">
-                        <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'nowrap', alignItems: 'center' }}>
-                          <div className="ax-progress ax-progress--sm" style={{ minWidth: 60, width: 60 }}>
-                            <div className="ax-progress__track">
-                              <div className="ax-progress__fill" style={{ width: `${pct}%`, background: pct >= 90 ? 'var(--ax-viz-emerald, #10b981)' : 'var(--asw-primary)' }} />
-                            </div>
-                          </div>
-                          <span className="ax-num" style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', minWidth: 36 }}>{pct}%</span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {pagedDistricts.map((d, idx) => (
+                  <tr
+                    key={d.district}
+                    className="ax-table__row"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDrillDown('installed', 'District Installations', d.district)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('installed', 'District Installations', d.district); } }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <td className="ax-table__td">{(currentPage - 1) * pageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total-resco-sites', 'Total Sites', d.district); }}>{num(d.site_count || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('assigned', 'Total Assigned', d.district); }}>{num(d.assigned || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('installed', 'Total Installed', d.district); }}>{num(d.complete || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Installation', d.district); }}>{num(d.pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved', d.district); }}>{num(d.verify_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending', d.district); }}>{num(d.verify_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-rejected', 'Verify Reject', d.district); }}>{num(d.verify_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('document-approved', 'Document Approved', d.district); }}>{num(d.doc_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('document-pending', 'Document Pending', d.district); }}>{num(d.doc_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('document-rejected', 'Document Reject', d.district); }}>{num(d.doc_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.inst_claim1_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.inst_claim1_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.inst_claim1_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.inst_claim2_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.inst_claim2_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.inst_claim2_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.inst_claim3_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.inst_claim3_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(d.inst_claim3_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.inst_pay1_complete || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(d.inst_pay1_partially || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.inst_pay1_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.inst_pay2_complete || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(d.inst_pay2_partially || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.inst_pay2_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(d.inst_pay3_complete || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(d.inst_pay3_partially || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(d.inst_pay3_pending || 0)}</td>
+                  </tr>
+                ))}
                 {!loading && pagedDistricts.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={16} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={30} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No districts match the filter criteria.
                     </td>
                   </tr>
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all allocated sites" onClick={() => openDrillDown('total', 'Total Allocated Sites')}>{num(resco.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View all assigned sites" onClick={() => openDrillDown('assigned', 'Total Assigned Sites')}>{num(resco.assigned)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-text-muted)' }}>{num(resco.not_assigned)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View completed sites" onClick={() => openDrillDown('complete', 'Total Installed Sites')}>{num(resco.complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View pending sites" onClick={() => openDrillDown('pending', 'Total Pending Sites')}>{num(resco.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View verify approved sites" onClick={() => openDrillDown('verify-approved', 'Total Verify Approved Sites')}>{num(resco.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View verify pending sites" onClick={() => openDrillDown('verify-pending', 'Total Verify Pending Sites')}>{num(resco.verify_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #dc2626)', cursor: 'pointer' }} title="View verify rejected sites" onClick={() => openDrillDown('verify-reject', 'Total Verify Rejected Sites')}>{num(resco.verify_reject)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', cursor: 'pointer' }} title="View doc approved sites" onClick={() => openDrillDown('doc-approved', 'Total Doc Approved Sites')}>{num(resco.doc_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-text-muted)' }}>{num(resco.doc_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', cursor: 'pointer' }} title="View claim raised" onClick={() => openDrillDown('claim-raised', 'Total Claims Raised')}>{num(resco.inst_claim_raised)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(resco.inst_claim_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View payment settled sites" onClick={() => openDrillDown('pay-complete', 'Total Payment Settled Sites')}>{num(resco.inst_pay_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(resco.inst_pay_pending)}</td>
-                    <td className="ax-table__td">
-                      <b className="ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{pctComplete}%</b>
-                    </td>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, d) => a + (Number(d.site_count) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.assigned) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.verify_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.verify_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.verify_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.doc_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.doc_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.doc_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim1_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim1_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim1_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim2_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim2_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim2_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim3_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim3_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_claim3_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay1_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay1_partially) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay1_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay2_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay2_partially) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay2_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay3_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay3_partially) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pay3_pending) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1840,7 +1842,7 @@ export function UPRescoInstallationDashboard() {
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
@@ -1873,25 +1875,42 @@ export function UPRescoInstallationDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover" style={{ minWidth: 1200, whiteSpace: 'nowrap' }}>
+            <table className="ax-table ax-table--hover" style={{ minWidth: 2500, whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">Vendor</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Sites</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Assigned</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claims Raised</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
-                  <th className="ax-table__th" scope="col" style={{ width: 140 }}>Progress</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Document Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 1 Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 1 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 1 Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 2 Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 2 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 2 Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 3 Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 3 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim 3 Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay1 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay2 Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Complete</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Partially</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pay3 Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedVendors.map((v) => {
-                  const pct = pctOf(v.complete, v.site_count);
+                {pagedVendors.map((v, idx) => {
                   const vName = v.vendor_name || getVendorName(v.inst_vendor);
                   return (
                     <tr
@@ -1899,80 +1918,80 @@ export function UPRescoInstallationDashboard() {
                       className="ax-table__row"
                       role="button"
                       tabIndex={0}
-                      onClick={() => openDrillDown('complete', 'Vendor Installations', undefined, v.inst_vendor)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'Vendor Installations', undefined, v.inst_vendor); } }}
+                      onClick={() => openDrillDown('installed', 'Vendor Installations', undefined, v.inst_vendor)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('installed', 'Vendor Installations', undefined, v.inst_vendor); } }}
                       style={{ cursor: 'pointer' }}
                     >
-                      <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <b>{vName}</b>
-                          <small style={{ color: 'var(--ax-text-muted)', fontSize: '11px' }}>ID: #{v.inst_vendor}</small>
-                        </div>
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
-                        {num(v.site_count || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
-                        {num(v.complete || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>
-                        {num(v.pending || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>
-                        {num(v.verify_approved || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>
-                        {num(v.verify_pending || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }}>
-                        {num(v.doc_approved || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-text-muted)', fontWeight: 600 }}>
-                        {num(v.doc_pending || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)', fontWeight: 600 }}>
-                        {num(v.inst_claim_raised || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
-                        {num(v.inst_pay_complete || 0)}
-                      </td>
-                      <td className="ax-table__td">
-                        <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'nowrap', alignItems: 'center' }}>
-                          <div className="ax-progress ax-progress--sm" style={{ minWidth: 60, width: 60 }}>
-                            <div className="ax-progress__track">
-                              <div className="ax-progress__fill" style={{ width: `${pct}%`, background: pct >= 90 ? 'var(--ax-viz-emerald, #10b981)' : 'var(--asw-primary)' }} />
-                            </div>
-                          </div>
-                          <span className="ax-num" style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', minWidth: 36 }}>{pct}%</span>
-                        </div>
-                      </td>
+                      <td className="ax-table__td">{(currentVendorPage - 1) * vendorPageSize + idx + 1}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{vName}</b></td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(v.site_count || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.complete || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.verify_approved || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.verify_pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.verify_reject || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.doc_approved || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.doc_pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.doc_reject || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.inst_claim1_approved || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.inst_claim1_pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.inst_claim1_reject || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.inst_claim2_approved || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.inst_claim2_pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.inst_claim2_reject || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.inst_claim3_approved || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.inst_claim3_pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }}>{num(v.inst_claim3_reject || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.inst_pay1_complete || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(v.inst_pay1_partially || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.inst_pay1_pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.inst_pay2_complete || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(v.inst_pay2_partially || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.inst_pay2_pending || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.inst_pay3_complete || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(v.inst_pay3_partially || 0)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.inst_pay3_pending || 0)}</td>
                     </tr>
                   );
                 })}
                 {!loading && pagedVendors.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={11} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={29} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No vendor performance records match your search.
                     </td>
                   </tr>
                 )}
                 {pagedVendors.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Vendors)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(vendorwises.reduce((s, v) => s + (Number(v.site_count) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.complete) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.pending) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.verify_approved) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.verify_pending) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.doc_approved) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-text-muted)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.doc_pending) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.inst_claim_raised) || 0), 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.inst_pay_complete) || 0), 0))}</td>
-                    <td className="ax-table__td">
-                      <b className="ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>
-                        {pctOf(vendorwises.reduce((s, v) => s + (Number(v.complete) || 0), 0), vendorwises.reduce((s, v) => s + (Number(v.site_count) || 0), 1))}%
-                      </b>
-                    </td>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((s, v) => s + (Number(v.site_count) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.verify_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.verify_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.verify_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.doc_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.doc_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.doc_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim1_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim1_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim1_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim2_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim2_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim2_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim3_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim3_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_claim3_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay1_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay1_partially) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay1_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay2_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay2_partially) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay2_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay3_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay3_partially) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((s, v) => s + (Number(v.inst_pay3_pending) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -2071,7 +2090,7 @@ export function UPRescoInstallationDashboard() {
               </Link>
               <Link to="/vendor-management/up/resco/installation/view-assign" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>View Assigned Work Orders</span>
-                <span>→</span>
+                <span>?</span>
               </Link>
               <Link
                 to={`/vendor-management/up/resco/installation/status-view?status=installed${selectedVolume !== 'all' ? `&volume=${selectedVolume}` : ''}`}
@@ -2079,15 +2098,15 @@ export function UPRescoInstallationDashboard() {
                 style={{ justifyContent: 'space-between', padding: '10px 14px' }}
               >
                 <span>Review Master Installation Registry</span>
-                <span>📋</span>
+                <span>??</span>
               </Link>
               <Link to="/vendor-management/up/resco/installation/view-claim" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Submit & Disburse Payment Claim</span>
-                <span>₹</span>
+                <span>?</span>
               </Link>
               <Link to="/vendor-management/up/resco/installation/view-payment" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>View Disbursed Payments & Invoices</span>
-                <span>💼</span>
+                <span>??</span>
               </Link>
             </div>
           </div>

@@ -764,8 +764,11 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                         : ''
                     }`}
                   >
-                    {sec.fields.map((field) => {
-                      if (field.visibleWhen && !field.visibleWhen(values, isEditing)) return null;
+                    {(() => {
+                      const visFields = sec.fields.filter((f) => !f.visibleWhen || f.visibleWhen(values, isEditing));
+                      const hasNonFileInSection = visFields.some((f) => f.type !== 'file');
+                      return visFields.map((field) => {
+                      const isInlineFile = field.colSpan !== 'full' && hasNonFileInSection;
                       const spanClass =
                         field.colSpan === 'full'
                           ? 'swp-field-span-full'
@@ -796,6 +799,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                                 file={files[field.name] || null}
                                 preview={filePreviews[field.name]}
                                 error={fieldErr}
+                                compact={Boolean(isInlineFile)}
                                 onSelect={(f) => handleFileSelect(field.name, f)}
                                 onRemove={() => handleFileRemove(field.name)}
                               />
@@ -1090,7 +1094,8 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
                           />
                         </div>
                       );
-                    })}
+                    });
+                    })()}
                   </div>
                 </div>
               </div>

@@ -132,16 +132,16 @@ export const JAMMU_MAIN_APIS = {
     } satisfies MainPortalApiEndpoints,
     AMC: {
       ...buildStateModuleApi('jammu', 'srt70mw/amc', {
-        list: `${JM_BASE}/srt70mw/view-amc`,
-        formInit: `${JM_BASE}/srt70mw/add-amc`,
-        create: `${JM_BASE}/srt70mw/store-amc`,
-        update: `${JM_BASE}/srt70mw/update-amc`,
-        deleteRecord: (id: string) => `${JM_BASE}/srt70mw/delete-amc/${encodeURIComponent(id)}`,
+        list: `${JM_BASE}/srt70mw/amc/view`,
+        formInit: `${JM_BASE}/srt70mw/amc/create`,
+        create: `${JM_BASE}/srt70mw/amc/store`,
+        editFetch: (id: string) => `${JM_BASE}/srt70mw/amc/edit?id=${encodeURIComponent(id)}`,
+        update: `${JM_BASE}/srt70mw/amc/update`,
       }),
       actions: {
-        amcCreate: (id: string) => `${JM_BASE}/srt70mw/add-amc?id=${encodeURIComponent(id)}`,
-        amcEdit: (id: string) => `${JM_BASE}/srt70mw/edit-amc?id=${encodeURIComponent(id)}`,
-        amcDetails: (id: string) => `${JM_BASE}/srt70mw/view-amc?id=${encodeURIComponent(id)}`,
+        amcCreate: (id: string) => `${JM_BASE}/srt70mw/amc/create?id=${encodeURIComponent(id)}`,
+        amcEdit: (id: string) => `${JM_BASE}/srt70mw/amc/edit?id=${encodeURIComponent(id)}`,
+        amcDetails: (id: string) => `${JM_BASE}/srt70mw/amc/view?id=${encodeURIComponent(id)}`,
       },
     },
   },
@@ -229,10 +229,18 @@ export const JAMMU_MAIN_APIS = {
   // ── 10. Other ──
   OTHER: {
     KUSUM_B: buildStateModuleApi('jammu', 'other/kusum-b', {
-      list: `${JM_BASE}/other/kusum-b`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/swp-view-event-registration`,
+      actions: {
+        downloadPdf: (id: string) =>
+          `${MAIN_PORTAL_API_BASE_URL}/swp-download-pdf?id=${encodeURIComponent(id)}`,
+      },
     }),
     KUSUM_C: buildStateModuleApi('jammu', 'other/kusum-c', {
-      list: `${JM_BASE}/other/kusum-c`,
+      list: `${MAIN_PORTAL_API_BASE_URL}/view-kcswp-event-registration`,
+      actions: {
+        downloadPdf: (id: string) =>
+          `${MAIN_PORTAL_API_BASE_URL}/kusum-c-download-pdf?id=${encodeURIComponent(id)}`,
+      },
     }),
   },
 

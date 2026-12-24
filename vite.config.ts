@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
         '/api/light-amc': dleProxy,
         '/api/bihar': dleProxy,
         '/api/up': dleProxy,
+        '/api/jk': dleProxy,
         '/api/portal': dleProxy,
         '/api/admin': dleProxy,
         '/api/admin/approval/status' : dleProxy,

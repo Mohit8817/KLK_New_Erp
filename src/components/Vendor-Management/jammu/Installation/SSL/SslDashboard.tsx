@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -58,7 +58,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Solar ERP reference, all columns scrollable) ───────── */
+/* --------- Responsive page CSS (Exact Solar ERP reference, all columns scrollable) --------- */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
@@ -74,7 +74,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
+  /* ----- Card header (desktop): prioritize title width, condense actions ----- */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -161,7 +161,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* ───── Tablet (<=1100px) ───── */
+  /* ----- Tablet (<=1100px) ----- */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -183,7 +183,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* ───── Mobile (<=760px): Stack and full width ───── */
+  /* ----- Mobile (<=760px): Stack and full width ----- */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -252,7 +252,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
+  /* ----- Small phones (<=490px) ----- */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -266,7 +266,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── SVG Icons matching Solar ERP standard ───────── */
+/* --------- SVG Icons matching Solar ERP standard --------- */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -282,7 +282,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI card Component matching Solar ERP reference ───────── */
+/* --------- KPI card Component matching Solar ERP reference --------- */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -412,7 +412,7 @@ export function SslDashboard() {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // ── Status Drill-down Navigation to StatusView ──
+  // -- Status Drill-down Navigation to StatusView --
   const openDrillDown = (statusKey: string, _label?: string, district?: string, vendorId?: string | number) => {
     const normalizedStatus = normalizeJammuDashboardStatus(statusKey);
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
@@ -554,7 +554,7 @@ export function SslDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setPage(1);
@@ -579,7 +579,7 @@ export function SslDashboard() {
     totalItems: totalVendorItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -729,7 +729,7 @@ export function SslDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Street Light (SSL) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` � Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1090,11 +1090,11 @@ export function SslDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu · Solar Street Light (SSL) Operations</h3>
+              <h3 className="ax-card__title">Jammu � Solar Street Light (SSL) Operations</h3>
               <p className="ax-card__subtitle">{num(shl.complete)} lights installed across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/ssl/verify-lights" className="ax-btn ax-btn--sm ax-btn--primary">
-              View Verification Register →
+              View Verification Register ?
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1128,7 +1128,7 @@ export function SslDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(shl.site_count)} allocated · {num(shl.verify_approved)} verified approved ({num(shl.verify_pending)} QA pending, {num(shl.verify_reject)} rejected) · {num(shl.claim_approved)} claims approved · {num(shl.inst_pay_done)} payments settled.
+              <b>Verification & Compliance Summary:</b> {num(shl.site_count)} allocated � {num(shl.verify_approved)} verified approved ({num(shl.verify_pending)} QA pending, {num(shl.verify_reject)} rejected) � {num(shl.claim_approved)} claims approved � {num(shl.inst_pay_done)} payments settled.
             </div>
           </div>
         </section>
@@ -1361,7 +1361,7 @@ export function SslDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search district�"
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1518,7 +1518,7 @@ export function SslDashboard() {
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
@@ -1537,7 +1537,7 @@ export function SslDashboard() {
                 <SearchInput
                   value={vendorQuery}
                   onChange={setVendorQuery}
-                  placeholder="Search vendor…"
+                  placeholder="Search vendor�"
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -1720,7 +1720,7 @@ export function SslDashboard() {
                       );
                     });
                 })()}
-                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districts…' : 'No district data.'}</span>}
+                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districts�' : 'No district data.'}</span>}
               </div>
             </div>
           </div>
@@ -1739,23 +1739,23 @@ export function SslDashboard() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Link to="/vendor-management/jammu/installation/ssl/assign-lights" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Assign Solar Street Lights</span>
-                <span>→</span>
+                <span>?</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/ssl/view-assign" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>View Assigned Lights Registry</span>
-                <span>📋</span>
+                <span>??</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/ssl/verify-lights" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Verify Light Installations</span>
-                <span>🔍</span>
+                <span>??</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/ssl/claim-request" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Review Claim Requests</span>
-                <span>📑</span>
+                <span>??</span>
               </Link>
               <Link to="/vendor-management/jammu/installation/ssl/payment-request" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between', padding: '10px 14px' }}>
                 <span>Process Payment Requests</span>
-                <span>₹</span>
+                <span>?</span>
               </Link>
             </div>
           </div>

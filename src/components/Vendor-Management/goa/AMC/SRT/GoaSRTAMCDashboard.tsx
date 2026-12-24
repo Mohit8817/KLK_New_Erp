@@ -441,6 +441,8 @@ export function GoaSRTAMCDashboard() {
 
   const rawDistricts = useMemo(() => dashData?.districts || [], [dashData]);
   const rawVendors = useMemo(() => dashData?.vendors || [], [dashData]);
+  const rawVendorsToday = useMemo(() => (dashData as any)?.vendorwisetoday || [], [dashData]);
+  const rawDistrictsToday = useMemo(() => (dashData as any)?.districtwisetoday || [], [dashData]);
 
   // District options for filter dropdown
   const districtOptions = useMemo(
@@ -525,7 +527,7 @@ export function GoaSRTAMCDashboard() {
     totalItems: totalDistItems,
     setPage: setDistPage,
     setPageSize: setDistPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setDistPage(1);
@@ -549,7 +551,7 @@ export function GoaSRTAMCDashboard() {
     totalItems: totalVendorItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -584,27 +586,18 @@ export function GoaSRTAMCDashboard() {
   // Export Columns definition for District Table
   const districtCols: ExportColumn<any>[] = useMemo(() => [
     { header: 'District', accessor: 'district' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'AMC Assigned', accessor: 'total_assigned' },
-    { header: 'AMC Complete', accessor: 'amc_complete' },
+    { header: 'Total Sites', accessor: 'site_count' },
+    { header: 'Assigned Sites', accessor: 'total_assigned' },
+    { header: 'AMC Completed', accessor: 'amc_complete' },
     { header: 'AMC Pending', accessor: 'amc_pending' },
-    {
-      header: 'Completion %',
-      accessor: (r) => `${pctOf(r.amc_complete, r.total_assigned || r.site_count || 1)}%`,
-    },
   ], []);
 
   // Export Columns definition for Vendor Table
   const vendorCols: ExportColumn<any>[] = useMemo(() => [
-    { header: 'Vendor', accessor: (r: any) => getVendorName(r.amc_assigned_to) },
-    { header: 'Vendor ID', accessor: 'amc_assigned_to' },
-    { header: 'Allocated Sites', accessor: 'site_count' },
-    { header: 'AMC Complete', accessor: 'amc_complete' },
+    { header: 'Vendor', accessor: (r: any) => r.vendor_name || r.name || getVendorName(r.amc_assigned_to) },
+    { header: 'Total Assigned Sites', accessor: (r: any) => Number(r.site_count ?? r.total_assigned ?? 0) },
+    { header: 'AMC Completed', accessor: 'amc_complete' },
     { header: 'AMC Pending', accessor: 'amc_pending' },
-    {
-      header: 'Completion %',
-      accessor: (r) => `${pctOf(r.amc_complete, r.site_count || 1)}%`,
-    },
   ], [getVendorName]);
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -1232,13 +1225,13 @@ export function GoaSRTAMCDashboard() {
           </div>
         </section>
 
-        {/* 8. District Wise Detailed Table */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District wise summary table">
+        {/* 8. District Wise Bifurcation Table */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District Wise Bifurcation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District / Taluka Wise AMC Summary</h2>
-              <p className="ax-card__subtitle">Allocated, assigned, completed & pending servicing metrics per district</p>
+              <h2 className="ax-card__title">District Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Total sites, assigned sites, AMC completed & pending metrics per district</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1262,16 +1255,16 @@ export function GoaSRTAMCDashboard() {
             <table className="ax-table ax-table--hover">
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" scope="col">District / Taluka</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">AMC Assigned</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">AMC Complete</th>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">District</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Sites</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Assigned Sites</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">AMC Completed</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">AMC Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Completion %</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d: any) => (
+                {pagedDistricts.map((d: any, idx: number) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
@@ -1281,13 +1274,14 @@ export function GoaSRTAMCDashboard() {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', d.district); } }}
                     style={{ cursor: 'pointer' }}
                   >
+                    <td className="ax-table__td">{(currentDistPage - 1) * distPageSize + idx + 1}</td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
                       <b>{d.district}</b>
                     </td>
                     <td
                       className="ax-table__td ax-table__td--num ax-num"
                       style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all allocated sites in ${d.district}`}
+                      title={`View all sites in ${d.district}`}
                       onClick={(e) => { e.stopPropagation(); openDrillDown('total-site', d.district); }}
                     >
                       {num(d.site_count || 0)}
@@ -1316,9 +1310,6 @@ export function GoaSRTAMCDashboard() {
                     >
                       {num(d.amc_pending || 0)}
                     </td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
-                      {pctOf(d.amc_complete, d.total_assigned || d.site_count || 1)}%
-                    </td>
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
@@ -1330,12 +1321,12 @@ export function GoaSRTAMCDashboard() {
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{num(srts.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary, #2563eb)' }}>{num(srts.amc_assigned)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(srts.amc_complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(srts.amc_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num">{pctComplete}%</td>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.site_count) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--asw-primary, #2563eb)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.total_assigned) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.amc_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a: number, d: any) => a + (Number(d.amc_pending) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1350,14 +1341,14 @@ export function GoaSRTAMCDashboard() {
                 pageSize={distPageSize}
                 onPageChange={setDistPage}
                 onPageSizeChange={setDistPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
         </section>
 
         {/* 9. District Quick-Access & Quick Actions */}
-        <section className="ax-card ax-col--4" role="region" aria-label="District Status & Quick Navigation">
+        <section className="ax-card ax-col--12" role="region" aria-label="District Status & Quick Navigation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">District Operations</span>
@@ -1423,12 +1414,12 @@ export function GoaSRTAMCDashboard() {
           </div>
         </section>
 
-        {/* 10. Vendor-Wise Performance Table */}
-        <section className="ax-card ax-col--12" role="region" aria-label="Vendor wise performance table" style={{ marginTop: 'var(--ax-space-3)' }}>
+        {/* 10. Vendor Wise Bifurcation Table */}
+        <section className="ax-card ax-col--12" role="region" aria-label="Vendor Wise Bifurcation" style={{ marginTop: 'var(--ax-space-3)' }}>
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Contractors & Vendors</span>
-              <h2 className="ax-card__title">Vendor-Wise AMC Performance</h2>
+              <h2 className="ax-card__title">Vendor Wise Bifurcation</h2>
               <p className="ax-card__subtitle">Contractor throughput, field servicing completion and pending tasks in Goa</p>
             </div>
             <div className="ax-card__actions">
@@ -1453,60 +1444,53 @@ export function GoaSRTAMCDashboard() {
             <table className="ax-table ax-table--hover">
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" scope="col">Vendor Name</th>
-                  <th className="ax-table__th" scope="col">Vendor ID</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">AMC Complete</th>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">Vendor</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Assigned Sites</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">AMC Completed</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">AMC Pending</th>
-                  <th className="ax-table__th" scope="col" style={{ width: 140 }}>Progress</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedVendors.map((v: any) => {
-                  const pct = pctOf(v.amc_complete || 0, v.site_count || 1);
-                  return (
-                    <tr
-                      key={v.amc_assigned_to}
-                      className="ax-table__row"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => openDrillDown('complete', undefined, v.amc_assigned_to)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', undefined, v.amc_assigned_to); } }}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                        <b>{getVendorName(v.amc_assigned_to)}</b>
-                      </td>
-                      <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)', fontSize: 12 }}>
-                        #{v.amc_assigned_to}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
-                        {num(v.site_count || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
-                        {num(v.amc_complete || 0)}
-                      </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>
-                        {num(v.amc_pending || 0)}
-                      </td>
-                      <td className="ax-table__td">
-                        <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'nowrap', alignItems: 'center' }}>
-                          <div className="ax-progress ax-progress--sm" style={{ minWidth: 60, width: 60 }}>
-                            <div className="ax-progress__track">
-                              <div className="ax-progress__fill" style={{ width: `${pct}%`, background: pct >= 90 ? 'var(--ax-viz-emerald, #10b981)' : 'var(--asw-primary)' }} />
-                            </div>
-                          </div>
-                          <span className="ax-num" style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{pct}%</span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {pagedVendors.map((v: any, idx: number) => (
+                  <tr
+                    key={v.amc_assigned_to}
+                    className="ax-table__row"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDrillDown('complete', undefined, v.amc_assigned_to)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', undefined, v.amc_assigned_to); } }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <td className="ax-table__td">{(currentVendorPage - 1) * vendorPageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                      <b>{v.vendor_name || v.name || getVendorName(v.amc_assigned_to)}</b>
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
+                      {num(v.site_count ?? v.total_assigned ?? 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
+                      {num(v.amc_complete || 0)}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>
+                      {num(v.amc_pending || 0)}
+                    </td>
+                  </tr>
+                ))}
                 {!loading && pagedVendors.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={6} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={5} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No vendor records match your query.
                     </td>
+                  </tr>
+                )}
+                {pagedVendors.length > 0 && (
+                  <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.site_count ?? v.total_assigned) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.amc_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a: number, v: any) => a + (Number(v.amc_pending) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1521,9 +1505,93 @@ export function GoaSRTAMCDashboard() {
                 pageSize={vendorPageSize}
                 onPageChange={setVendorPage}
                 onPageSizeChange={setVendorPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
+          </div>
+        </section>
+
+        {/* 11. Vendor Wise Report for Today */}
+        <section className="ax-card ax-col--12" role="region" aria-label="Vendor Wise Report for Today" style={{ marginTop: 'var(--ax-space-3)' }}>
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Today's Execution</span>
+              <h2 className="ax-card__title">Vendor Wise Report for Today</h2>
+              <p className="ax-card__subtitle">AMC sites completed today by vendor</p>
+            </div>
+          </div>
+          <div className="ax-table-wrap">
+            <table className="ax-table ax-table--hover">
+              <thead className="ax-table__head">
+                <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">Vendor</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">AMC Completed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rawVendorsToday.map((v: any, idx: number) => (
+                  <tr key={`${v.amc_assigned_to ?? v.vendor ?? idx}-${idx}`} className="ax-table__row">
+                    <td className="ax-table__td">{idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                      <b>{v.vendor_name || v.name || getVendorName(v.amc_assigned_to)}</b>
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
+                      {num(Number(v.amc_complete ?? v.today_complete ?? v.count ?? 0))}
+                    </td>
+                  </tr>
+                ))}
+                {!loading && rawVendorsToday.length === 0 && (
+                  <tr>
+                    <td className="ax-table__td" colSpan={3} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                      No vendor AMC completions recorded today.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* 12. District Wise Report for Today */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District Wise Report for Today" style={{ marginTop: 'var(--ax-space-3)' }}>
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Today's Execution</span>
+              <h2 className="ax-card__title">District Wise Report for Today</h2>
+              <p className="ax-card__subtitle">AMC sites completed today by district</p>
+            </div>
+          </div>
+          <div className="ax-table-wrap">
+            <table className="ax-table ax-table--hover">
+              <thead className="ax-table__head">
+                <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">District</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">AMC Completed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rawDistrictsToday.map((d: any, idx: number) => (
+                  <tr key={`${d.district ?? idx}-${idx}`} className="ax-table__row">
+                    <td className="ax-table__td">{idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                      <b>{d.district || 'Unknown'}</b>
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
+                      {num(Number(d.amc_complete ?? d.today_complete ?? d.count ?? 0))}
+                    </td>
+                  </tr>
+                ))}
+                {!loading && rawDistrictsToday.length === 0 && (
+                  <tr>
+                    <td className="ax-table__td" colSpan={3} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                      No district AMC completions recorded today.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </section>
       </div>

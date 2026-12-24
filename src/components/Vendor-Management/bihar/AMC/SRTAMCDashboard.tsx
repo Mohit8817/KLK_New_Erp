@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
 import {
@@ -37,7 +37,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (same as Karnataka SWP dashboard) ───────── */
+/* --------- Responsive page CSS (same as Karnataka SWP dashboard) --------- */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -134,7 +134,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Icons ───────── */
+/* --------- Icons --------- */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -149,7 +149,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI Card ───────── */
+/* --------- KPI Card --------- */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -231,7 +231,7 @@ const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems
 const labelStyle = { fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', fontWeight: 500 } as const;
 const footerStyle = { borderTop: '1px solid var(--ax-border, #e2e8f0)', padding: 'var(--ax-space-3) var(--ax-space-4)' } as const;
 
-/* ───────── Export helpers ───────── */
+/* --------- Export helpers --------- */
 const getExportValue = <T,>(row: T, column: ExportColumn<T>) =>
   typeof column.accessor === 'function'
     ? (column.accessor as any)(row)
@@ -299,7 +299,7 @@ const exportToPDF = <T,>(list: T[], columns: ExportColumn<T>[], title: string) =
   w.focus();
 };
 
-/* ───────── Types & helpers ───────── */
+/* --------- Types & helpers --------- */
 export interface DistrictSRTAMCStat {
   district: string;
   site_count: number;
@@ -483,7 +483,7 @@ export function BiharSRTAMCDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setPage(1);
@@ -503,7 +503,7 @@ export function BiharSRTAMCDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 100 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -576,8 +576,8 @@ export function BiharSRTAMCDashboard() {
         title="Bihar SRT AMC Dashboard"
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
-            Solar Rooftop (SRT) Annual Maintenance Contract · AMC {selectedAmc}
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            Solar Rooftop (SRT) Annual Maintenance Contract � AMC {selectedAmc}
+            {updatedAt ? ` � Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -713,7 +713,7 @@ export function BiharSRTAMCDashboard() {
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Bihar SRT AMC Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
-              <p className="ax-welcome__eyebrow">Bihar Solar Rooftop AMC · AMC {selectedAmc}</p>
+              <p className="ax-welcome__eyebrow">Bihar Solar Rooftop AMC � AMC {selectedAmc}</p>
               <h2 className="ax-card__title">Welcome to Bihar SRT AMC Dashboard</h2>
               <p className="ax-welcome__lede">
                 {selectedDistrict !== 'All' ? <>AMC overview for <b>{selectedDistrict}</b>: </> : <>AMC overview across <b>{districtOptions.length} districts</b>: </>}
@@ -755,7 +755,7 @@ export function BiharSRTAMCDashboard() {
         <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(stats.site_count)} unit="Sites" sub={`${kw(stats.sanction_load)} kW sanction load`} badge={`AMC ${selectedAmc}`} spark={siteSpark} onClick={() => go('view-assign')} />
         <KpiCard icon={I_DONE} tone="cyan" label="AMC Assigned" value={num(stats.assigned)} unit="Sites" sub="Assigned to vendors" badge={`${pctAssigned}%`} spark={assignedSpark} onClick={() => go('view-assign')} />
         <KpiCard icon={I_CLOCK} tone="amber" label="Not Assigned" value={num(stats.not_assigned)} unit="Sites" sub="Awaiting vendor allotment" badge={`${pctNotAssigned}%`} onClick={() => go('assign-vendor')} />
-        <KpiCard icon={I_SHIELD} tone="emerald" label="AMC Complete" value={num(stats.complete)} unit="Sites" sub={`Self ${num(stats.self)} · Onsite ${num(stats.onsite)}`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('view-installation-amc')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="AMC Complete" value={num(stats.complete)} unit="Sites" sub={`Self ${num(stats.self)} � Onsite ${num(stats.onsite)}`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_BOLT} tone="violet" label="Onsite Complete" value={num(stats.onsite)} unit="Sites" sub="Visited by vendor onsite" badge={`${pctOnsite}%`} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_DOC} tone="pink" label="Self Complete" value={num(stats.self)} unit="Sites" sub="Completed by self" badge={`${pctSelf}%`} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_X} tone="red" label="AMC Pending" value={num(stats.pending)} unit="Sites" sub="Assigned but pending" onClick={() => go('view-assign')} />
@@ -871,7 +871,7 @@ export function BiharSRTAMCDashboard() {
             </Suspense>
             <ul className="ax-list ax-list--compact" style={{ marginTop: 'var(--ax-space-3)' }}>
               {[
-                { label: 'AMC Complete', sub: `Self ${num(stats.self)} · Onsite ${num(stats.onsite)}`, v: stats.complete, p: pctOf(stats.complete, stats.site_count), color: LIGHT_GREEN },
+                { label: 'AMC Complete', sub: `Self ${num(stats.self)} � Onsite ${num(stats.onsite)}`, v: stats.complete, p: pctOf(stats.complete, stats.site_count), color: LIGHT_GREEN },
                 { label: 'Overall Pending', sub: 'AMC not completed yet', v: stats.overall_pending, p: pctOverall, color: LIGHT_AMBER },
                 { label: 'Not Assigned', sub: 'No vendor allotted', v: stats.not_assigned, p: pctNotAssigned, color: LIGHT_RED },
               ].map((s) => (
@@ -970,7 +970,7 @@ export function BiharSRTAMCDashboard() {
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
@@ -1012,10 +1012,10 @@ export function BiharSRTAMCDashboard() {
                 <span>Assign Site AMC</span><span>+</span>
               </Link>
               <Link to={`${BASE}/view-assign`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Assigned SRT Sites</span><span>→</span>
+                <span>View Assigned SRT Sites</span><span>?</span>
               </Link>
               <Link to={`${BASE}/view-installation-amc`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Completed SRT Sites</span><span>👁</span>
+                <span>View Completed SRT Sites</span><span>??</span>
               </Link>
             </div>
           </div>

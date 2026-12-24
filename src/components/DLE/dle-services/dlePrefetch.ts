@@ -27,6 +27,12 @@ const ROUTE_CHUNKS: Record<string, () => Promise<unknown>> = {
   '/dle/up/ssl/amc/create-assign-light': () => import('../UP/AMC/SSL/UPAMCSSLAssignLights'),
   '/dle/up/ssl/amc/view-assign-light': () => import('../UP/AMC/SSL/UPAMCSSLViewAssignLight'),
   '/dle/up/ssl/amc/view-verify-light': () => import('../UP/AMC/SSL/UPAMCSSLViewSurveyLight'),
+  '/dle/jk/srt/assignments': () => import('../JK/SRT/JKSRTSiteAssignments'),
+  '/dle/jk/srt/view-assignments': () => import('../JK/SRT/JKSRTViewAssignSites'),
+  '/dle/jk/srt/create-survey': () => import('../JK/SRT/JKSRTSurveyCreate'),
+  '/dle/jk/srt/view-survey': () => import('../JK/SRT/JKSRTSurveyViewData'),
+  '/dle/jk/pre-survey/create': () => import('../JK/PreSurvey/JKPreSurveyCreate'),
+  '/dle/jk/pre-survey/view': () => import('../JK/PreSurvey/JKPreSurveyViewData'),
   '/dle/users': () => import('../Management/DLEManagementViewData'),
   '/dle/attendance': () => import('../Attendance/DLEAttendanceViewData'),
 };
@@ -78,6 +84,30 @@ export const prefetchDleRoute = (to: string): void => {
       break;
     case '/dle/up/ssl/amc/view-verify-light':
       dleService.getUpAmcLight().catch(() => undefined);
+      break;
+    case '/dle/jk/srt/assignments':
+      dleService.getJkSrtSites().catch(() => undefined);
+      dleService.getJkSrtAssignees().catch(() => undefined);
+      break;
+    case '/dle/jk/srt/view-assignments':
+      dleService.getJkSrtAssignments().catch(() => undefined);
+      dleService.getJkSrtSites().catch(() => undefined);
+      break;
+    case '/dle/jk/srt/create-survey':
+      dleService.getJkSrtSites().catch(() => undefined);
+      dleService.getJkSrtAssignees().catch(() => undefined);
+      break;
+    case '/dle/jk/srt/view-survey':
+      dleService.getJkSrtList().catch(() => undefined);
+      dleService.getJkSrtReport().catch(() => undefined);
+      break;
+    case '/dle/jk/pre-survey/create':
+      dleService.getJkSrtAssignees().catch(() => undefined);
+      break;
+    case '/dle/jk/pre-survey/view':
+      dleService.getJkPreList().catch(() => undefined);
+      dleService.getJkPreReport().catch(() => undefined);
+      dleService.getJkPreSignature().catch(() => undefined);
       break;
     default:
       break;

@@ -1758,102 +1758,25 @@ export const KASHMIR_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
         return `Kashmir Resco overview: ${kmNum(total)} total sites, ${kmNum(pickNumVal(q, ['survey_done']))} survey done, ${kmNum(pickNumVal(q, ['material_done', 'material_d']))} material supplied, ${kmNum(inst)} (${pct}%) installed, ${kmNum(pickNumVal(q, ['doc_submit', 'doc_s']))} DOC submitted, ${kmNum(pickNumVal(m, ['total_resco_bill_generate']))} bills generated.`;
       },
       kpis: [
-        {
-          key: 'total_sites',
-          label: 'Total Sites',
-          tone: 'accent',
-          statusKey: 'total-site',
-          getValue: (p, m) => kmNum(pickNumVal(p?.query, ['total_site']) || pickNumVal(m, ['total_resco_sites'])),
-          getSub: () => 'Total Sites',
-        },
-        {
-          key: 'survey_status',
-          label: 'Survey Status',
-          tone: 'emerald',
-          statusKey: 'survey-done',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['survey_load_done', 'survey_done']))} (KW) / ${kmNum(pickNumVal(q, ['survey_load_pending', 'survey_pending']))} (KW)`;
-          },
-          getSub: () => 'Done / Pending',
-        },
-        {
-          key: 'material_status',
-          label: 'Material Supply Status',
-          tone: 'cyan',
-          statusKey: 'material-done',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['material_load_done', 'material_done']))} (KW) / ${kmNum(pickNumVal(q, ['material_load_pending', 'material_pending']))} (KW)`;
-          },
-          getSub: () => 'Material Supplied / Material Pending',
-        },
-        {
-          key: 'installation_status',
-          label: 'Installation Status',
-          tone: 'violet',
-          statusKey: 'installed',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['install_load_done', 'installed']))} (KW) / ${kmNum(pickNumVal(q, ['install_load_pending', 'not_installed']))} (KW)`;
-          },
-          getSub: () => 'Total Installed / Pending',
-        },
-        {
-          key: 'doc_status',
-          label: 'DOC Status',
-          tone: 'amber',
-          statusKey: 'doc-submit',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['doc_load_done', 'doc_submit']))} (KW) / ${kmNum(pickNumVal(q, ['doc_load_pending', 'doc_pending']))} (KW)`;
-          },
-          getSub: () => 'DOC Submit / DOC Pending',
-        },
-        {
-          key: 'amc_done_123',
-          label: 'AMC Done Status (1 / 2 / 3)',
-          tone: 'emerald',
-          statusKey: 'amc1-done',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['amc1_load_done', 'amc1_done']))} / ${kmNum(pickNumVal(q, ['amc2_load_done', 'amc2_done']))} / ${kmNum(pickNumVal(q, ['amc3_load_done', 'amc3_done']))} (KW)`;
-          },
-          getSub: () => '1 / 2 / 3',
-        },
-        {
-          key: 'amc_done_45',
-          label: 'AMC Done Status (4 / 5)',
-          tone: 'cyan',
-          statusKey: 'amc4-done',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['amc4_load_done', 'amc4_done']))} / ${kmNum(pickNumVal(q, ['amc5_load_done', 'amc5_done']))} (KW)`;
-          },
-          getSub: () => '4 / 5',
-        },
-        {
-          key: 'amc_pending_123',
-          label: 'AMC Pending Status (1 / 2 / 3)',
-          tone: 'amber',
-          statusKey: 'amc1-pending',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['amc1_load_pending', 'amc1_pending']))} / ${kmNum(pickNumVal(q, ['amc2_load_pending', 'amc2_pending']))} / ${kmNum(pickNumVal(q, ['amc3_load_pending', 'amc3_pending']))} (KW)`;
-          },
-          getSub: () => '1 / 2 / 3',
-        },
-        {
-          key: 'amc_pending_45',
-          label: 'AMC Pending Status (4 / 5)',
-          tone: 'violet',
-          statusKey: 'amc4-pending',
-          getValue: (p, m) => {
-            const q = p?.query ?? m;
-            return `${kmNum(pickNumVal(q, ['amc4_load_pending', 'amc4_pending']))} / ${kmNum(pickNumVal(q, ['amc5_load_pending', 'amc5_pending']))} (KW)`;
-          },
-          getSub: () => '4 / 5',
-        },
+        { key: 'total_sites', label: 'Total Sites', tone: 'accent', statusKey: 'total-site', getValue: (p, m) => kmNum(pickNumVal(p?.query, ['total_site']) || pickNumVal(m, ['total_resco_sites'])), getSub: () => 'Total Sites' },
+        { key: 'survey_done', label: 'Survey Done', tone: 'emerald', statusKey: 'survey-done', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['survey_load_done', 'survey_done'])), getSub: () => 'Load (kW)' },
+        { key: 'survey_pending', label: 'Survey Pending', tone: 'amber', statusKey: 'survey-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['survey_load_pending', 'survey_pending'])), getSub: () => 'Load (kW)' },
+        { key: 'material_done', label: 'Material Supplied', tone: 'cyan', statusKey: 'material-done', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['material_load_done', 'material_done'])), getSub: () => 'Load (kW)' },
+        { key: 'material_pending', label: 'Material Pending', tone: 'amber', statusKey: 'material-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['material_load_pending', 'material_pending'])), getSub: () => 'Load (kW)' },
+        { key: 'installed', label: 'Total Installed', tone: 'violet', statusKey: 'installed', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['install_load_done', 'installed'])), getSub: () => 'Load (kW)' },
+        { key: 'not_installed', label: 'Install Pending', tone: 'amber', statusKey: 'not-installed', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['install_load_pending', 'not_installed'])), getSub: () => 'Load (kW)' },
+        { key: 'doc_submit', label: 'DOC Submitted', tone: 'emerald', statusKey: 'doc-submit', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['doc_load_done', 'doc_submit'])), getSub: () => 'Load (kW)' },
+        { key: 'doc_pending', label: 'DOC Pending', tone: 'amber', statusKey: 'doc-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['doc_load_pending', 'doc_pending'])), getSub: () => 'Load (kW)' },
+        { key: 'amc1_done', label: 'AMC 1 Done', tone: 'emerald', statusKey: 'amc1-done', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc1_load_done', 'amc1_done'])), getSub: () => 'Load (kW)' },
+        { key: 'amc2_done', label: 'AMC 2 Done', tone: 'cyan', statusKey: 'amc2-done', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc2_load_done', 'amc2_done'])), getSub: () => 'Load (kW)' },
+        { key: 'amc3_done', label: 'AMC 3 Done', tone: 'violet', statusKey: 'amc3-done', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc3_load_done', 'amc3_done'])), getSub: () => 'Load (kW)' },
+        { key: 'amc4_done', label: 'AMC 4 Done', tone: 'emerald', statusKey: 'amc4-done', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc4_load_done', 'amc4_done'])), getSub: () => 'Load (kW)' },
+        { key: 'amc5_done', label: 'AMC 5 Done', tone: 'pink', statusKey: 'amc5-done', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc5_load_done', 'amc5_done'])), getSub: () => 'Load (kW)' },
+        { key: 'amc1_pending', label: 'AMC 1 Pending', tone: 'amber', statusKey: 'amc1-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc1_load_pending', 'amc1_pending'])), getSub: () => 'Load (kW)' },
+        { key: 'amc2_pending', label: 'AMC 2 Pending', tone: 'amber', statusKey: 'amc2-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc2_load_pending', 'amc2_pending'])), getSub: () => 'Load (kW)' },
+        { key: 'amc3_pending', label: 'AMC 3 Pending', tone: 'amber', statusKey: 'amc3-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc3_load_pending', 'amc3_pending'])), getSub: () => 'Load (kW)' },
+        { key: 'amc4_pending', label: 'AMC 4 Pending', tone: 'amber', statusKey: 'amc4-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc4_load_pending', 'amc4_pending'])), getSub: () => 'Load (kW)' },
+        { key: 'amc5_pending', label: 'AMC 5 Pending', tone: 'amber', statusKey: 'amc5-pending', getValue: (p, m) => kmNum(pickNumVal(p?.query ?? m, ['amc5_load_pending', 'amc5_pending'])), getSub: () => 'Load (kW)' },
       ],
       tableSections: [
         {
@@ -1936,6 +1859,13 @@ export const KASHMIR_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
               totalLabel: (rs) => `Total (${rs.length} Phases)`,
               columns: makeRescoReportCols('phase', 'Phase', (r) => String(r.phase ?? 'N/A')),
             },
+          ],
+        },
+        {
+          id: 'km-resco-phasewise-sbi',
+          eyebrow: 'Report Wise Bifurcation',
+          searchPlaceholder: 'Search SBI phase…',
+          tabs: [
             {
               key: 'sbiphasewise',
               label: 'Phase Wise - SBI',
@@ -1952,6 +1882,13 @@ export const KASHMIR_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
               totalLabel: (rs) => `Total (${rs.length} Phases)`,
               columns: makeRescoReportCols('phase', 'Phase', (r) => String(r.phase ?? 'N/A')),
             },
+          ],
+        },
+        {
+          id: 'km-resco-phasewise-hdfc',
+          eyebrow: 'Report Wise Bifurcation',
+          searchPlaceholder: 'Search HDFC phase…',
+          tabs: [
             {
               key: 'hdfcphasewise',
               label: 'Phase Wise - HDFC',
@@ -2001,71 +1938,21 @@ export const KASHMIR_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
         return `Amarnath SSL overview: ${kmNum(total)} total target, ${kmNum(pickNumVal(m, ['material_supply']))} material supplied, ${kmNum(pickNumVal(m, ['inspection_done']))} inspection done, ${kmNum(inst)} (${pct}%) installed, ${kmNum(pickNumVal(m, ['hoc_submit']))} HOC submitted, ${kmNum(pickNumVal(m, ['supply_payment_done']))} supply payment, ${kmNum(pickNumVal(m, ['installation_payment_done']))} installation payment.`;
       },
       kpis: [
-        {
-          key: 'total',
-          label: 'Total Allocated Target',
-          tone: 'accent',
-          unit: 'Sites',
-          statusKey: 'total',
-          getValue: (p, m) => kmNum(pickNumVal(m, ['total', 'total_ssl', 'total_target']) || pickNumVal(p?.query, ['total_ssl', 'total'])),
-          getSub: () => 'Total Sites',
-        },
-        {
-          key: 'material_supply',
-          label: 'Material Supply Status',
-          tone: 'emerald',
-          statusKey: 'material-supply',
-          getValue: (p, m) => `${kmNum(pickNumVal(m, ['material_supply']) || pickNumVal(p?.query, ['material_supply']))} / ${kmNum(pickNumVal(m, ['material_not_supply']) || pickNumVal(p?.query, ['material_not_supply']))}`,
-          getSub: () => 'Supplied / Pending',
-        },
-        {
-          key: 'inspection',
-          label: 'Inspection',
-          tone: 'violet',
-          statusKey: 'inspection-done',
-          getValue: (p, m) => `${kmNum(pickNumVal(m, ['inspection_done']) || pickNumVal(p?.query, ['inspection_done']))} / ${kmNum(pickNumVal(m, ['inspection_not_done', 'inspection_pending']) || pickNumVal(p?.query, ['inspection_not_done']))}`,
-          getSub: () => 'Done / Pending',
-        },
-        {
-          key: 'installation',
-          label: 'Installation',
-          tone: 'cyan',
-          statusKey: 'installation-done',
-          getValue: (p, m) => `${kmNum(pickNumVal(m, ['installation_done', 'total_installed']) || pickNumVal(p?.query, ['installation_done']))} / ${kmNum(pickNumVal(m, ['installation_pending', 'total_not_installed']) || pickNumVal(p?.query, ['installation_pending']))}`,
-          getSub: () => 'Installed / Pending',
-        },
-        {
-          key: 'install_inspection',
-          label: 'Install Inspection',
-          tone: 'accent',
-          statusKey: 'installation-inspect',
-          getValue: (p, m) => `${kmNum(pickNumVal(m, ['installation_inspect', 'installation_inspect_done']) || pickNumVal(p?.query, ['installation_inspect']))} / ${kmNum(pickNumVal(m, ['installation_not_inspect', 'installation_inspect_pending']) || pickNumVal(p?.query, ['installation_not_inspect']))}`,
-          getSub: () => 'Done / Pending',
-        },
-        {
-          key: 'hoc',
-          label: 'HOC Document Status',
-          tone: 'amber',
-          statusKey: 'hoc-submit',
-          getValue: (p, m) => `${kmNum(pickNumVal(m, ['hoc_submit']) || pickNumVal(p?.query, ['hoc_submit']))} / ${kmNum(pickNumVal(m, ['hoc_pending']) || pickNumVal(p?.query, ['hoc_pending']))}`,
-          getSub: () => 'Submitted / Pending',
-        },
-        {
-          key: 'supply_payment',
-          label: 'Supply Payment',
-          tone: 'emerald',
-          statusKey: 'supply-payment-done',
-          getValue: (p, m) => `${kmNum(pickNumVal(m, ['supply_payment_done']) || pickNumVal(p?.query, ['supply_payment_done']))} / ${kmNum(pickNumVal(m, ['supply_payment_pending']) || pickNumVal(p?.query, ['supply_payment_pending']))}`,
-          getSub: () => 'Done / Pending',
-        },
-        {
-          key: 'installation_payment',
-          label: 'Installation Payment',
-          tone: 'violet',
-          statusKey: 'installation-payment-done',
-          getValue: (p, m) => `${kmNum(pickNumVal(m, ['installation_payment_done']) || pickNumVal(p?.query, ['installation_payment_done']))} / ${kmNum(pickNumVal(m, ['installation_payment_pending']) || pickNumVal(p?.query, ['installation_payment_pending']))}`,
-          getSub: () => 'Done / Pending',
-        },
+        { key: 'total', label: 'Total Allocated Target', tone: 'accent', unit: 'Sites', statusKey: 'total', getValue: (p, m) => kmNum(pickNumVal(m, ['total', 'total_ssl', 'total_target']) || pickNumVal(p?.query, ['total_ssl', 'total'])), getSub: () => 'Total Sites' },
+        { key: 'material_supply', label: 'Material Supplied', tone: 'emerald', statusKey: 'material-supply', getValue: (p, m) => kmNum(pickNumVal(m, ['material_supply']) || pickNumVal(p?.query, ['material_supply'])), getSub: () => 'Material Supply Status' },
+        { key: 'material_not_supply', label: 'Material Pending', tone: 'amber', statusKey: 'material-not-supply', getValue: (p, m) => kmNum(pickNumVal(m, ['material_not_supply']) || pickNumVal(p?.query, ['material_not_supply'])), getSub: () => 'Material Supply Status' },
+        { key: 'inspection_done', label: 'Inspection Done', tone: 'violet', statusKey: 'inspection-done', getValue: (p, m) => kmNum(pickNumVal(m, ['inspection_done']) || pickNumVal(p?.query, ['inspection_done'])), getSub: () => 'Inspection Status' },
+        { key: 'inspection_not_done', label: 'Inspection Pending', tone: 'amber', statusKey: 'inspection-not-done', getValue: (p, m) => kmNum(pickNumVal(m, ['inspection_not_done', 'inspection_pending']) || pickNumVal(p?.query, ['inspection_not_done'])), getSub: () => 'Inspection Status' },
+        { key: 'installation_done', label: 'Installed Sites', tone: 'cyan', statusKey: 'installation-done', getValue: (p, m) => kmNum(pickNumVal(m, ['installation_done', 'total_installed']) || pickNumVal(p?.query, ['installation_done'])), getSub: () => 'Installation Status' },
+        { key: 'installation_pending', label: 'Installation Pending', tone: 'amber', statusKey: 'installation-pending', getValue: (p, m) => kmNum(pickNumVal(m, ['installation_pending', 'total_not_installed']) || pickNumVal(p?.query, ['installation_pending'])), getSub: () => 'Installation Status' },
+        { key: 'installation_inspect', label: 'Install Inspection Done', tone: 'accent', statusKey: 'installation-inspect', getValue: (p, m) => kmNum(pickNumVal(m, ['installation_inspect', 'installation_inspect_done']) || pickNumVal(p?.query, ['installation_inspect'])), getSub: () => 'Install Inspection' },
+        { key: 'installation_not_inspect', label: 'Install Inspection Pending', tone: 'amber', statusKey: 'installation-not-inspect', getValue: (p, m) => kmNum(pickNumVal(m, ['installation_not_inspect', 'installation_inspect_pending']) || pickNumVal(p?.query, ['installation_not_inspect'])), getSub: () => 'Install Inspection' },
+        { key: 'hoc_submit', label: 'HOC Submitted', tone: 'emerald', statusKey: 'hoc-submit', getValue: (p, m) => kmNum(pickNumVal(m, ['hoc_submit']) || pickNumVal(p?.query, ['hoc_submit'])), getSub: () => 'HOC Document Status' },
+        { key: 'hoc_pending', label: 'HOC Pending', tone: 'amber', statusKey: 'hoc-pending', getValue: (p, m) => kmNum(pickNumVal(m, ['hoc_pending']) || pickNumVal(p?.query, ['hoc_pending'])), getSub: () => 'HOC Document Status' },
+        { key: 'supply_payment_done', label: 'Supply Payment Done', tone: 'emerald', statusKey: 'supply-payment-done', getValue: (p, m) => kmNum(pickNumVal(m, ['supply_payment_done']) || pickNumVal(p?.query, ['supply_payment_done'])), getSub: () => 'Supply Payment' },
+        { key: 'supply_payment_pending', label: 'Supply Payment Pending', tone: 'amber', statusKey: 'supply-payment-pending', getValue: (p, m) => kmNum(pickNumVal(m, ['supply_payment_pending']) || pickNumVal(p?.query, ['supply_payment_pending'])), getSub: () => 'Supply Payment' },
+        { key: 'installation_payment_done', label: 'Install Payment Done', tone: 'violet', statusKey: 'installation-payment-done', getValue: (p, m) => kmNum(pickNumVal(m, ['installation_payment_done']) || pickNumVal(p?.query, ['installation_payment_done'])), getSub: () => 'Installation Payment' },
+        { key: 'installation_payment_pending', label: 'Install Payment Pending', tone: 'amber', statusKey: 'installation-payment-pending', getValue: (p, m) => kmNum(pickNumVal(m, ['installation_payment_pending']) || pickNumVal(p?.query, ['installation_payment_pending'])), getSub: () => 'Installation Payment' },
       ],
       tableSections: [
         {
@@ -2719,23 +2606,62 @@ export const KASHMIR_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     state: 'kashmir',
     stateLabel: 'Kashmir',
     category: 'Kashmir SRT 70MW',
-    title: 'View SRT 70MW Dispatch',
+    title: 'View Material',
     subtitle: 'Panel & material dispatches mapped to Kashmir 70MW SRT sites',
     mode: 'table',
     route: '/main-portal/kashmir/srt-70mw/view-dispatch',
     apis: KASHMIR_MAIN_APIS.SRT_70MW.VIEW_DISPATCH,
-    breadcrumbs: kmCrumb('Kashmir SRT 70MW', 'View Dispatch'),
+    breadcrumbs: kmCrumb('Kashmir SRT 70MW', 'View Material'),
     kpis: DEFAULT_MAIN_KPIS,
     table: {
       allowEdit: false,
       columns: [
-        { key: 'dispatch_no', header: 'Dispatch No', keys: ['dispatch_no', 'challan_no', 'id'], kind: 'accent' },
-        { key: 'panel_serial_no', header: 'Panel Serial No', keys: ['panel_serial_no', 'serial_no'], kind: 'monospace' },
+        { key: 'state', header: 'State', keys: ['state'], accessor: (r) => String(r.state || '—').toUpperCase() },
+        { key: 'department_name', header: 'Department Name', keys: ['department_name', 'department'] },
         { key: 'district', header: 'District', keys: ['district'], kind: 'strong' },
-        { key: 'site_name', header: 'Site / Beneficiary', keys: ['site_name', 'beneficiary_name'] },
-        { key: 'qty', header: 'Qty', keys: ['qty', 'quantity'] },
-        { key: 'status', header: 'Status', keys: ['status'], kind: 'badge', badgeMap: STATUS_BADGE_MAP },
-        { key: 'dispatch_date', header: 'Dispatch Date', keys: ['dispatch_date', 'created_at'] },
+        { key: 'location', header: 'Location', keys: ['location'] },
+        { key: 'site_name', header: 'Site Name', keys: ['site_name', 'beneficiary_name'], kind: 'strong' },
+        { key: 'site_code', header: 'Site Code', keys: ['site_code', 'site_id'], kind: 'monospace' },
+        { key: 'date', header: 'Dispatch Date', keys: ['dispatch_date', 'date', 'created_at'] },
+        { key: 'concern_person', header: 'Concern Person', keys: ['concern_person', 'c_person'] },
+        { key: 'concern_person_conatct', header: 'Contact', keys: ['concern_person_conatct', 'c_contact', 'contact', 'contact_no'] },
+        { key: 'truck_no', header: 'Truck Number', keys: ['truck_no', 'truck_number', 'truck'], kind: 'monospace' },
+        { key: 'challan_no', header: 'Challan Number', keys: ['challan_no', 'challan_number', 'challan'], kind: 'monospace' },
+        { key: 'driver_no', header: 'Driver Number', keys: ['driver_no', 'driver_number', 'phone'] },
+        { key: 'warehouse', header: 'Warehouse Name', keys: ['warehouse', 'warehouse_name'] },
+        {
+          key: 'product',
+          header: 'Product',
+          keys: ['product', 'product_name'],
+          kind: 'strong',
+          accessor: (r) =>
+            Array.isArray(r.material) && r.material.length > 0
+              ? r.material.map((m: any) => m.product ?? m.product_name ?? '—').join(', ')
+              : String(r.product ?? r.product_name ?? '—'),
+        },
+        {
+          key: 'unit',
+          header: 'Unit',
+          keys: ['unit'],
+          accessor: (r) =>
+            Array.isArray(r.material) && r.material.length > 0
+              ? r.material.map((m: any) => m.unit ?? '—').join(', ')
+              : String(r.unit ?? '—'),
+        },
+        {
+          key: 'quantity',
+          header: 'Quantity',
+          keys: ['quantity', 'qty'],
+          accessor: (r) =>
+            Array.isArray(r.material) && r.material.length > 0
+              ? r.material.map((m: any) => m.quantity ?? m.qty ?? '—').join(', ')
+              : String(r.quantity ?? r.qty ?? '—'),
+        },
+        { key: 'nm_sm_no', header: 'Net Meter/Smart Meter NO.', keys: ['nm_sm_no', 'net_meter_no', 'smart_meter_no'], kind: 'monospace' },
+        { key: 'solarmeter_no', header: 'Solar Meter No.', keys: ['solarmeter_no', 'solar_meter_no'], kind: 'monospace' },
+        { key: 'inverter_no', header: 'Inverter No.', keys: ['inverter_no'], kind: 'monospace' },
+        { key: 'loger_no', header: 'RMS Loger No.', keys: ['loger_no', 'rms_loger_no', 'logger_no'], kind: 'monospace' },
+        { key: 'panel_no', header: 'Panel No.', keys: ['panel_no', 'panel_serial_no', 'serial_no'], kind: 'monospace' },
       ],
     },
   },

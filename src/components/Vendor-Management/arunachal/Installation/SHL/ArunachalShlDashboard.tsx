@@ -587,7 +587,7 @@ export function ArunachalShlDashboard() {
     totalItems: districtTotalItems,
     setPage: setDistrictPage,
     setPageSize: setDistrictPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 10 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setDistrictPage(1);
@@ -614,7 +614,7 @@ export function ArunachalShlDashboard() {
     totalItems: vendorTotalItems,
     setPage: setVendorPage,
     setPageSize: setVendorPageSize,
-  } = usePagination({ data: tableVendors, initialPageSize: 10 });
+  } = usePagination({ data: tableVendors, initialPageSize: 15 });
 
   useEffect(() => {
     setVendorPage(1);
@@ -657,13 +657,17 @@ export function ArunachalShlDashboard() {
   const districtCols: ExportColumn<DistrictWiseItem>[] = useMemo(
     () => [
       { header: 'District', accessor: 'district' },
-      { header: 'Allocated Lights', accessor: 'light_count' },
-      { header: 'Installed Lights', accessor: 'inst_complete' },
-      { header: 'Pending Lights', accessor: 'inst_pending' },
+      { header: 'Total allocation', accessor: 'light_count' },
+      { header: 'Total Installed', accessor: 'inst_complete' },
+      { header: 'Pending Installation', accessor: 'inst_pending' },
       { header: 'Verify Approved', accessor: 'verify_approved' },
       { header: 'Verify Pending', accessor: 'verify_pending' },
-      { header: 'Claims Approved', accessor: 'claim_approved' },
-      { header: 'Payment Settled', accessor: 'payment_done' },
+      { header: 'Verify Reject', accessor: 'verify_reject' },
+      { header: 'Claim Raised', accessor: 'claim_raised' },
+      { header: 'Claim Approved', accessor: 'claim_approved' },
+      { header: 'Claim Reject', accessor: 'claim_reject' },
+      { header: 'Payment Done', accessor: 'payment_done' },
+      { header: 'Payment Pending', accessor: 'payment_pending' },
     ],
     []
   );
@@ -671,17 +675,20 @@ export function ArunachalShlDashboard() {
   // Export definitions for Vendor Table
   const vendorCols: ExportColumn<VendorWiseItem>[] = useMemo(
     () => [
-      { header: 'Vendor Name', accessor: 'vendor_name' },
-      { header: 'Allocated Lights', accessor: 'light_count' },
-      { header: 'Installed', accessor: 'inst_complete' },
-      { header: 'Pending', accessor: 'inst_pending' },
+      { header: 'Vendor', accessor: (v) => v.vendor_name || vendorMap[String(v.inst_vendor)] || `Vendor ${v.inst_vendor}` },
+      { header: 'Total allocation', accessor: 'light_count' },
+      { header: 'Total Installed', accessor: 'inst_complete' },
+      { header: 'Pending Installation', accessor: 'inst_pending' },
       { header: 'Verify Approved', accessor: 'verify_approved' },
       { header: 'Verify Pending', accessor: 'verify_pending' },
-      { header: 'Verify Rejected', accessor: 'verify_reject' },
-      { header: 'Claims Approved', accessor: 'claim_approved' },
-      { header: 'Payment Settled', accessor: 'payment_done' },
+      { header: 'Verify Reject', accessor: 'verify_reject' },
+      { header: 'Claim Raised', accessor: 'claim_raised' },
+      { header: 'Claim Approved', accessor: 'claim_approved' },
+      { header: 'Claim Reject', accessor: 'claim_reject' },
+      { header: 'Payment Done', accessor: 'payment_done' },
+      { header: 'Payment Pending', accessor: 'payment_pending' },
     ],
-    []
+    [vendorMap]
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -980,95 +987,25 @@ export function ArunachalShlDashboard() {
           </div>
         </section>
 
-        {/* 4. Core KPI Cards (interactive with sparklines) */}
-        <KpiCard
-          icon={I_PIN}
-          tone="accent"
-          label="Total Allocated Lights"
-          value={num(shl.site_count)}
-          unit="Lights"
-          sub="Allocated solar home lights"
-          spark={siteSpark}
-          onClick={() => openDrillDown('total', 'Total Allocated Lights')}
-        />
+        {/* 4. Core KPI Cards (Separated Individual Metric Cards) */}
+        <KpiCard icon={I_PIN} tone="accent" label="Total Lights" value={num(shl.site_count)} unit="Lights" sub="Total solar home lights" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Lights')} />
+        <KpiCard icon={I_PIN} tone="cyan" label="Assigned Lights" value={num(shl.site_assigned)} unit="Lights" sub="Site Assignment Status" onClick={() => openDrillDown('site-assigned', 'Assigned Lights')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Pending Assignment" value={num(shl.site_not_assigned)} unit="Lights" sub="Site Assignment Status" onClick={() => openDrillDown('not-assigned', 'Pending Assignment')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Installation Done" value={num(shl.complete)} unit="Lights" sub="Installation Status" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => openDrillDown('inst-complete', 'Installation Done')} />
 
-        <KpiCard
-          icon={I_DONE}
-          tone="emerald"
-          label="Installed Lights"
-          value={num(shl.complete)}
-          unit="Lights"
-          sub="Equipment & photos uploaded"
-          badge={`${pctComplete}%`}
-          spark={completeSpark}
-          onClick={() => openDrillDown('complete', 'Completed Installations')}
-        />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Installation Pending" value={num(shl.pending)} unit="Lights" sub="Installation Status" badge={`${pctPending}%`} spark={pendingSpark} onClick={() => openDrillDown('inst-pending', 'Installation Pending')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Verification Approved" value={num(shl.verify_approved)} unit="Lights" sub="Verification Status" badge={`${pctVerified}%`} spark={verifySpark} onClick={() => openDrillDown('verify-approve', 'Verification Approved')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Verification Pending" value={num(shl.verify_pending)} unit="Lights" sub="Verification Status" onClick={() => openDrillDown('verify-pending', 'Verification Pending')} />
+        <KpiCard icon={I_X} tone="red" label="Verification Rejected" value={num(shl.verify_reject)} unit="Lights" sub="Verification Status" onClick={() => openDrillDown('verify-reject', 'Verification Rejected')} />
 
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Installation"
-          value={num(shl.pending)}
-          unit="Lights"
-          sub="Awaiting field execution"
-          badge={`${pctPending}%`}
-          spark={pendingSpark}
-          onClick={() => openDrillDown('pending', 'Pending Installations')}
-        />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim Applicable" value={num(shl.claim_applicable)} unit="Lights" sub="Claim Status" onClick={() => openDrillDown('claim-applicable', 'Claim Applicable')} />
+        <KpiCard icon={I_DOC} tone="cyan" label="Claim Raised" value={num(shl.claim_raised)} unit="Lights" sub="Claim Status" onClick={() => openDrillDown('claim-raised', 'Claim Raised')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Claim Verify Approved" value={num(shl.claim_approved)} unit="Lights" sub="Claim Verify Status" badge={`${pctClaimApproved}%`} onClick={() => openDrillDown('claim-approved', 'Claim Verify Approved')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Claim Verify Pending" value={num(shl.claim_pending)} unit="Lights" sub="Claim Verify Status" onClick={() => openDrillDown('claim-pending', 'Claim Verify Pending')} />
 
-        <KpiCard
-          icon={I_SHIELD}
-          tone="cyan"
-          label="Verify Approved"
-          value={num(shl.verify_approved)}
-          unit="Lights"
-          sub={`${num(shl.verify_pending)} Audit in progress`}
-          badge={`${pctVerified}%`}
-          spark={verifySpark}
-          onClick={() => openDrillDown('verify-approved', 'Verified Approved Lights')}
-        />
-
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Verification Pending"
-          value={num(shl.verify_pending)}
-          unit="Lights"
-          sub="Field audit pending review"
-          onClick={() => openDrillDown('verify-pending', 'Verification Pending Lights')}
-        />
-
-        <KpiCard
-          icon={I_X}
-          tone="red"
-          label="Verification Rejected"
-          value={num(shl.verify_reject)}
-          unit="Lights"
-          sub="Requires vendor rework"
-          onClick={() => openDrillDown('verify-reject', 'Verification Rejected Lights')}
-        />
-
-        <KpiCard
-          icon={I_DOC}
-          tone="violet"
-          label="Claims Approved"
-          value={num(shl.claim_approved)}
-          unit="Lights"
-          sub={`${num(shl.claim_applicable)} Claim applicable`}
-          badge={`${pctClaimApproved}%`}
-          onClick={() => openDrillDown('claim-approved', 'Claims Approved Lights')}
-        />
-
-        <KpiCard
-          icon={I_CREDIT}
-          tone="emerald"
-          label="Payment Settled"
-          value={num(shl.inst_pay_done)}
-          unit="Lights"
-          sub={`${num(shl.inst_pay_pending)} Payment pending`}
-          badge={`${pctPaid}%`}
-          onClick={() => openDrillDown('pay-done', 'Payment Settled Lights')}
-        />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment Done" value={num(shl.inst_pay_done)} unit="Lights" sub="Payment Status" badge={`${pctPaid}%`} onClick={() => openDrillDown('pay-done', 'Payment Done')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Payment Pending" value={num(shl.inst_pay_pending)} unit="Lights" sub="Payment Status" onClick={() => openDrillDown('pay-pending', 'Payment Pending')} />
+        <KpiCard icon={I_CREDIT} tone="accent" label="Payment Amount" value={`₹ ${num((data as any)?.payment_amount ?? (shl as any)?.payment_amount ?? 0)}`} sub="Done" />
 
         {/* 5. Operational Highlights & Execution Tracker */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -1392,13 +1329,13 @@ export function ArunachalShlDashboard() {
           </div>
         </section>
 
-        {/* 8. District Wise Detailed Table */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District wise summary table">
+        {/* 8. District Wise Bifurcation Table */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District Wise Bifurcation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District Wise SHL Summary</h2>
-              <p className="ax-card__subtitle">Allocated, installed, verification & payment metrics per district</p>
+              <h2 className="ax-card__title">District Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Allocation, installation, verification, claim & payment metrics per district</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1419,98 +1356,72 @@ export function ArunachalShlDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claims Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Done</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedDistricts.map((d) => (
+                {pagedDistricts.map((d, idx) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
                     role="button"
                     tabIndex={0}
-                    onClick={() => openDrillDown('complete', 'District Installations', d.district)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'District Installations', d.district); } }}
+                    onClick={() => openDrillDown('inst-complete', 'District Installations', d.district)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('inst-complete', 'District Installations', d.district); } }}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                      <b>{d.district}</b>
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all allocated lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Allocated Lights', d.district); }}
-                    >
-                      {num(d.light_count || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View completed lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Installed Lights', d.district); }}
-                    >
-                      {num(d.inst_complete || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View pending lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Lights', d.district); }}
-                    >
-                      {num(d.inst_pending || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify approved lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved Lights', d.district); }}
-                    >
-                      {num(d.verify_approved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View claim approved lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('claim-approved', 'Claim Approved Lights', d.district); }}
-                    >
-                      {num(d.claim_approved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View payment settled lights in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Settled Lights', d.district); }}
-                    >
-                      {num(d.payment_done || 0)}
-                    </td>
+                    <td className="ax-table__td">{(districtCurrentPage - 1) * districtPageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total allocation', d.district); }}>{num(d.light_count || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inst-complete', 'Total Installed', d.district); }}>{num(d.inst_complete || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inst-pending', 'Pending Installation', d.district); }}>{num(d.inst_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approve', 'Verify Approved', d.district); }}>{num(d.verify_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending', d.district); }}>{num(d.verify_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Verify Reject', d.district); }}>{num(d.verify_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-raised', 'Claim Raised', d.district); }}>{num(d.claim_raised || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-approved', 'Claim Approved', d.district); }}>{num(d.claim_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-reject', 'Claim Reject', d.district); }}>{num(d.claim_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Done', d.district); }}>{num(d.payment_done || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay-pending', 'Payment Pending', d.district); }}>{num(d.payment_pending || 0)}</td>
                   </tr>
                 ))}
                 {!loading && pagedDistricts.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={13} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No districts match the filter criteria.
                     </td>
                   </tr>
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all allocated lights" onClick={() => openDrillDown('total', 'Total Allocated Lights')}>{num(shl.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View completed lights" onClick={() => openDrillDown('complete', 'Total Installed Lights')}>{num(shl.complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View pending lights" onClick={() => openDrillDown('pending', 'Total Pending Lights')}>{num(shl.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View verify approved lights" onClick={() => openDrillDown('verify-approved', 'Total Verify Approved Lights')}>{num(shl.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', cursor: 'pointer' }} title="View claim approved lights" onClick={() => openDrillDown('claim-approved', 'Total Claim Approved Lights')}>{num(shl.claim_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View payment settled lights" onClick={() => openDrillDown('pay-done', 'Total Payment Settled Lights')}>{num(shl.inst_pay_done)}</td>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableDistricts.reduce((a, d) => a + (Number(d.light_count) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.inst_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.verify_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.verify_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.verify_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.claim_raised) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.claim_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.claim_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.payment_done) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableDistricts.reduce((a, d) => a + (Number(d.payment_pending) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1528,14 +1439,14 @@ export function ArunachalShlDashboard() {
                 onPageChange={setDistrictPage}
                 setPage={setDistrictPage}
                 onPageSizeChange={setDistrictPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>
         </section>
 
         {/* 9. District Quick-Access & Recent Activity */}
-        <section className="ax-card ax-col--4" role="region" aria-label="District Status & Quick Navigation">
+        <section className="ax-card ax-col--12" role="region" aria-label="District Status & Quick Navigation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">District Operations</span>
@@ -1621,13 +1532,13 @@ export function ArunachalShlDashboard() {
           </div>
         </section>
 
-        {/* 10. Vendor Wise Detailed Table */}
-        <section className="ax-card ax-col--12" role="region" aria-label="Vendor wise performance table" style={{ marginTop: 'var(--ax-space-2)' }}>
+        {/* 10. Vendor Wise Bifurcation Table */}
+        <section className="ax-card ax-col--12" role="region" aria-label="Vendor Wise Bifurcation" style={{ marginTop: 'var(--ax-space-2)' }}>
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Vendor Execution Breakdown</span>
-              <h2 className="ax-card__title">Vendor Wise SHL Performance</h2>
-              <p className="ax-card__subtitle">Work allocation, completion, verification audit, and payment metrics per vendor</p>
+              <h2 className="ax-card__title">Vendor Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Allocation, installation, verification, claim & payment metrics per vendor</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1648,22 +1559,26 @@ export function ArunachalShlDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" scope="col">Vendor Name</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated Lights</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">Vendor</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Rejected</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Claims Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Raised</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Claim Reject</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Done</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {pagedVendors.map((v) => {
+                {pagedVendors.map((v, idx) => {
                   const resolvedVendorTitle =
                     v.vendor_name ||
                     vendorMap[String(v.inst_vendor)] ||
@@ -1674,97 +1589,47 @@ export function ArunachalShlDashboard() {
                     className="ax-table__row"
                     role="button"
                     tabIndex={0}
-                    onClick={() => openDrillDown('complete', 'Vendor Installations', undefined, v.inst_vendor)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'Vendor Installations', undefined, v.inst_vendor); } }}
+                    onClick={() => openDrillDown('inst-complete', 'Vendor Installations', undefined, v.inst_vendor)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('inst-complete', 'Vendor Installations', undefined, v.inst_vendor); } }}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                      <b>{resolvedVendorTitle}</b>
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all lights assigned to ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Allocated Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.light_count || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View installed lights by ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Installed Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.inst_complete || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View pending lights for ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.inst_pending || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify approved lights for ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.verify_approved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verification pending lights for ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verification Pending Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.verify_pending || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View rejected lights for ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Rejected Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.verify_reject || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View claim approved lights for ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('claim-approved', 'Claim Approved Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.claim_approved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View payment settled lights for ${resolvedVendorTitle}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Settled Lights', undefined, v.inst_vendor); }}
-                    >
-                      {num(v.payment_done || 0)}
-                    </td>
+                    <td className="ax-table__td">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{resolvedVendorTitle}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total allocation', undefined, v.inst_vendor); }}>{num(v.light_count || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inst-complete', 'Total Installed', undefined, v.inst_vendor); }}>{num(v.inst_complete || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('inst-pending', 'Pending Installation', undefined, v.inst_vendor); }}>{num(v.inst_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approve', 'Verify Approved', undefined, v.inst_vendor); }}>{num(v.verify_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending', undefined, v.inst_vendor); }}>{num(v.verify_pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Verify Reject', undefined, v.inst_vendor); }}>{num(v.verify_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-raised', 'Claim Raised', undefined, v.inst_vendor); }}>{num(v.claim_raised || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-approved', 'Claim Approved', undefined, v.inst_vendor); }}>{num(v.claim_approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('claim-reject', 'Claim Reject', undefined, v.inst_vendor); }}>{num(v.claim_reject || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Done', undefined, v.inst_vendor); }}>{num(v.payment_done || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pay-pending', 'Payment Pending', undefined, v.inst_vendor); }}>{num(v.payment_pending || 0)}</td>
                   </tr>
                 );})}
                 {!loading && pagedVendors.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={9} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={13} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No vendors match the search criteria.
                     </td>
                   </tr>
                 )}
                 {pagedVendors.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Vendors)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all allocated lights" onClick={() => openDrillDown('total', 'Total Allocated Lights')}>{num(shl.site_count)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View completed lights" onClick={() => openDrillDown('complete', 'Total Installed Lights')}>{num(shl.complete)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View pending lights" onClick={() => openDrillDown('pending', 'Total Pending Lights')}>{num(shl.pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View verify approved lights" onClick={() => openDrillDown('verify-approved', 'Total Verify Approved Lights')}>{num(shl.verify_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} title="View verify pending lights" onClick={() => openDrillDown('verify-pending', 'Total Verify Pending Lights')}>{num(shl.verify_pending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', cursor: 'pointer' }} title="View rejected lights" onClick={() => openDrillDown('verify-reject', 'Total Rejected Lights')}>{num(shl.verify_reject)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', cursor: 'pointer' }} title="View claim approved lights" onClick={() => openDrillDown('claim-approved', 'Total Claim Approved Lights')}>{num(shl.claim_approved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} title="View payment settled lights" onClick={() => openDrillDown('pay-done', 'Total Payment Settled Lights')}>{num(shl.inst_pay_done)}</td>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, v) => a + (Number(v.light_count) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.inst_complete) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.inst_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.verify_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.verify_pending) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.verify_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.claim_raised) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.claim_approved) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.claim_reject) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.payment_done) || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a, v) => a + (Number(v.payment_pending) || 0), 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1782,7 +1647,7 @@ export function ArunachalShlDashboard() {
                 onPageChange={setVendorPage}
                 setPage={setVendorPage}
                 onPageSizeChange={setVendorPageSize}
-                pageSizeOptions={[10, 25, 50, 100, 200]}
+                pageSizeOptions={[10, 15, 25, 50, 100, 200]}
               />
             </div>
           </div>

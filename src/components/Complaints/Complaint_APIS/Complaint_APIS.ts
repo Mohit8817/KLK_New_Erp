@@ -540,17 +540,17 @@ export const GOA_COMPLAINT_APIS = {
     formInit: `${GOA_SRT_API_BASE}/add-complaint`,
     create: `${GOA_SRT_API_BASE}/store-complaint`,
     editFetch: (id: string) =>
-      `${GOA_SRT_API_BASE}/edit?id=${encodeURIComponent(id)}`,
+      `${GOA_SRT_API_BASE}/edit-complaint?id=${encodeURIComponent(id)}`,
     update: `${GOA_SRT_API_BASE}/update-complaint`,
-    list: `${GOA_SRT_API_BASE}/view`,
-    dashboard: `${GOA_SRT_API_BASE}/complaint/dashboard`,
+    list: `${GOA_SRT_API_BASE}/view-complaint`,
+    dashboard: `${GOA_SRT_API_BASE}/dashboard`,
     closeFetch: (id: string) =>
-      `${GOA_SRT_API_BASE}/edit?id=${encodeURIComponent(id)}`,
+      `${GOA_SRT_API_BASE}/close-complaint?id=${encodeURIComponent(id)}`,
     closeSubmit: `${GOA_SRT_API_BASE}/store-complaint-closure`,
-    assignVendor: `${GOA_SRT_API_BASE}/complaint/assign`,
-    closeStatus: `${GOA_SRT_API_BASE}/complaint/update-close-status`,
+    assignVendor: `${GOA_SRT_API_BASE}/assign-complaint`,
+    closeStatus: `${GOA_SRT_API_BASE}/update-close-status`,
     deleteRecord: (id: string) =>
-      `${GOA_SRT_API_BASE}/complaint/delete?id=${encodeURIComponent(id)}`,
+      `${GOA_SRT_API_BASE}/delete-complaint?id=${encodeURIComponent(id)}`,
     lookups: {
       siteNames: (params: Record<string, any>) =>
         `${GOA_SRT_API_BASE}/get-sitename?district=${encodeURIComponent(params.district || '')}`,

@@ -1122,6 +1122,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
             emptyMessage: 'No district wise records returned by backend.',
             columns: jmRescoCols({ key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }),
           },
+        ],
+      },
+      {
+        id: 'jammu-resco-vendor',
+        eyebrow: 'Partner Breakdown',
+        searchPlaceholder: 'Search vendor…',
+        tabs: [
           {
             key: 'vendor',
             label: 'Vendor Wise',
@@ -1141,6 +1148,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
               getValue: (r) => String(r.vendors?.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : 'NA')),
             }),
           },
+        ],
+      },
+      {
+        id: 'jammu-resco-phase',
+        eyebrow: 'Phase Breakdown',
+        searchPlaceholder: 'Search phase…',
+        tabs: [
           {
             key: 'phase',
             label: 'Phase Wise',
@@ -1155,6 +1169,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
             emptyMessage: 'No phase wise records returned by backend.',
             columns: jmRescoCols({ key: 'phase', header: 'Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }),
           },
+        ],
+      },
+      {
+        id: 'jammu-resco-finance',
+        eyebrow: 'Finance Breakdown',
+        searchPlaceholder: 'Search finance…',
+        tabs: [
           {
             key: 'finance',
             label: 'Finance Wise',
@@ -1167,6 +1188,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
             emptyMessage: 'No finance wise records returned by backend.',
             columns: jmRescoCols({ key: 'finance_by', header: 'Finance By', bold: true, getValue: (r) => String(r.finance_by ?? 'NA') }),
           },
+        ],
+      },
+      {
+        id: 'jammu-resco-sbiphase',
+        eyebrow: 'SBI Finance Breakdown',
+        searchPlaceholder: 'Search SBI phase…',
+        tabs: [
           {
             key: 'sbiphase',
             label: 'SBI Phase Wise',
@@ -1181,6 +1209,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
             emptyMessage: 'No SBI phase wise records returned by backend.',
             columns: jmRescoCols({ key: 'phase', header: 'SBI Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }),
           },
+        ],
+      },
+      {
+        id: 'jammu-resco-hdfcphase',
+        eyebrow: 'HDFC Finance Breakdown',
+        searchPlaceholder: 'Search HDFC phase…',
+        tabs: [
           {
             key: 'hdfcphase',
             label: 'HDFC Phase Wise',
@@ -1254,6 +1289,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
             emptyMessage: 'No district wise records returned by backend.',
             columns: jmSslCols({ key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }),
           },
+        ],
+      },
+      {
+        id: 'jammu-ssl-phase',
+        eyebrow: 'Phase Breakdown',
+        searchPlaceholder: 'Search phase…',
+        tabs: [
           {
             key: 'phase',
             label: 'Phase Wise',
@@ -1335,6 +1377,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
             emptyMessage: 'No district wise records returned by backend.',
             columns: jmSwpCols({ key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }),
           },
+        ],
+      },
+      {
+        id: 'jammu-swp-vendor',
+        eyebrow: 'Partner Breakdown',
+        searchPlaceholder: 'Search vendor…',
+        tabs: [
           {
             key: 'vendor',
             label: 'Vendor Wise',
@@ -1349,6 +1398,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
             emptyMessage: 'No vendor wise records returned by backend.',
             columns: jmSwpCols({ key: 'c_contractor_name', header: 'Vendor / Contractor', bold: true, getValue: (r) => String(r.c_contractor_name ?? 'NA') }),
           },
+        ],
+      },
+      {
+        id: 'jammu-swp-phase',
+        eyebrow: 'Phase Breakdown',
+        searchPlaceholder: 'Search phase…',
+        tabs: [
           {
             key: 'phase',
             label: 'Phase Wise',
@@ -1385,6 +1441,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
               { key: 'pump_count', header: 'Pump Count', numeric: true, color: LIGHT_BLUE, statusKey: 'total', getValue: (r) => num(r.pump_count), getFooterValue: (rs) => num(sumCol(rs, 'pump_count')) },
             ],
           },
+        ],
+      },
+      {
+        id: 'jammu-swp-pumptype',
+        eyebrow: 'Pump Configuration',
+        searchPlaceholder: 'Search pump type…',
+        tabs: [
           {
             key: 'pumptype',
             label: 'Pump Type',
@@ -1493,6 +1556,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
               { key: 'phase', header: 'Phase', bold: true, getValue: (r) => String(r.phase ?? 'N/A') }
             ),
           },
+        ],
+      },
+      {
+        id: 'jammu-srt70mw-district',
+        eyebrow: 'Geographic Breakdown',
+        searchPlaceholder: 'Search district…',
+        tabs: [
           {
             key: 'district',
             label: 'District Wise',
@@ -1510,6 +1580,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
               { key: 'district', header: 'District', bold: true, getValue: (r) => String(r.district ?? 'Unknown') }
             ),
           },
+        ],
+      },
+      {
+        id: 'jammu-srt70mw-vendor',
+        eyebrow: 'Partner Breakdown',
+        searchPlaceholder: 'Search vendor…',
+        tabs: [
           {
             key: 'vendor',
             label: 'Vendor Wise',
@@ -1537,6 +1614,13 @@ export function buildStateTableSections(input: StateTableSectionsInput): MainPor
               }
             ),
           },
+        ],
+      },
+      {
+        id: 'jammu-srt70mw-wono',
+        eyebrow: 'Work Order Breakdown',
+        searchPlaceholder: 'Search work order…',
+        tabs: [
           {
             key: 'wono',
             label: 'Work order Wise',

@@ -660,11 +660,11 @@ export function ViewAssignTask() {
               <div>{modalError}</div>
               {modalError.toLowerCase().includes('reporting head') && (
                 <div style={{ marginTop: 4, fontWeight: 500, color: '#7f1d1d' }}>
-                  Current logged-in user ke profile me <strong>Reporting Head</strong> set nahi hai.{' '}
+                  No <strong>Reporting Head</strong> is assigned to your profile. Go to{' '}
                   <Link to="/settings" onClick={() => setClaimModalOpen(false)} style={{ color: '#2559bf', fontWeight: 700, textDecoration: 'underline' }}>
                     Settings → View Employee
                   </Link>{' '}
-                  me jakar apna Reporting Head assign karein.
+                  to assign your Reporting Head.
                 </div>
               )}
             </div>
@@ -738,11 +738,11 @@ export function ViewAssignTask() {
               <div>{modalError}</div>
               {modalError.toLowerCase().includes('reporting head') && (
                 <div style={{ marginTop: 4, fontWeight: 500, color: '#7f1d1d' }}>
-                  Current logged-in user ke profile me <strong>Reporting Head</strong> set nahi hai.{' '}
+                  No <strong>Reporting Head</strong> is assigned to your profile. Go to{' '}
                   <Link to="/settings" onClick={() => setClaimModalOpen(false)} style={{ color: '#2559bf', fontWeight: 700, textDecoration: 'underline' }}>
                     Settings → View Employee
                   </Link>{' '}
-                  me jakar apna Reporting Head assign karein.
+                  to assign your Reporting Head.
                 </div>
               )}
             </div>

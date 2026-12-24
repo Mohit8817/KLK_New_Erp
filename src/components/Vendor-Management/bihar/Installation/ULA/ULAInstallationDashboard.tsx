@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -24,7 +24,7 @@ const LIGHT_AMBER = '#f59e0b';
 const LIGHT_VIOLET = '#7c3aed';
 const LIGHT_RED = '#ef4444';
 
-const num = (x: number) => (x ?? 0).toLocaleString('en-IN');
+const num = (x: number) => Math.round(Number(x) || 0).toLocaleString('en-IN');
 const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -40,7 +40,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Karnataka SWP reference, all columns scrollable) ───────── */
+/* --------- Responsive page CSS (Exact Karnataka SWP reference, all columns scrollable) --------- */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -56,7 +56,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
+  /* ----- Card header (desktop): prioritize title width, condense actions ----- */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -143,7 +143,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* ───── Tablet (<=1100px) ───── */
+  /* ----- Tablet (<=1100px) ----- */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -165,7 +165,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* ───── Mobile (<=760px): Stack and full width ───── */
+  /* ----- Mobile (<=760px): Stack and full width ----- */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -234,7 +234,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
+  /* ----- Small phones (<=490px) ----- */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -248,7 +248,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
+/* --------- Overlay CSS (modals) --------- */
 const OVERLAY_CSS = `
   .ax-modal {
     position: fixed; inset: 0; z-index: 9999;
@@ -290,7 +290,7 @@ const OVERLAY_CSS = `
   }
 `;
 
-/* ───────── SVG Icons matching Karnataka SWP design language ───────── */
+/* --------- SVG Icons matching Karnataka SWP design language --------- */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -312,7 +312,7 @@ const X_ICON = (
   </svg>
 );
 
-/* ───────── KPI Card Component ───────── */
+/* --------- KPI Card Component --------- */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -400,7 +400,7 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
   );
 }
 
-/* ───────── Modal Dialog Component ───────── */
+/* --------- Modal Dialog Component --------- */
 function Modal({
   open,
   onClose,
@@ -468,10 +468,16 @@ export interface UlaDistrictDetail {
   totalSites: number;
   structureComplete: number;
   structurePending: number;
+  structureVerifyApproved: number;
+  structureVerifyPending: number;
+  structureVerifyRejected: number;
   completed: number;
   pending: number;
   approved: number;
+  verifyPending: number;
   rejected: number;
+  docSubmitted: number;
+  docPending: number;
   claim_approved?: number;
   inst_pay_complete?: number;
 }
@@ -484,12 +490,15 @@ export interface UlaVendorDetail {
   totalStructure: number;
   pendingStructure: number;
   structureVerifyApproved: number;
+  structureVerifyPending: number;
+  structureVerifyRejected: number;
   totalInstalled: number;
   pendingInstallation: number;
   verifyApproved: number;
   verifyPending: number;
   verifyRejected: number;
   docSubmitted: number;
+  docPending: number;
   claim_approved?: number;
   inst_pay_complete?: number;
 }
@@ -533,31 +542,41 @@ export function BiharULAInstallationDashboard() {
 
   // Summary KPI statistics
   const [kpiStats, setKpiStats] = useState({
-    totalSites: 47,
-    sitesAssigned: 25,
-    sitesPending: 21,
-    sitesCancel: 1,
-    structureInstalled: 25,
-    structurePending: 22,
-    structureApproved: 18,
-    structureVerifyPending: 6,
-    structureRejected: 1,
-    installationInstalled: 11,
-    installationPending: 36,
-    verificationApproved: 9,
-    verificationPending: 2,
+    totalSites: 0,
+    sitesAssigned: 0,
+    sitesPending: 0,
+    sitesCancel: 0,
+    structureInstalled: 0,
+    structurePending: 0,
+    structureApproved: 0,
+    structureVerifyPending: 0,
+    structureRejected: 0,
+    installationInstalled: 0,
+    installationPending: 0,
+    verificationApproved: 0,
+    verificationPending: 0,
     verificationRejected: 0,
-    docSubmitted: 6,
-    docPending: 5,
-    docApproved: 4,
-    claim50Raised: 5,
-    claim50Approved: 4,
-    claim30Raised: 2,
-    claim30Approved: 1,
-    payment50Paid: 3,
-    payment50Partially: 1,
-    payment30Paid: 1,
-    payment30Partially: 1,
+    docSubmitted: 0,
+    docPending: 0,
+    docApproved: 0,
+    docVerifyPending: 0,
+    docRejected: 0,
+    claim50Applicable: 0,
+    claim50Raised: 0,
+    claim50Approved: 0,
+    claim50Pending: 0,
+    claim50Rejected: 0,
+    claim30Applicable: 0,
+    claim30Raised: 0,
+    claim30Approved: 0,
+    claim30Pending: 0,
+    claim30Rejected: 0,
+    payment50Paid: 0,
+    payment50Partially: 0,
+    payment50Pending: 0,
+    payment30Paid: 0,
+    payment30Partially: 0,
+    payment30Pending: 0,
   });
 
   // Table lists
@@ -582,9 +601,9 @@ export function BiharULAInstallationDashboard() {
   // Lightbox preview modal
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
-  /* ─────────────────────────────────────────────────────────────────────────
+  /* -------------------------------------------------------------------------
      FETCH DASHBOARD DATA FROM API
-     ───────────────────────────────────────────────────────────────────────── */
+     ------------------------------------------------------------------------- */
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     setApiError(null);
@@ -597,37 +616,47 @@ export function BiharULAInstallationDashboard() {
         const n = (v: any, def = 0) => (v !== undefined && v !== null && !isNaN(Number(v)) ? Number(v) : def);
 
         const totalSites = n(ula.site_count ?? ula.total_sites ?? ula.totalSites, 0);
-        const structureInstalled = n(ula.structure_complete ?? ula.structure_installed, 25);
+        const structureInstalled = n(ula.structure_complete ?? ula.structure_installed, 0);
         const structurePending = n(ula.structure_pending, Math.max(0, totalSites - structureInstalled));
-        const structureApproved = n(ula.structure_verify_approved ?? ula.structure_approved, 18);
-        const structureVerifyPending = n(ula.structure_verify_pending, 6);
-        const structureRejected = n(ula.structure_verify_reject, 1);
+        const structureApproved = n(ula.structure_verify_approved ?? ula.structure_approved, 0);
+        const structureVerifyPending = n(ula.structure_verify_pending, 0);
+        const structureRejected = n(ula.structure_verify_reject, 0);
 
-        const installationInstalled = n(ula.complete ?? ula.inst_complete, 11);
+        const installationInstalled = n(ula.complete ?? ula.inst_complete, 0);
         const installationPending = n(ula.pending ?? ula.inst_pending, Math.max(0, totalSites - installationInstalled));
-        const verificationApproved = n(ula.verify_approved ?? ula.inst_verify_approved, 9);
-        const verificationPending = n(ula.verify_pending ?? ula.inst_verify_pending, 2);
+        const verificationApproved = n(ula.verify_approved ?? ula.inst_verify_approved, 0);
+        const verificationPending = n(ula.verify_pending ?? ula.inst_verify_pending, 0);
         const verificationRejected = n(ula.verify_reject ?? ula.inst_verify_reject, 0);
 
-        const docSubmitted = n(ula.inst_doc_complete ?? ula.doc_submitted, 6);
-        const docPending = n(ula.inst_doc_pending, 5);
-        const docApproved = n(ula.doc_verify_approve ?? ula.doc_approved, 4);
+        const docSubmitted = n(ula.inst_doc_complete ?? ula.doc_complete ?? ula.doc_submitted, 0);
+        const docPending = n(ula.inst_doc_pending ?? ula.doc_pending, 0);
+        const docApproved = n(ula.doc_verify_approve ?? ula.doc_approved, 0);
+        const docVerifyPending = n(ula.doc_verify_pending, 0);
+        const docRejected = n(ula.doc_verify_reject ?? ula.doc_rejected, 0);
 
-        const claim50Raised = n(ula.claim50_raised, 5);
-        const claim50Approved = n(ula.inst_claim50_verify_papprove ?? ula.claim50_approved, 4);
-        const claim30Raised = n(ula.claim30_raised, 2);
-        const claim30Approved = n(ula.inst_claim30_verify_papprove ?? ula.claim30_approved, 1);
+        const claim50Applicable = n(ula.claim50_applicable, 0);
+        const claim50Raised = n(ula.claim50_raised, 0);
+        const claim50Approved = n(ula.inst_claim50_verify_papprove ?? ula.claim50_verify_papprove ?? ula.claim50_approved, 0);
+        const claim50Pending = n(ula.inst_claim50_verify_pending ?? ula.claim50_verify_pending ?? ula.claim50_pending, 0);
+        const claim50Rejected = n(ula.inst_claim50_verify_reject ?? ula.claim50_verify_reject ?? ula.claim50_rejected, 0);
+        const claim30Applicable = n(ula.claim30_applicable ?? ula.claim_applicable, 0);
+        const claim30Raised = n(ula.claim30_raised ?? ula.claim_raised, 0);
+        const claim30Approved = n(ula.inst_claim30_verify_papprove ?? ula.claim_verify_papprove ?? ula.claim30_approved, 0);
+        const claim30Pending = n(ula.inst_claim30_verify_pending ?? ula.claim_verify_pending ?? ula.claim30_pending, 0);
+        const claim30Rejected = n(ula.inst_claim30_verify_reject ?? ula.claim_verify_reject ?? ula.claim30_rejected, 0);
 
-        const payment50Paid = n(ula.inst_pay50_paid, 3);
-        const payment50Partially = n(ula.inst_pay50_partially, 1);
-        const payment30Paid = n(ula.inst_pay30_paid, 1);
-        const payment30Partially = n(ula.inst_pay30_partially, 1);
+        const payment50Paid = n(ula.inst_pay50_paid, 0);
+        const payment50Partially = n(ula.inst_pay50_partially, 0);
+        const payment50Pending = n(ula.inst_pay50_pending, 0);
+        const payment30Paid = n(ula.inst_pay30_paid ?? ula.inst_pay_paid, 0);
+        const payment30Partially = n(ula.inst_pay30_partially ?? ula.inst_pay_partially, 0);
+        const payment30Pending = n(ula.inst_pay30_pending ?? ula.inst_pay_pending, 0);
 
         setKpiStats({
           totalSites,
-          sitesAssigned: n(ula.sites_assigned, totalSites),
-          sitesPending: n(ula.sites_pending, 21),
-          sitesCancel: n(ula.sites_cancel, 1),
+          sitesAssigned: n(ula.sites_assigned ?? ula.site_assigned, totalSites),
+          sitesPending: n(ula.sites_pending ?? ula.not_assigned, 0),
+          sitesCancel: n(ula.sites_cancel ?? ula.site_cancel, 0),
           structureInstalled,
           structurePending,
           structureApproved,
@@ -641,14 +670,24 @@ export function BiharULAInstallationDashboard() {
           docSubmitted,
           docPending,
           docApproved,
+          docVerifyPending,
+          docRejected,
+          claim50Applicable,
           claim50Raised,
           claim50Approved,
+          claim50Pending,
+          claim50Rejected,
+          claim30Applicable,
           claim30Raised,
           claim30Approved,
+          claim30Pending,
+          claim30Rejected,
           payment50Paid,
           payment50Partially,
+          payment50Pending,
           payment30Paid,
           payment30Partially,
+          payment30Pending,
         });
       }
 
@@ -666,13 +705,19 @@ export function BiharULAInstallationDashboard() {
         setDistrictList(
           rawDistricts.map((d: any) => ({
             district: d.district || d.name || 'Unknown',
-            totalSites: Number(d.site_count ?? d.total_sites ?? 0),
+            totalSites: Number(d.site_count ?? d.total_sites ?? d.total_allocation ?? 0),
             structureComplete: Number(d.structure_complete ?? d.structure_installed ?? 0),
             structurePending: Number(d.structure_pending ?? 0),
+            structureVerifyApproved: Number(d.structure_verify_approved ?? 0),
+            structureVerifyPending: Number(d.structure_verify_pending ?? 0),
+            structureVerifyRejected: Number(d.structure_verify_reject ?? d.structure_verify_rejected ?? 0),
             completed: Number(d.inst_complete ?? d.complete ?? d.completed ?? 0),
             pending: Number(d.inst_pending ?? d.pending ?? 0),
             approved: Number(d.verify_approved ?? d.doc_verify_approved ?? 0),
-            rejected: Number(d.verify_reject ?? d.doc_verify_reject ?? 0),
+            verifyPending: Number(d.verify_pending ?? 0),
+            rejected: Number(d.verify_reject ?? d.verify_rejected ?? d.doc_verify_reject ?? 0),
+            docSubmitted: Number(d.inst_doc_complete ?? d.doc_complete ?? d.doc_submitted ?? 0),
+            docPending: Number(d.inst_doc_pending ?? d.doc_pending ?? 0),
             claim_approved: Number(d.claim_approved ?? d.inst_claim_approved ?? 0),
             inst_pay_complete: Number(d.inst_pay_complete ?? d.payment_settled ?? 0),
           }))
@@ -699,12 +744,15 @@ export function BiharULAInstallationDashboard() {
             totalStructure: Number(v.totalStructure ?? v.structure_complete ?? 0),
             pendingStructure: Number(v.pendingStructure ?? v.structure_pending ?? 0),
             structureVerifyApproved: Number(v.structureVerifyApproved ?? v.structure_verify_approved ?? 0),
+            structureVerifyPending: Number(v.structureVerifyPending ?? v.structure_verify_pending ?? 0),
+            structureVerifyRejected: Number(v.structureVerifyRejected ?? v.structure_verify_reject ?? 0),
             totalInstalled: Number(v.totalInstalled ?? v.inst_complete ?? v.complete ?? 0),
             pendingInstallation: Number(v.pendingInstallation ?? v.inst_pending ?? v.pending ?? 0),
             verifyApproved: Number(v.verifyApproved ?? v.verify_approved ?? 0),
             verifyPending: Number(v.verifyPending ?? v.verify_pending ?? 0),
             verifyRejected: Number(v.verifyRejected ?? v.verify_reject ?? 0),
-            docSubmitted: Number(v.docSubmitted ?? v.inst_doc_complete ?? 0),
+            docSubmitted: Number(v.docSubmitted ?? v.inst_doc_complete ?? v.doc_complete ?? 0),
+            docPending: Number(v.docPending ?? v.inst_doc_pending ?? v.doc_pending ?? 0),
             claim_approved: Number(v.claim_approved ?? 0),
             inst_pay_complete: Number(v.inst_pay_complete ?? 0),
           }))
@@ -784,9 +832,9 @@ export function BiharULAInstallationDashboard() {
     { label: 'Vendor Payment Disbursement', v: totalPaid, of: kpiStats.installationInstalled || kpiStats.totalSites, color: LIGHT_GREEN },
   ];
 
-  /* ─────────────────────────────────────────────────────────────────────────
+  /* -------------------------------------------------------------------------
      DRILL-DOWN STATUS VIEW ACTIONS (Navigates to dedicated StatusView)
-     ───────────────────────────────────────────────────────────────────────── */
+     ------------------------------------------------------------------------- */
   const openDrillDown = (statusCode: string, _label?: string, district?: string, vendor?: string | number) => {
     const targetDistrict = district && district !== 'All' ? district : (selectedDistrict !== 'All' ? selectedDistrict : undefined);
     const params = new URLSearchParams();
@@ -812,7 +860,7 @@ export function BiharULAInstallationDashboard() {
     );
   }, [drillRecords, defDrillSearch]);
 
-  const drillPagination = usePagination(filteredDrillRecords, { initialPageSize: 100 });
+  const drillPagination = usePagination(filteredDrillRecords, { initialPageSize: 15 });
 
   // District table searching & pagination
   const searchedDistricts = useMemo(() => {
@@ -821,7 +869,7 @@ export function BiharULAInstallationDashboard() {
     return filteredDistricts.filter((d) => d.district.toLowerCase().includes(q));
   }, [filteredDistricts, tableQuery]);
 
-  const distPagination = usePagination(searchedDistricts, { initialPageSize: 100 });
+  const distPagination = usePagination(searchedDistricts, { initialPageSize: 15 });
 
   // Vendor table searching & pagination
   const searchedVendors = useMemo(() => {
@@ -830,19 +878,25 @@ export function BiharULAInstallationDashboard() {
     return vendorList.filter((v) => v.vendor.toLowerCase().includes(q));
   }, [vendorList, vendorTableQuery]);
 
-  const vendorPagination = usePagination(searchedVendors, { initialPageSize: 100 });
+  const vendorPagination = usePagination(searchedVendors, { initialPageSize: 15 });
 
   // Export Columns definition for Districts
   const districtCols: ExportColumn<UlaDistrictDetail>[] = useMemo(
     () => [
       { header: 'District', accessor: 'district' },
-      { header: 'Allocated Sites', accessor: 'totalSites' },
-      { header: 'Installed', accessor: 'completed' },
-      { header: 'Pending', accessor: 'pending' },
-      { header: 'Structure Approved', accessor: 'structureComplete' },
+      { header: 'Total Allocation', accessor: 'totalSites' },
+      { header: 'Total Structure', accessor: 'structureComplete' },
+      { header: 'Pending Structure', accessor: 'structurePending' },
+      { header: 'Structure Verify Approved', accessor: 'structureVerifyApproved' },
+      { header: 'Structure Verify Pending', accessor: 'structureVerifyPending' },
+      { header: 'Structure Verify Rejected', accessor: 'structureVerifyRejected' },
+      { header: 'Total Installed', accessor: 'completed' },
+      { header: 'Pending Installation', accessor: 'pending' },
       { header: 'Verify Approved', accessor: 'approved' },
-      { header: 'Claims Approved', accessor: (r) => r.claim_approved ?? 0 },
-      { header: 'Payment Settled', accessor: (r) => r.inst_pay_complete ?? 0 },
+      { header: 'Verify Pending', accessor: 'verifyPending' },
+      { header: 'Verify Rejected', accessor: 'rejected' },
+      { header: 'Doc Submitted', accessor: 'docSubmitted' },
+      { header: 'Doc Pending', accessor: 'docPending' },
     ],
     []
   );
@@ -850,15 +904,20 @@ export function BiharULAInstallationDashboard() {
   // Export Columns definition for Vendors
   const vendorCols: ExportColumn<UlaVendorDetail>[] = useMemo(
     () => [
-      { header: 'Vendor Name', accessor: 'vendor' },
-      { header: 'Allocated Sites', accessor: 'totalAllocation' },
-      { header: 'Installed', accessor: 'totalInstalled' },
-      { header: 'Pending', accessor: 'pendingInstallation' },
-      { header: 'Structure Approved', accessor: 'structureVerifyApproved' },
+      { header: 'Vendor', accessor: 'vendor' },
+      { header: 'Total Allocation', accessor: 'totalAllocation' },
+      { header: 'Total Structure', accessor: 'totalStructure' },
+      { header: 'Pending Structure', accessor: 'pendingStructure' },
+      { header: 'Structure Verify Approved', accessor: 'structureVerifyApproved' },
+      { header: 'Structure Verify Pending', accessor: 'structureVerifyPending' },
+      { header: 'Structure Verify Rejected', accessor: 'structureVerifyRejected' },
+      { header: 'Total Installed', accessor: 'totalInstalled' },
+      { header: 'Pending Installation', accessor: 'pendingInstallation' },
       { header: 'Verify Approved', accessor: 'verifyApproved' },
       { header: 'Verify Pending', accessor: 'verifyPending' },
-      { header: 'Document Submitted', accessor: 'docSubmitted' },
-      { header: 'Payment Settled', accessor: (r) => r.inst_pay_complete ?? 0 },
+      { header: 'Verify Rejected', accessor: 'verifyRejected' },
+      { header: 'Doc Submitted', accessor: 'docSubmitted' },
+      { header: 'Doc Pending', accessor: 'docPending' },
     ],
     []
   );
@@ -949,13 +1008,13 @@ export function BiharULAInstallationDashboard() {
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
 
-      {/* ── 1. Page Header (Exact Karnataka SWP Dashboard Reference) ── */}
+      {/* -- 1. Page Header (Exact Karnataka SWP Dashboard Reference) -- */}
       <PageHead
         title="Bihar ULA Installation Dashboard"
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Urban Local Areas (ULA) Solar Pump Installation, Structure Verification & District Execution Analysis
-            {lastRefreshed ? ` · Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {lastRefreshed ? ` � Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1003,7 +1062,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         )}
 
-        {/* ── 2. Operations Filter Bar ── */}
+        {/* -- 2. Operations Filter Bar -- */}
         <section
           className="ax-card ax-card--flat ax-col--12"
           role="region"
@@ -1106,7 +1165,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* ── 3. Executive Welcome Banner ── */}
+        {/* -- 3. Executive Welcome Banner -- */}
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Bihar ULA Operations Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
@@ -1156,97 +1215,28 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* ── 4. Core KPI Cards (interactive with sparklines) ── */}
-        <KpiCard
-          icon={I_PIN}
-          tone="accent"
-          label="Total Allocated Sites"
-          value={num(kpiStats.totalSites)}
-          unit="Sites"
-          sub="Allocated solar pump sites"
-          spark={siteSpark}
-          onClick={() => openDrillDown('all', 'Total Allocated Sites')}
-        />
+        {/* -- 4. Core KPI Cards (16 Cards � 4x4 Grid using '/') -- */}
+        <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(kpiStats.totalSites)} unit="Sites" sub="Total ULA sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Sites')} />
+        <KpiCard icon={I_PIN} tone="cyan" label="Sites Assigned" value={num(kpiStats.sitesAssigned)} unit="Sites" sub="Sites Assign Status" onClick={() => openDrillDown('site-assigned', 'Sites Assigned')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Sites Pending / Cancel" value={`${num(kpiStats.sitesPending)} / ${num(kpiStats.sitesCancel)}`} sub="Pending / Cancel" onClick={() => openDrillDown('not-assigned', 'Sites Pending Assignment')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Structure Status" value={`${num(kpiStats.structureInstalled)} / ${num(kpiStats.structurePending)}`} sub="Installed / Pending" spark={structSpark} onClick={() => openDrillDown('structure-complete', 'Structure Installed Sites')} />
 
-        <KpiCard
-          icon={I_DONE}
-          tone="emerald"
-          label="Installed Sites"
-          value={num(kpiStats.installationInstalled)}
-          unit="Sites"
-          sub="Equipment & photos uploaded"
-          badge={`${pctComplete}%`}
-          spark={completeSpark}
-          onClick={() => openDrillDown('complete', 'Completed Installations')}
-        />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Structure Verification" value={`${num(kpiStats.structureApproved)} / ${num(kpiStats.structureVerifyPending)} / ${num(kpiStats.structureRejected)}`} sub="Approved / Pending / Rejected" badge={`${Math.round(Number(pctStructureApproved) || 0)}%`} onClick={() => openDrillDown('structure-verify-approved', 'Structure Verify Approved')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Installation Status" value={`${num(kpiStats.installationInstalled)} / ${num(kpiStats.installationPending)}`} sub="Installed / Pending" badge={`${Math.round(Number(pctComplete) || 0)}%`} spark={completeSpark} onClick={() => openDrillDown('complete', 'Installed Sites')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Verification Status" value={`${num(kpiStats.verificationApproved)} / ${num(kpiStats.verificationPending)} / ${num(kpiStats.verificationRejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('verify-approved', 'Verification Approved')} />
+        <KpiCard icon={I_DOC} tone="emerald" label="Documents Status" value={`${num(kpiStats.docSubmitted)} / ${num(kpiStats.docPending)}`} sub="Submitted / Pending" onClick={() => openDrillDown('doc-complete', 'Documents Submitted')} />
 
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Pending Installation"
-          value={num(kpiStats.installationPending)}
-          unit="Sites"
-          sub="Awaiting field execution"
-          badge={`${pctPending}%`}
-          spark={pendingSpark}
-          onClick={() => openDrillDown('pending', 'Pending Installations')}
-        />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Document Approval" value={`${num(kpiStats.docApproved)} / ${num(kpiStats.docVerifyPending)} / ${num(kpiStats.docRejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('doc-verify-approve', 'Document Approved')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim 50% Status" value={`${num(kpiStats.claim50Applicable)} / ${num(kpiStats.claim50Raised)}`} sub="Applicable / Raised" onClick={() => openDrillDown('claim50-raised', 'Claim 50% Raised')} />
+        <KpiCard icon={I_SHIELD} tone="amber" label="Claim 50% Approval" value={`${num(kpiStats.claim50Approved)} / ${num(kpiStats.claim50Pending)} / ${num(kpiStats.claim50Rejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('claim50-verify-papprove', 'Claim 50% Approved')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 50% Status" value={`${num(kpiStats.payment50Paid)} / ${num(kpiStats.payment50Partially)} / ${num(kpiStats.payment50Pending)}`} sub="Paid / Partial / Pending" onClick={() => openDrillDown('inst-pay50-paid', 'Payment 50% Paid')} />
 
-        <KpiCard
-          icon={I_SHIELD}
-          tone="cyan"
-          label="Structure Approved"
-          value={num(kpiStats.structureApproved)}
-          unit="Sites"
-          sub={`${num(kpiStats.structureVerifyPending)} Audit in progress`}
-          badge={`${pctStructureApproved}%`}
-          spark={structSpark}
-          onClick={() => openDrillDown('structure-approved', 'Structure Approved Sites')}
-        />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim 30% Status" value={`${num(kpiStats.claim30Applicable)} / ${num(kpiStats.claim30Raised)}`} sub="Applicable / Raised" onClick={() => openDrillDown('claim-raised', 'Claim 30% Raised')} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Claim 30% Approval" value={`${num(kpiStats.claim30Approved)} / ${num(kpiStats.claim30Pending)} / ${num(kpiStats.claim30Rejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('claim-verify-papprove', 'Claim 30% Approved')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 30% Paid / Partial" value={`${num(kpiStats.payment30Paid)} / ${num(kpiStats.payment30Partially)}`} sub="Paid / Partially Paid" onClick={() => openDrillDown('inst-pay-paid', 'Payment 30% Paid')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Payment 30% Pending" value={num(kpiStats.payment30Pending)} unit="Sites" sub="Payment 30% Status" onClick={() => openDrillDown('inst-pay-pending', 'Payment 30% Pending')} />
 
-        <KpiCard
-          icon={I_CLOCK}
-          tone="amber"
-          label="Structure Pending"
-          value={num(kpiStats.structurePending)}
-          unit="Sites"
-          sub="Awaiting foundation audit"
-          onClick={() => openDrillDown('structure-pending', 'Structure Pending Sites')}
-        />
-
-        <KpiCard
-          icon={I_X}
-          tone="red"
-          label="Verification Rejected"
-          value={num(kpiStats.verificationRejected)}
-          unit="Sites"
-          sub="Requires vendor rework"
-          onClick={() => openDrillDown('verify-reject', 'Verification Rejected Sites')}
-        />
-
-        <KpiCard
-          icon={I_DOC}
-          tone="violet"
-          label="Claims Approved"
-          value={num(totalClaimsApproved)}
-          unit="Sites"
-          sub={`${num(totalClaimsRaised)} Claims raised`}
-          badge={`${pctClaimApproved}%`}
-          onClick={() => openDrillDown('claim-approved', 'Claims Approved Sites')}
-        />
-
-        <KpiCard
-          icon={I_CREDIT}
-          tone="emerald"
-          label="Payment Settled"
-          value={num(totalPaid)}
-          unit="Sites"
-          sub={`${num(kpiStats.payment50Partially + kpiStats.payment30Partially)} Partially paid`}
-          badge={`${pctPaid}%`}
-          onClick={() => openDrillDown('pay-done', 'Payment Settled Sites')}
-        />
-
-        {/* ── 5. Operational Highlights & Execution Tracker ── */}
+        {/* -- 5. Operational Highlights & Execution Tracker -- */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
           <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--ax-space-2)' }}>
             <div>
@@ -1280,7 +1270,7 @@ export function BiharULAInstallationDashboard() {
           tone="cyan"
           label="Structure Pass Rate"
           value={`${pctStructurePassRate}%`}
-          sub={`${num(kpiStats.structureApproved)} Passed · ${num(kpiStats.structureRejected)} Rejected`}
+          sub={`${num(kpiStats.structureApproved)} Passed � ${num(kpiStats.structureRejected)} Rejected`}
           onClick={() => openDrillDown('structure-approved', 'Structure Approved Sites')}
         />
 
@@ -1289,7 +1279,7 @@ export function BiharULAInstallationDashboard() {
           tone="violet"
           label="Audit Pass Rate"
           value={`${pctAuditPassRate}%`}
-          sub={`${num(kpiStats.verificationApproved)} Passed · ${num(kpiStats.verificationRejected)} Rejected`}
+          sub={`${num(kpiStats.verificationApproved)} Passed � ${num(kpiStats.verificationRejected)} Rejected`}
           onClick={() => openDrillDown('verify-approved', 'Audit Approved Sites')}
         />
 
@@ -1308,11 +1298,11 @@ export function BiharULAInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar · Urban Local Areas (ULA) Solar Pump Operations</h3>
+              <h3 className="ax-card__title">Bihar � Urban Local Areas (ULA) Solar Pump Operations</h3>
               <p className="ax-card__subtitle">{num(kpiStats.installationInstalled)} pumps installed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to="/vendor-management/bihar/ula/installation/view-installation" className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register →
+              View Installation Register ?
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1346,12 +1336,12 @@ export function BiharULAInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved · {num(kpiStats.verificationApproved)} installations approved by auditor · {num(totalClaimsApproved)} claims approved · {num(totalPaid)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved � {num(kpiStats.verificationApproved)} installations approved by auditor � {num(totalClaimsApproved)} claims approved � {num(totalPaid)} payment settlements confirmed.
             </div>
           </div>
         </section>
 
-        {/* ── 6. Charts: District Wise Installations + Status Donut ── */}
+        {/* -- 6. Charts: District Wise Installations + Status Donut -- */}
         <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="District wise installations">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -1481,7 +1471,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* ── 7. Monthly Installation Throughput + Milestones ── */}
+        {/* -- 7. Monthly Installation Throughput + Milestones -- */}
         <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Monthly installation throughput">
           <div className="ax-card__header">
             <div className="ax-card__titles">
@@ -1566,13 +1556,13 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* ── 8. District Wise Detailed Table ── */}
-        <section className="ax-card ax-col--8" role="region" aria-label="District wise summary table">
+        {/* -- 8. District Wise Bifurcation Table -- */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District Wise Bifurcation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District Wise ULA Summary</h2>
-              <p className="ax-card__subtitle">Allocated, installed, verification & payment metrics per district</p>
+              <h2 className="ax-card__title">District Wise Bifurcation</h2>
+              <p className="ax-card__subtitle">Allocation, structure, installation, verification & document metrics per district</p>
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
@@ -1593,20 +1583,28 @@ export function BiharULAInstallationDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Appr.</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Structure</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Structure</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Verify Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Verify Rejected</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Rejected</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Submitted</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {distPagination.paged.map((d: UlaDistrictDetail) => (
+                {distPagination.paged.map((d: UlaDistrictDetail, idx: number) => (
                   <tr
                     key={d.district}
                     className="ax-table__row"
@@ -1616,75 +1614,47 @@ export function BiharULAInstallationDashboard() {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'District Installations', d.district); } }}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                      <b>{d.district}</b>
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all allocated sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('all', 'Allocated Sites', d.district); }}
-                    >
-                      {num(d.totalSites || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View completed sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Installed Sites', d.district); }}
-                    >
-                      {num(d.completed || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View pending sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Sites', d.district); }}
-                    >
-                      {num(d.pending || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View structure approved sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('structure-approved', 'Structure Approved Sites', d.district); }}
-                    >
-                      {num(d.structureComplete || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify approved sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved Sites', d.district); }}
-                    >
-                      {num(d.approved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View payment settled sites in ${d.district}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Settled Sites', d.district); }}
-                    >
-                      {num(d.inst_pay_complete || 0)}
-                    </td>
+                    <td className="ax-table__td">{(distPagination.curPage - 1) * distPagination.pageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{d.district}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total Allocation', d.district); }}>{num(d.totalSites || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-complete', 'Total Structure', d.district); }}>{num(d.structureComplete || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-pending', 'Pending Structure', d.district); }}>{num(d.structurePending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-verify-approved', 'Structure Verify Approved', d.district); }}>{num(d.structureVerifyApproved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-verify-pending', 'Structure Verify Pending', d.district); }}>{num(d.structureVerifyPending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-verify-reject', 'Structure Verify Rejected', d.district); }}>{num(d.structureVerifyRejected || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Total Installed', d.district); }}>{num(d.completed || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Installation', d.district); }}>{num(d.pending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved', d.district); }}>{num(d.approved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending', d.district); }}>{num(d.verifyPending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Verify Rejected', d.district); }}>{num(d.rejected || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-complete', 'Doc Submitted', d.district); }}>{num(d.docSubmitted || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-pending', 'Doc Pending', d.district); }}>{num(d.docPending || 0)}</td>
                   </tr>
                 ))}
                 {!loading && distPagination.paged.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={7} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={15} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No districts match the filter criteria.
                     </td>
                   </tr>
                 )}
                 {distPagination.paged.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (Filtered Districts)</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} onClick={() => openDrillDown('all', 'Total Allocated Sites')}>{num(kpiStats.totalSites)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} onClick={() => openDrillDown('complete', 'Total Installed Sites')}>{num(kpiStats.installationInstalled)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', cursor: 'pointer' }} onClick={() => openDrillDown('pending', 'Total Pending Sites')}>{num(kpiStats.installationPending)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} onClick={() => openDrillDown('structure-approved', 'Total Structure Approved Sites')}>{num(kpiStats.structureApproved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', cursor: 'pointer' }} onClick={() => openDrillDown('verify-approved', 'Total Verify Approved Sites')}>{num(kpiStats.verificationApproved)}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', cursor: 'pointer' }} onClick={() => openDrillDown('pay-done', 'Total Payment Settled Sites')}>{num(totalPaid)}</td>
+                    <td className="ax-table__td" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({searchedDistricts.length} Districts)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num">{num(searchedDistricts.reduce((a, d) => a + d.totalSites, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(searchedDistricts.reduce((a, d) => a + d.structureComplete, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(searchedDistricts.reduce((a, d) => a + d.structurePending, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(searchedDistricts.reduce((a, d) => a + d.structureVerifyApproved, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(searchedDistricts.reduce((a, d) => a + d.structureVerifyPending, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(searchedDistricts.reduce((a, d) => a + d.structureVerifyRejected, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(searchedDistricts.reduce((a, d) => a + d.completed, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(searchedDistricts.reduce((a, d) => a + d.pending, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(searchedDistricts.reduce((a, d) => a + d.approved, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(searchedDistricts.reduce((a, d) => a + d.verifyPending, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(searchedDistricts.reduce((a, d) => a + d.rejected, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(searchedDistricts.reduce((a, d) => a + d.docSubmitted, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(searchedDistricts.reduce((a, d) => a + d.docPending, 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1699,14 +1669,14 @@ export function BiharULAInstallationDashboard() {
                 pageSize={distPagination.pageSize}
                 onPageChange={distPagination.setPage}
                 onPageSizeChange={distPagination.setPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
+                pageSizeOptions={[10, 15, 25, 50, 100]}
               />
             </div>
           </div>
         </section>
 
-        {/* ── 9. District Quick-Access & Quick Actions ── */}
-        <section className="ax-card ax-col--4" role="region" aria-label="District Status & Quick Navigation">
+        {/* -- 9. District Quick-Access & Quick Actions -- */}
+        <section className="ax-card ax-col--12" role="region" aria-label="District Status & Quick Navigation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">District Operations</span>
@@ -1750,7 +1720,7 @@ export function BiharULAInstallationDashboard() {
               </span>
               <Link to="/vendor-management/bihar/ula/installation/view-assign-site" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Accept Assigned Requests</span>
-                <span>→</span>
+                <span>?</span>
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/create-assign-site" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Assign New ULA Site</span>
@@ -1758,26 +1728,26 @@ export function BiharULAInstallationDashboard() {
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/structure-approval" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Review Structure Approvals</span>
-                <span>⚙</span>
+                <span>?</span>
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/view-document" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Verify Installation Documents</span>
-                <span>📄</span>
+                <span>??</span>
               </Link>
               <Link to="/vendor-management/bihar/ula/installation/view-payment" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Review Payment Settlements</span>
-                <span>₹</span>
+                <span>?</span>
               </Link>
             </div>
           </div>
         </section>
 
-        {/* ── 10. Vendor-Wise Detailed Analytics Table ── */}
-        <section className="ax-card ax-col--12" role="region" aria-label="Vendor wise performance table">
+        {/* -- 10. Vendor Wise Bifurcation Table -- */}
+        <section className="ax-card ax-col--12" role="region" aria-label="Vendor Wise Bifurcation">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Field Partner Analytics</span>
-              <h2 className="ax-card__title">Vendor-Wise Installation & Structure Breakdown</h2>
+              <h2 className="ax-card__title">Vendor Wise Bifurcation</h2>
               <p className="ax-card__subtitle">Field partner throughput, structure verification & document efficiency across Bihar</p>
             </div>
             <div className="ax-card__actions">
@@ -1799,21 +1769,28 @@ export function BiharULAInstallationDashboard() {
           </div>
 
           <div className="ax-table-wrap">
-            <table className="ax-table ax-table--hover">
+            <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap' }}>
               <thead className="ax-table__head">
                 <tr>
-                  <th className="ax-table__th" scope="col">Vendor Name</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Allocated Sites</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Installed</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Appr.</th>
+                  <th className="ax-table__th" scope="col">Sr. No.</th>
+                  <th className="ax-table__th" scope="col">Vendor</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Structure</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Structure</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Verify Approved</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Verify Pending</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Structure Verify Rejected</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Pending</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Payment Settled</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Verify Rejected</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Submitted</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Doc Pending</th>
                 </tr>
               </thead>
               <tbody>
-                {vendorPagination.paged.map((v: UlaVendorDetail) => (
+                {vendorPagination.paged.map((v: UlaVendorDetail, idx: number) => (
                   <tr
                     key={String(v.id || v.vendorId)}
                     className="ax-table__row"
@@ -1823,84 +1800,47 @@ export function BiharULAInstallationDashboard() {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrillDown('complete', 'Vendor Installations', undefined, v.vendorId || v.id); } }}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                      <b>{v.vendor}</b>
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ fontWeight: 600, cursor: 'pointer' }}
-                      title={`View all allocated sites for ${v.vendor}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('all', 'Allocated Sites', undefined, v.vendorId || v.id); }}
-                    >
-                      {num(v.totalAllocation || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View completed sites for ${v.vendor}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Installed Sites', undefined, v.vendorId || v.id); }}
-                    >
-                      {num(v.totalInstalled || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View pending sites for ${v.vendor}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Sites', undefined, v.vendorId || v.id); }}
-                    >
-                      {num(v.pendingInstallation || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View structure approved sites for ${v.vendor}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('structure-approved', 'Structure Approved Sites', undefined, v.vendorId || v.id); }}
-                    >
-                      {num(v.structureVerifyApproved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify approved sites for ${v.vendor}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved Sites', undefined, v.vendorId || v.id); }}
-                    >
-                      {num(v.verifyApproved || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View verify pending sites for ${v.vendor}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending Sites', undefined, v.vendorId || v.id); }}
-                    >
-                      {num(v.verifyPending || 0)}
-                    </td>
-                    <td
-                      className="ax-table__td ax-table__td--num ax-num"
-                      style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600, cursor: 'pointer' }}
-                      title={`View payment settled sites for ${v.vendor}`}
-                      onClick={(e) => { e.stopPropagation(); openDrillDown('pay-done', 'Payment Settled Sites', undefined, v.vendorId || v.id); }}
-                    >
-                      {num(v.inst_pay_complete || 0)}
-                    </td>
+                    <td className="ax-table__td">{(vendorPagination.curPage - 1) * vendorPagination.pageSize + idx + 1}</td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.vendor}</b></td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('total', 'Total Allocation', undefined, v.vendorId || v.id); }}>{num(v.totalAllocation || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-complete', 'Total Structure', undefined, v.vendorId || v.id); }}>{num(v.totalStructure || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-pending', 'Pending Structure', undefined, v.vendorId || v.id); }}>{num(v.pendingStructure || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-verify-approved', 'Structure Verify Approved', undefined, v.vendorId || v.id); }}>{num(v.structureVerifyApproved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-verify-pending', 'Structure Verify Pending', undefined, v.vendorId || v.id); }}>{num(v.structureVerifyPending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('structure-verify-reject', 'Structure Verify Rejected', undefined, v.vendorId || v.id); }}>{num(v.structureVerifyRejected || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('complete', 'Total Installed', undefined, v.vendorId || v.id); }}>{num(v.totalInstalled || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('pending', 'Pending Installation', undefined, v.vendorId || v.id); }}>{num(v.pendingInstallation || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-approved', 'Verify Approved', undefined, v.vendorId || v.id); }}>{num(v.verifyApproved || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-pending', 'Verify Pending', undefined, v.vendorId || v.id); }}>{num(v.verifyPending || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('verify-reject', 'Verify Rejected', undefined, v.vendorId || v.id); }}>{num(v.verifyRejected || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-complete', 'Doc Submitted', undefined, v.vendorId || v.id); }}>{num(v.docSubmitted || 0)}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }} onClick={(e) => { e.stopPropagation(); openDrillDown('doc-pending', 'Doc Pending', undefined, v.vendorId || v.id); }}>{num(v.docPending || 0)}</td>
                   </tr>
                 ))}
                 {!loading && vendorPagination.paged.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={8} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={15} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No vendors match the search criteria.
                     </td>
                   </tr>
                 )}
                 {vendorPagination.paged.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
+                    <td className="ax-table__td" />
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({vendorList.length} Vendors)</td>
                     <td className="ax-table__td ax-table__td--num ax-num">{num(vendorList.reduce((a, v) => a + v.totalAllocation, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(vendorList.reduce((a, v) => a + v.totalStructure, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorList.reduce((a, v) => a + v.pendingStructure, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorList.reduce((a, v) => a + v.structureVerifyApproved, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorList.reduce((a, v) => a + v.structureVerifyPending, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(vendorList.reduce((a, v) => a + v.structureVerifyRejected, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorList.reduce((a, v) => a + v.totalInstalled, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorList.reduce((a, v) => a + v.pendingInstallation, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(vendorList.reduce((a, v) => a + v.structureVerifyApproved, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-violet, #7c3aed)' }}>{num(vendorList.reduce((a, v) => a + v.verifyApproved, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorList.reduce((a, v) => a + v.verifyPending, 0))}</td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorList.reduce((a, v) => a + (v.inst_pay_complete || 0), 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-red, #ef4444)' }}>{num(vendorList.reduce((a, v) => a + v.verifyRejected, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorList.reduce((a, v) => a + v.docSubmitted, 0))}</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(vendorList.reduce((a, v) => a + v.docPending, 0))}</td>
                   </tr>
                 )}
               </tbody>
@@ -1922,7 +1862,7 @@ export function BiharULAInstallationDashboard() {
         </section>
       </div>
 
-      {/* ── 11. Interactive Drilldown Modal ── */}
+      {/* -- 11. Interactive Drilldown Modal -- */}
       <Modal
         open={drillModalOpen}
         onClose={() => setDrillModalOpen(false)}
@@ -2008,7 +1948,7 @@ export function BiharULAInstallationDashboard() {
                           className="ax-btn ax-btn--ghost ax-btn--xs"
                           style={{ padding: '2px 8px', fontSize: 11 }}
                         >
-                          Details →
+                          Details ?
                         </Link>
                       </td>
                     </tr>
@@ -2031,7 +1971,7 @@ export function BiharULAInstallationDashboard() {
         </div>
       </Modal>
 
-      {/* ── 12. Lightbox Preview Modal ── */}
+      {/* -- 12. Lightbox Preview Modal -- */}
       <Modal
         open={Boolean(lightboxUrl)}
         onClose={() => setLightboxUrl(null)}
@@ -2046,7 +1986,7 @@ export function BiharULAInstallationDashboard() {
                 rel="noopener noreferrer"
                 style={{ fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
               >
-                Open Original in New Tab ↗
+                Open Original in New Tab ?
               </a>
             )}
             <button

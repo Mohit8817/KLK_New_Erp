@@ -112,6 +112,14 @@ const UPAMCSSLAssignLights = lazy(() => import('../components/DLE/UP/AMC/SSL/UPA
 const UPAMCSSLViewAssignLight = lazy(() => import('../components/DLE/UP/AMC/SSL/UPAMCSSLViewAssignLight'));
 const UPAMCSSLViewSurveyLight = lazy(() => import('../components/DLE/UP/AMC/SSL/UPAMCSSLViewSurveyLight'));
 const UPAMCSSLSurveyLightDetails = lazy(() => import('../components/DLE/UP/AMC/SSL/UPAMCSSLSurveyLightDetails'));
+const JKSRTSiteAssignments = lazy(() => import('../components/DLE/JK/SRT/JKSRTSiteAssignments'));
+const JKSRTViewAssignSites = lazy(() => import('../components/DLE/JK/SRT/JKSRTViewAssignSites'));
+const JKSRTSurveyCreate = lazy(() => import('../components/DLE/JK/SRT/JKSRTSurveyCreate'));
+const JKSRTSurveyViewData = lazy(() => import('../components/DLE/JK/SRT/JKSRTSurveyViewData'));
+const JKSRTSurveyDetails = lazy(() => import('../components/DLE/JK/SRT/JKSRTSurveyDetails'));
+const JKPreSurveyCreate = lazy(() => import('../components/DLE/JK/PreSurvey/JKPreSurveyCreate'));
+const JKPreSurveyViewData = lazy(() => import('../components/DLE/JK/PreSurvey/JKPreSurveyViewData'));
+const JKPreSurveyDetails = lazy(() => import('../components/DLE/JK/PreSurvey/JKPreSurveyDetails'));
 const DLEManagementViewData = lazy(() => import('../components/DLE/Management/DLEManagementViewData'));
 const DleUserDetail = lazy(() => import('../components/DLE/Management/DleUserDetail'));
 const DLEAttendanceViewData = lazy(() => import('../components/DLE/Attendance/DLEAttendanceViewData'));
@@ -133,6 +141,14 @@ const dleRoutesMap: Record<string, PageComponent> = {
   'dle/up/ssl/amc/view-assign-light': UPAMCSSLViewAssignLight,
   'dle/up/ssl/amc/view-verify-light': UPAMCSSLViewSurveyLight,
   'dle/up/ssl/amc/view-verify-light/:id': UPAMCSSLSurveyLightDetails,
+  'dle/jk/srt/assignments': JKSRTSiteAssignments,
+  'dle/jk/srt/view-assignments': JKSRTViewAssignSites,
+  'dle/jk/srt/create-survey': JKSRTSurveyCreate,
+  'dle/jk/srt/view-survey': JKSRTSurveyViewData,
+  'dle/jk/srt/view-survey/:id': JKSRTSurveyDetails,
+  'dle/jk/pre-survey/create': JKPreSurveyCreate,
+  'dle/jk/pre-survey/view': JKPreSurveyViewData,
+  'dle/jk/pre-survey/view/:id': JKPreSurveyDetails,
   'dle/users': DLEManagementViewData,
   'dle/users/:id': DleUserDetail,
   'dle/attendance': DLEAttendanceViewData,

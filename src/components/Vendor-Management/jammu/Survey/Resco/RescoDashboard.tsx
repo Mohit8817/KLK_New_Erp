@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -50,7 +50,7 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Solar ERP / Jammu pattern) ───────── */
+/* --------- Responsive page CSS (Exact Solar ERP / Jammu pattern) --------- */
 const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
@@ -66,7 +66,7 @@ const PAGE_CSS = `
   }
   .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  /* ───── Card header (desktop): prioritize title width, condense actions ───── */
+  /* ----- Card header (desktop): prioritize title width, condense actions ----- */
   .solar-erp-page .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
@@ -153,7 +153,7 @@ const PAGE_CSS = `
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
 
-  /* ───── Tablet (<=1100px) ───── */
+  /* ----- Tablet (<=1100px) ----- */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
     .solar-erp-page .ax-col--6,
@@ -175,7 +175,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
-  /* ───── Mobile (<=760px): Stack and full width ───── */
+  /* ----- Mobile (<=760px): Stack and full width ----- */
   @media (max-width: 760px) {
     .solar-erp-page {
       width: 100%;
@@ -244,7 +244,7 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
+  /* ----- Small phones (<=490px) ----- */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
       grid-template-columns: 1fr !important;
@@ -258,7 +258,7 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Clean SVG Icons (no emojis) ───────── */
+/* --------- Clean SVG Icons (no emojis) --------- */
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
@@ -274,7 +274,7 @@ const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
 
-/* ───────── KPI Card Component ───────── */
+/* --------- KPI Card Component --------- */
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -668,7 +668,7 @@ export function RescoDashboard() {
   const bosSpark = filteredDistricts.length > 1 ? filteredDistricts.slice(0, 10).map((d) => pctOf(d.bos_cleared, d.complete || 1)) : undefined;
   const capSpark = filteredDistricts.length > 1 ? filteredDistricts.slice(0, 10).map((d) => d.capacity_kw || 0) : undefined;
 
-  // ── Table 1: District Summary Search & Pagination ──
+  // -- Table 1: District Summary Search & Pagination --
   const deferredDistrictQuery = useDeferredValue(tableQuery);
   const tableDistricts = useMemo(() => {
     const q = deferredDistrictQuery.trim().toLowerCase();
@@ -682,13 +682,13 @@ export function RescoDashboard() {
     totalItems: districtTotalItems,
     setPage: setDistrictPage,
     setPageSize: setDistrictPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   useEffect(() => {
     setDistrictPage(1);
   }, [tableQuery, selectedDistrict, selectedStatus, setDistrictPage]);
 
-  // ── Table 2: Survey Sites Register Search & Pagination ──
+  // -- Table 2: Survey Sites Register Search & Pagination --
   const deferredSurveyQuery = useDeferredValue(surveyQuery);
   const tableSurveys = useMemo(() => {
     const q = deferredSurveyQuery.trim().toLowerCase();
@@ -714,7 +714,7 @@ export function RescoDashboard() {
     totalItems: surveyTotalItems,
     setPage: setSurveyPage,
     setPageSize: setSurveyPageSize,
-  } = usePagination({ data: tableSurveys, initialPageSize: 100 });
+  } = usePagination({ data: tableSurveys, initialPageSize: 15 });
 
   useEffect(() => {
     setSurveyPage(1);
@@ -856,7 +856,7 @@ export function RescoDashboard() {
               onClick={() => loadDashboardData(selectedStatus)}
               disabled={loading}
             >
-              {loading ? 'Refreshing…' : '↻ Refresh'}
+              {loading ? 'Refreshing�' : '? Refresh'}
             </button>
             <Link to="/vendor-management/jammu/survey/resco/status-view" className="ax-btn ax-btn--secondary ax-btn--sm">
               Status Drill-down
@@ -997,7 +997,7 @@ export function RescoDashboard() {
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Jammu RESCO Survey Operations Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
-              <p className="ax-welcome__eyebrow">Jammu & Kashmir · RESCO Rooftop Solar System</p>
+              <p className="ax-welcome__eyebrow">Jammu & Kashmir � RESCO Rooftop Solar System</p>
               <h2 className="ax-card__title">Welcome to Jammu RESCO Survey Operations Dashboard</h2>
               <p className="ax-welcome__lede">
                 {selectedDistrict !== 'All' ? (
@@ -1168,7 +1168,7 @@ export function RescoDashboard() {
           tone="cyan"
           label="Audit Pass Rate"
           value={`${pctOf(stats.verify_approved, (stats.verify_approved + stats.verify_reject) || 1)}%`}
-          sub={`${num(stats.verify_approved)} Passed · ${num(stats.verify_reject)} Rejected`}
+          sub={`${num(stats.verify_approved)} Passed � ${num(stats.verify_reject)} Rejected`}
           spark={auditPassSpark}
           onClick={() => openDrillDown('/vendor-management/jammu/survey/resco/verify-survey')}
         />
@@ -1198,11 +1198,11 @@ export function RescoDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Feasibility Benchmark</span>
-              <h3 className="ax-card__title">Jammu & Kashmir · RESCO Solar Survey Operations</h3>
+              <h3 className="ax-card__title">Jammu & Kashmir � RESCO Solar Survey Operations</h3>
               <p className="ax-card__subtitle">{num(stats.complete)} rooftop solar technical audits completed across {districtOptions.length} districts</p>
             </div>
             <Link to="/vendor-management/jammu/survey/resco/verify-survey" className="ax-btn ax-btn--sm ax-btn--primary">
-              Open Verification Desk →
+              Open Verification Desk ?
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -1236,7 +1236,7 @@ export function RescoDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Feasibility:</b> {num(stats.verify_approved)} surveys approved ({pctVerified}%) · {num(stats.bos_cleared)} BOS products & single line diagrams logged · {num(stats.capacity_kw)} KW sanctioned solar capacity.
+              <b>Verification & Feasibility:</b> {num(stats.verify_approved)} surveys approved ({pctVerified}%) � {num(stats.bos_cleared)} BOS products & single line diagrams logged � {num(stats.capacity_kw)} KW sanctioned solar capacity.
             </div>
           </div>
         </section>
@@ -1539,7 +1539,7 @@ export function RescoDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search district�"
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1634,7 +1634,7 @@ export function RescoDashboard() {
                 totalItems={districtTotalItems}
                 onPageChange={setDistrictPage}
                 onPageSizeChange={setDistrictPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
+                pageSizeOptions={[10, 15, 25, 50, 100]}
               />
             </div>
           </div>
@@ -1653,7 +1653,7 @@ export function RescoDashboard() {
                 <SearchInput
                   value={surveyQuery}
                   onChange={setSurveyQuery}
-                  placeholder="Search site, vendor, department…"
+                  placeholder="Search site, vendor, department�"
                   ariaLabel="Search surveys"
                 />
                 <TableExportToolbar
@@ -1773,7 +1773,7 @@ export function RescoDashboard() {
                 totalItems={surveyTotalItems}
                 onPageChange={setSurveyPage}
                 onPageSizeChange={setSurveyPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
+                pageSizeOptions={[10, 15, 25, 50, 100]}
               />
             </div>
           </div>
@@ -1796,7 +1796,7 @@ export function RescoDashboard() {
               onClick={() => setSelectedSiteModal(null)}
               style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 18, color: '#64748b' }}
             >
-              ✕
+              ?
             </button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -1809,8 +1809,8 @@ export function RescoDashboard() {
                   <div><b>WO No:</b> {selectedSiteModal.wo_no || 'N/A'}</div>
                   <div><b>CA No:</b> {selectedSiteModal.ca_no || 'N/A'}</div>
                   <div><b>Address:</b> {selectedSiteModal.address || selectedSiteModal.site_address || 'N/A'}</div>
-                  <div><b>Contact:</b> {selectedSiteModal.contact_person || '—'} ({selectedSiteModal.contact_number || '—'})</div>
-                  <div><b>Coordinates:</b> {selectedSiteModal.latitude || '—'}, {selectedSiteModal.longitude || '—'}</div>
+                  <div><b>Contact:</b> {selectedSiteModal.contact_person || '�'} ({selectedSiteModal.contact_number || '�'})</div>
+                  <div><b>Coordinates:</b> {selectedSiteModal.latitude || '�'}, {selectedSiteModal.longitude || '�'}</div>
                 </div>
               </div>
 
@@ -1883,7 +1883,7 @@ export function RescoDashboard() {
                   className="ax-btn ax-btn--sm ax-btn--primary"
                   onClick={() => setSelectedSiteModal(null)}
                 >
-                  Open in Verification Desk →
+                  Open in Verification Desk ?
                 </Link>
                 <button
                   type="button"

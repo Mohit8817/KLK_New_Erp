@@ -683,9 +683,18 @@ export function MainPortalTableTemplate({
     return list;
   }, [activeTab, config.table?.filters, deferredSearch, filters, rows, tabs]);
 
+  const extractSerialText = (item: unknown): string => {
+    if (item && typeof item === 'object') {
+      const obj = item as Record<string, unknown>;
+      const picked = obj.sr_no ?? obj.panel_no ?? obj.panel_serial_no ?? obj.serial_no ?? obj.module_no ?? obj.value ?? obj.name ?? obj.id;
+      return String(picked ?? '').trim();
+    }
+    return String(item ?? '').trim();
+  };
+
   const parseSerialItems = (rawVal: unknown): string[] => {
     if (Array.isArray(rawVal)) {
-      return rawVal.map((x) => String(x ?? '').trim()).filter(Boolean);
+      return rawVal.map(extractSerialText).filter(Boolean);
     }
     const rawStr = String(rawVal ?? '').trim();
     if (!rawStr || rawStr === '—' || rawStr.toLowerCase() === 'null' || rawStr.toLowerCase() === 'undefined') {
@@ -695,7 +704,7 @@ export function MainPortalTableTemplate({
       try {
         const parsed = JSON.parse(rawStr);
         if (Array.isArray(parsed)) {
-          return parsed.map((x) => String(x ?? '').trim()).filter(Boolean);
+          return parsed.map(extractSerialText).filter(Boolean);
         }
       } catch {
         // Fallback below

@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { Layout } from './components/shell/Layout';
 import { AppLayout } from './components/shell/AppLayout';
 import { CustomizerProvider } from './context/CustomizerContext';
@@ -18,11 +19,36 @@ import {
   notFoundRoute,
 } from './routes';
 
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    const resetScroll = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      document.querySelectorAll('.ax-main, .ax-shell, .ax-layout, main').forEach((el) => {
+        if (el instanceof HTMLElement && el.scrollTop > 0) {
+          el.scrollTop = 0;
+        }
+      });
+    };
+    resetScroll();
+    const raf = window.requestAnimationFrame(resetScroll);
+    const timer = window.setTimeout(resetScroll, 80);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [pathname, search]);
+  return null;
+}
+
 export function App() {
   return (
     <AuthProvider>
       <CustomizerProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <DocumentTitle />
           <Routes>
             {/* Standalone pages outside shell (auth, errors, coming soon, etc.) */}
