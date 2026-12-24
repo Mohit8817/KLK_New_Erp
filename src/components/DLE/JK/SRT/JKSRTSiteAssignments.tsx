@@ -31,7 +31,6 @@ const FLOAT_CSS = `
     font-size var(--ax-motion-fast) var(--ax-ease-standard),
     color var(--ax-motion-fast) var(--ax-ease-standard)
 }
-
 .ax-float__input:focus+.ax-float__label,
 .ax-float__input:not(:placeholder-shown)+.ax-float__label,
 .ax-float--select .ax-float__label{
@@ -39,19 +38,11 @@ const FLOAT_CSS = `
   font-size:var(--ax-text-2xs);
   color:var(--ax-text-muted)
 }
-
-.ax-float__input:focus+.ax-float__label{
-  color:var(--ax-accent)
-}
-
-.ax-float__input.is-invalid+.ax-float__label{
-  color:var(--ax-danger-500)
-}
-
+.ax-float__input:focus+.ax-float__label{color:var(--ax-accent)}
+.ax-float__input.is-invalid+.ax-float__label{color:var(--ax-danger-500)}
 @media (prefers-reduced-motion:reduce){
   .ax-float__label{transition:none}
 }
-
 .up-grid{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -63,7 +54,6 @@ const FLOAT_CSS = `
   justify-content:space-between;
   gap:var(--ax-space-3)
 }
-
 .jk-site-checklist{
   max-height:320px;
   overflow-y:auto;
@@ -90,7 +80,6 @@ const FLOAT_CSS = `
   border-color:var(--ax-accent);
   background:color-mix(in srgb,var(--ax-accent) 8%,var(--ax-surface-solid))
 }
-
 @media (max-width:640px){
   .up-grid{
     grid-template-columns:minmax(0,1fr);
@@ -114,10 +103,40 @@ const FLOAT_CSS = `
 }
 `;
 
+type SiteWithState = JkSrtSiteRow & { state: string };
+
+type AssignmentInfo = { external_site_id: string; user_name: string };
+
+/** Sites laata hai, state preserve karta hai aur assigned DLE ka naam merge karta hai */
+async function loadSites(signal?: AbortSignal, force = false): Promise<SiteWithState[]> {
+  const res = force
+    ? await dleService.getJkSrtSites(signal, { force: true })
+    : await dleService.getJkSrtSites(signal);
+
+  const body = res as unknown as {
+    assignments?: AssignmentInfo[];
+    data?: { assignments?: AssignmentInfo[] };
+  };
+  const assignments = body?.assignments ?? body?.data?.assignments ?? [];
+  const assignedMap = new Map(
+    assignments.map((a) => [String(a.external_site_id), a.user_name])
+  );
+
+  return extractJkSites(res).map((raw) => {
+    const site = normalizeJkSite(raw);
+    return {
+      ...site,
+      state: (raw as unknown as { state?: string }).state || '',
+      assignedUserName:
+        assignedMap.get(String(site.id || site.siteId)) || site.assignedUserName,
+    };
+  });
+}
+
 export default function JKSRTSiteAssignments() {
   const navigate = useNavigate();
 
-  const [sites, setSites] = useState<JkSrtSiteRow[]>([]);
+  const [sites, setSites] = useState<SiteWithState[]>([]);
   const [assignees, setAssignees] = useState<JkSrtAssignee[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -135,15 +154,16 @@ export default function JKSRTSiteAssignments() {
   useEffect(() => {
     const ac = new AbortController();
     setLoading(true);
+
     Promise.all([
-      dleService.getJkSrtSites(ac.signal),
+      loadSites(ac.signal),
       dleService.getJkSrtAssignees(ac.signal).catch(async () => {
         const fallback = await dleService.getAdminUsers(ac.signal);
         return filterApproved(filterByCompany(extractList(fallback)));
       }),
     ])
-      .then(([sitesRes, dleRes]) => {
-        setSites(extractJkSites(sitesRes).map(normalizeJkSite));
+      .then(([siteRows, dleRes]) => {
+        setSites(siteRows);
         setAssignees(extractJkAssignees(dleRes).map(normalizeJkAssignee).filter((u) => u.id));
       })
       .catch((err: unknown) => {
@@ -192,9 +212,21 @@ export default function JKSRTSiteAssignments() {
     setAlert(null);
 
     try {
+      // Backend ko sirf ID string nahi, site object chahiye
+      const sitesPayload = selectedSiteIds.map((val) => {
+        const s = sites.find((x) => (x.id || x.siteId) === val);
+        return {
+          id: String(val),
+          site_code: s?.siteId || val,
+          site_name: s?.siteName || '',
+          district: s?.district || '',
+          state: s?.state || '',
+        };
+      });
+
       await dleService.updateJkSrtAssignments({
         user_id: selectedUserId,
-        sites: selectedSiteIds,
+        sites: sitesPayload,
       });
 
       setAlert({
@@ -204,8 +236,7 @@ export default function JKSRTSiteAssignments() {
           : `Cleared assignment for ${selectedSiteIds.length} site(s) successfully.`,
       });
       setSelectedSiteIds([]);
-      const freshSites = await dleService.getJkSrtSites(undefined, { force: true });
-      setSites(extractJkSites(freshSites).map(normalizeJkSite));
+      setSites(await loadSites(undefined, true));
     } catch (err: unknown) {
       setAlert({
         type: 'danger',

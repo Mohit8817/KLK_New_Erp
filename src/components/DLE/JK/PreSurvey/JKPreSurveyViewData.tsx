@@ -411,7 +411,7 @@ export default function JKPreSurveyViewData() {
   const [sortKey, setSortKey] = useState<SortKey>('surveyDate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(100);
   const [hiddenCols, setHiddenCols] = useState<Set<string>>(new Set());
 
   const [modalRow, setModalRow] = useState<JkPreSurveyRow | null>(null);

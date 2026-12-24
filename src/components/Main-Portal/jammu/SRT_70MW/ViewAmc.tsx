@@ -8,6 +8,7 @@ export default function ViewAmc() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const siteId = searchParams.get('id') || '';
+  const siteNameParam = searchParams.get('name') || '';
 
   const listEndpoint = useMemo(() => {
     if (siteId) return JAMMU_MAIN_APIS.SRT_70MW.AMC.actions!.amcDetails(siteId);
@@ -22,13 +23,12 @@ export default function ViewAmc() {
       category: 'Jammu SRT70MW AMC',
       subCategory: 'AMC Details',
       title: 'View jammu SRT70MW AMC',
-      subtitle: siteId ? `View AMC Deatils — Site #${siteId}` : 'View AMC Deatils',
+      subtitle: siteNameParam ? `View AMC Deatils — ${siteNameParam}` : siteId ? `View AMC Deatils — Site #${siteId}` : 'View AMC Deatils',
       mode: 'table',
       route: `/main-portal/jammu/srt-70mw/view-amc${siteId ? `?id=${encodeURIComponent(siteId)}` : ''}`,
       addRoute: `/main-portal/jammu/srt-70mw/add-amc${siteId ? `?id=${encodeURIComponent(siteId)}` : ''}`,
       apis: {
         list: listEndpoint,
-        deleteRecord: JAMMU_MAIN_APIS.SRT_70MW.AMC.deleteRecord,
       },
       breadcrumbs: [
         { label: 'ERP Dashboard', href: '/' },
@@ -43,22 +43,28 @@ export default function ViewAmc() {
         rowIdKey: 'id',
         allowActions: true,
         allowEdit: false,
-        allowDelete: true,
+        allowDelete: false,
         columns: [
-          { key: 'amc_type', header: 'AMC Type', keys: ['amc_type', 'amc', 'amc_name'], kind: 'strong' },
-          { key: 'site_name', header: 'Site Name', keys: ['site_name', 'beneficiary_site'], kind: 'strong' },
-          { key: 'beneficiary_name', header: 'Beneficiary Name', keys: ['beneficiary_name', 'amc_beneficiary_name'] },
-          { key: 'contact_number', header: 'Contact Number', keys: ['contact_number', 'beneficiary_contact', 'amc_beneficiary_contact', 'contact_no'], kind: 'monospace' },
-          { key: 'latitude', header: 'Latitude', keys: ['latitude', 'amc_latitude'], kind: 'monospace' },
-          { key: 'longitude', header: 'Longitude', keys: ['longitude', 'amc_longitude'], kind: 'monospace' },
-          { key: 'date', header: 'Date', keys: ['date', 'amc_date', 'created_at'], kind: 'date' },
-          { key: 'amc_remarks', header: 'Amc Remarks', keys: ['amc_remarks', 'remarks', 'amc_remark'], kind: 'clamp' },
-          { key: 'document_1', header: 'Document 1', keys: ['document_1', 'doc1', 'amc_image1'], kind: 'image' },
-          { key: 'document_2', header: 'Document 2', keys: ['document_2', 'doc2', 'amc_image2'], kind: 'image' },
+          { key: 'amc_type', header: 'AMC Type', keys: ['amc', 'amc_type', 'amc_name'], kind: 'strong' },
+          {
+            key: 'site_name',
+            header: 'Site Name',
+            keys: ['site_name', 'beneficiary_site'],
+            kind: 'strong',
+            render: (r) => String(r.site_name || r.beneficiary_site || siteNameParam || '—'),
+          },
+          { key: 'beneficiary_name', header: 'Beneficiary Name', keys: ['amc_beneficiary_name', 'beneficiary_name'] },
+          { key: 'contact_number', header: 'Contact Number', keys: ['amc_beneficiary_contact', 'beneficiary_contact', 'contact_number'], kind: 'monospace' },
+          { key: 'latitude', header: 'Latitude', keys: ['amc_latitude', 'latitude'], kind: 'monospace' },
+          { key: 'longitude', header: 'Longitude', keys: ['amc_longitude', 'longitude'], kind: 'monospace' },
+          { key: 'date', header: 'Date', keys: ['amc_date', 'date', 'created_at'], kind: 'date' },
+          { key: 'amc_remarks', header: 'Amc Remarks', keys: ['amc_remark', 'amc_remarks', 'remarks'], kind: 'clamp' },
+          { key: 'document_1', header: 'Document 1', keys: ['amc_doc1', 'document_1', 'doc1'], kind: 'image' },
+          { key: 'document_2', header: 'Document 2', keys: ['amc_doc2', 'document_2', 'doc2'], kind: 'image' },
         ],
       },
     }),
-    [listEndpoint, siteId]
+    [listEndpoint, siteId, siteNameParam]
   );
 
   return (

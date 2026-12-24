@@ -232,7 +232,7 @@ export default function JKSRTViewAssignSites() {
   }, [activeList, deferredQ]);
 
   const { currentPage, pageSize, totalItems, paginatedData, setPage, setPageSize } =
-    usePagination(filtered, { initialPageSize: 10 });
+    usePagination(filtered, { initialPageSize: 100 });
 
   useEffect(() => {
     setPage(1);
@@ -354,6 +354,14 @@ export default function JKSRTViewAssignSites() {
             </div>
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
+                   <button
+                  type="button"
+                  className={`ax-btn ax-btn--sm ${activeTab === 'sites' ? 'ax-btn--primary' : 'ax-btn--outline'}`}
+                  onClick={() => setActiveTab('sites')}
+                >
+                  All Installed
+                </button>
+                
                 <button
                   type="button"
                   className={`ax-btn ax-btn--sm ${activeTab === 'assignments' ? 'ax-btn--primary' : 'ax-btn--outline'}`}
@@ -361,13 +369,7 @@ export default function JKSRTViewAssignSites() {
                 >
                   Assigned ({assignments.length})
                 </button>
-                <button
-                  type="button"
-                  className={`ax-btn ax-btn--sm ${activeTab === 'sites' ? 'ax-btn--primary' : 'ax-btn--outline'}`}
-                  onClick={() => setActiveTab('sites')}
-                >
-                  All Installed ({sites.length})
-                </button>
+             
                 <SearchInput value={q} onChange={setQ} placeholder="Search…" size="sm" />
                 <TableExportToolbar
                   onCopy={copyToClipboard}
