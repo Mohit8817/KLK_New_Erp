@@ -7,7 +7,7 @@ export { JAMMU_VENDOR_API };
    Base URL & Media URL Resolution (Strictly Jammu)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const BASE_ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 export const BASE_API_URL = `${BASE_ROOT_URL}/api`;
 export const ADMIN_API_URL = `${BASE_ROOT_URL}/api/admin`;
@@ -38,9 +38,9 @@ export function getJammuMediaCandidates(path?: string | null): string[] {
   return Array.from(
     new Set([
       direct,
-      `https://klkerp.com/${clean}`,
-      `https://klkerp.com/api/${clean}`,
-      `https://klkerp.com/uploads/${clean.replace(/^uploads\//, '')}`,
+      `${BASE_ROOT_URL}/${clean}`,
+      `${BASE_API_URL}/${clean}`,
+      `${BASE_ROOT_URL}/uploads/${clean.replace(/^uploads\//, '')}`,
     ])
   );
 }
@@ -1798,8 +1798,8 @@ class JammuRescoAdminService {
   async storeSurvey(formData: FormData): Promise<{ success: boolean; message: string; data?: any }> {
     const candidateUrls = [
       JAMMU_VENDOR_API.ADMIN_RESCO_STORE_SURVEY,
-      'https://klkerp.com/api/admin/jk/resco/survey/store',
-      'https://klkerp.com/api/admin/jammu/resco/installation/store',
+      `${ADMIN_API_URL}/jk/resco/survey/store`,
+      `${ADMIN_API_URL}/jammu/resco/installation/store`,
     ];
 
     let lastRes: any = null;

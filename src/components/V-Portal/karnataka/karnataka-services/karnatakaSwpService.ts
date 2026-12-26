@@ -2,7 +2,7 @@ import { API_BASE_URL, authService } from '../../../../services/authService';
 import { KARNATAKA_SWP_API } from '../../V_Portal_APIS/Karnataka_API';
 
 /* ── Backend & Media Base URLs ── */
-export const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+export const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -23,17 +23,17 @@ export function getKarnatakaMediaCandidates(path?: string | null): string[] {
 
   if (normalized.startsWith('uploads/')) {
     candidates.push(`${BACKEND_BASE}/${normalized}`);
-    candidates.push(`https://klkerp.com/${normalized}`);
+    candidates.push(`${BACKEND_BASE}/${normalized}`);
     candidates.push(`${BACKEND_BASE}/storage/${normalized}`);
   } else {
     candidates.push(`${BACKEND_BASE}/uploads/${normalized}`);
-    candidates.push(`https://klkerp.com/uploads/${normalized}`);
+    candidates.push(`${BACKEND_BASE}/uploads/${normalized}`);
     candidates.push(`${BACKEND_BASE}/storage/uploads/${normalized}`);
     candidates.push(`${BACKEND_BASE}/storage/${normalized}`);
   }
 
   if (filename !== normalized) {
-    candidates.push(`https://klkerp.com/uploads/${filename}`);
+    candidates.push(`${BACKEND_BASE}/uploads/${filename}`);
     candidates.push(`${BACKEND_BASE}/uploads/${filename}`);
   }
 
@@ -43,7 +43,7 @@ export function getKarnatakaMediaCandidates(path?: string | null): string[] {
   }
 
   candidates.push(`${BACKEND_BASE}/${normalized}`);
-  candidates.push(`https://klkerp.com/${normalized}`);
+  candidates.push(`${BACKEND_BASE}/${normalized}`);
   return Array.from(new Set(candidates));
 }
 
@@ -538,7 +538,7 @@ class KarnatakaSwpService {
    * (No fallbacks or modified paths so only exact canonical endpoints are hit)
    */
   private async fetchApi(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    const rawBase = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+    const rawBase = API_BASE_URL.replace(/\/+$/, '');
     const apiPrefix = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
 
     let finalUrl: string;

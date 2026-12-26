@@ -8,7 +8,7 @@ export { resolveJammuMediaUrl, getJammuMediaCandidates, JAMMU_VENDOR_API };
  * Base URL resolution:
  * Ensures requests target the correct API route prefix.
  */
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const BASE_API_URL = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
 export const BASE_ROOT_URL = BASE_API_URL.replace(/\/api\/?$/, '');
 export const ADMIN_API_URL = `${BASE_API_URL}/admin`;

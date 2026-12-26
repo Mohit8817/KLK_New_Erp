@@ -4,7 +4,7 @@ import { extractStringList } from './upComplaintService';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
 /* ── Base URLs for Media Resolution ── */
-const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

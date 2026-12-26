@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../../../services/authService';
 
 
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 
 export const UP_SURVEY_API = {
   RESCO: {

@@ -3,7 +3,7 @@ import { ASSAM_SWP_API } from '../../V_Portal_APIS/Assam_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
 /* ── Backend & Media Base URLs ── */
-export const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+export const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -327,7 +327,7 @@ class AssamSwpService {
 
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
     let urls: string[] = [];
-    const baseClean = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+    const baseClean = API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     if (urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')) {

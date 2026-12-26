@@ -3,7 +3,7 @@ import { API_BASE_URL } from '../../../services/authService';
 /**
  * Base URLs for Bihar API Endpoints
  */
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 const ROOT_URL = BASE_URL.replace(/\/api\/?$/, '');
 
 /**

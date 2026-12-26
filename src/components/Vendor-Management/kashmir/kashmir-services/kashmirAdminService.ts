@@ -7,7 +7,7 @@ import {
 } from '../../Vendor_Management_APIS/Kashmir_Vendor_API';
 
 /* ── Backend & Media Base URLs ── */
-export const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+export const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

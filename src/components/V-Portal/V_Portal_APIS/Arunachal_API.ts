@@ -4,7 +4,7 @@ import { API_BASE_URL } from '../../../services/authService';
  * Base URLs for Arunachal Pradesh SHL API Endpoints
  * VendorArunachalShlInstallationController routes are grouped under /arunachal/shl/installation/...
  */
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 
 export const ARUNACHAL_API = {
   INSTALLATION: {

@@ -1,3 +1,4 @@
+import { API_ROOT_URL } from '../../../../../services/authService';
 import {
   useState,
   useEffect,
@@ -252,7 +253,7 @@ const getMediaUrl = (path?: string | null): string => {
   ) {
     return trimmed;
   }
-  return `https://klkerp.com/${trimmed.replace(/^\/+/, '')}`;
+  return `${API_ROOT_URL}/${trimmed.replace(/^\/+/, '')}`;
 };
 
 interface FormState {

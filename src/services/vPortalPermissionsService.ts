@@ -20,7 +20,7 @@ export interface PermissionsApiResponse {
 }
 
 const STORAGE_KEY = 'klk_vportal_permissions';
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const PERMISSIONS_API_URL = `${RAW_BASE}/permissions`;
 
 /**

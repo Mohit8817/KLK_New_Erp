@@ -7,7 +7,7 @@ import {
 } from '../../Vendor_Management_APIS/Punjab_Vendor_API';
 
 /* ── Media Base URLs ── */
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const BACKEND_BASE = RAW_BASE.replace(/\/api\/?$/, '');
 export { BASE_URL, ADMIN_BASE_URL, ROOT_URL };
 

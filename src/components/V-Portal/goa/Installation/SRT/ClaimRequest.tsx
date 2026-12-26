@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../../../services/authService';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { useState, useMemo, useEffect, useCallback, useRef, type FormEvent, type ReactNode } from 'react';
@@ -21,7 +22,7 @@ import {
 } from '../../../../../common';
 
 /* ── Base URLs for media assets ── */
-const BACKEND_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://klkerp.com/api')
+const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

@@ -10,7 +10,7 @@ const encodeClaimPdfId = async (id: number | string): Promise<string> => {
 };
 
 const getBaseUrl = (): string => {
-  return (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+  return API_BASE_URL.replace(/\/+$/, '');
 };
 
 const makeHeaders = (isMultipart = false): HeadersInit => {

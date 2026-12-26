@@ -63,7 +63,7 @@ export const getMediaUrl = (path?: string | null): string => {
   ) {
     return trimmed;
   }
-  const root = (API_BASE_URL || 'https://klkerp.com/api')
+  const root = API_BASE_URL
     .replace(/\/api\/?$/, '')
     .replace(/\/+$/, '');
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
@@ -86,7 +86,7 @@ export const getBiharSslMediaCandidates = (path?: string | null): string[] => {
     return [trimmed];
   }
 
-  const root = (API_BASE_URL || 'https://klkerp.com/api')
+  const root = API_BASE_URL
     .replace(/\/api\/?$/, '')
     .replace(/\/+$/, '');
   const normalized = trimmed.replace(/\\/g, '/').replace(/^\/+/, '');
@@ -403,7 +403,7 @@ class BiharSslInstallationService {
 
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
     let urls: string[] = [];
-    const baseClean = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+    const baseClean = API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     let cleanEndpoint = urlOrEndpoint;

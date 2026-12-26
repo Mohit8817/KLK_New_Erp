@@ -2,10 +2,10 @@ import { authService, API_BASE_URL } from '../../../../services/authService';
 import { BIHAR_COMPLAINT_API } from '../../V_Portal_APIS/Bihar_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
-const RAW_BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+const RAW_BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
-const BACKEND_BASE = /^https?:\/\//i.test(RAW_BACKEND_BASE) ? RAW_BACKEND_BASE : 'https://klkerp.com';
+const BACKEND_BASE = RAW_BACKEND_BASE;
 const R2_BASE = (
   (import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ||
   'https://pub-21d2019fecbe4a96a88c93b2f091317a.r2.dev'

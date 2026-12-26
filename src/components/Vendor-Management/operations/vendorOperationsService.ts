@@ -1,11 +1,11 @@
 import { API_BASE_URL, authService } from '../../../services/authService';
 import { VENDOR_MANAGEMENT_COMMON_API } from '../Vendor_Management_APIS/VendorCommon_API';
 
-export const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+export const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
-export const API_PREFIX = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+export const API_PREFIX = API_BASE_URL.replace(/\/+$/, '');
 
 export function resolveMediaUrl(path?: string | null): string {
   if (!path) return '';

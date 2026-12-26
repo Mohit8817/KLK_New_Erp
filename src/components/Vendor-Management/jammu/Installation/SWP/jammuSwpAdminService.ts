@@ -224,7 +224,7 @@ export interface JammuSwpDashboardResponseData {
    HTTP Request Helper with Multi-Candidate Fallback & Working-Prefix Cache
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api/admin').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const BASE_API_URL = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api/admin`;
 export const BASE_ROOT_URL = BASE_API_URL.replace(/\/api\/?$/, '');
 export const ADMIN_API_URL = `${BASE_API_URL}/admin`;

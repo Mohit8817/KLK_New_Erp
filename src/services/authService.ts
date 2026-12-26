@@ -1,7 +1,5 @@
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://klkerp.com/api'
-).replace(/\/+$/, '');
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '');
+export const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
 
 export interface UserSession {
   id?: number | string;

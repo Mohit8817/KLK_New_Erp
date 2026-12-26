@@ -4,7 +4,7 @@ import { API_BASE_URL } from '../../../services/authService';
  * Base URLs for Punjab API Endpoints
  * VendorPunjabSslInstallationController routes are grouped under /vendor/punjab/ssl/installation/...
  */
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 
 export const PUNJAB_API = {
   INSTALLATION: {
