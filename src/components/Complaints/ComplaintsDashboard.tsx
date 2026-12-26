@@ -824,7 +824,7 @@ export function ComplaintsDashboard() {
                   <th className="ax-table__th" style={{ textAlign: 'right' }}>Closed</th>
                   <th className="ax-table__th" style={{ textAlign: 'right' }}>Total</th>
                   <th className="ax-table__th" style={{ width: 160 }}>Resolution</th>
-                  <th className="ax-table__th" style={{ width: 280 }}>Actions</th>
+                  <th className="ax-table__th" style={{ width: 290, textAlign: 'center' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -876,7 +876,7 @@ export function ComplaintsDashboard() {
                             <span className="ax-num" style={{ fontSize: '11px', fontWeight: 600, minWidth: 38, textAlign: 'right' }}>{resPct}%</span>
                           </div>
                         </td>
-                        <td className="ax-table__td">
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           <div className="cd-actions" role="group" aria-label={`${mod.stateLabel} ${mod.categoryLabel} actions`}>
                             <Link
                               to={mod.routes.dashboard}

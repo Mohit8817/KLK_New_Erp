@@ -710,8 +710,8 @@ export function MainPortalTableTemplate({
         // Fallback below
       }
     }
-    if (rawStr.includes(',')) {
-      return rawStr.split(',').map((x) => x.trim()).filter(Boolean);
+    if (/[,;\r\n]/.test(rawStr)) {
+      return rawStr.split(/[,;\r\n]+/).map((x) => x.trim()).filter(Boolean);
     }
     return [rawStr];
   };
