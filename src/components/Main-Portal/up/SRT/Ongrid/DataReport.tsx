@@ -20,28 +20,31 @@ interface ReportRowDef {
   countKey: string;
   kwKey: string;
   statusKey: string;
+  isSection?: boolean;
+  isSubRow?: boolean;
 }
 
 const REPORT_ROWS: ReportRowDef[] = [
-  { label: 'Total Sites', countKey: 'site_count', kwKey: 'sum_sites', statusKey: 'total-sites' },
-  { label: 'Material Supply Done', countKey: 'supply_done', kwKey: 'supply_kw_done', statusKey: 'supplied' },
-  { label: 'Material Supply Pending', countKey: 'supply_not_done', kwKey: 'supply_kw_pending', statusKey: 'not-supplied' },
-  { label: 'Installation Done', countKey: 'installation_done', kwKey: 'installation_kw_done', statusKey: 'installation-done' },
-  { label: 'Installation Pending', countKey: 'installation_not_done', kwKey: 'installation_kw_pending', statusKey: 'installation-not-done' },
-  { label: 'Site With Smart Meter', countKey: 'site_with_smart_meter', kwKey: 'site_with_smart_meter_kw', statusKey: 'already-smart-meter-install' },
-  { label: 'Site Without Smart Meter', countKey: 'site_without_smart_meter', kwKey: 'site_without_smart_meter_kw', statusKey: 'site-without-smart-meter' },
-  { label: 'Smart Meter Installed', countKey: 'meter_install', kwKey: 'meter_install_kw', statusKey: 'smart-meter-install' },
-  { label: 'Smart Meter Pending', countKey: 'meter_not_install', kwKey: 'meter_not_install_kw', statusKey: 'smart-meter-pending' },
-  { label: 'Smart Meter Configured', countKey: 'site_configure', kwKey: 'site_configure_kw', statusKey: 'smart-meter-install-and-configure' },
-  { label: 'Smart Meter Configuration Pending', countKey: 'site_not_configure', kwKey: 'site_not_configure_kw', statusKey: 'smart-meter-install-and-configuration-pending' },
-  { label: 'Normal Meter Installed', countKey: 'site_normal_meter_install', kwKey: 'site_normal_meter_install_kw', statusKey: 'normal-meter-install' },
-  { label: 'Normal Meter Pending', countKey: 'site_normal_meter_pending', kwKey: 'site_normal_meter_pending_kw', statusKey: 'normal-meter-pending' },
-  { label: 'Billing Completed at District Level', countKey: 'meter_slip_done', kwKey: 'meter_slip_done_kw', statusKey: 'billing-completed-at-district-level' },
-  { label: 'Billing Pending at District Level', countKey: 'meter_slip_not_done', kwKey: 'meter_slip_not_done_kw', statusKey: 'billing-pending-at-district-level' },
-  { label: 'Smart Meter Billing Completed', countKey: 'meter_slip_done_smart', kwKey: 'meter_slip_done_smart_kw', statusKey: 'smart-meter-billing-completed-at-district-level' },
-  { label: 'Smart Meter Billing Pending', countKey: 'smart_meter_slip_pending', kwKey: 'normal_meter_slip_pending_kw', statusKey: 'smart-meter-billing-pending-at-district-level' },
-  { label: 'Normal Meter Billing Completed', countKey: 'meter_slip_done_normal', kwKey: 'meter_slip_done_normal_kw', statusKey: 'normal-meter-billing-completed-at-district-level' },
-  { label: 'Normal Meter Billing Pending', countKey: 'normal_meter_slip_pending', kwKey: 'normal_meter_slip_pending_kw', statusKey: 'normal-meter-billing-pending-at-district-level' },
+  { label: 'TOTAL ORDER RECEIVED FROM UPNEDA', countKey: 'site_count', kwKey: 'sum_sites', statusKey: 'total-sites' },
+  { label: 'SUPPLY OF MATERIAL TO SITE (COMPLETE SET)', countKey: 'supply_done', kwKey: 'supply_kw_done', statusKey: 'supplied' },
+  { label: 'PENDING SUPPLY', countKey: 'supply_not_done', kwKey: 'supply_kw_pending', statusKey: 'not-supplied' },
+  { label: 'TOTAL SITES INSTALLED BY KLK', countKey: 'installation_done', kwKey: 'installation_kw_done', statusKey: 'installation-done' },
+  { label: 'PENDING INSTALLATION VS ORDER', countKey: 'installation_not_done', kwKey: 'installation_kw_pending', statusKey: 'installation-not-done' },
+  { label: 'SITES WITH SMART METER', countKey: 'site_with_smart_meter', kwKey: 'site_with_smart_meter_kw', statusKey: 'already-smart-meter-install' },
+  { label: 'SITES WITHOUT SMART METER - NORMAL METER', countKey: 'site_without_smart_meter', kwKey: 'site_without_smart_meter_kw', statusKey: 'site-without-smart-meter' },
+  { label: 'SITES WERE SMART METER ARE INSTALLED', countKey: 'meter_install', kwKey: 'meter_install_kw', statusKey: 'smart-meter-install' },
+  { label: 'SITES WERE SMART METER IS PENDING TO BE INSTALLED', countKey: 'meter_not_install', kwKey: 'meter_not_install_kw', statusKey: 'smart-meter-pending' },
+  { label: 'SITES WHERE SMART METER IS INSTALLED & CONFIGURED', countKey: 'site_configure', kwKey: 'site_configure_kw', statusKey: 'smart-meter-install-and-configure' },
+  { label: 'SITES WHERE SMART METER IS INSTALLED BUT CONFIGURATION PENDING', countKey: 'site_not_configure', kwKey: 'site_not_configure_kw', statusKey: 'smart-meter-install-and-configuration-pending' },
+  { label: 'SITES WHERE NORMAL METER ARE INSTALLED', countKey: 'site_normal_meter_install', kwKey: 'site_normal_meter_install_kw', statusKey: 'normal-meter-install' },
+  { label: 'SITES WHERE NORMAL METER INSTALLATION IS PENDING', countKey: 'site_normal_meter_pending', kwKey: 'site_normal_meter_pending_kw', statusKey: 'normal-meter-pending' },
+  { label: 'BILLING', countKey: '', kwKey: '', statusKey: 'billing-section', isSection: true },
+  { label: 'BILLING COMPLETED AT DISTRICT LEVEL', countKey: 'meter_slip_done', kwKey: 'meter_slip_done_kw', statusKey: 'billing-completed-at-district-level' },
+  { label: 'SMART METER CASE', countKey: 'meter_slip_done_smart', kwKey: 'meter_slip_done_smart_kw', statusKey: 'smart-meter-billing-completed-at-district-level', isSubRow: true },
+  { label: 'NON SMART / NORMAL METER CASE', countKey: 'meter_slip_done_normal', kwKey: 'meter_slip_done_normal_kw', statusKey: 'normal-meter-billing-completed-at-district-level', isSubRow: true },
+  { label: 'BILLING PENDING AT DISTRICT LEVEL', countKey: 'meter_slip_not_done', kwKey: 'meter_slip_not_done_kw', statusKey: 'billing-pending-at-district-level' },
+  { label: 'SMART METER CASE', countKey: 'smart_meter_slip_pending', kwKey: 'smart_meter_slip_pending_kw', statusKey: 'smart-meter-billing-pending-at-district-level', isSubRow: true },
+  { label: 'NON SMART / NORMAL METER CASE', countKey: 'normal_meter_slip_pending', kwKey: 'normal_meter_slip_pending_kw', statusKey: 'normal-meter-billing-pending-at-district-level', isSubRow: true },
 ];
 
 const num = (v: unknown) => {
@@ -137,15 +140,17 @@ export default function MainPortalPage() {
 
   const exportRows = useMemo<ExportRow[]>(
     () =>
-      filteredRows.map((row) => ({
-        label: row.label,
-        p12_sites: num(v12[row.countKey]),
-        p12_kwp: num(v12[row.kwKey]).toFixed(2),
-        p3_sites: num(v3[row.countKey]),
-        p3_kwp: num(v3[row.kwKey]).toFixed(2),
-        total_sites: num(total[row.countKey]),
-        total_kwp: num(total[row.kwKey]).toFixed(2),
-      })),
+      filteredRows
+        .filter((r) => !r.isSection)
+        .map((row) => ({
+          label: row.isSubRow ? `  ${row.label}` : row.label,
+          p12_sites: num(v12[row.countKey]),
+          p12_kwp: num(v12[row.kwKey]).toFixed(2),
+          p3_sites: num(v3[row.countKey]),
+          p3_kwp: num(v3[row.kwKey]).toFixed(2),
+          total_sites: num(total[row.countKey]),
+          total_kwp: num(total[row.kwKey]).toFixed(2),
+        })),
     [filteredRows, total, v12, v3]
   );
 
@@ -255,31 +260,56 @@ export default function MainPortalPage() {
                   </td>
                 </tr>
               ) : (
-                filteredRows.map((row) => (
-                  <tr key={row.statusKey} className="ax-table__row">
-                    <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-                      {row.label}
-                    </td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
-                      {num(v12[row.countKey])}
-                    </td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
-                      {num(v12[row.kwKey]).toFixed(2)}
-                    </td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
-                      {num(v3[row.countKey])}
-                    </td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
-                      {num(v3[row.kwKey]).toFixed(2)}
-                    </td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
-                      {num(total[row.countKey])}
-                    </td>
-                    <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
-                      {num(total[row.kwKey]).toFixed(2)}
-                    </td>
-                  </tr>
-                ))
+                filteredRows.map((row) =>
+                  row.isSection ? (
+                    <tr key={row.statusKey} style={{ background: 'var(--ax-surface-subtle, #f8fafc)' }}>
+                      <td
+                        colSpan={7}
+                        className="ax-table__td"
+                        style={{
+                          fontWeight: 800,
+                          letterSpacing: '0.04em',
+                          color: 'var(--ax-text-strong)',
+                          borderTop: '1px solid var(--ax-border, #e2e8f0)',
+                          borderBottom: '1px solid var(--ax-border, #e2e8f0)',
+                        }}
+                      >
+                        {row.label}
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr key={row.statusKey} className="ax-table__row">
+                      <td
+                        className="ax-table__td"
+                        style={{
+                          fontWeight: row.isSubRow ? 500 : 700,
+                          color: 'var(--ax-text-strong)',
+                          paddingLeft: row.isSubRow ? 32 : 14,
+                        }}
+                      >
+                        {row.label}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
+                        {num(v12[row.countKey])}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
+                        {num(v12[row.kwKey]).toFixed(2)}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
+                        {num(v3[row.countKey])}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
+                        {num(v3[row.kwKey]).toFixed(2)}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
+                        {num(total[row.countKey])}
+                      </td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
+                        {num(total[row.kwKey]).toFixed(2)}
+                      </td>
+                    </tr>
+                  )
+                )
               )}
             </tbody>
           </table>

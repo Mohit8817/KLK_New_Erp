@@ -351,7 +351,7 @@ const UP_OFFGRID_FILTER_COLUMNS: MainPortalColumnConfig[] = [
 
 const UP_POWERPACK_COLUMNS: MainPortalColumnConfig[] = [
   { key: 'state', header: 'State', keys: ['state'] },
-  { key: 'serial_num', header: 'Unique Id', keys: ['serial_num', 'id'], kind: 'accent' },
+  { key: 'u_id', header: 'Unique Id', keys: ['u_id', 'serial_num', 'id'], kind: 'accent' },
   { key: 'order_no', header: 'Work Order', keys: ['order_no'], kind: 'monospace' },
   { key: 'empanelled_agency', header: 'Empanelled Agency', keys: ['empanelled_agency'] },
   { key: 'beneficiary_name', header: 'Beneficiary Name', keys: ['beneficiary_name'], kind: 'strong' },

@@ -143,36 +143,153 @@ export default function MainPortalPage() {
         </div>
 
         <div className="ax-table-wrap">
-          <table className="ax-table">
+          <table
+            className="ax-table"
+            style={{
+              borderCollapse: 'collapse',
+              width: '100%',
+              minWidth: 820,
+            }}
+          >
             <thead>
               <tr>
-                <th>DATE OF ORDER</th>
+                <th
+                  style={{
+                    textAlign: 'center',
+                    verticalAlign: 'middle',
+                    border: '1px solid var(--ax-border, #e2e8f0)',
+                    fontWeight: 700,
+                    padding: '10px 12px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  DATE OF REPORT
+                </th>
+                <th
+                  colSpan={KC_GROUPS.length}
+                  style={{
+                    textAlign: 'center',
+                    verticalAlign: 'middle',
+                    border: '1px solid var(--ax-border, #e2e8f0)',
+                    fontWeight: 700,
+                    padding: '10px 12px',
+                  }}
+                >
+                  Kusum C
+                </th>
+                <th
+                  style={{
+                    textAlign: 'center',
+                    verticalAlign: 'middle',
+                    border: '1px solid var(--ax-border, #e2e8f0)',
+                    fontWeight: 700,
+                    padding: '10px 12px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {todayLabel}
+                </th>
+              </tr>
+              <tr>
+                <th
+                  rowSpan={2}
+                  style={{
+                    textAlign: 'center',
+                    verticalAlign: 'middle',
+                    border: '1px solid var(--ax-border, #e2e8f0)',
+                    fontWeight: 700,
+                    padding: '10px 12px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  DATE OF ORDER
+                </th>
+                <th
+                  colSpan={KC_GROUPS.length}
+                  style={{
+                    textAlign: 'center',
+                    verticalAlign: 'middle',
+                    border: '1px solid var(--ax-border, #e2e8f0)',
+                    fontWeight: 700,
+                    padding: '10px 12px',
+                  }}
+                >
+                  PHASE 3
+                </th>
+                <th
+                  rowSpan={2}
+                  style={{
+                    textAlign: 'center',
+                    verticalAlign: 'middle',
+                    border: '1px solid var(--ax-border, #e2e8f0)',
+                    fontWeight: 700,
+                    padding: '10px 12px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  TOTAL
+                </th>
+              </tr>
+              <tr>
                 {KC_GROUPS.map((g) => (
-                  <th key={g.key} style={{ textAlign: 'right' }}>
+                  <th
+                    key={g.key}
+                    style={{
+                      textAlign: 'center',
+                      verticalAlign: 'middle',
+                      border: '1px solid var(--ax-border, #e2e8f0)',
+                      fontWeight: 700,
+                      padding: '8px 12px',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
                     <div>{g.label}</div>
-                    <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>{g.orderDate}</div>
+                    <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--ax-text-muted, #64748b)', marginTop: 2 }}>
+                      {g.orderDate}
+                    </div>
                   </th>
                 ))}
-                <th style={{ textAlign: 'right' }}>TOTAL</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: 32 }}>
+                  <td
+                    colSpan={KC_GROUPS.length + 2}
+                    style={{
+                      textAlign: 'center',
+                      padding: 32,
+                      border: '1px solid var(--ax-border, #e2e8f0)',
+                    }}
+                  >
                     Loading Phase 3 KC Report…
                   </td>
                 </tr>
               ) : (
                 METRIC_ROWS.map((row) => (
                   <tr key={row.key}>
-                    <td><strong>{row.label}</strong></td>
+                    <td style={{ border: '1px solid var(--ax-border, #e2e8f0)', padding: '10px 12px' }}>
+                      <strong>{row.label}</strong>
+                    </td>
                     {KC_GROUPS.map((g) => (
-                      <td key={g.key} style={{ textAlign: 'right' }}>
+                      <td
+                        key={g.key}
+                        style={{
+                          textAlign: 'center',
+                          border: '1px solid var(--ax-border, #e2e8f0)',
+                          padding: '10px 12px',
+                        }}
+                      >
                         {num(kcMap[g.key]?.[row.key])}
                       </td>
                     ))}
-                    <td style={{ textAlign: 'right' }}>
+                    <td
+                      style={{
+                        textAlign: 'center',
+                        border: '1px solid var(--ax-border, #e2e8f0)',
+                        padding: '10px 12px',
+                      }}
+                    >
                       <strong>{num(totalMetrics[row.key])}</strong>
                     </td>
                   </tr>
