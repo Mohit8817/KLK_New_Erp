@@ -1329,7 +1329,7 @@ export function MainPortalTableTemplate({
                                 title="View AMC"
                                 onClick={() =>
                                   navigate(
-                                    `/main-portal/jammu/srt-70mw/view-amc?id=${encodeURIComponent(String(rowId))}`
+                                    `/main-portal/jammu/srt-70mw/view-amc?id=${encodeURIComponent(String(rowId))}&name=${encodeURIComponent(String(row.site_name || row.site_code || ''))}`
                                   )
                                 }
                               />
