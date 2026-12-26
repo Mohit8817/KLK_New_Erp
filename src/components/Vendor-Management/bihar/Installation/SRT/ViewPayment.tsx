@@ -400,10 +400,11 @@ interface StatusMeta {
   tone: BadgeTone;
 }
 
-// Verify inst_pay*_status mapping against backend response
+// 0 = Pending, 1 = Paid, 2 = Partially
 const PAY_STATUS: Record<number, StatusMeta> = {
   0: { label: 'Pending', tone: 'warning' },
-  1: { label: 'Complete', tone: 'success' },
+  1: { label: 'Paid', tone: 'success' },
+  2: { label: 'Partially', tone: 'info' },
 };
 
 const num = (v: unknown) => {
@@ -1015,7 +1016,8 @@ export function BiharSRTInstallationViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="All">All Statuses</option>
-              <option value="1">Complete</option>
+              <option value="1">Paid</option>
+              <option value="2">Partially</option>
               <option value="0">Pending</option>
             </select>
           </div>

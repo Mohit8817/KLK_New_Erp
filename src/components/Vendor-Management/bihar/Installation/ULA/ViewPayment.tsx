@@ -608,8 +608,8 @@ export function BiharULAInstallationViewPayment() {
         const paid = paidFromList || Number(item.pay_amount ?? item.payment_amount ?? 0);
         const bal = Math.max(0, total - paid);
 
-        // Status is derived from actual paid amount vs claim amount
-        const pStatus = total > 0 && paid >= total ? 2 : paid > 0 ? 1 : 0;
+        // Status is derived from actual paid amount vs claim amount: 0 = Pending, 1 = Paid, 2 = Partially
+        const pStatus = total > 0 && paid >= total ? 1 : paid > 0 ? 2 : 0;
 
         // ── Sites / beneficiaries ──
         const siteList: any[] = Array.isArray(item.sites) ? item.sites : [];
@@ -665,7 +665,7 @@ export function BiharULAInstallationViewPayment() {
           balance_amount: bal,
           pay_date: item.pay_date || item.payment_date || lastPay?.date || lastPay?.created_at || '',
           pay_remarks: item.pay_remarks || item.payment_remarks || allRemarks,
-          status: pStatus === 2 ? 'Complete' : pStatus === 1 ? 'Partially' : 'Pending',
+          status: pStatus === 1 ? 'Paid' : pStatus === 2 ? 'Partially' : 'Pending',
           pay_status: pStatus,
         };
       });
@@ -806,8 +806,8 @@ export function BiharULAInstallationViewPayment() {
     let pending = 0;
 
     payments.forEach((p) => {
-      if (p.pay_status === 2) complete++;
-      else if (p.pay_status === 1) partially++;
+      if (p.pay_status === 1) complete++;
+      else if (p.pay_status === 2) partially++;
       else pending++;
     });
 
@@ -921,7 +921,7 @@ export function BiharULAInstallationViewPayment() {
     const curPaid = Number(disbursePayment.pay_amount || 0);
     const totalAmt = Number(disbursePayment.amount || 0);
     const newPaid = curPaid + amt;
-    const newStatus = newPaid >= totalAmt ? 2 : 1;
+    const newStatus = newPaid >= totalAmt ? 1 : 2;
 
     try {
       setSubmittingDisburse(true);
@@ -1147,8 +1147,8 @@ export function BiharULAInstallationViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="All">All Statuses</option>
-              <option value="2">Complete</option>
-              <option value="1">Partially</option>
+              <option value="1">Paid</option>
+              <option value="2">Partially</option>
               <option value="0">Pending</option>
             </select>
           </div>
@@ -1298,11 +1298,11 @@ export function BiharULAInstallationViewPayment() {
                         {row.pay_remarks || '-'}
                       </td>
                       <td className="ax-table__td">
-                        {pStatus === 2 ? (
+                        {pStatus === 1 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Complete
+                            Paid
                           </span>
-                        ) : pStatus === 1 ? (
+                        ) : pStatus === 2 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
                             Partially
                           </span>
@@ -1313,7 +1313,7 @@ export function BiharULAInstallationViewPayment() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {pStatus === 2 || balAmt <= 0 ? (
+                        {pStatus === 1 || balAmt <= 0 ? (
                           <button
                             type="button"
                             disabled

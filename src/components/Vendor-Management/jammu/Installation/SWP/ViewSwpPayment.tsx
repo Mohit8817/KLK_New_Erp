@@ -579,7 +579,7 @@ export function ViewSwpPayment() {
       balanceAmount: p.balanceAmount,
       payDate: p.payDate,
       payRemarks: p.payRemarks,
-      payStatus: p.payStatus === 1 ? 'Complete' : p.payStatus === 2 ? 'Partially' : 'Pending',
+      payStatus: p.payStatus === 1 ? 'Paid' : p.payStatus === 2 ? 'Partially' : 'Pending',
     }));
   }, [filteredPayments]);
 
@@ -774,7 +774,7 @@ export function ViewSwpPayment() {
               style={{ width: '100%', padding: '6px 10px', fontSize: 12, borderRadius: 6, border: '1px solid #cbd5e1' }}
             >
               <option value="all">All Status</option>
-              <option value="1">Complete (1)</option>
+              <option value="1">Paid (1)</option>
               <option value="2">Partially (2)</option>
               <option value="0">Pending (0)</option>
             </select>
@@ -1006,7 +1006,7 @@ export function ViewSwpPayment() {
                             }`,
                           }}
                         >
-                          {isComplete ? 'Complete' : isPartial ? 'Partially' : 'Pending'}
+                          {isComplete ? 'Paid' : isPartial ? 'Partially' : 'Pending'}
                         </span>
                       </td>
 

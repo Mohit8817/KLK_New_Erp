@@ -817,7 +817,7 @@ export function GoaSRTInstallationViewPayment() {
               ? r.inst_pay2_status
               : r.inst_pay3_status
           );
-          return s === 1 ? 'Complete' : 'Pending';
+          return s === 1 ? 'Paid' : s === 2 ? 'Partially' : 'Pending';
         },
       },
     ],
@@ -1097,7 +1097,8 @@ export function GoaSRTInstallationViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="All">All Statuses</option>
-              <option value="1">Complete / Done</option>
+              <option value="1">Paid</option>
+              <option value="2">Partially</option>
               <option value="0">Pending</option>
             </select>
           </div>
@@ -1247,13 +1248,14 @@ export function GoaSRTInstallationViewPayment() {
               ) : (
                 pagination.paged.map((row: any, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const isDone = Number(
+                  const rowPayStatus = Number(
                     activeTab === 'pay70'
                       ? row.inst_pay1_status
                       : activeTab === 'pay15_1'
                       ? row.inst_pay2_status
                       : row.inst_pay3_status
-                  ) === 1;
+                  );
+                  const isDone = rowPayStatus === 1;
 
                   const claimAmt = Number(row.inst_claim_amount || 0);
                   const payAmt = Number(
@@ -1304,9 +1306,13 @@ export function GoaSRTInstallationViewPayment() {
                         {remark || '—'}
                       </td>
                       <td className="ax-table__td">
-                        {isDone ? (
+                        {rowPayStatus === 1 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700, background: 'rgba(22, 163, 74, 0.1)', color: '#16a34a', borderRadius: 6 }}>
-                            Complete
+                            Paid
+                          </span>
+                        ) : rowPayStatus === 2 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700, background: 'rgba(14, 165, 233, 0.12)', color: '#0284c7', borderRadius: 6 }}>
+                            Partially
                           </span>
                         ) : (
                           <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700, background: 'rgba(217, 119, 6, 0.1)', color: '#d97706', borderRadius: 6 }}>
