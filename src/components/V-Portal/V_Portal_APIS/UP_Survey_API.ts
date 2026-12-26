@@ -48,15 +48,23 @@ export const UP_SURVEY_API = {
   },
 
   SRT: {
-    STORE_SURVEY: `${BASE_URL}/up/srt-surveys/create`,
-    VIEW_SURVEYS: `${BASE_URL}/up/srt-surveys/view`,
-    DISTRICTS: `${BASE_URL}/up/srt/districts`,
+    // 1. Districts (only Gorakhpur)
+    DISTRICTS: `${BASE_URL}/up/srt/survey/district`,
+    // 2. Blocks (?district=Gorakhpur)
     BLOCKS: (district: string) =>
-      `${BASE_URL}/up/srt/blocks?district=${encodeURIComponent(district)}`,
+      `${BASE_URL}/up/srt/survey/blocks?district=${encodeURIComponent(district)}`,
+    // 3. Panchayats (?district=Gorakhpur&block=Bansgaon)
     PANCHAYATS: (district: string, block: string) =>
-      `${BASE_URL}/up/srt/panchayats?district=${encodeURIComponent(district)}&block=${encodeURIComponent(block)}`,
-    VILLAGES: (district: string, block: string, panchayat: string) =>
-      `${BASE_URL}/up/srt/villages?district=${encodeURIComponent(district)}&block=${encodeURIComponent(block)}&panchayat=${encodeURIComponent(panchayat)}`,
+      `${BASE_URL}/up/srt/survey/panchayat?district=${encodeURIComponent(district)}&block=${encodeURIComponent(block)}`,
+    // 4. Survey list
+    VIEW_SURVEYS: `${BASE_URL}/up/srt/survey/view`,
+    // 5. Add survey (POST multipart/form-data)
+    STORE_SURVEY: `${BASE_URL}/up/srt/survey/store`,
+    // 6. Fetch survey for edit (?id=21)
+    EDIT_SURVEY: (id: number | string) =>
+      `${BASE_URL}/up/srt/survey/edit?id=${encodeURIComponent(id)}`,
+    // 7. Update survey (POST multipart/form-data)
+    UPDATE_SURVEY: `${BASE_URL}/up/srt/survey/update`,
   },
 };
 

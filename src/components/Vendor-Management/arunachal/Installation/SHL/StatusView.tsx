@@ -1032,13 +1032,12 @@ export function ArunachalStatusView() {
                 <th className="ax-table__th" style={{ minWidth: 140 }}>Remarks</th>
                 <th className="ax-table__th">Verify Status</th>
                 <th className="ax-table__th">Claim Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center', width: 90 }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={22} style={{ textAlign: 'center', padding: '48px 24px' }}>
+                  <td colSpan={21} style={{ textAlign: 'center', padding: '48px 24px' }}>
                     <span className="ax-spinner" />
                     <p style={{ marginTop: 8, fontSize: '13px', color: 'var(--ax-text-muted)' }}>
                       Fetching {currentStatusMeta.label} records from server...
@@ -1049,7 +1048,7 @@ export function ArunachalStatusView() {
 
               {!loading && filteredLights.length === 0 && (
                 <tr>
-                  <td colSpan={22} style={{ padding: 0 }}>
+                  <td colSpan={21} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No Light Records Found"
                       message={
@@ -1137,53 +1136,6 @@ export function ArunachalStatusView() {
                       </td>
                       <td className="ax-table__td">
                         <ClaimBadge status={cStatus} />
-                      </td>
-
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isVerifyApproved ? (
-                          <span
-                            className="ax-badge ax-badge--soft"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '5px 11px',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              color: 'var(--ax-text-muted, #64748b)',
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              borderRadius: 6,
-                              cursor: 'not-allowed',
-                              userSelect: 'none',
-                            }}
-                            title="Installation Verified & Approved. Actions are locked."
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              style={{ width: 13, height: 13, color: '#64748b' }}
-                              aria-hidden="true"
-                            >
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            <span>Locked</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--sm"
-                            style={{ padding: '4px 10px', fontSize: '12px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 600 }}
-                            onClick={() => navigate(`/vendor-management/arunachal/shl/verify`)}
-                          >
-                            Review
-                          </button>
-                        )}
                       </td>
                     </tr>
                   );

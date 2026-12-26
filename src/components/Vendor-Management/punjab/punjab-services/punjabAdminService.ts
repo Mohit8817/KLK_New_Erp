@@ -66,11 +66,19 @@ export function resolvePunjabMediaUrl(path?: string | null): string {
 
 export type PunjabDashboardStatus =
   | 'total'
+  | 'total-light'
+  | 'assign-light'
+  | 'not-assign-light'
   | 'complete'
+  | 'installed-light'
   | 'pending'
+  | 'not-installed-light'
   | 'verify-pending'
+  | 'verify-pending-light'
   | 'verify-approved'
+  | 'verify-light'
   | 'verify-reject'
+  | 'verify-reject-light'
   | 'claim-applicable'
   | 'claim-raised'
   | 'claim-approved'
@@ -1537,30 +1545,69 @@ class PunjabAdminService {
   }
 
   // ── 14. GET /view-dashboard/{status}/{volume} ──
+  private resolveDashboardStatusSlug(status?: string): string {
+    const raw = String(status ?? '').trim().toLowerCase();
+    const map: Record<string, string> = {
+      total: 'total-light',
+      complete: 'installed-light',
+      pending: 'not-installed-light',
+      'verify-approved': 'verify-light',
+      'verify-pending': 'verify-pending-light',
+      'verify-reject': 'verify-reject-light',
+    };
+    return map[raw] || raw || 'total-light';
+  }
+
+  private extractLightsList(json: any): LightVerificationItem[] {
+    if (!json) return [];
+    const dataObj = json.data && !Array.isArray(json.data) ? json.data : {};
+    const directCandidates = [
+      dataObj.totallight?.data,
+      json.totallight?.data,
+      dataObj.totallight,
+      json.totallight,
+      json.ssl?.data,
+      dataObj.ssl?.data,
+      json.ssl,
+      dataObj.ssl,
+      json.shl?.data,
+      dataObj.shl?.data,
+      json.shl,
+      dataObj.shl,
+      json.lights?.data,
+      dataObj.lights?.data,
+      json.lights,
+      dataObj.lights,
+      json.installations?.data,
+      dataObj.installations?.data,
+      json.installations,
+      dataObj.installations,
+      json.data?.data,
+      json.data,
+      json,
+    ];
+    for (const c of directCandidates) {
+      if (Array.isArray(c)) return c;
+    }
+    // Fallback: any Laravel paginator object `{ current_page, data: [...] }` inside `dataObj`
+    for (const val of Object.values(dataObj)) {
+      if (val && typeof val === 'object' && !Array.isArray(val) && Array.isArray((val as any).data)) {
+        return (val as any).data;
+      }
+    }
+    return [];
+  }
+
   async getViewDashboard(status?: string, volume?: string | number): Promise<LightVerificationItem[]> {
     try {
+      const apiStatus = this.resolveDashboardStatusSlug(status);
       const res = await this.safeFetchJson<any>(
-        PUNJAB_ADMIN_SSL_API.VIEW_DASHBOARD(status, volume),
+        PUNJAB_ADMIN_SSL_API.VIEW_DASHBOARD(apiStatus, volume),
         [],
         { method: 'GET' }
       );
       if (res.ok && res.data) {
-        const json = res.data;
-        const dataObj = json.data || {};
-        const list =
-          json.ssl ||
-          dataObj.ssl ||
-          json.shl ||
-          dataObj.shl ||
-          json.lights ||
-          dataObj.lights ||
-          json.installations ||
-          dataObj.installations ||
-          (Array.isArray(json.data) ? json.data : null) ||
-          (Array.isArray(dataObj) ? dataObj : null) ||
-          (Array.isArray(json) ? json : null) ||
-          [];
-        return Array.isArray(list) ? list : [];
+        return this.extractLightsList(res.data);
       }
     } catch (e) {
       console.warn('[PunjabAdminService] Failed to load dashboard lights for status:', status, e);

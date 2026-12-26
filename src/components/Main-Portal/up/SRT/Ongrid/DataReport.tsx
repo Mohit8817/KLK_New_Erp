@@ -82,6 +82,10 @@ const PAGE_CSS = `
   .ongrid-report-page .ax-table-grouped tbody td:last-child {
     border-right: none;
   }
+  .ongrid-report-page .ongrid-total-col {
+    background-color: #e0f2fe !important;
+    color: #0f172a !important;
+  }
 `;
 
 interface ExportRow {
@@ -230,7 +234,7 @@ export default function MainPortalPage() {
                 <th style={{ textAlign: 'left' }}>KLK VENTURES PRIVATE LIMITED</th>
                 <th colSpan={2} style={{ textAlign: 'center' }}>PHASE 1 2</th>
                 <th colSpan={2} style={{ textAlign: 'center' }}>PHASE 3</th>
-                <th colSpan={2} style={{ textAlign: 'center' }}>TOTAL</th>
+                <th colSpan={2} className="ongrid-total-col" style={{ textAlign: 'center' }}>TOTAL</th>
               </tr>
               <tr>
                 <th aria-label="Metric" />
@@ -238,8 +242,8 @@ export default function MainPortalPage() {
                 <th style={{ textAlign: 'right' }}>KWP</th>
                 <th style={{ textAlign: 'right' }}>SITES</th>
                 <th style={{ textAlign: 'right' }}>KWP</th>
-                <th style={{ textAlign: 'right' }}>SITES</th>
-                <th style={{ textAlign: 'right' }}>KWP</th>
+                <th className="ongrid-total-col" style={{ textAlign: 'right' }}>SITES</th>
+                <th className="ongrid-total-col" style={{ textAlign: 'right' }}>KWP</th>
               </tr>
             </thead>
             <tbody>
@@ -301,10 +305,10 @@ export default function MainPortalPage() {
                       <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>
                         {num(v3[row.kwKey]).toFixed(2)}
                       </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
+                      <td className="ax-table__td ax-table__td--num ax-num ongrid-total-col" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
                         {num(total[row.countKey])}
                       </td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
+                      <td className="ax-table__td ax-table__td--num ax-num ongrid-total-col" style={{ textAlign: 'right', fontWeight: 700, color: '#2559bf' }}>
                         {num(total[row.kwKey]).toFixed(2)}
                       </td>
                     </tr>

@@ -1094,11 +1094,11 @@ export function StateOverview() {
         </div>
 
         {/* 3 · ANALYTICS */}
-        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Sites by scheme chart">
+        <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="Total installation sites chart">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Analytics</span>
-              <h2 className="ax-card__title">Sites by Scheme</h2>
+              <h2 className="ax-card__title">Total Installation Sites</h2>
               <p className="ax-card__subtitle">Installations across solar schemes in {config.name}, highest first</p>
             </div>
             <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontSize: 11, borderRadius: 6 }}>
@@ -1117,12 +1117,7 @@ export function StateOverview() {
                 fill: { opacity: 0.55 },
                 stroke: { show: true, width: 1, colors: [cv('--ax-accent')] },
                 plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '58%', dataLabels: { position: 'top' } } },
-                dataLabels: {
-                  enabled: true,
-                  textAnchor: 'start',
-                  offsetX: 8,
-                  style: { fontSize: '12px', fontWeight: 700, colors: [cv('--ax-text-strong')] },
-                },
+                dataLabels: { enabled: false },
                 grid: {
                   strokeDashArray: 4,
                   xaxis: { lines: { show: true } },

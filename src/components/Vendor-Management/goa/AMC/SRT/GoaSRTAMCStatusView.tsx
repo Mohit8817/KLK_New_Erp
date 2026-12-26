@@ -1051,41 +1051,6 @@ export function GoaSRTAMCStatusView() {
                       <td className="ax-table__td">
                         <VerifyBadge value={vStatus} raw={row.amcverify_status ?? row.verify_status} />
                       </td>
-
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isVerifyApproved ? (
-                          <span
-                            className="ax-badge ax-badge--soft"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '5px 11px',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              color: 'var(--ax-text-muted, #64748b)',
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              borderRadius: 6,
-                              cursor: 'not-allowed',
-                              userSelect: 'none',
-                            }}
-                            title="AMC Verified & Approved. Actions are locked."
-                          >
-                            {I_LOCKED}
-                            <span>Locked</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--sm"
-                            style={{ padding: '4px 10px', fontSize: '12px' }}
-                            onClick={() => navigate(`/vendor-management/goa/srt/amc/verify?site_id=${siteId}`)}
-                          >
-                            Audit
-                          </button>
-                        )}
-                      </td>
                     </tr>
                   );
                 })}

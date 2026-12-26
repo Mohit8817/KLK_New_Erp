@@ -377,6 +377,9 @@ export interface UpSslCompletedDetailsResponse {
    ───────────────────────────────────────────────────────────── */
 export interface UpSrtSurveyRecord {
   id: number | string;
+  state?: string;
+  company_id?: number | string;
+  created_by?: number | string;
   survey_date?: string;
   district?: string;
   block?: string;
@@ -384,31 +387,50 @@ export interface UpSrtSurveyRecord {
   village?: string;
   ward_no?: string;
   address?: string;
-  beneficiary?: string;
-  phone?: string;
+  latitude?: string | number;
+  longitude?: string | number;
+  beneficiary_name?: string;
+  phone_no?: string;
   email?: string;
-  aadhaar_no?: string;
+  aadhaar_number?: string;
   pan_no?: string;
   ca_no?: string;
-  sanctioned_load?: string;
-  load_demand?: string;
-  consumption?: string;
-  quotation?: string;
+  sanctioned_load?: string | number;
+  load_demand?: string | number;
+  consumption?: string | number;
+  quotation?: string | number;
+  sq_ft?: string | number;
+  bank_name?: string;
+  account_holder_name?: string;
+  account_no?: string;
+  ifsc_code?: string;
+  remark?: string;
+  adhar_card_photo?: string;
+  adhar_card_photo_url?: string;
+  pan_card_photo?: string;
+  pan_card_photo_url?: string;
+  electricity_bill_photo?: string;
+  electricity_bill_photo_url?: string;
+  bank_passbook_photo?: string;
+  bank_passbook_photo_url?: string;
+  rooftop_photo?: string;
+  rooftop_photo_url?: string;
+  verifier?: { id: number; name: string } | null;
+  verification?: string | number;
+  verify_status?: string | number;
+  verify_by?: string;
+  // Legacy fallback fields
+  beneficiary?: string;
+  phone?: string;
+  aadhaar_no?: string;
   area_sqft?: string;
   bank?: string;
   account_holder?: string;
-  account_no?: string;
   ifsc?: string;
-  latitude?: string;
-  longitude?: string;
   aadhaar_photo?: string;
   pan_photo?: string;
   electricity_bill?: string;
   bank_passbook?: string;
-  rooftop_photo?: string;
-  remark?: string;
-  verification?: string;
-  verify_by?: string;
   [key: string]: any;
 }
 
@@ -729,7 +751,7 @@ export const upSurveyService = {
   },
 
   /* ============================================================
-     UP SRT Survey
+     UP SRT Survey (VendorUpSrtSurveyController - 7 Methods)
      ============================================================ */
 
   async getSrtDistricts(): Promise<string[]> {
@@ -752,13 +774,6 @@ export const upSurveyService = {
     return extractStringList(res, ['panchayats', 'panchyats', 'panchayat', 'panchyat']);
   },
 
-  async getSrtVillages(district: string, block: string, panchayat: string): Promise<string[]> {
-    if (!district || !block || !panchayat) return [];
-    const res = await apiRequest(UP_SURVEY_API.SRT.VILLAGES(district, block, panchayat));
-    if (!res.status) return [];
-    return extractStringList(res, ['villages', 'village']);
-  },
-
   async storeSrtSurvey(
     formData: FormData
   ): Promise<{ status: boolean; message: string; errors?: Record<string, string[]> }> {
@@ -769,7 +784,36 @@ export const upSurveyService = {
     });
     return {
       status: !!res.status,
-      message: res.message || (res.status ? 'SRT Survey saved successfully!' : 'Failed to save SRT survey.'),
+      message: res.message || (res.status ? 'UP SRT Survey saved successfully.' : 'Failed to save SRT survey.'),
+      errors: res.errors,
+    };
+  },
+
+  async getSrtSurveyForEdit(
+    id: number | string
+  ): Promise<{ status: boolean; message?: string; survey: UpSrtSurveyRecord | null; districts: string[] }> {
+    const res = await apiRequest(UP_SURVEY_API.SRT.EDIT_SURVEY(id));
+    if (res.status && res.data) {
+      const survey = (res.data as any).survey ?? null;
+      const rawDists = (res.data as any).districts;
+      const districts = Array.isArray(rawDists) ? rawDists.map((d: any) => String(d ?? '').trim()).filter(Boolean) : [];
+      return { status: true, message: res.message, survey, districts };
+    }
+    return { status: false, message: res.message || 'Survey not found.', survey: null, districts: [] };
+  },
+
+  async updateSrtSurvey(
+    formData: FormData
+  ): Promise<{ status: boolean; message: string; data?: UpSrtSurveyRecord; errors?: Record<string, string[]> }> {
+    const res = await apiRequest(UP_SURVEY_API.SRT.UPDATE_SURVEY, {
+      method: 'POST',
+      body: formData,
+      isMultipart: true,
+    });
+    return {
+      status: !!res.status,
+      message: res.message || (res.status ? 'UP SRT Survey updated successfully.' : 'Failed to update SRT survey.'),
+      data: res.data,
       errors: res.errors,
     };
   },

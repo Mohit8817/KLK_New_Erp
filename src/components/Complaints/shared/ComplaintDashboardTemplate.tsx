@@ -546,7 +546,6 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
 
   const chartH = useChartHeight(320, 260);
   const donutH = useChartHeight(230, 210);
-  const gaugeH = useChartHeight(210, 190);
 
   useEffect(() => {
     setSelectedDistrict('All');
@@ -871,19 +870,6 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
     { label: '4. Rejected / Escalated', v: stats.rejected, of: stats.total, color: 'var(--ax-viz-red)' },
   ];
 
-  const quickActions = [
-    { label: 'Add Complaint', icon: I_PLUS, onClick: () => navigate(config.routes.add) },
-    { label: 'View Register', icon: I_LIST, onClick: () => navigate(config.routes.view) },
-    ...(config.routes.viewAll
-      ? [{ label: 'View All SSL', icon: I_MODULES, onClick: () => navigate(config.routes.viewAll!) }]
-      : []),
-    { label: 'Open Tickets', icon: I_ALERT, onClick: () => setStatusFilter('open') },
-    { label: 'Assigned Tickets', icon: I_ASSIGN, onClick: () => setStatusFilter('assigned') },
-    { label: 'Resolved Tickets', icon: I_DONE, onClick: () => setStatusFilter('approved') },
-    { label: 'Rejected Tickets', icon: I_X, onClick: () => setStatusFilter('rejected') },
-    { label: 'All Portals', icon: I_PIN, onClick: () => navigate('/complaint-dashboard') },
-  ];
-
   // Export columns for District Summary & Register
   const districtCols: ExportColumn<DistrictSummaryRow>[] = [
     { header: 'District', accessor: 'district' },
@@ -1163,93 +1149,6 @@ export function ComplaintDashboardTemplate({ config }: ComplaintDashboardTemplat
           sub={districtSummaryRows.slice(0, 3).map((d) => d.district).join(', ') || 'Geographic spread'}
           onClick={() => navigate(config.routes.view)}
         />
-
-        {/* 5. Gauge (4 col) + Quick Operations Hub (8 col) */}
-        <section className="ax-card ax-col--4" role="region" aria-label="Resolution Rate Gauge">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Resolution Health</span>
-              <h2 className="ax-card__title">Complaint Resolution Rate</h2>
-              <p className="ax-card__subtitle">Share of complaints approved &amp; closed</p>
-            </div>
-          </div>
-          <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            <div className="ax-gauge">
-              <div className="ax-gauge__chart">
-                <Suspense fallback={<div className="ax-skeleton" style={{ height: gaugeH }} />}>
-                  <ApexChart
-                    key={`gauge-${gaugeH}-${pctApproved}`}
-                    type="radialBar"
-                    height={gaugeH}
-                    legend="none"
-                    ariaLabel="Complaint resolution percentage"
-                    series={[pctApproved]}
-                    apex={{
-                      colors: [LIGHT_GREEN],
-                      plotOptions: {
-                        radialBar: {
-                          hollow: { size: '64%' },
-                          track: { background: 'var(--ax-fill-hover)' },
-                          dataLabels: {
-                            name: { show: true, fontSize: '12px', color: 'var(--ax-text-muted)', offsetY: -6 },
-                            value: {
-                              show: true,
-                              fontSize: '24px',
-                              fontWeight: 700,
-                              color: 'var(--ax-text-strong)',
-                              offsetY: 4,
-                              formatter: (val: number) => `${val}%`,
-                            },
-                          },
-                        },
-                      },
-                      labels: ['Resolved'],
-                    }}
-                  />
-                </Suspense>
-              </div>
-              <div className="ax-gauge__rows">
-                <div className="ax-gauge__row">
-                  <span className="ax-gauge__row-label">Approved (1)</span>
-                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-emerald)' }}>{dash(stats.approved)}</span>
-                </div>
-                <div className="ax-gauge__row">
-                  <span className="ax-gauge__row-label">Pending (0)</span>
-                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-amber)' }}>{dash(stats.pending)}</span>
-                </div>
-                <div className="ax-gauge__row">
-                  <span className="ax-gauge__row-label">Rejected (2)</span>
-                  <span className="ax-gauge__row-value" style={{ color: 'var(--ax-viz-red)' }}>{dash(stats.rejected)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="ax-card ax-col--8" role="region" aria-label="Complaint Quick Operations">
-          <div className="ax-card__header">
-            <div className="ax-card__titles">
-              <span className="ax-card__eyebrow">Quick Shortcuts</span>
-              <h2 className="ax-card__title">Complaint Operations Hub</h2>
-              <p className="ax-card__subtitle">Direct navigation across registration, vendor assignment, closer approval, and ticket registers</p>
-            </div>
-          </div>
-          <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            <div className="ax-quicktiles">
-              {quickActions.map((qa) => (
-                <button
-                  key={qa.label}
-                  type="button"
-                  className="ax-quicktiles__tile"
-                  onClick={qa.onClick}
-                >
-                  <span className="ax-quicktiles__icon">{qa.icon}</span>
-                  <span className="ax-quicktiles__label">{qa.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
 
         {/* 6. Charts Row 1: District Wise Line Chart (8 col) + Status Split Donut (4 col) */}
         <section className="ax-card ax-card--chart ax-col--8" role="region" aria-label="District wise complaints">
