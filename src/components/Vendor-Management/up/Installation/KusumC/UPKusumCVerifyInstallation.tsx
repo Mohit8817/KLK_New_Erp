@@ -561,7 +561,7 @@ export function UPKusumCVerifyInstallation() {
         open={Boolean(actionSite)}
         onClose={() => setActionSite(null)}
         title="Verify Kusum-C Installation"
-        subtitle={actionSite ? `Applicant: ${actionSite.f_farmer_name || actionSite.farmer_name} (Site #${actionSite.id})` : ''}
+        subtitle={actionSite ? `Applicant: ${actionSite.f_farmer_name || actionSite.farmer_name} (Site)` : ''}
         maxWidth={500}
       >
         <form onSubmit={handleVerifySubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -607,7 +607,7 @@ export function UPKusumCVerifyInstallation() {
         open={Boolean(detailSite)}
         onClose={closeDetailsModal}
         title="Kusum-C Site Installation Details"
-        subtitle={detailSite ? `Site #${detailSite.id} • ${detailSite.f_farmer_name || detailSite.farmer_name || ''}` : ''}
+        subtitle={detailSite ? `Site • ${detailSite.f_farmer_name || detailSite.farmer_name || ''}` : ''}
         maxWidth={920}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={closeDetailsModal}>
@@ -728,7 +728,7 @@ export function UPKusumCVerifyInstallation() {
                 Vendor, Hardware & Installation Details
               </h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Vendor Name</span><b>{detailSite.vendor_name || DASH} {detailSite.vendor_id ? `(#${detailSite.vendor_id})` : ''}</b></div>
+                <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Vendor Name</span><b>{detailSite.vendor_name || DASH} {detailSite.vendor_id ? `` : ''}</b></div>
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Assign Date</span><b>{fmtDate(detailSite.inst_assign_date)}</b></div>
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Deadline Date</span><b>{fmtDate(detailSite.inst_deadline)}</b></div>
                 <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Installation Date</span><b>{fmtDate(detailSite.inst_date)}</b></div>

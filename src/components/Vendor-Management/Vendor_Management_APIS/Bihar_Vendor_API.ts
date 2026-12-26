@@ -272,6 +272,8 @@ export const BIHAR_ADMIN_API = {
     ],
     VIEW_CLAIM: buildCandidateUrls('/admin/bihar/ula/installation/view-claim'),
     UPDATE_CLAIM_STATUS: buildCandidateUrls('/admin/bihar/ula/installation/update-claim-status'),
+    DOWNLOAD_CLAIM_PDF: (id: string | number) =>
+      buildCandidateUrls(`/bihar/ula-installation-claim-pdf?id=${encodeURIComponent(id)}`),
     PAYMENT_VIEW: buildCandidateUrls('/admin/bihar/ula/installation/payment-view'),
     PAYMENT_UPDATE_STATUS: buildCandidateUrls('/admin/bihar/ula/installation/payment-update-status'),
     DASHBOARD: buildCandidateUrls('/admin/bihar/ula/installation/dashboard'),

@@ -5,11 +5,11 @@
  * - V-Portal: <VPortalSidebar /> (src/components/V-Portal/VPortalSidebar.tsx)
  * - Main ERP: <MainErpSidebar /> (src/components/shell/MainErpSidebar.tsx)
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useAuth } from '../../context/AuthContext';
-import { isVendorUser } from '../../services/authService';
+import { getUserAvatarUrl, isVendorUser } from '../../services/authService';
 import { DLESidebar } from '../DLE/DLESidebar';
 import { VPortalSidebar } from '../V-Portal/VPortalSidebar';
 import { VendorManagementSidebar } from '../Vendor-Management/VendorManagementSidebar';
@@ -27,6 +27,12 @@ export function Sidebar({
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const avatarUrl = getUserAvatarUrl(user);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
   const [filter, setFilter] = useState('');
   const rootRef = useRef<HTMLElement>(null);
   useFocusTrap(rootRef, drawerOpen, '.ax-sidebar__filter');
@@ -232,22 +238,40 @@ export function Sidebar({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, overflow: 'hidden' }}>
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: '50%',
-              background: 'var(--ax-accent)',
-              color: '#fff',
-              display: 'grid',
-              placeItems: 'center',
-              fontWeight: 700,
-              fontSize: '13px',
-              flexShrink: 0,
-            }}
-          >
-            {user?.name ? user.name[0].toUpperCase() : 'U'}
-          </div>
+          {avatarUrl && !avatarFailed ? (
+            <img
+              src={avatarUrl}
+              alt={user?.name || 'User'}
+              width={32}
+              height={32}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                objectFit: 'cover',
+                flexShrink: 0,
+                border: '1px solid var(--ax-border)',
+              }}
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                background: 'var(--ax-accent)',
+                color: '#fff',
+                display: 'grid',
+                placeItems: 'center',
+                fontWeight: 700,
+                fontSize: '13px',
+                flexShrink: 0,
+              }}
+            >
+              {user?.name ? user.name[0].toUpperCase() : 'U'}
+            </div>
+          )}
           <div className="ax-sidebar__user-meta" style={{ minWidth: 0, overflow: 'hidden' }}>
             <div
               style={{

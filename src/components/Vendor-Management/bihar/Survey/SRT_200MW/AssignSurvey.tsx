@@ -493,7 +493,7 @@ export function AssignBiharSRT200MWSurvey() {
           setVendors(
             list.map((v: any) => ({
               id: v.id || v.vendor_id,
-              name: v.name || v.vendor_name || `Vendor #${v.id}`,
+              name: v.name || v.vendor_name || 'Vendor',
             }))
           );
         } else {
@@ -554,7 +554,7 @@ export function AssignBiharSRT200MWSurvey() {
             }
             return {
               id: item.id ?? item.site_id ?? i + 1,
-              site_name: item.site_name || item.name || item.site || `Site #${item.id || i + 1}`,
+              site_name: item.site_name || item.name || item.site || `Site`,
               ca_no: item.ca_no || item.consumer_no || '-',
               department: item.department || item.dept_name || 'Energy / Discom',
               address: item.address || item.location || `${item.site_name || 'Site'}, ${district}`,
@@ -820,7 +820,7 @@ export function AssignBiharSRT200MWSurvey() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {editId ? `Edit Bihar SRT 200MW Survey #${editId}` : 'Assign Bihar SRT200MW Survey'}
+                {editId ? `Edit Bihar SRT 200MW Survey` : 'Assign Bihar SRT200MW Survey'}
               </h2>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -641,7 +641,7 @@ export function UPRescoSurveyStatusView() {
       { header: 'Department', accessor: (r) => r.dept_name || r.department || DASH },
       { header: 'Location', accessor: (r) => r.site_address || r.location || DASH },
       { header: 'CA No.', accessor: (r) => r.ca_no || DASH },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.survey_vendor ? `Vendor #${r.survey_vendor}` : DASH) },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.survey_vendor ? 'Vendor' : DASH) },
       { header: 'Agency Contact', accessor: (r) => r.agency_contact_person_name || r.agency_person_name || DASH },
       { header: 'Contact No.', accessor: (r) => r.agency_contact_number || r.agency_person_contact || DASH },
       { header: 'Nodal Person', accessor: (r) => r.nodal_person || DASH },
@@ -735,7 +735,7 @@ export function UPRescoSurveyStatusView() {
       {/* ── Page Head ── */}
       <PageHead
         title={`UP Resco Survey: ${currentStatusMeta.label}`}
-        subtitle={`${currentStatusMeta.desc} · Showing records for ${activeDistrict ? `District: ${activeDistrict}` : activeVendor ? `Vendor #${activeVendor}` : 'All Uttar Pradesh Districts'}`}
+        subtitle={`${currentStatusMeta.desc} · Showing records for ${activeDistrict ? `District: ${activeDistrict}` : activeVendor ? 'Vendor' : 'All Uttar Pradesh Districts'}`}
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
@@ -780,9 +780,9 @@ export function UPRescoSurveyStatusView() {
 
         <KpiCard
           tone="cyan"
-          label="Selected Territory"
-          value={activeDistrict || (activeVendor ? `Vendor #${activeVendor}` : 'All Districts')}
-          sub={activeDistrict ? 'Single district filter active' : `${districtOptions.length} districts recorded`}
+          label="Districts Covered"
+          value={activeDistrict || (activeVendor ? 'Vendor' : 'All Districts')}
+          sub={activeDistrict ? `Filtered: ${activeDistrict}` : `${districtOptions.length} total districts`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
@@ -827,7 +827,7 @@ export function UPRescoSurveyStatusView() {
             <p className="ax-card__subtitle">
               <span className="ax-num">{filteredSites.length}</span> of <span className="ax-num">{sites.length}</span> sites
               {' '}· Status: <b>{currentStatusMeta.label}</b>
-              {activeDistrict ? ` · District: ${activeDistrict}` : activeVendor ? ` · Vendor #${activeVendor}` : ' · All Districts'}
+              {activeDistrict ? ` · District: ${activeDistrict}` : activeVendor ? ` · Vendor` : ' · All Districts'}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -1000,7 +1000,7 @@ export function UPRescoSurveyStatusView() {
                       </td>
                       <td className="ax-table__td" style={monoCell}>{row.ca_no || DASH}</td>
                       <td className="ax-table__td">
-                        {row.vendor_name || row.vendors?.name || (row.survey_vendor ? `Vendor #${row.survey_vendor}` : DASH)}
+                        {row.vendor_name || row.vendors?.name || (row.survey_vendor ? 'Vendor' : DASH)}
                       </td>
                       <td className="ax-table__td">{row.agency_contact_person_name || row.agency_person_name || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.agency_contact_number || row.agency_person_contact || DASH}</td>

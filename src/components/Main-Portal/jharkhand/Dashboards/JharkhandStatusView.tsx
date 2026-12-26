@@ -563,7 +563,7 @@ export default function JharkhandStatusView() {
         row={viewRow}
         loading={viewLoading}
         title={`${schemeTitle} — Record Details`}
-        subtitle={viewRow?.id ? `Record #${viewRow.id}` : ''}
+        subtitle={viewRow?.id ? `Record` : ''}
         onClose={() => setViewRow(null)}
         onPreviewImage={(url, title) => setLightbox({ url, title })}
       />

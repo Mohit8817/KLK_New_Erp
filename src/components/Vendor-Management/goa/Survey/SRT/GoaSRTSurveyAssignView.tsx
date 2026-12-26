@@ -530,7 +530,7 @@ export function GoaSRTSurveyAssignView() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter((row) => {
-      const vName = (row.vendors?.name || (row.vendor ? `Vendor #${row.vendor}` : '')).toLowerCase();
+      const vName = (row.vendors?.name || (row.vendor ? 'Vendor' : '')).toLowerCase();
       const dist = (row.district || '').toLowerCase();
       const state = (row.state || '').toLowerCase();
       const remarks = (row.remarks || '').toLowerCase();
@@ -553,7 +553,7 @@ export function GoaSRTSurveyAssignView() {
   const exportCols: ExportColumn<GoaSurveyAssignRecord>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: any, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Vendor', accessor: (r: any) => r.vendors?.name || (r.vendor ? `Vendor #${r.vendor}` : '—') },
+      { header: 'Vendor', accessor: (r: any) => r.vendors?.name || (r.vendor ? 'Vendor' : '—') },
       { header: 'Assign Date', accessor: (r: any) => fmtDate(r.created_at || r.assign_date) },
       { header: 'State', accessor: (r: any) => r.state?.toUpperCase() || 'GOA' },
       { header: 'District', accessor: (r: any) => r.district || '—' },
@@ -876,11 +876,11 @@ export function GoaSRTSurveyAssignView() {
               ) : (
                 pagination.paged.map((row: any, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendors?.name || (row.vendor ? `Vendor #${row.vendor}` : '—');
+                  const vendorName = row.vendors?.name || (row.vendor ? 'Vendor' : '—');
                   const formattedSites = formatSiteNames(row.site_name);
                   const siteList: any[] = Array.isArray(row.sites) ? row.sites : [];
                   const siteNamesArr: string[] = siteList.length > 0
-                    ? siteList.map((s: any) => s.site_name || `Site #${s.id}`).filter(Boolean)
+                    ? siteList.map((s: any) => s.site_name || `Site`).filter(Boolean)
                     : (row.site_name ? String(row.site_name).split(',').map((s: string) => s.trim().replace(/[\[\]"]/g, '')).filter(Boolean) : []);
                   
                   const displaySiteNames = siteNamesArr.slice(0, 2).join(', ');
@@ -1048,8 +1048,8 @@ export function GoaSRTSurveyAssignView() {
       <Modal
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
-        title={`Assigned Survey Sites: ${selectedAssignForSites?.vendors?.name || (selectedAssignForSites?.vendor ? `Vendor #${selectedAssignForSites?.vendor}` : 'Surveyor')}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district || 'Goa'} • Sites: ${selectedAssignForSites?.sitecount || 1}`}
+        title={`Assigned Survey Sites: ${selectedAssignForSites?.vendors?.name || (selectedAssignForSites?.vendor ? 'Vendor' : 'Surveyor')}`}
+        subtitle={`District: ${selectedAssignForSites?.district || 'Goa'} • Sites: ${selectedAssignForSites?.sitecount || 1}`}
         maxWidth={780}
         footer={
           <button
@@ -1072,7 +1072,7 @@ export function GoaSRTSurveyAssignView() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Surveyor Vendor</span>
-                <strong style={{ fontSize: 13 }}>{selectedAssignForSites.vendors?.name || (selectedAssignForSites.vendor ? `Vendor #${selectedAssignForSites.vendor}` : 'N/A')}</strong>
+                <strong style={{ fontSize: 13 }}>{selectedAssignForSites.vendors?.name || (selectedAssignForSites.vendor ? 'Vendor' : 'N/A')}</strong>
               </div>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Assigned Date</span>

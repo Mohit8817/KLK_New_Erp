@@ -375,7 +375,7 @@ export function UPComplaintOffgridAdd() {
       ]}
       viewLink="/v/complaint/up/offgrid-view-complaint"
       eyebrow="Offgrid Solar Power"
-      formTitle={isEdit ? `Edit UP Offgrid Complaint${complaintCode ? ` #${complaintCode}` : ''}` : 'Add UP Offgrid Complaint'}
+      formTitle={isEdit ? `Edit UP Offgrid Complaint` : 'Add UP Offgrid Complaint'}
       formSubtitle={isEdit ? 'Update complaint details and save changes.' : 'Enter beneficiary location, equipment details, and problem description across 3 sections.'}
       sections={SECTIONS}
       onSubmit={handleSubmit}

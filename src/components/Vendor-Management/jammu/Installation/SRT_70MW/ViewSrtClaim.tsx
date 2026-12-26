@@ -200,7 +200,7 @@ export function ViewSrtClaim() {
       { header: 'Sr. No.', accessor: ((_r: ClaimRequestItem, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : 'JAMMU') },
       { header: 'District', accessor: (r) => r.district || DASH },
-      { header: 'Site Name', accessor: (r) => r.site_name || `Site #${r.id}` },
+      { header: 'Site Name', accessor: (r) => r.site_name || `Site` },
       { header: 'Claim Raised Date', accessor: (r) => fmtDate(r.inst_claim_date || r.created_at) },
       { header: 'Claim Invoice', accessor: (r) => r.inst_claim_invoice || r.invoice || DASH },
       { header: 'Claim Amount', accessor: (r) => r.inst_claim_amount },
@@ -353,13 +353,13 @@ export function ViewSrtClaim() {
                       <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : 'JAMMU'}</td>
                       <td className="ax-table__td">{row.district || DASH}</td>
                       <td className="ax-table__td">
-                        <span className="ax-badge ax-badge--soft ax-badge--info">{row.site_name || `Site #${row.id}`}</span>
+                        <span className="ax-badge ax-badge--soft ax-badge--info">{row.site_name || `Site`}</span>
                       </td>
                       <td className="ax-table__td">{fmtDate(row.inst_claim_date || row.created_at)}</td>
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           url={invoicePath ? resolveJammuMediaUrl(invoicePath) : null}
-                          alt={`Claim #${row.id} Invoice`}
+                          alt={`Claim Invoice`}
                           onClick={(url, title) => setLightbox({ url, title })}
                         />
                       </td>
@@ -446,7 +446,7 @@ export function ViewSrtClaim() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify Jammu SRT 70MW Claim Request"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} • ${actionClaim.site_name || 'Rooftop Site'} • Amount: ${fmtCurrency(actionClaim.inst_claim_amount)}` : ''}
+        subtitle={actionClaim ? `${actionClaim.site_name || 'Rooftop Site'} • Amount: ${fmtCurrency(actionClaim.inst_claim_amount)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -492,7 +492,7 @@ export function ViewSrtClaim() {
         open={Boolean(docTarget)}
         onClose={() => setDocTarget(null)}
         title="Verify Jammu SRT 70MW Documents"
-        subtitle={docTarget ? `Claim #${docTarget.id} • ${docTarget.site_name || 'Rooftop Site'} • District: ${docTarget.district || DASH}` : ''}
+        subtitle={docTarget ? `${docTarget.site_name || 'Rooftop Site'} • District: ${docTarget.district || DASH}` : ''}
         maxWidth={460}
       >
         <form onSubmit={handleVerifyDoc} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

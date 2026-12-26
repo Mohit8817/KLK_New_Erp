@@ -460,7 +460,7 @@ export function BiharSSLInstallationAssignLight() {
         if (!mounted) return;
         const list = res?.vendors || res?.data?.vendors || res?.data || (Array.isArray(res) ? res : []);
         if (Array.isArray(list)) {
-          setVendorList(list.map((v: any) => ({ id: v.id || v.vendor_id, name: v.name || v.vendor_name || `Vendor #${v.id}` })));
+          setVendorList(list.map((v: any) => ({ id: v.id || v.vendor_id, name: v.name || v.vendor_name || 'Vendor' })));
         }
       })
       .catch((err) => console.warn('Failed to fetch SSL vendors:', err))
@@ -675,7 +675,7 @@ export function BiharSSLInstallationAssignLight() {
         setSuccessMsg(
           res?.message ||
             (isEditMode
-              ? `Assigned Installation #${editId} Updated Successfully!`
+              ? `Assigned Installation Updated Successfully!`
               : `Successfully assigned ${lightCount} SSL lights for ${panchayat}, ${selectedBlock}, ${selectedDistrict}! Work order dispatched.`)
         );
         setTimeout(() => {
@@ -849,7 +849,7 @@ export function BiharSSLInstallationAssignLight() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditMode ? `Edit Assigned Installation #${editId}` : 'Assign Bihar SSL Installation Sites'}
+                {isEditMode ? `Edit Assigned Installation` : 'Assign Bihar SSL Installation Sites'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: isAcceptedLocked ? '#2563eb' : '#ef4444', margin: '4px 0 0' }}>
                 {isAcceptedLocked

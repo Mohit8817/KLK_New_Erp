@@ -510,11 +510,11 @@ export function ViewAssignInstallation() {
     setSuccessMsg('');
     try {
       const res = await assamAdminService.approveAssign(id);
-      setSuccessMsg(res.message || `Assignment #${id} approved successfully!`);
+      setSuccessMsg(res.message || `Assignment approved successfully!`);
       setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
     } catch (err: any) {
-      console.error(`Approval failed for #${id}:`, err);
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+      console.error(`Approval failed for:`, err);
+      setErrorMsg(err?.message || `Failed to approve assignment.`);
     } finally {
       setApprovingId(null);
     }
@@ -553,7 +553,7 @@ export function ViewAssignInstallation() {
   const exportCols: ExportColumn<AssignRecord>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: AssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Vendor', accessor: (r: AssignRecord) => r.vendors?.name || `Vendor #${r.vendor}` },
+      { header: 'Vendor', accessor: (r: AssignRecord) => r.vendors?.name || 'Vendor' },
       { header: 'Assign Date', accessor: (r: AssignRecord) => fmtDate(r.created_at) },
       { header: 'State', accessor: (r: AssignRecord) => r.state?.toUpperCase() || 'ASSAM' },
       { header: 'District', accessor: (r: AssignRecord) => r.district || '—' },
@@ -898,7 +898,7 @@ export function ViewAssignInstallation() {
               ) : (
                 pagination.paged.map((row: AssignRecord, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendors?.name || `Vendor #${row.vendor}`;
+                  const vendorName = row.vendors?.name || 'Vendor';
                   const farmerNames = (row.site_details || [])
                     .map((s: any) => s.farmer_name)
                     .filter(Boolean)
@@ -1156,8 +1156,8 @@ export function ViewAssignInstallation() {
       <Modal
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
-        title={`Assigned Sites: ${selectedAssignForSites?.vendors?.name || `Vendor #${selectedAssignForSites?.vendor}`}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.site_count || (selectedAssignForSites?.site_details ? selectedAssignForSites.site_details.length : 0)} Site(s)`}
+        title={`Assigned Sites: ${selectedAssignForSites?.vendors?.name || 'Vendor'}`}
+        subtitle={`District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.site_count || (selectedAssignForSites?.site_details ? selectedAssignForSites.site_details.length : 0)} Site(s)`}
         maxWidth={780}
         footer={
           <button

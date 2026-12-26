@@ -137,7 +137,7 @@ export function UPSSL18WViewClaim() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpSsl18wClaimRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.vendor_id ? `Vendor #${r.vendor_id}` : DASH) },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.vendor_id ? 'Vendor' : DASH) },
       { header: 'Claim Date', accessor: (r) => fmtDate(r.date || r.created_at) },
       { header: 'Light Count', accessor: (r) => getLightCount(r) },
       { header: 'Claim Amount', accessor: (r) => r.amount },
@@ -283,7 +283,7 @@ export function UPSSL18WViewClaim() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{(row.state || 'UP').toUpperCase()}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || row.vendors?.name || (row.vendor_id ? `Vendor #${row.vendor_id}` : DASH)}
+                        {row.vendor_name || row.vendors?.name || (row.vendor_id ? 'Vendor' : DASH)}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.date || row.created_at)}</td>
                       <td className="ax-table__td">
@@ -292,7 +292,7 @@ export function UPSSL18WViewClaim() {
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           url={invoicePath ? resolveUpMediaUrl(invoicePath, 'ssl18w') : null}
-                          alt={`Claim #${row.id} Invoice`}
+                          alt={`Claim Invoice`}
                           onClick={(url, title) => setLightbox({ url, title })}
                         />
                       </td>
@@ -354,7 +354,7 @@ export function UPSSL18WViewClaim() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify UP SSL-18W Claim Request"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} • Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
+        subtitle={actionClaim ? `Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

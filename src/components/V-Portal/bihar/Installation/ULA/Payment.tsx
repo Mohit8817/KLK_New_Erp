@@ -254,6 +254,51 @@ const footerStyle = {
 } as const;
 const centerCell = { textAlign: 'center', padding: 24 } as const;
 
+function InvoiceThumb({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  const isPdf = /\.pdf(\?|#|$)/i.test(url);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [url]);
+
+  if (!url) return <span>—</span>;
+
+  const boxStyle = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 44,
+    height: 44,
+    padding: 0,
+    border: '1px solid var(--ax-border, #cbd5e1)',
+    borderRadius: 6,
+    background: 'var(--ax-surface-subtle, #f8fafc)',
+    overflow: 'hidden',
+    verticalAlign: 'middle',
+    textDecoration: 'none',
+    color: '#ef4444',
+    fontSize: 10,
+    fontWeight: 700,
+  } as const;
+
+  return (
+    <a href={url} target="_blank" rel="noreferrer" title="View Invoice" aria-label="View Invoice" style={boxStyle}>
+      {isPdf || failed ? (
+        <span>{isPdf ? 'PDF' : 'DOC'}</span>
+      ) : (
+        <img
+          src={url}
+          alt="Invoice"
+          loading="lazy"
+          onError={() => setFailed(true)}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
+      )}
+    </a>
+  );
+}
+
 export function Bihar_Installation_ULA_Payment() {
   const [loading, setLoading] = useState(true);
   const [claims, setClaims] = useState<PaymentClaimItem[]>([]);
@@ -599,15 +644,9 @@ export function Bihar_Installation_ULA_Payment() {
                           {getSiteCount(c)} Sites
                         </button>
                       </td>
-                      {/* Invoice -> relative path, needs full media URL */}
+                      {/* Invoice -> small image thumbnail box */}
                       <td className="ax-table__td">
-                        {invoiceUrl ? (
-                          <a href={invoiceUrl} target="_blank" rel="noreferrer" className="ax-btn ax-btn--ghost ax-btn--sm">
-                            View Inv
-                          </a>
-                        ) : (
-                          '—'
-                        )}
+                        {invoiceUrl ? <InvoiceThumb url={invoiceUrl} /> : '—'}
                       </td>
                       <td className="ax-table__td ax-num" style={{ fontWeight: 'var(--ax-weight-medium)' }}>{inr(c.amount)}</td>
                       <td className="ax-table__td" style={{ maxWidth: 200, whiteSpace: 'normal', fontSize: 'var(--ax-text-xs)' }}>

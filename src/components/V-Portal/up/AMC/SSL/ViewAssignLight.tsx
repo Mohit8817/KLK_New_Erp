@@ -116,7 +116,7 @@ export function UP_AMC_SSL_ViewAssignLight() {
           return (
             <DocThumb
               url={fileUrl}
-              alt={`Document #${r.id}`}
+              alt={`Document`}
               onPreview={ctx.openPreview}
               size={36}
             />
@@ -229,7 +229,7 @@ export function UP_AMC_SSL_ViewAssignLight() {
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Assignment ID', value: `#${r.id}` },
+    { label: 'Assignment ID', value: `` },
     { label: 'Project', value: 'SSL (Solar Street Light)' },
     { label: 'State', value: r.state ? String(r.state).toUpperCase() : 'UP' },
     { label: 'District', value: cleanText(r.district) },
@@ -273,7 +273,7 @@ export function UP_AMC_SSL_ViewAssignLight() {
       columns={columns}
       searchFields={searchFields}
       detailEyebrow="Assigned SSL Light Details"
-      detailTitle={(r: any) => `SSL AMC Assignment #${r.id} (${cleanText(r.district, 'UP')})`}
+      detailTitle={(r: any) => `SSL AMC Assignment (${cleanText(r.district, 'UP')})`}
       detailFields={detailFields}
       exportName="up_ssl_assigned_lights"
       exportTitle="UP SSL Assigned AMC Lights"

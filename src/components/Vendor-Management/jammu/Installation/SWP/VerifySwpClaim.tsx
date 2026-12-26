@@ -394,7 +394,7 @@ export function VerifySwpClaim() {
       const mapped: JammuSwpClaimRecord[] = rawList.map((c: any) => ({
         id: c.id,
         vendorId: c.vendor_id || c.vendor?.id,
-        vendorName: c.vendor_name || c.vendor?.name || c.vendor || (c.vendor_id ? `Vendor #${c.vendor_id}` : '—'),
+        vendorName: c.vendor_name || c.vendor?.name || c.vendor || (c.vendor_id ? 'Vendor' : '—'),
         date: c.date || c.claim_date || c.created_at || '—',
         sites: Array.isArray(c.sites) ? c.sites : [],
         invoice: c.invoice || c.file || c.claim_invoice ? resolveJammuSwpMediaUrl(c.invoice || c.file || c.claim_invoice) : undefined,
@@ -794,7 +794,7 @@ export function VerifySwpClaim() {
                             {/\.(jpe?g|png|webp|gif|svg)$/i.test(row.invoice) ? (
                               <button
                                 type="button"
-                                onClick={() => setLightbox({ url: row.invoice!, title: `Claim #${row.id} Invoice` })}
+                                onClick={() => setLightbox({ url: row.invoice!, title: `Claim Invoice` })}
                                 style={{
                                   border: '1px solid #cbd5e1',
                                   borderRadius: 6,
@@ -947,7 +947,7 @@ export function VerifySwpClaim() {
           }
         }}
         title="Verify Claim Status"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} · ${actionClaim.vendorName} · ${fmtCurrency(actionClaim.amount)}` : undefined}
+        subtitle={actionClaim ? `${actionClaim.vendorName} · ${fmtCurrency(actionClaim.amount)}` : undefined}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
@@ -1034,7 +1034,7 @@ export function VerifySwpClaim() {
       <Modal
         open={Boolean(viewSitesClaim)}
         onClose={() => setViewSitesClaim(null)}
-        title={`Claim #${viewSitesClaim?.id} Associated Sites`}
+        title={`Claim Associated Sites`}
         subtitle={`Vendor: ${viewSitesClaim?.vendorName} · ${viewSitesClaim?.sites.length || 0} Sites`}
         maxWidth={620}
       >
@@ -1052,7 +1052,7 @@ export function VerifySwpClaim() {
                 <tr key={s.id || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={{ padding: '8px 12px', fontWeight: 600 }}>{i + 1}</td>
                   <td style={{ padding: '8px 12px', fontFamily: 'monospace' }}>#{s.id}</td>
-                  <td style={{ padding: '8px 12px', fontWeight: 600 }}>{s.farmer_name || s.f_farmer_name || `Farmer #${s.id}`}</td>
+                  <td style={{ padding: '8px 12px', fontWeight: 600 }}>{s.farmer_name || s.f_farmer_name || `Farmer`}</td>
                 </tr>
               ))}
             </tbody>

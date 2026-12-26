@@ -282,7 +282,7 @@ export function UPSSL18WAssignInstallation() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title={isEditing ? `Edit UP SSL-18W Assignment #${editId}` : 'Assign UP SSL-18W Installation Sites'}
+        title={isEditing ? `Edit UP SSL-18W Assignment` : 'Assign UP SSL-18W Installation Sites'}
         subtitle="The field labels marked with * are required input fields."
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -314,7 +314,7 @@ export function UPSSL18WAssignInstallation() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditing ? `Edit UP SSL-18W Installation Data (#${editId})` : 'Add Assign UP SSL-18W Installation Data'}
+                {isEditing ? `Edit UP SSL-18W Installation Data` : 'Add Assign UP SSL-18W Installation Data'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
                 The field labels marked with * are required input fields.

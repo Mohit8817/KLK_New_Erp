@@ -774,7 +774,7 @@ export function ClaimRequests() {
         onClose={() => setTargetClaim(null)}
         labelledBy="ksrt-expense-verify-title"
         title="Verify Expense Claim"
-        subtitle={targetClaim ? `Vendor: ${txt(targetClaim.vendor_name)} · Claim ID: #${targetClaim.id}` : undefined}
+        subtitle={targetClaim ? `Vendor: ${txt(targetClaim.vendor_name)}` : undefined}
         maxWidth={580}
         footer={
           <>
@@ -1012,7 +1012,7 @@ export function ClaimRequests() {
         title="Payment Details"
         subtitle={
           paymentModalClaim
-            ? `Vendor: ${txt(paymentModalClaim.vendor_name)} · Site: ${txt(paymentModalClaim.site_name)} (Claim #${paymentModalClaim.id})`
+            ? `Vendor: ${txt(paymentModalClaim.vendor_name)} · Site: ${txt(paymentModalClaim.site_name)} (Claim)`
             : undefined
         }
         maxWidth={720}

@@ -3563,7 +3563,7 @@ export function MainPortalStatusViewTemplate({ config: propConfig }: { config?: 
       <Modal
         open={Boolean(viewRow)}
         onClose={() => setViewRow(null)}
-        title={`Record Details ${viewRow?.id ? `#${viewRow.id}` : ''}`}
+        title="Record Details"
         subtitle={
           viewRow
             ? String(

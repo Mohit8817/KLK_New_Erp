@@ -235,7 +235,7 @@ export function UPRescoViewCreatedBills() {
       { header: 'S.No.', accessor: ((_r: UpRescoBillRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'Bill ID', accessor: 'id' },
       { header: 'Site ID', accessor: 'resco_id' },
-      { header: 'Site Name', accessor: (r) => r.resco?.site_name || `Site #${r.resco_id}` },
+      { header: 'Site Name', accessor: (r) => r.resco?.site_name || `Site` },
       { header: 'Department', accessor: (r) => r.resco?.dept_name || DASH },
       { header: 'District', accessor: (r) => r.resco?.district || DASH },
       { header: 'CA No', accessor: (r) => r.resco?.ca_no || DASH },
@@ -370,7 +370,7 @@ export function UPRescoViewCreatedBills() {
                       <td className="ax-table__td">
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                           <span style={{ fontWeight: 600, color: 'var(--ax-text-strong, #0f172a)' }}>
-                            {r.resco?.site_name || `Site #${r.resco_id}`}
+                            {r.resco?.site_name || `Site`}
                           </span>
                           <span style={{ fontSize: '11px', color: 'var(--ax-text-muted, #64748b)' }}>
                             Site ID: #{r.resco_id}
@@ -483,7 +483,7 @@ export function UPRescoViewCreatedBills() {
       {/* Review & Approval Modal */}
       {reviewModalBillId && (
         <Modal
-          title={`Review Bill #${reviewModalBillId}`}
+          title={`Review Bill`}
           onClose={() => setReviewModalBillId(null)}
           width="750px"
         >
@@ -496,7 +496,7 @@ export function UPRescoViewCreatedBills() {
               {/* Site Details Box */}
               <div style={{ background: 'var(--ax-surface-subtle, #f8fafc)', padding: '12px', borderRadius: '8px', border: '1px solid var(--ax-border, #e2e8f0)', fontSize: '12px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
-                  <div><strong>Site Name:</strong> {modalResco?.site_name || modalBill?.resco?.site_name || `Site #${modalBill?.resco_id}`}</div>
+                  <div><strong>Site Name:</strong> {modalResco?.site_name || modalBill?.resco?.site_name || `Site`}</div>
                   <div><strong>District:</strong> {modalResco?.district || modalBill?.resco?.district || DASH}</div>
                   <div><strong>Department:</strong> {modalResco?.dept_name || modalBill?.resco?.dept_name || DASH}</div>
                   <div><strong>CA No:</strong> {modalResco?.ca_no || modalBill?.resco?.ca_no || DASH}</div>
@@ -544,7 +544,7 @@ export function UPRescoViewCreatedBills() {
                                     url={imgUrl}
                                     filename={reading.reading_image}
                                     title="Reading Photo"
-                                    onPreview={() => setLightbox({ url: imgUrl, title: `Reading Photo - Bill #${modalBill.id}` })}
+                                    onPreview={() => setLightbox({ url: imgUrl, title: `Reading Photo - Bill` })}
                                   />
                                 ) : (
                                   <span style={{ fontSize: '11px', color: 'var(--ax-text-muted, #94a3b8)' }}>No Photo</span>

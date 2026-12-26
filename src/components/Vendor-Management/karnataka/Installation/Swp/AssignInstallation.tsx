@@ -817,7 +817,7 @@ export function AssignInstallation() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditMode ? `Edit Assigned Installation #${editId}` : 'Assign Karnataka SWP Installation'}
+                {isEditMode ? `Edit Assigned Installation` : 'Assign Karnataka SWP Installation'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: isAcceptedLocked ? '#2563eb' : '#ef4444', margin: '4px 0 0' }}>
                 {isAcceptedLocked
@@ -1035,7 +1035,7 @@ export function AssignInstallation() {
                     : '-- Select Applicant Name --'}
                 </option>
                 {applicants.map((a) => {
-                  const name = a.f_farmer_name || a.farmer_name || `Applicant #${a.id}`;
+                  const name = a.f_farmer_name || a.farmer_name || `Applicant`;
                   const father = a.f_father_name || a.father_name;
                   const loc = [a.block || a.tehsil, a.village].filter(Boolean).join(', ');
                   return (
@@ -1101,7 +1101,7 @@ export function AssignInstallation() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 10 }}>
                     {filteredApplicants.map((a) => {
                       const isSelected = selectedApplicantIds.includes(a.id);
-                      const name = a.f_farmer_name || a.farmer_name || `Applicant #${a.id}`;
+                      const name = a.f_farmer_name || a.farmer_name || `Applicant`;
                       const father = a.f_father_name || a.father_name;
                       const appNo = a.application_no || `KA-${a.id}`;
                       const loc = [a.block || a.tehsil, a.village].filter(Boolean).join(', ') || selectedDistrict;

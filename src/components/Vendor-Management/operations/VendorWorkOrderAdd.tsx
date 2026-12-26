@@ -534,7 +534,7 @@ export function VendorWorkOrderAdd() {
                 border: '1px solid #bfdbfe',
               }}
             >
-              {isEditMode ? `Editing Work Order #${editIdNum}` : 'Tender & Project Entry'}
+              {isEditMode ? `Editing Work Order` : 'Tender & Project Entry'}
             </span>
           </div>
 

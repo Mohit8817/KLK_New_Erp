@@ -793,7 +793,7 @@ export function SrtDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT 70MW) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` ï¿½ Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -809,24 +809,6 @@ export function SrtDashboard() {
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
               <span className="ax-badge__dot" /> State: Jammu
             </span>
-            <Link to="/vendor-management/jammu/installation/srt-70mw/status-view?status=complete" className="ax-btn ax-btn--primary ax-btn--sm">
-              Status Register
-            </Link>
-            <Link to="/vendor-management/jammu/installation/srt-70mw/view-assign" className="ax-btn ax-btn--primary ax-btn--sm">
-              Assigned Requests
-            </Link>
-            <Link to="/vendor-management/jammu/installation/srt-70mw/verify-installation" className="ax-btn ax-btn--primary ax-btn--sm">
-              View Installations
-            </Link>
-            <Link to="/vendor-management/jammu/installation/srt-70mw/view-claim" className="ax-btn ax-btn--primary ax-btn--sm">
-              View Claims
-            </Link>
-            <Link to="/vendor-management/jammu/installation/srt-70mw/view-payment" className="ax-btn ax-btn--primary ax-btn--sm">
-              View Payments
-            </Link>
-            <Link to="/vendor-management/jammu/installation/srt-70mw/assign-sites" className="ax-btn ax-btn--primary ax-btn--sm">
-              <span className="ax-btn__label">+ Assign SRT Site</span>
-            </Link>
           </div>
         }
       />
@@ -1211,7 +1193,7 @@ export function SrtDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu · Solar Rooftop (SRT 70MW) Operations</h3>
+              <h3 className="ax-card__title">Jammu ï¿½ Solar Rooftop (SRT 70MW) Operations</h3>
               <p className="ax-card__subtitle">{num(srt.complete)} rooftop installations across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/srt-70mw/verify-installation" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1249,7 +1231,7 @@ export function SrtDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(srt.claim_raised)} claims raised · {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
+              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) ï¿½ {num(srt.claim_raised)} claims raised ï¿½ {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
             </div>
           </div>
         </section>
@@ -1483,7 +1465,7 @@ export function SrtDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search district..."
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1682,7 +1664,7 @@ export function SrtDashboard() {
                 <SearchInput
                   value={vendorTableQuery}
                   onChange={setVendorTableQuery}
-                  placeholder="Search vendor name…"
+                  placeholder="Search vendor name..."
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -1868,7 +1850,7 @@ export function SrtDashboard() {
       </div>
 
       <footer style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--ax-border, #e2e8f0)', textAlign: 'center', color: 'var(--ax-text-muted)', fontSize: 13 }}>
-        Copyright © ETS NETWORKS. All rights reserved.
+        Copyright ï¿½ ETS NETWORKS. All rights reserved.
       </footer>
     </div>
   );

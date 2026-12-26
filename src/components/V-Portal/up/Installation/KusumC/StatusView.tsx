@@ -1831,7 +1831,7 @@ export function UP_Installation_KusumC_StatusView() {
                       <td className="ax-table__td" style={{ verticalAlign: 'middle' }}>
                         <ModuleSerialsCell
                           serials={moduleSerialsList}
-                          siteTitle={`${farmerLabel}${row.id ? ` · Site #${row.id}` : ''}`}
+                          siteTitle={`${farmerLabel}`}
                           farmerName={farmerLabel}
                           siteId={row.id}
                           pumpCapacity={row.pump_capacity}

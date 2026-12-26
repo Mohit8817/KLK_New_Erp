@@ -156,12 +156,12 @@ export default function JKSRTSurveyDetails() {
     <div className="ax-detail-page">
       <style>{RESPONSIVE_CSS}</style>
       <PageHead
-        title={data?.siteName ? `SRT Survey · ${data.siteName}` : `J&K SRT Survey #${id}`}
+        title={data?.siteName ? `SRT Survey · ${data.siteName}` : 'J&K SRT Survey'}
         subtitle="Full survey details, inspection parameters, and photographic evidence."
         breadcrumb={[
           { label: 'DLE Portal', to: '/dle/dashboard' },
           { label: 'J&K SRT Surveys', to: '/dle/jk/srt/view-survey' },
-          { label: `#${id}` },
+          { label: `` },
         ]}
         actions={
           <div className="ax-cluster">
@@ -226,7 +226,7 @@ export default function JKSRTSurveyDetails() {
           <div className="ax-card" style={{ marginBottom: 'var(--ax-space-5)' }}>
             <div className="ax-card__header">
               <div className="ax-card__titles">
-                <h2 className="ax-card__title">{data.siteName || `Survey #${data.id}`}</h2>
+                <h2 className="ax-card__title">{data.siteName || `Survey`}</h2>
                 <p className="ax-card__subtitle">
                   {[data.department, data.district, data.region].filter(Boolean).join(' · ')}
                 </p>

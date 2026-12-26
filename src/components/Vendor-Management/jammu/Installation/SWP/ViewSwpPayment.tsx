@@ -455,7 +455,7 @@ export function ViewSwpPayment() {
           id: p.id,
           date: p.payment_date || p.date || p.created_at || '—',
           vendorId: p.vendor_id,
-          vendor: p.vendor_name || p.vendor || (p.vendor_id ? `Vendor #${p.vendor_id}` : '—'),
+          vendor: p.vendor_name || p.vendor || (p.vendor_id ? 'Vendor' : '—'),
           sites: Array.isArray(p.sites) ? p.sites : [],
           invoice: rawInvoice ? resolveJammuSwpMediaUrl(rawInvoice) : undefined,
           amount: claimAmt,
@@ -760,7 +760,7 @@ export function ViewSwpPayment() {
               <option value="all">All Vendors</option>
               {vendorList.map((v) => (
                 <option key={v.id || v.inst_vendor} value={v.id || v.inst_vendor}>
-                  {v.name || v.vendor_name || `Vendor #${v.id}`}
+                  {v.name || v.vendor_name || 'Vendor'}
                 </option>
               ))}
             </select>
@@ -905,7 +905,7 @@ export function ViewSwpPayment() {
                             {/\.(jpe?g|png|webp|gif|svg)$/i.test(row.invoice) ? (
                               <button
                                 type="button"
-                                onClick={() => setLightbox({ url: row.invoice!, title: `Claim #${row.id} Invoice` })}
+                                onClick={() => setLightbox({ url: row.invoice!, title: `Claim Invoice` })}
                                 style={{
                                   border: '1px solid #cbd5e1',
                                   borderRadius: 6,
@@ -1190,7 +1190,7 @@ export function ViewSwpPayment() {
       <Modal
         open={Boolean(selectedInstallmentsModal)}
         onClose={() => setSelectedInstallmentsModal(null)}
-        title={`Payment History · Claim #${selectedInstallmentsModal?.id}`}
+        title={`Payment History`}
         subtitle={`Vendor: ${selectedInstallmentsModal?.vendor} · Total Claim: ${fmtCurrency(selectedInstallmentsModal?.amount)}`}
         maxWidth={640}
       >
@@ -1224,7 +1224,7 @@ export function ViewSwpPayment() {
       <Modal
         open={Boolean(selectedSitesModal)}
         onClose={() => setSelectedSitesModal(null)}
-        title={`Claim #${selectedSitesModal?.id} Sites`}
+        title={`Claim Sites`}
         subtitle={`Vendor: ${selectedSitesModal?.vendor} · ${selectedSitesModal?.sites.length || 0} Sites`}
         maxWidth={600}
       >
@@ -1242,7 +1242,7 @@ export function ViewSwpPayment() {
                 <tr key={s.id || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={{ padding: '8px 12px', fontWeight: 600 }}>{i + 1}</td>
                   <td style={{ padding: '8px 12px', fontFamily: 'monospace' }}>#{s.id}</td>
-                  <td style={{ padding: '8px 12px', fontWeight: 600 }}>{s.farmer_name || (s as any).f_farmer_name || `Farmer #${s.id}`}</td>
+                  <td style={{ padding: '8px 12px', fontWeight: 600 }}>{s.farmer_name || (s as any).f_farmer_name || `Farmer`}</td>
                 </tr>
               ))}
             </tbody>

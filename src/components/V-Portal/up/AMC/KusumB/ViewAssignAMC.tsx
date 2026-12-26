@@ -141,7 +141,7 @@ export function UP_AMC_KusumB_ViewAssignAMC() {
           return (
             <DocThumb
               url={fileUrl}
-              alt={`Document #${r.id}`}
+              alt={`Document`}
               onPreview={ctx.openPreview}
               size={36}
             />
@@ -242,7 +242,7 @@ export function UP_AMC_KusumB_ViewAssignAMC() {
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Assignment ID', value: `#${r.id}` },
+    { label: 'Assignment ID', value: `` },
     { label: 'Project', value: 'PM-KUSUM Component-B Solar Pump' },
     { label: 'State', value: r.state ? String(r.state).toUpperCase() : 'UP' },
     { label: 'District', value: r.district || r.installation_dsitrict || '—' },
@@ -291,7 +291,7 @@ export function UP_AMC_KusumB_ViewAssignAMC() {
         columns={columns}
         searchFields={searchFields}
         detailEyebrow="Assigned Kusum B Site Details"
-        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Kusum B Assignment #${r.id} (${r.district || 'UP'})`)}
+        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Kusum B Assignment (${r.district || 'UP'})`)}
         detailFields={detailFields}
         exportName="up_kusumb_assigned_sites"
         exportTitle="UP Kusum B Assigned AMC Sites"

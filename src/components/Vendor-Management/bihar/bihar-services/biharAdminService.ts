@@ -1,4 +1,5 @@
 import { authService } from '../../../../services/authService';
+import { encryptLaravelId } from '../../../V-Portal/common-services/vendorCommonService';
 import { BIHAR_ADMIN_API, ROOT_URL } from '../../Vendor_Management_APIS/Bihar_Vendor_API';
 
 const R2_BASE = (
@@ -804,6 +805,87 @@ export class BiharAdminService {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  }
+
+  async downloadUlaClaimPdf(id: number | string): Promise<{ success: boolean; message?: string }> {
+    const token = authService.getToken();
+    const headers: Record<string, string> = {
+      Accept: 'application/pdf, application/json, */*',
+    };
+    if (token) {
+      const isSynthetic =
+        token.startsWith('klk_user_session_token_') ||
+        token.startsWith('klk_vendor_session_token_');
+      if (!isSynthetic) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
+    const rawId = String(id ?? '').trim();
+    const encryptedId = /^\d+$/.test(rawId) ? await encryptLaravelId(rawId) : rawId;
+    const candidates = BIHAR_ADMIN_API.ULA_INSTALLATION.DOWNLOAD_CLAIM_PDF(encryptedId);
+    let lastMsg = 'Failed to download claim PDF.';
+
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          credentials: 'include',
+          headers,
+        });
+        const contentType = res.headers.get('content-type') || '';
+
+        if (!res.ok) {
+          try {
+            const json = await res.json();
+            lastMsg = json?.message || `Download failed (HTTP ${res.status})`;
+          } catch {
+            lastMsg = `Download failed (HTTP ${res.status})`;
+          }
+          continue;
+        }
+
+        if (contentType.includes('text/html')) {
+          lastMsg = 'Server redirected to HTML instead of returning a PDF.';
+          continue;
+        }
+
+        if (contentType.includes('application/json')) {
+          const json = await res.json();
+          if (json?.status === false || json?.success === false || json?.errors) {
+            return { success: false, message: json?.message || 'Failed to download claim PDF.' };
+          }
+          const pdfUrl = json?.url || json?.pdf_url || json?.data?.url;
+          if (pdfUrl) {
+            const resolved = /^https?:/i.test(String(pdfUrl))
+              ? String(pdfUrl)
+              : `${ROOT_URL}/${String(pdfUrl).replace(/^\/+/, '')}`;
+            window.open(resolved, '_blank', 'noopener,noreferrer');
+            return { success: true };
+          }
+          return { success: false, message: json?.message || 'Unexpected JSON response instead of PDF.' };
+        }
+
+        const blob = await res.blob();
+        const disposition = res.headers.get('content-disposition') || '';
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+        const filename = match?.[1] ? decodeURIComponent(match[1]) : `Bihar_ULA_Claim_${id}.pdf`;
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(blobUrl);
+        return { success: true };
+      } catch (err: any) {
+        lastMsg = err?.message || lastMsg;
+      }
+    }
+
+    return { success: false, message: lastMsg };
   }
 
   async getViewUlaPayments(filters?: { from?: string; to?: string; from_date?: string; to_date?: string; vendor?: string; status?: string }) {

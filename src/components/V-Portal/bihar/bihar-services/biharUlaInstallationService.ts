@@ -1,5 +1,6 @@
 import { API_BASE_URL, authService } from '../../../../services/authService';
 import { BIHAR_API } from '../../V_Portal_APIS/Bihar_API';
+import { encryptLaravelId } from '../../common-services/vendorCommonService';
 
 export interface AssignSiteItem {
   id: number;
@@ -187,7 +188,6 @@ class BiharUlaInstallationService {
         urlOrEndpoint,
         `${baseClean}${cleanPath}`,
         `${altBase}${cleanPath}`,
-        `${baseClean}/v${cleanPath}`,
       ];
       urls = Array.from(new Set(urls));
     } else {
@@ -195,7 +195,6 @@ class BiharUlaInstallationService {
       urls = [
         `${baseClean}${cleanEndpoint}`,
         `${altBase}${cleanEndpoint}`,
-        `${baseClean}/v${cleanEndpoint}`,
       ];
     }
 
@@ -522,15 +521,33 @@ class BiharUlaInstallationService {
 
   /* ═══════════════════════════════════════════════════════════════════════
      17b. Download Claim PDF
-     GET /bihar/ula-installation-claim-pdf/{id}
+     GET /bihar/ula-installation-claim-pdf?id={encryptedId}
      ═══════════════════════════════════════════════════════════════════════ */
   async downloadClaimPdf(id: number | string): Promise<Blob> {
-    const res = await this.fetchWithFallback(BIHAR_API.INSTALLATION.ULA.DOWNLOAD_CLAIM_PDF(id), {
+    const rawId = String(id ?? '').trim();
+    const encryptedId = /^\d+$/.test(rawId) ? await encryptLaravelId(rawId) : rawId;
+    const res = await this.fetchWithFallback(BIHAR_API.INSTALLATION.ULA.DOWNLOAD_CLAIM_PDF(encryptedId), {
       method: 'GET',
-      headers: this.getHeaders(),
+      headers: {
+        ...this.getHeaders(),
+        Accept: 'application/pdf, application/json, */*',
+      },
     });
     if (!res.ok) {
-      throw new Error(`Failed to download claim PDF (HTTP ${res.status})`);
+      let msg = `Failed to download claim PDF (HTTP ${res.status})`;
+      try {
+        const json = await res.json();
+        if (json?.message) msg = String(json.message);
+      } catch {}
+      throw new Error(msg);
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('text/html')) {
+      throw new Error('Server redirected to HTML instead of returning a PDF.');
+    }
+    if (contentType.includes('application/json')) {
+      const json = await res.json();
+      throw new Error(json?.message || 'Unexpected JSON response instead of PDF.');
     }
     return res.blob();
   }

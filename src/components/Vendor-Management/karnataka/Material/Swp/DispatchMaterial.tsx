@@ -515,7 +515,7 @@ export function DispatchMaterial() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {editId ? `Edit Karnataka Material Dispatch #${editId}` : 'Karnataka Material Dispatch'}
+                {editId ? `Edit Karnataka Material Dispatch` : 'Karnataka Material Dispatch'}
               </h2>
            
             </div>

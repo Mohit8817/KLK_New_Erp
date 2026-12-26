@@ -754,7 +754,7 @@ export function SwpDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Water Pump (SWP) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` ï¿½ Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1082,7 +1082,7 @@ export function SwpDashboard() {
           tone="violet"
           label="Claims Cleared"
           value={`${pctClaimsApproved}%`}
-          sub={`${num(swp.claim_approved)} approved · ${num(swp.claim_raised)} raised`}
+          sub={`${num(swp.claim_approved)} approved ï¿½ ${num(swp.claim_raised)} raised`}
           spark={docClearedSpark}
           onClick={() => openDrillDown('claim-approved', 'Claims Cleared Sites')}
         />
@@ -1093,7 +1093,7 @@ export function SwpDashboard() {
           label="Payment Claims"
           value={num(swp.claim_raised || 0)}
           unit="Claims"
-          sub={`${num(swp.claim_approved || 0)} Approved · ${num(swp.verify_reject || 0)} Rejected`}
+          sub={`${num(swp.claim_approved || 0)} Approved ï¿½ ${num(swp.verify_reject || 0)} Rejected`}
           badge="Invoices"
           onClick={() => openDrillDown('claim-raised', 'Raised Claims')}
         />
@@ -1114,7 +1114,7 @@ export function SwpDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu · Solar Water Pump (SWP) Operations</h3>
+              <h3 className="ax-card__title">Jammu ï¿½ Solar Water Pump (SWP) Operations</h3>
               <p className="ax-card__subtitle">{num(swp.complete)} pumps installed across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/swp/view-installation" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1152,7 +1152,7 @@ export function SwpDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(swp.site_assigned)} assigned ({num(swp.site_not_assigned)} unassigned) · {num(swp.verify_approved)} verified approved ({num(swp.verify_pending)} QA pending, {num(swp.verify_reject)} rejected) · {num(swp.claim_raised)} claims raised ({num(swp.claim_approved)} approved) · {num(swp.inst_pay_done)} payments settled ({num(swp.inst_pay_partially)} partial, {num(swp.inst_pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {num(swp.site_assigned)} assigned ({num(swp.site_not_assigned)} unassigned) ï¿½ {num(swp.verify_approved)} verified approved ({num(swp.verify_pending)} QA pending, {num(swp.verify_reject)} rejected) ï¿½ {num(swp.claim_raised)} claims raised ({num(swp.claim_approved)} approved) ï¿½ {num(swp.inst_pay_done)} payments settled ({num(swp.inst_pay_partially)} partial, {num(swp.inst_pay_pending)} pending).
             </div>
           </div>
         </section>
@@ -1385,7 +1385,7 @@ export function SwpDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search district..."
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1599,7 +1599,7 @@ export function SwpDashboard() {
                 <SearchInput
                   value={vendorQuery}
                   onChange={setVendorQuery}
-                  placeholder="Search vendor…"
+                  placeholder="Search vendor..."
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -1777,7 +1777,7 @@ export function SwpDashboard() {
                       );
                     });
                 })()}
-                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districts…' : 'No district data.'}</span>}
+                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districtsï¿½' : 'No district data.'}</span>}
               </div>
             </div>
           </div>

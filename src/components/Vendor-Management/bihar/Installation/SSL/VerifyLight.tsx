@@ -693,8 +693,8 @@ export function BiharSSLInstallationVerifyLight() {
     { label: 'Approve Lights', value: kpis.approveLights, tone: 'cyan', icon: 'shield', sub: 'verified & approved' },
     { label: 'Reject Lights', value: kpis.rejectLights, tone: 'amber', icon: 'cross', sub: 'verified & rejected' },
     { label: 'Verify Pending', value: kpis.verifyPending, tone: 'accent', icon: 'clock', sub: 'awaiting verification' },
-    { label: 'Claim Applicable', value: kpis.claimApplicable, tone: 'cyan', icon: 'doc' },
-    { label: 'Payment Done', value: kpis.paymentDone, tone: 'emerald', icon: 'coin' },
+    { label: 'Claim Applicable', value: kpis.claimApplicable, tone: 'cyan', icon: 'doc', sub: 'eligible for claim' },
+    { label: 'Payment Done', value: kpis.paymentDone, tone: 'emerald', icon: 'coin', sub: 'disbursed to vendors' },
   ];
 
   return (
@@ -957,7 +957,7 @@ export function BiharSSLInstallationVerifyLight() {
         onClose={() => { if (!submittingAction) setActionItem(null); }}
         labelledBy="bssl-verify-light-title"
         title="Verify Installation Status"
-        subtitle={actionItem ? `Site: ${actionItem.uid} • District: ${actionItem.district} • ID: #${actionItem.id}` : undefined}
+        subtitle={actionItem ? `Site: ${actionItem.uid} • District: ${actionItem.district}` : undefined}
         dialogClassName="ax-verify-status-modal"
         dialogStyle={{ maxWidth: 520 }}
         footer={

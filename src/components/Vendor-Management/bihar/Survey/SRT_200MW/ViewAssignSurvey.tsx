@@ -575,9 +575,9 @@ export function ViewAssignBiharSRT200MWSurvey() {
         item.vendors?.company ||
         item.vendor_name ||
         item.vendor ||
-        (item.vendors?.vendor_id ? `Vendor ${item.vendors.vendor_id}` : `Vendor #${idx + 1}`);
+        (item.vendors?.vendor_id ? `Vendor ${item.vendors.vendor_id}` : 'Vendor');
 
-      const siteName = fmtSiteName(item.site_name) || `Site #${item.id || idx + 1}`;
+      const siteName = fmtSiteName(item.site_name) || `Site`;
       const statusNum: 0 | 1 | 2 =
         typeof item.status === 'number'
           ? (item.status === 1 ? 1 : item.status === 2 ? 2 : 0)
@@ -1062,7 +1062,7 @@ export function ViewAssignBiharSRT200MWSurvey() {
       <Modal
         open={Boolean(selectedRecord)}
         onClose={() => setSelectedRecord(null)}
-        title={`Assignment Details #${selectedRecord?.id} • ${selectedRecord?.vendor}`}
+        title={`Assignment Details • ${selectedRecord?.vendor}`}
         subtitle={`State: ${selectedRecord?.state || 'Bihar'} • District: ${selectedRecord?.district || '-'} • Assigned on ${selectedRecord?.assign_date || '-'}`}
         maxWidth={780}
         footer={

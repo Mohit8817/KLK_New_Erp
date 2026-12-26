@@ -482,7 +482,7 @@ export function AssignViewSurvey() {
     if (r.vendor_name && String(r.vendor_name).trim()) return String(r.vendor_name).trim();
     if (r.vendor !== undefined && r.vendor !== null && String(r.vendor).trim()) {
       const vStr = String(r.vendor).trim();
-      return /^\d+$/.test(vStr) ? `Vendor #${vStr}` : vStr;
+      return /^\d+$/.test(vStr) ? 'Vendor' : vStr;
     }
     return '—';
   }, []);
@@ -583,7 +583,7 @@ export function AssignViewSurvey() {
     if (typeof row.site_name === 'string' && row.site_name.trim()) {
       return row.site_name.replace(/[[\]"]/g, '').trim();
     }
-    return `Batch #${row.id}`;
+    return `Batch`;
   };
 
   // Export Columns definition
@@ -1001,7 +1001,7 @@ export function AssignViewSurvey() {
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
         title={`Assigned Sites: ${getVendorName(selectedAssignForSites)}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district || '—'} • Total: ${selectedAssignForSites?.sitecount || selectedAssignForSites?.site_count || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
+        subtitle={`District: ${selectedAssignForSites?.district || '—'} • Total: ${selectedAssignForSites?.sitecount || selectedAssignForSites?.site_count || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
         maxWidth={780}
         footer={
           <button

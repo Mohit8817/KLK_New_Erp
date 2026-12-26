@@ -354,7 +354,7 @@ export function StatusView() {
                       </td>
                       <td>
                         <span style={{ fontSize: 13, color: '#334155', fontWeight: 500 }}>
-                          {r.vendor_name || (r.survey_vendor ? `Vendor #${r.survey_vendor}` : DASH)}
+                          {r.vendor_name || (r.survey_vendor ? 'Vendor' : DASH)}
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 600 }}>
@@ -420,7 +420,7 @@ export function StatusView() {
       {detailRow && (
         <Modal
           open={Boolean(detailRow)}
-          title={`Survey Site Technical Details #${detailRow.id}`}
+          title={`Survey Site Technical Details`}
           onClose={() => setDetailRow(null)}
           maxWidth={700}
         >

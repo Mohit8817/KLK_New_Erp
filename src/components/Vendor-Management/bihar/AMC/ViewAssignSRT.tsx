@@ -431,7 +431,7 @@ export function BiharSRTAMCAssignViewSite() {
           sites,
           assigned_date: item.assign_date || item.amc_assigned_time || item.created_at || '',
           vendor_id: vendorId,
-          vendor_name: vendorNameFromObj || (vendorId ? vendorMap[vendorId] || `Vendor #${vendorId}` : '-'),
+          vendor_name: vendorNameFromObj || (vendorId ? vendorMap[vendorId] || 'Vendor' : '-'),
         };
       });
       setRows(mapped);
@@ -912,7 +912,7 @@ export function BiharSRTAMCAssignViewSite() {
         open={Boolean(detailRow)}
         onClose={() => setDetailRow(null)}
         title={`Assigned Sites: ${detailRow?.vendor_name || ''}`}
-        subtitle={detailRow ? `Batch ID #${detailRow.id} • District: ${detailRow.district} • Total: ${detailRow.sites.length} Site(s)` : undefined}
+        subtitle={detailRow ? `District: ${detailRow.district} • Total: ${detailRow.sites.length} Site(s)` : undefined}
         maxWidth={980}
         footer={
           <button

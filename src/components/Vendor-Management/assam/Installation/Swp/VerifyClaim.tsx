@@ -607,7 +607,7 @@ export function VerifyClaim() {
       {
         header: 'Vendor',
         accessor: (r: ClaimItem) =>
-          vendorMap[String(r.vendor_id)] || r.vendors?.name || (r.vendor_id ? `Vendor #${r.vendor_id}` : '—'),
+          vendorMap[String(r.vendor_id)] || r.vendors?.name || (r.vendor_id ? 'Vendor' : '—'),
       },
       { header: 'Sites', accessor: (r: ClaimItem) => parseSiteIds(r.site_id).join(', ') || '—' },
       { header: 'Invoice', accessor: (r: ClaimItem) => r.file || '—' },
@@ -913,7 +913,7 @@ export function VerifyClaim() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.created_at)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {vendorMap[String(row.vendor_id)] || row.vendors?.name || (row.vendor_id ? `Vendor #${row.vendor_id}` : '—')}
+                        {vendorMap[String(row.vendor_id)] || row.vendors?.name || (row.vendor_id ? 'Vendor' : '—')}
                       </td>
                       <td className="ax-table__td">
                         <button
@@ -1039,7 +1039,7 @@ export function VerifyClaim() {
         title="Verify Installation Claim"
         subtitle={
           selectedClaimForAction
-            ? `Claim ID: #${selectedClaimForAction.id} • Amount: ₹ ${Number(selectedClaimForAction.amount || 0).toLocaleString('en-IN')}`
+            ? `Claim Amount: ₹ ${Number(selectedClaimForAction.amount || 0).toLocaleString('en-IN')}`
             : ''
         }
         maxWidth={500}
@@ -1114,7 +1114,7 @@ export function VerifyClaim() {
       <Modal
         open={Boolean(viewSitesClaim)}
         onClose={() => setViewSitesClaim(null)}
-        title={`Sites in Claim #${viewSitesClaim?.id}`}
+        title={`Sites in Claim`}
         subtitle={`Total: ${parseSiteIds(viewSitesClaim?.site_id).length} Site ID(s)`}
         maxWidth={500}
         footer={

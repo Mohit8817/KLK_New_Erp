@@ -599,7 +599,7 @@ export function VerifySrt70MWSurvey() {
           const vendorName =
             item.vendor_name ||
             (vId ? vendorMap.get(String(vId)) : undefined) ||
-            (vId ? `Vendor #${vId}` : DASH);
+            (vId ? 'Vendor' : DASH);
 
           const rawBld = item.image1 || item.building_image;
           const rawRoof = item.image2 || item.roof_image;
@@ -615,7 +615,7 @@ export function VerifySrt70MWSurvey() {
             state: item.state ? (item.state.toLowerCase() === 'jammu' ? 'Jammu' : item.state) : 'Jammu',
             district: item.district || DASH,
             deptName: item.dept_name || item.department || DASH,
-            siteName: item.site_name || `Site #${item.id}`,
+            siteName: item.site_name || `Site`,
             siteAddress: item.address || item.site_address || DASH,
             surveyAddress: item.survey_site_address || item.address || DASH,
             caNo: item.ca_no || DASH,
@@ -749,7 +749,7 @@ export function VerifySrt70MWSurvey() {
         const approvedOrRejected = numStatus === 1 ? 'Approved' : 'Rejected';
         setSuccessMsg(
           res.message ||
-            `Survey site #${selectedSiteForAction.id} successfully marked as ${approvedOrRejected}!`
+            `Survey site successfully marked as ${approvedOrRejected}!`
         );
 
         // Optimistically update local items state so user sees immediate feedback
@@ -1655,7 +1655,7 @@ export function VerifySrt70MWSurvey() {
         title="Verify Survey Status"
         subtitle={
           selectedSiteForAction
-            ? `Site: ${selectedSiteForAction.siteName} • Vendor: ${selectedSiteForAction.vendor} (Site ID: #${selectedSiteForAction.id})`
+            ? `Site: ${selectedSiteForAction.siteName} • Vendor: ${selectedSiteForAction.vendor} (Site ID:)`
             : undefined
         }
         maxWidth={480}
@@ -1758,7 +1758,7 @@ export function VerifySrt70MWSurvey() {
         open={Boolean(selectedSiteForDetails)}
         onClose={() => setSelectedSiteForDetails(null)}
         title="Technical Verification Details"
-        subtitle={selectedSiteForDetails ? `${selectedSiteForDetails.siteName} • ${selectedSiteForDetails.district} (#${selectedSiteForDetails.id})` : undefined}
+        subtitle={selectedSiteForDetails ? `${selectedSiteForDetails.siteName} • ${selectedSiteForDetails.district}` : undefined}
         maxWidth={840}
         footer={
           <button

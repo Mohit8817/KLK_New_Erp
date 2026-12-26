@@ -846,7 +846,7 @@ export function ComplaintFormTemplate({ config }: ComplaintFormTemplateProps) {
   };
 
   const pageTitle = isEditing
-    ? `${config.form.editTitle || `Edit ${config.categoryLabel}`} #${editId}`
+    ? (config.form.editTitle || `Edit ${config.categoryLabel}`)
     : config.form.title;
 
   return (

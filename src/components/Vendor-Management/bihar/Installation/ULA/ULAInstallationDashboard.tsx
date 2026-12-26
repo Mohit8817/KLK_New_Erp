@@ -142,6 +142,25 @@ const PAGE_CSS = `
     box-shadow: var(--ax-shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
+  .solar-erp-page .kpi-seg,
+  .solar-erp-page .kpi-seg-label {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0 3px;
+    margin: 0 -2px;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .solar-erp-page .kpi-seg:hover,
+  .solar-erp-page .kpi-seg-label:hover {
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    text-decoration: underline;
+  }
+  .solar-erp-page .kpi-seg:focus-visible,
+  .solar-erp-page .kpi-seg-label:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+  }
 
   /* ----- Tablet (<=1100px) ----- */
   @media (max-width: 1100px) {
@@ -313,6 +332,11 @@ const X_ICON = (
 );
 
 /* --------- KPI Card Component --------- */
+interface KpiSegment {
+  value: string;
+  label: string;
+  onClick: () => void;
+}
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -324,6 +348,7 @@ interface KpiProps {
   spark?: number[];
   sparkType?: 'line' | 'bar' | 'area';
   onClick?: () => void;
+  segments?: KpiSegment[];
 }
 const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> = {
   accent: { bg: 'rgba(37, 99, 235, 0.12)', fg: '#2563eb', apex: '#2563eb' },
@@ -335,9 +360,10 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red, #ef4444) 14%, transparent)', fg: '#dc2626', apex: '#dc2626' },
 };
 
-function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
+function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick, segments }: KpiProps) {
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1;
+  const hasSegments = Array.isArray(segments) && segments.length > 0;
 
   return (
     <div
@@ -370,9 +396,48 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
-              {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
+              {hasSegments ? (
+                segments!.map((seg, i) => (
+                  <span key={`${seg.label}-${i}`}>
+                    {i > 0 && <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500 }}> / </span>}
+                    <span
+                      className="kpi-seg"
+                      role="button"
+                      tabIndex={0}
+                      title={`View ${seg.label} (${seg.value})`}
+                      onClick={(e) => { e.stopPropagation(); seg.onClick(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick(); } }}
+                    >
+                      {seg.value}
+                    </span>
+                  </span>
+                ))
+              ) : (
+                value
+              )}{' '}
+              {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {hasSegments ? (
+                segments!.map((seg, i) => (
+                  <span key={`lbl-${seg.label}-${i}`}>
+                    {i > 0 && ' / '}
+                    <span
+                      className="kpi-seg-label"
+                      role="button"
+                      tabIndex={0}
+                      title={`View ${seg.label}`}
+                      onClick={(e) => { e.stopPropagation(); seg.onClick(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick(); } }}
+                    >
+                      {seg.label}
+                    </span>
+                  </span>
+                ))
+              ) : (
+                sub
+              )}
+            </div>
           </div>
           {hasSpark && (
             <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
@@ -1014,7 +1079,7 @@ export function BiharULAInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Urban Local Areas (ULA) Solar Pump Installation, Structure Verification & District Execution Analysis
-            {lastRefreshed ? ` · Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {lastRefreshed ? ` ï¿½ Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1215,25 +1280,70 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* -- 4. Core KPI Cards (16 Cards — 4x4 Grid using '/') -- */}
+        {/* -- 4. Core KPI Cards (16 Cards ï¿½ 4x4 Grid using '/') -- */}
         <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(kpiStats.totalSites)} unit="Sites" sub="Total ULA sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Sites')} />
         <KpiCard icon={I_PIN} tone="cyan" label="Sites Assigned" value={num(kpiStats.sitesAssigned)} unit="Sites" sub="Sites Assign Status" onClick={() => openDrillDown('site-assigned', 'Sites Assigned')} />
-        <KpiCard icon={I_CLOCK} tone="amber" label="Sites Pending / Cancel" value={`${num(kpiStats.sitesPending)} / ${num(kpiStats.sitesCancel)}`} sub="Pending / Cancel" onClick={() => openDrillDown('not-assigned', 'Sites Pending Assignment')} />
-        <KpiCard icon={I_DONE} tone="emerald" label="Structure Status" value={`${num(kpiStats.structureInstalled)} / ${num(kpiStats.structurePending)}`} sub="Installed / Pending" spark={structSpark} onClick={() => openDrillDown('structure-complete', 'Structure Installed Sites')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Sites Pending / Cancel" value={`${num(kpiStats.sitesPending)} / ${num(kpiStats.sitesCancel)}`} sub="Pending / Cancel" onClick={() => openDrillDown('not-assigned', 'Sites Pending Assignment')} segments={[
+          { value: num(kpiStats.sitesPending), label: 'Pending', onClick: () => openDrillDown('not-assigned', 'Sites Pending Assignment') },
+          { value: num(kpiStats.sitesCancel), label: 'Cancel', onClick: () => openDrillDown('site-cancel', 'Cancelled Sites') },
+        ]} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Structure Status" value={`${num(kpiStats.structureInstalled)} / ${num(kpiStats.structurePending)}`} sub="Installed / Pending" spark={structSpark} onClick={() => openDrillDown('structure-complete', 'Structure Installed Sites')} segments={[
+          { value: num(kpiStats.structureInstalled), label: 'Installed', onClick: () => openDrillDown('structure-complete', 'Structure Installed Sites') },
+          { value: num(kpiStats.structurePending), label: 'Pending', onClick: () => openDrillDown('structure-pending', 'Structure Pending Sites') },
+        ]} />
 
-        <KpiCard icon={I_SHIELD} tone="emerald" label="Structure Verification" value={`${num(kpiStats.structureApproved)} / ${num(kpiStats.structureVerifyPending)} / ${num(kpiStats.structureRejected)}`} sub="Approved / Pending / Rejected" badge={`${Math.round(Number(pctStructureApproved) || 0)}%`} onClick={() => openDrillDown('structure-verify-approved', 'Structure Verify Approved')} />
-        <KpiCard icon={I_DONE} tone="emerald" label="Installation Status" value={`${num(kpiStats.installationInstalled)} / ${num(kpiStats.installationPending)}`} sub="Installed / Pending" badge={`${Math.round(Number(pctComplete) || 0)}%`} spark={completeSpark} onClick={() => openDrillDown('complete', 'Installed Sites')} />
-        <KpiCard icon={I_SHIELD} tone="emerald" label="Verification Status" value={`${num(kpiStats.verificationApproved)} / ${num(kpiStats.verificationPending)} / ${num(kpiStats.verificationRejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('verify-approved', 'Verification Approved')} />
-        <KpiCard icon={I_DOC} tone="emerald" label="Documents Status" value={`${num(kpiStats.docSubmitted)} / ${num(kpiStats.docPending)}`} sub="Submitted / Pending" onClick={() => openDrillDown('doc-complete', 'Documents Submitted')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Structure Verification" value={`${num(kpiStats.structureApproved)} / ${num(kpiStats.structureVerifyPending)} / ${num(kpiStats.structureRejected)}`} sub="Approved / Pending / Rejected" badge={`${Math.round(Number(pctStructureApproved) || 0)}%`} onClick={() => openDrillDown('structure-verify-approved', 'Structure Verify Approved')} segments={[
+          { value: num(kpiStats.structureApproved), label: 'Approved', onClick: () => openDrillDown('structure-verify-approved', 'Structure Verify Approved') },
+          { value: num(kpiStats.structureVerifyPending), label: 'Pending', onClick: () => openDrillDown('structure-verify-pending', 'Structure Verify Pending') },
+          { value: num(kpiStats.structureRejected), label: 'Rejected', onClick: () => openDrillDown('structure-verify-reject', 'Structure Verify Rejected') },
+        ]} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Installation Status" value={`${num(kpiStats.installationInstalled)} / ${num(kpiStats.installationPending)}`} sub="Installed / Pending" badge={`${Math.round(Number(pctComplete) || 0)}%`} spark={completeSpark} onClick={() => openDrillDown('complete', 'Installed Sites')} segments={[
+          { value: num(kpiStats.installationInstalled), label: 'Installed', onClick: () => openDrillDown('complete', 'Installed Sites') },
+          { value: num(kpiStats.installationPending), label: 'Pending', onClick: () => openDrillDown('pending', 'Installation Pending Sites') },
+        ]} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Verification Status" value={`${num(kpiStats.verificationApproved)} / ${num(kpiStats.verificationPending)} / ${num(kpiStats.verificationRejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('verify-approved', 'Verification Approved')} segments={[
+          { value: num(kpiStats.verificationApproved), label: 'Approved', onClick: () => openDrillDown('verify-approved', 'Verification Approved') },
+          { value: num(kpiStats.verificationPending), label: 'Pending', onClick: () => openDrillDown('verify-pending', 'Verification Pending') },
+          { value: num(kpiStats.verificationRejected), label: 'Rejected', onClick: () => openDrillDown('verify-reject', 'Verification Rejected') },
+        ]} />
+        <KpiCard icon={I_DOC} tone="emerald" label="Documents Status" value={`${num(kpiStats.docSubmitted)} / ${num(kpiStats.docPending)}`} sub="Submitted / Pending" onClick={() => openDrillDown('doc-complete', 'Documents Submitted')} segments={[
+          { value: num(kpiStats.docSubmitted), label: 'Submitted', onClick: () => openDrillDown('doc-complete', 'Documents Submitted') },
+          { value: num(kpiStats.docPending), label: 'Pending', onClick: () => openDrillDown('doc-pending', 'Documents Pending') },
+        ]} />
 
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Document Approval" value={`${num(kpiStats.docApproved)} / ${num(kpiStats.docVerifyPending)} / ${num(kpiStats.docRejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('doc-verify-approve', 'Document Approved')} />
-        <KpiCard icon={I_DOC} tone="violet" label="Claim 50% Status" value={`${num(kpiStats.claim50Applicable)} / ${num(kpiStats.claim50Raised)}`} sub="Applicable / Raised" onClick={() => openDrillDown('claim50-raised', 'Claim 50% Raised')} />
-        <KpiCard icon={I_SHIELD} tone="amber" label="Claim 50% Approval" value={`${num(kpiStats.claim50Approved)} / ${num(kpiStats.claim50Pending)} / ${num(kpiStats.claim50Rejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('claim50-verify-papprove', 'Claim 50% Approved')} />
-        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 50% Status" value={`${num(kpiStats.payment50Paid)} / ${num(kpiStats.payment50Partially)} / ${num(kpiStats.payment50Pending)}`} sub="Paid / Partial / Pending" onClick={() => openDrillDown('inst-pay50-paid', 'Payment 50% Paid')} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Document Approval" value={`${num(kpiStats.docApproved)} / ${num(kpiStats.docVerifyPending)} / ${num(kpiStats.docRejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('doc-verify-approve', 'Document Approved')} segments={[
+          { value: num(kpiStats.docApproved), label: 'Approved', onClick: () => openDrillDown('doc-verify-approve', 'Document Approved') },
+          { value: num(kpiStats.docVerifyPending), label: 'Pending', onClick: () => openDrillDown('doc-verify-pending', 'Document Verify Pending') },
+          { value: num(kpiStats.docRejected), label: 'Rejected', onClick: () => openDrillDown('doc-verify-reject', 'Document Rejected') },
+        ]} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim 50% Status" value={`${num(kpiStats.claim50Applicable)} / ${num(kpiStats.claim50Raised)}`} sub="Applicable / Raised" onClick={() => openDrillDown('claim50-raised', 'Claim 50% Raised')} segments={[
+          { value: num(kpiStats.claim50Applicable), label: 'Applicable', onClick: () => openDrillDown('claim50-applicable', 'Claim 50% Applicable') },
+          { value: num(kpiStats.claim50Raised), label: 'Raised', onClick: () => openDrillDown('claim50-raised', 'Claim 50% Raised') },
+        ]} />
+        <KpiCard icon={I_SHIELD} tone="amber" label="Claim 50% Approval" value={`${num(kpiStats.claim50Approved)} / ${num(kpiStats.claim50Pending)} / ${num(kpiStats.claim50Rejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('claim50-verify-papprove', 'Claim 50% Approved')} segments={[
+          { value: num(kpiStats.claim50Approved), label: 'Approved', onClick: () => openDrillDown('claim50-verify-papprove', 'Claim 50% Approved') },
+          { value: num(kpiStats.claim50Pending), label: 'Pending', onClick: () => openDrillDown('claim50-verify-pending', 'Claim 50% Pending') },
+          { value: num(kpiStats.claim50Rejected), label: 'Rejected', onClick: () => openDrillDown('claim50-verify-reject', 'Claim 50% Rejected') },
+        ]} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 50% Status" value={`${num(kpiStats.payment50Paid)} / ${num(kpiStats.payment50Partially)} / ${num(kpiStats.payment50Pending)}`} sub="Paid / Partial / Pending" onClick={() => openDrillDown('inst-pay50-paid', 'Payment 50% Paid')} segments={[
+          { value: num(kpiStats.payment50Paid), label: 'Paid', onClick: () => openDrillDown('inst-pay50-paid', 'Payment 50% Paid') },
+          { value: num(kpiStats.payment50Partially), label: 'Partial', onClick: () => openDrillDown('inst-pay50-partially', 'Payment 50% Partially Paid') },
+          { value: num(kpiStats.payment50Pending), label: 'Pending', onClick: () => openDrillDown('inst-pay50-pending', 'Payment 50% Pending') },
+        ]} />
 
-        <KpiCard icon={I_DOC} tone="violet" label="Claim 30% Status" value={`${num(kpiStats.claim30Applicable)} / ${num(kpiStats.claim30Raised)}`} sub="Applicable / Raised" onClick={() => openDrillDown('claim-raised', 'Claim 30% Raised')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Claim 30% Approval" value={`${num(kpiStats.claim30Approved)} / ${num(kpiStats.claim30Pending)} / ${num(kpiStats.claim30Rejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('claim-verify-papprove', 'Claim 30% Approved')} />
-        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 30% Paid / Partial" value={`${num(kpiStats.payment30Paid)} / ${num(kpiStats.payment30Partially)}`} sub="Paid / Partially Paid" onClick={() => openDrillDown('inst-pay-paid', 'Payment 30% Paid')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim 30% Status" value={`${num(kpiStats.claim30Applicable)} / ${num(kpiStats.claim30Raised)}`} sub="Applicable / Raised" onClick={() => openDrillDown('claim-raised', 'Claim 30% Raised')} segments={[
+          { value: num(kpiStats.claim30Applicable), label: 'Applicable', onClick: () => openDrillDown('claim-applicable', 'Claim 30% Applicable') },
+          { value: num(kpiStats.claim30Raised), label: 'Raised', onClick: () => openDrillDown('claim-raised', 'Claim 30% Raised') },
+        ]} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Claim 30% Approval" value={`${num(kpiStats.claim30Approved)} / ${num(kpiStats.claim30Pending)} / ${num(kpiStats.claim30Rejected)}`} sub="Approved / Pending / Rejected" onClick={() => openDrillDown('claim-verify-papprove', 'Claim 30% Approved')} segments={[
+          { value: num(kpiStats.claim30Approved), label: 'Approved', onClick: () => openDrillDown('claim-verify-papprove', 'Claim 30% Approved') },
+          { value: num(kpiStats.claim30Pending), label: 'Pending', onClick: () => openDrillDown('claim-verify-pending', 'Claim 30% Pending') },
+          { value: num(kpiStats.claim30Rejected), label: 'Rejected', onClick: () => openDrillDown('claim-verify-reject', 'Claim 30% Rejected') },
+        ]} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 30% Paid / Partial" value={`${num(kpiStats.payment30Paid)} / ${num(kpiStats.payment30Partially)}`} sub="Paid / Partially Paid" onClick={() => openDrillDown('inst-pay-paid', 'Payment 30% Paid')} segments={[
+          { value: num(kpiStats.payment30Paid), label: 'Paid', onClick: () => openDrillDown('inst-pay-paid', 'Payment 30% Paid') },
+          { value: num(kpiStats.payment30Partially), label: 'Partially Paid', onClick: () => openDrillDown('inst-pay-partially', 'Payment 30% Partially Paid') },
+        ]} />
         <KpiCard icon={I_CLOCK} tone="amber" label="Payment 30% Pending" value={num(kpiStats.payment30Pending)} unit="Sites" sub="Payment 30% Status" onClick={() => openDrillDown('inst-pay-pending', 'Payment 30% Pending')} />
 
         {/* -- 5. Operational Highlights & Execution Tracker -- */}
@@ -1270,7 +1380,7 @@ export function BiharULAInstallationDashboard() {
           tone="cyan"
           label="Structure Pass Rate"
           value={`${pctStructurePassRate}%`}
-          sub={`${num(kpiStats.structureApproved)} Passed · ${num(kpiStats.structureRejected)} Rejected`}
+          sub={`${num(kpiStats.structureApproved)} Passed ï¿½ ${num(kpiStats.structureRejected)} Rejected`}
           onClick={() => openDrillDown('structure-approved', 'Structure Approved Sites')}
         />
 
@@ -1279,7 +1389,7 @@ export function BiharULAInstallationDashboard() {
           tone="violet"
           label="Audit Pass Rate"
           value={`${pctAuditPassRate}%`}
-          sub={`${num(kpiStats.verificationApproved)} Passed · ${num(kpiStats.verificationRejected)} Rejected`}
+          sub={`${num(kpiStats.verificationApproved)} Passed ï¿½ ${num(kpiStats.verificationRejected)} Rejected`}
           onClick={() => openDrillDown('verify-approved', 'Audit Approved Sites')}
         />
 
@@ -1298,7 +1408,7 @@ export function BiharULAInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar · Urban Local Areas (ULA) Solar Pump Operations</h3>
+              <h3 className="ax-card__title">Bihar ï¿½ Urban Local Areas (ULA) Solar Pump Operations</h3>
               <p className="ax-card__subtitle">{num(kpiStats.installationInstalled)} pumps installed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to="/vendor-management/bihar/ula/installation/view-installation" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1336,7 +1446,7 @@ export function BiharULAInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved · {num(kpiStats.verificationApproved)} installations approved by auditor · {num(totalClaimsApproved)} claims approved · {num(totalPaid)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved ï¿½ {num(kpiStats.verificationApproved)} installations approved by auditor ï¿½ {num(totalClaimsApproved)} claims approved ï¿½ {num(totalPaid)} payment settlements confirmed.
             </div>
           </div>
         </section>

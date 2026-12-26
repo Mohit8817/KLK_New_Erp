@@ -299,11 +299,11 @@ export function DLEAttendanceDetail() {
       {/* Top Page Breadcrumb & Quick Actions */}
       <PageHead
         title="Attendance Session Details"
-        subtitle={`Technician: ${record.user_name} · Date: ${formatDate(record.attendance_date)} · Record ID #${record.id}`}
+        subtitle={`Technician: ${record.user_name} · Date: ${formatDate(record.attendance_date)}`}
         breadcrumbs={[
           { label: 'DLE Portal', href: '/dle/dashboard' },
           { label: 'Attendance', href: '/dle/attendance' },
-          { label: `${record.user_name} (#${record.id})` },
+          { label: `${record.user_name}` },
         ]}
         actions={
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -695,8 +695,8 @@ export function DLEAttendanceDetail() {
             />
             <InfoCard
               label="Record ID"
-              value={`#${record.id}`}
-              sub={`User #${record.user_id}`}
+              value={``}
+              sub={`User`}
             />
             <InfoCard
               label="Record Created At"

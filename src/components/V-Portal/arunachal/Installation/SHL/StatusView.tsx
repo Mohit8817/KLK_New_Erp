@@ -723,9 +723,9 @@ export function Arunachal_Installation_SHL_StatusView() {
 
         <KpiCard
           tone="cyan"
-          label="Selected Territory"
-          value={activeDistrict || 'All Districts'}
-          sub={activeDistrict ? 'Single district filter active' : `${districtOptions.length} districts recorded`}
+          label="Districts Covered"
+          value={loading ? '…' : districtOptions.length.toLocaleString('en-IN')}
+          sub={activeDistrict ? `Filtered: ${activeDistrict}` : `${districtOptions.length} total districts`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />

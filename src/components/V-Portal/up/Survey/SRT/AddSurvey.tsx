@@ -580,14 +580,14 @@ export function UP_Survey_SRT_AddSurvey() {
         subtitle={
           <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             {isEdit
-              ? `Update Survey #${editId} — Photos are optional; upload only to replace existing files.`
+              ? `Update Survey — Photos are optional; upload only to replace existing files.`
               : 'UP SRT Survey Details — Fields marked with * are required.'}
           </span>
         }
         breadcrumbs={[
           { label: 'Home', href: '/v' },
           { label: 'UP SRT Survey', href: '/v/up/srt-surveys/view' },
-          { label: isEdit ? `Edit #${editId}` : 'Add Survey' },
+          { label: isEdit ? 'Edit Survey' : 'Add Survey' },
         ]}
         actions={
           <Link to="/v/up/srt-surveys/view" className="ax-btn ax-btn--secondary ax-btn--pill">
@@ -633,7 +633,7 @@ export function UP_Survey_SRT_AddSurvey() {
             <div className="ax-card__header">
               <div>
                 <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
-                  {isEdit ? `Edit UP SRT Survey #${editId}` : 'UP SRT Survey Details'}
+                  {isEdit ? `Edit UP SRT Survey` : 'UP SRT Survey Details'}
                 </h2>
                 <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                   All survey fields organized inside one main card across 5 dedicated sections.
@@ -819,7 +819,7 @@ export function UP_Survey_SRT_AddSurvey() {
           {/* Sticky Action Footer */}
           <div className="up-form-sticky-bar">
             <span className={`ax-badge ax-badge--soft ax-badge--pill ${isEdit ? 'ax-badge--warning' : 'ax-badge--primary'}`}>
-              {isEdit ? `Editing #${editId}` : 'New Survey'}
+              {isEdit ? 'Editing Survey' : 'New Survey'}
             </span>
             <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
               <button type="button" className="ax-btn ax-btn--secondary" onClick={() => navigate('/v/up/srt-surveys/view')} disabled={submitting}>

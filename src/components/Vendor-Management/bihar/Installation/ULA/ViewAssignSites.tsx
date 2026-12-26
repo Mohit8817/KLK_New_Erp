@@ -552,7 +552,7 @@ export function BiharULAInstallationViewAssignSites() {
 
           const siteList: any[] = Array.isArray(r.sites) ? r.sites : [];
           const namesFromSites = siteList
-            .map((s: any) => s.beneficiary_name || s.f_farmer_name || s.farmer_name || s.site_name || `Site #${s.id}`)
+            .map((s: any) => s.beneficiary_name || s.f_farmer_name || s.farmer_name || s.site_name || `Site`)
             .filter(Boolean);
           const namesFromField = parseNameList(r.beneficiary_name || r.site_name);
           const allNames = namesFromSites.length > 0 ? namesFromSites : namesFromField;
@@ -608,12 +608,12 @@ export function BiharULAInstallationViewAssignSites() {
     setSuccessMsg('');
     try {
       const res = await biharAdminService.approveUlaAssign(id);
-      setSuccessMsg(res?.message || `Assignment #${id} approved successfully!`);
+      setSuccessMsg(res?.message || `Assignment approved successfully!`);
       setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
       await fetchAssignments();
     } catch (err: any) {
-      console.error(`Approval failed for #${id}:`, err);
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+      console.error(`Approval failed for:`, err);
+      setErrorMsg(err?.message || `Failed to approve assignment.`);
     } finally {
       setApprovingId(null);
     }
@@ -1361,8 +1361,8 @@ export function BiharULAInstallationViewAssignSites() {
       <Modal
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
-        title={`Assigned Sites: ${selectedAssignForSites?.vendor || selectedAssignForSites?.vendors?.name || `Vendor #${selectedAssignForSites?.vendor}`}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.site_count || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
+        title={`Assigned Sites: ${selectedAssignForSites?.vendor || selectedAssignForSites?.vendors?.name || 'Vendor'}`}
+        subtitle={`District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.site_count || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
         maxWidth={840}
         footer={
           <button

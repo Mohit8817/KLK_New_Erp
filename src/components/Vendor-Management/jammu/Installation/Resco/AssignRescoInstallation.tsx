@@ -312,7 +312,7 @@ export function AssignRescoInstallation() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title={isEditing ? `Edit Jammu RESCO Installation #${editId}` : 'Assign Jammu RESCO Installation'}
+        title={isEditing ? `Edit Jammu RESCO Installation` : 'Assign Jammu RESCO Installation'}
         subtitle="The field labels marked with * are required input fields."
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
@@ -344,7 +344,7 @@ export function AssignRescoInstallation() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditing ? `Edit Jammu RESCO Installation (#${editId})` : 'Assign Jammu RESCO Installation'}
+                {isEditing ? `Edit Jammu RESCO Installation` : 'Assign Jammu RESCO Installation'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
                 The field labels marked with * are required input fields.

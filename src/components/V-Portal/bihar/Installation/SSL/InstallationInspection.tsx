@@ -716,7 +716,7 @@ export function Bihar_Installation_SSL_InstallationInspection() {
                 <SearchInput
                   value={search}
                   onChange={setSearch}
-                  placeholder="Search vendor, block, district�"
+                  placeholder="Search vendor, block, district..."
                   size="sm"
                   ariaLabel="Search inspection records"
                 />
@@ -923,7 +923,7 @@ export function Bihar_Installation_SSL_InstallationInspection() {
 
             <div className="ax-field">
               <label className="ax-label" htmlFor="ssi-a-rem">Remarks (Optional)</label>
-              <textarea id="ssi-a-rem" className="ax-input" rows={3} placeholder="Enter inspection remarks�" value={addRemarks} onChange={(e) => setAddRemarks(e.target.value)} />
+              <textarea id="ssi-a-rem" className="ax-input" rows={3} placeholder="Enter inspection remarks..." value={addRemarks} onChange={(e) => setAddRemarks(e.target.value)} />
             </div>
 
             <div className="ax-field">

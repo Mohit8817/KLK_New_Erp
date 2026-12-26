@@ -386,7 +386,120 @@ const DASHBOARD_RESPONSIVE_CSS = `
     }
   }
 
-  /* 6. Card Header Responsive */
+  /* 6. Card Header Responsive & Single-Line Search + Grid/List Toggle */
+  .ax-erp-card-header-responsive {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .ax-erp-header-actions-wrap {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+  .ax-erp-header-actions-wrap .ax-search,
+  .ax-erp-header-actions-wrap [class*="search"] {
+    flex: 0 1 240px !important;
+    min-width: 190px !important;
+    max-width: 260px !important;
+    width: 230px !important;
+  }
+  .ax-erp-header-actions-wrap .ax-btn-group--segmented {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .ax-erp-header-actions-wrap .ax-btn-group--segmented .ax-btn {
+    flex-shrink: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 34px !important;
+    padding-inline: 9px !important;
+  }
+
+  /* 7. 14.5-inch Laptop Optimization (1024px–1536px at 100% zoom) */
+  @media (min-width: 1024px) and (max-width: 1536px) {
+    .ax-erp-main-grid {
+      gap: 14px !important;
+    }
+    .ax-erp-hero-banner {
+      padding: 18px 22px !important;
+    }
+    .ax-erp-hero-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) !important;
+      gap: 18px !important;
+    }
+    .ax-erp-hero-banner h1 {
+      font-size: 1.4rem !important;
+      line-height: 1.22 !important;
+      margin-bottom: 6px !important;
+    }
+    .ax-erp-hero-banner p {
+      font-size: 12.5px !important;
+      line-height: 1.45 !important;
+    }
+    .ax-erp-hero-stats {
+      gap: 10px !important;
+    }
+    .ax-erp-hero-stat-card {
+      padding: 10px 12px !important;
+      min-width: 0 !important;
+    }
+    .ax-erp-hero-stat-num {
+      font-size: 1.28rem !important;
+      line-height: 1.15 !important;
+    }
+    .ax-erp-module-tile {
+      min-height: 168px !important;
+      padding: 16px 18px !important;
+    }
+    .ax-erp-module-tile h3 {
+      font-size: 15.5px !important;
+      margin-bottom: 4px !important;
+    }
+    .ax-erp-module-tile p {
+      font-size: 12px !important;
+      line-height: 1.4 !important;
+    }
+    .ax-erp-module-tile span[style*="width: 48"] {
+      width: 40px !important;
+      height: 40px !important;
+    }
+    .ax-erp-card-header-responsive {
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      padding: 14px 18px !important;
+    }
+    .ax-erp-card-header-responsive .ax-card__titles {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+    }
+    .ax-erp-map-split {
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) !important;
+      gap: 16px !important;
+    }
+    .ax-erp-leaflet-container {
+      height: 500px !important;
+    }
+    .ax-erp-state-scroll {
+      max-height: 500px !important;
+    }
+    .ax-erp-state-cards-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+      gap: 10px !important;
+    }
+    .ax-erp-wave-kpis {
+      gap: 10px !important;
+    }
+  }
+
   @media (max-width: 640px) {
     .ax-erp-card-header-responsive {
       flex-direction: column !important;
@@ -394,9 +507,17 @@ const DASHBOARD_RESPONSIVE_CSS = `
       gap: var(--ax-space-3) !important;
     }
     .ax-erp-header-actions-wrap {
-      flex-wrap: wrap !important;
-      gap: var(--ax-space-2) !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
       width: 100% !important;
+      justify-content: space-between !important;
+    }
+    .ax-erp-header-actions-wrap .ax-search,
+    .ax-erp-header-actions-wrap [class*="search"] {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: auto !important;
+      max-width: none !important;
     }
     .ax-erp-header-actions-wrap > * {
       max-width: 100%;
@@ -775,7 +896,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
 
       <style>{DASHBOARD_RESPONSIVE_CSS}</style>
 
-      <div className="ax-dash-grid ax-erp-main-grid" style={{ marginTop: '-30px' }}>
+      <div className="ax-dash-grid ax-erp-main-grid" style={{ marginTop: 0 }}>
 
         {/* ═══════ 1. EXECUTIVE HERO COMMAND BANNER ═══════ */}
         <section

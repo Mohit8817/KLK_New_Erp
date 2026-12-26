@@ -116,7 +116,7 @@ export function UP_AMC_SSL18W_ViewAssignLight() {
           return (
             <DocThumb
               url={fileUrl}
-              alt={`Document #${r.id}`}
+              alt={`Document`}
               onPreview={ctx.openPreview}
               size={36}
             />
@@ -229,7 +229,7 @@ export function UP_AMC_SSL18W_ViewAssignLight() {
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Assignment ID', value: `#${r.id}` },
+    { label: 'Assignment ID', value: `` },
     { label: 'Project', value: 'SSL 18W (Solar Street Light)' },
     { label: 'State', value: r.state ? String(r.state).toUpperCase() : 'UP' },
     { label: 'District', value: cleanText(r.district) },
@@ -273,7 +273,7 @@ export function UP_AMC_SSL18W_ViewAssignLight() {
       columns={columns}
       searchFields={searchFields}
       detailEyebrow="Assigned SSL 18W Details"
-      detailTitle={(r: any) => `SSL 18W AMC Assignment #${r.id} (${cleanText(r.district, 'UP')})`}
+      detailTitle={(r: any) => `SSL 18W AMC Assignment (${cleanText(r.district, 'UP')})`}
       detailFields={detailFields}
       exportName="up_ssl18w_assigned_lights"
       exportTitle="UP SSL 18W Assigned AMC Lights"

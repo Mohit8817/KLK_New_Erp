@@ -1187,9 +1187,9 @@ export function MainPortalTableTemplate({
                                   url={mediaUrl}
                                   candidates={candidates}
                                   alt={c.header}
-                                  title={`${c.header} - #${rowId}`}
+                                  title={c.header}
                                   onClick={(resolvedUrl, title, cands) =>
-                                    setLightboxUrl({ url: resolvedUrl, title: title || `${c.header} - #${rowId}`, candidates: cands })
+                                    setLightboxUrl({ url: resolvedUrl, title: title || c.header, candidates: cands })
                                   }
                                 />
                               ) : (

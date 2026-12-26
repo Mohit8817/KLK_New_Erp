@@ -729,7 +729,7 @@ export function SslDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Street Light (SSL) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` ï¿½ Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1090,7 +1090,7 @@ export function SslDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu · Solar Street Light (SSL) Operations</h3>
+              <h3 className="ax-card__title">Jammu ï¿½ Solar Street Light (SSL) Operations</h3>
               <p className="ax-card__subtitle">{num(shl.complete)} lights installed across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/ssl/verify-lights" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1128,7 +1128,7 @@ export function SslDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(shl.site_count)} allocated · {num(shl.verify_approved)} verified approved ({num(shl.verify_pending)} QA pending, {num(shl.verify_reject)} rejected) · {num(shl.claim_approved)} claims approved · {num(shl.inst_pay_done)} payments settled.
+              <b>Verification & Compliance Summary:</b> {num(shl.site_count)} allocated ï¿½ {num(shl.verify_approved)} verified approved ({num(shl.verify_pending)} QA pending, {num(shl.verify_reject)} rejected) ï¿½ {num(shl.claim_approved)} claims approved ï¿½ {num(shl.inst_pay_done)} payments settled.
             </div>
           </div>
         </section>
@@ -1361,7 +1361,7 @@ export function SslDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search district..."
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1537,7 +1537,7 @@ export function SslDashboard() {
                 <SearchInput
                   value={vendorQuery}
                   onChange={setVendorQuery}
-                  placeholder="Search vendor…"
+                  placeholder="Search vendor..."
                   ariaLabel="Search vendors"
                 />
                 <TableExportToolbar
@@ -1720,7 +1720,7 @@ export function SslDashboard() {
                       );
                     });
                 })()}
-                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districts…' : 'No district data.'}</span>}
+                {districtwise.length === 0 && <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>{loading ? 'Loading districtsï¿½' : 'No district data.'}</span>}
               </div>
             </div>
           </div>

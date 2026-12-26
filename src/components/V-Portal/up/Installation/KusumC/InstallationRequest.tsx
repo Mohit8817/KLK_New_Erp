@@ -740,14 +740,14 @@ export function UP_Installation_KusumC_InstallationRequest() {
     try {
       const res = await upInstallationService.acceptKusumCAssignment(id);
       if (res?.status) {
-        setAcceptSuccessMsg(res.message || `Assignment #${id} accepted successfully! Ready for installation.`);
+        setAcceptSuccessMsg(res.message || `Assignment accepted successfully! Ready for installation.`);
         setData((prev) => prev.map((b) => (b.id === id ? { ...b, status: 2 } : b)));
         if (activeItem && activeItem.id === id) {
           setActiveItem((prev) => (prev ? { ...prev, status: 2 } : prev));
         }
         return true;
       } else {
-        setAcceptErrorMsg(res?.message || `Failed to accept assignment #${id}.`);
+        setAcceptErrorMsg(res?.message || `Failed to accept assignment.`);
         return false;
       }
     } catch (err: any) {
@@ -1433,7 +1433,7 @@ export function UP_Installation_KusumC_InstallationRequest() {
       <Modal
         open={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
-        title={activeItem ? `Assignment Details · #${activeItem.id}` : 'Assignment Details'}
+        title={activeItem ? `Assignment Details` : 'Assignment Details'}
         subtitle="Individual beneficiary and assignment configuration details"
         maxWidth={1100}
         footer={

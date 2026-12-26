@@ -151,6 +151,25 @@ const PAGE_CSS = `
     box-shadow: var(--ax-shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
+  .solar-erp-page .kpi-seg,
+  .solar-erp-page .kpi-seg-label {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0 3px;
+    margin: 0 -2px;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .solar-erp-page .kpi-seg:hover,
+  .solar-erp-page .kpi-seg-label:hover {
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    text-decoration: underline;
+  }
+  .solar-erp-page .kpi-seg:focus-visible,
+  .solar-erp-page .kpi-seg-label:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+  }
 
   /* ----- Tablet (<=1100px) ----- */
   @media (max-width: 1100px) {
@@ -274,6 +293,11 @@ const ICON_FILTER = (
 );
 
 /* --------- KPI card Component matching DLE Dashboard --------- */
+interface KpiSegment {
+  value: string;
+  label: string;
+  onClick: () => void;
+}
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -285,6 +309,7 @@ interface KpiProps {
   spark?: number[];
   sparkType?: 'line' | 'bar' | 'area';
   onClick?: () => void;
+  segments?: KpiSegment[];
 }
 const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> = {
   accent: { bg: 'rgba(37, 99, 235, 0.12)', fg: '#2563eb', apex: '#2563eb' },
@@ -296,9 +321,10 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red, #ef4444) 14%, transparent)', fg: '#dc2626', apex: '#dc2626' },
 };
 
-function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
+function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick, segments }: KpiProps) {
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1;
+  const hasSegments = Array.isArray(segments) && segments.length > 0;
 
   return (
     <div
@@ -331,9 +357,48 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
-              {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
+              {hasSegments ? (
+                segments!.map((seg, i) => (
+                  <span key={`${seg.label}-${i}`}>
+                    {i > 0 && <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500 }}> / </span>}
+                    <span
+                      className="kpi-seg"
+                      role="button"
+                      tabIndex={0}
+                      title={`View ${seg.label} (${seg.value})`}
+                      onClick={(e) => { e.stopPropagation(); seg.onClick(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick(); } }}
+                    >
+                      {seg.value}
+                    </span>
+                  </span>
+                ))
+              ) : (
+                value
+              )}{' '}
+              {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {hasSegments ? (
+                segments!.map((seg, i) => (
+                  <span key={`lbl-${seg.label}-${i}`}>
+                    {i > 0 && ' / '}
+                    <span
+                      className="kpi-seg-label"
+                      role="button"
+                      tabIndex={0}
+                      title={`View ${seg.label}`}
+                      onClick={(e) => { e.stopPropagation(); seg.onClick(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick(); } }}
+                    >
+                      {seg.label}
+                    </span>
+                  </span>
+                ))
+              ) : (
+                sub
+              )}
+            </div>
           </div>
           {hasSpark && (
             <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
@@ -1089,7 +1154,7 @@ export function UPRescoInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Uttar Pradesh Resco Rooftop Solar Installation Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` ï¿½ Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1415,6 +1480,11 @@ export function UPRescoInstallationDashboard() {
             value={grp.items.map((it) => num(it.val)).join(' / ')}
             sub={grp.items.map((it) => it.label).join(' / ')}
             onClick={() => openDrillDown(grp.items[0].key, `${grp.title} - ${grp.items[0].label}`)}
+            segments={grp.items.map((it) => ({
+              value: num(it.val),
+              label: it.label,
+              onClick: () => openDrillDown(it.key, `${grp.title} - ${it.label}`),
+            }))}
           />
         ))}
 
@@ -1423,7 +1493,7 @@ export function UPRescoInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Uttar Pradesh · Resco Rooftop Solar Operations</h3>
+              <h3 className="ax-card__title">Uttar Pradesh ï¿½ Resco Rooftop Solar Operations</h3>
               <p className="ax-card__subtitle">{num(resco.complete)} rooftop installations completed across {districtOptions.length} districts in Uttar Pradesh</p>
             </div>
             <Link
@@ -1464,7 +1534,7 @@ export function UPRescoInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(resco.assigned)} assigned ({num(resco.not_assigned)} unassigned) · {num(resco.verify_approved)} verified approved ({num(resco.verify_pending)} QA pending, {num(resco.verify_reject)} rejected) · {num(resco.doc_approved)} handover docs approved ({num(resco.doc_pending)} pending) · {num(resco.inst_claim_raised)} claims raised · {num(resco.inst_pay_complete)} payments settled ({num(resco.inst_pay_partially)} partial, {num(resco.inst_pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {num(resco.assigned)} assigned ({num(resco.not_assigned)} unassigned) ï¿½ {num(resco.verify_approved)} verified approved ({num(resco.verify_pending)} QA pending, {num(resco.verify_reject)} rejected) ï¿½ {num(resco.doc_approved)} handover docs approved ({num(resco.doc_pending)} pending) ï¿½ {num(resco.inst_claim_raised)} claims raised ï¿½ {num(resco.inst_pay_complete)} payments settled ({num(resco.inst_pay_partially)} partial, {num(resco.inst_pay_pending)} pending).
             </div>
           </div>
         </section>

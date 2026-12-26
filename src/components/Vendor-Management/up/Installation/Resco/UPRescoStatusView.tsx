@@ -973,8 +973,8 @@ export function UPRescoStatusView() {
 
         <KpiCard
           tone="cyan"
-          label="Selected Territory"
-          value={activeDistrict || 'All Districts'}
+          label="Districts Covered"
+          value={loading ? '…' : districtOptions.length.toLocaleString('en-IN')}
           sub={activeVolume !== 'all' ? `Volume ${activeVolume} active` : `${districtOptions.length} districts recorded`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

@@ -582,7 +582,8 @@
 
 
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { isVendorUser, isVPortalPath } from '../../services/authService';
@@ -854,11 +855,6 @@ const LOGIN_CSS = `
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
-@media (max-width: 480px) {
-  .klk-dev-grid {
-    grid-template-columns: 1fr;
-  }
-}
 .klk-dev-card {
   display: flex;
   align-items: flex-start;
@@ -934,8 +930,200 @@ const LOGIN_CSS = `
 
 @keyframes klkFadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes klkSpin { to { transform: rotate(360deg); } }
+@keyframes klkToastIn {
+  from { opacity: 0; transform: translate3d(24px, -6px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes klkToastInMobile {
+  from { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes klkToastProgress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* ── Toastify-style floating notifications ── */
+.klk-toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.klk-toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px 15px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.24), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: klkToastIn 0.28s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+.klk-toast__accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+}
+.klk-toast__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.klk-toast__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.klk-toast__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.25;
+}
+.klk-toast__msg {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #475569;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.klk-toast__close {
+  border: 0;
+  background: transparent;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color 0.15s, background 0.15s;
+}
+.klk-toast__close:hover {
+  color: #0F172A;
+  background: #F1F5F9;
+}
+.klk-toast__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  transform-origin: left center;
+  animation-name: klkToastProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.klk-toast.success .klk-toast__accent,
+.klk-toast.success .klk-toast__progress { background: #10B981; }
+.klk-toast.success .klk-toast__icon { background: #ECFDF5; color: #059669; }
+
+.klk-toast.error .klk-toast__accent,
+.klk-toast.error .klk-toast__progress { background: #EF4444; }
+.klk-toast.error .klk-toast__icon { background: #FEF2F2; color: #DC2626; }
+
+.klk-toast.warning .klk-toast__accent,
+.klk-toast.warning .klk-toast__progress { background: #F59E0B; }
+.klk-toast.warning .klk-toast__icon { background: #FFFBEB; color: #D97706; }
+
+.klk-toast.info .klk-toast__accent,
+.klk-toast.info .klk-toast__progress { background: #2563EB; }
+.klk-toast.info .klk-toast__icon { background: #EFF6FF; color: #1D4ED8; }
+
 @media (prefers-reduced-motion: reduce) {
-  .klk-login-alert, .klk-login-spin { animation: none; }
+  .klk-login-alert, .klk-login-spin, .klk-toast, .klk-toast__progress { animation: none; }
+}
+
+/* ── Mobile view (< 640px) — sleek branded card & touch-friendly controls ── */
+@media (max-width: 639.98px) {
+  .klk-login-root {
+    min-height: 100dvh;
+    align-items: center;
+    background-color: #0B2447;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.45), transparent 46%),
+      radial-gradient(circle at 88% 92%, rgba(14, 165, 233, 0.32), transparent 48%),
+      linear-gradient(165deg, #071936 0%, #0E2F63 54%, #1554D8 100%);
+  }
+  .klk-login-overlay {
+    background: rgba(7, 25, 54, 0.18);
+  }
+  .klk-login-side {
+    padding: max(18px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom));
+  }
+  .klk-login-card {
+    max-width: 100%;
+    border-radius: 22px;
+    padding: 22px 18px 18px;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 24px 60px -14px rgba(2, 12, 34, 0.48);
+  }
+  .klk-login-logo img { height: 34px; }
+  .klk-login-title { font-size: 21px; }
+  .klk-login-bar { width: 34px; height: 3px; }
+  .klk-login-sub { font-size: 12.5px; }
+  .klk-login-tabs { padding: 4px; gap: 4px; }
+  .klk-login-tab { height: 40px; font-size: 13.5px; gap: 6px; }
+  .klk-login-form { gap: 12px; }
+  .klk-login-label { font-size: 12.5px; }
+  .klk-login-input {
+    height: 46px;
+    font-size: 16px; /* prevents iOS Safari zoom on focus */
+    border-radius: 11px;
+  }
+  .klk-login-icon, .klk-login-eye { width: 44px; }
+  .klk-login-row { font-size: 12.5px; flex-wrap: wrap; gap: 8px; }
+  .klk-login-btn { height: 48px; font-size: 15.5px; border-radius: 11px; }
+  .klk-login-divider .text { font-size: 12px; }
+  .klk-dev-box { padding: 8px 9px; border-radius: 12px; }
+  .klk-dev-box__title { font-size: 10px; }
+  .klk-dev-box__badge { display: none; }
+  .klk-dev-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .klk-dev-card { padding: 7px 8px; gap: 6px; border-radius: 9px; }
+  .klk-dev-name { font-size: 11.5px; }
+  .klk-dev-type { display: none; }
+  .klk-dev-id { font-size: 10px; }
+
+  .klk-toast-container {
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .klk-toast {
+    animation-name: klkToastInMobile;
+    padding: 11px 12px 14px;
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .klk-dev-grid { grid-template-columns: 1fr; }
+  .klk-login-card { padding: 18px 14px 16px; }
 }
 
 /* ── Tablet / small laptop ── */
@@ -1018,6 +1206,44 @@ export const DEV_ACCOUNTS: DevLoginAccount[] = [
   },
 ];
 
+type ToastType = 'success' | 'error' | 'warning' | 'info';
+interface LoginToast {
+  id: number;
+  type: ToastType;
+  title: string;
+  message: string;
+  duration: number;
+}
+
+const TOAST_ICON: Record<ToastType, React.ReactNode> = {
+  success: (
+    <svg {...svgProps} width="17" height="17" strokeWidth={2.5}>
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ),
+  error: (
+    <svg {...svgProps} width="17" height="17" strokeWidth={2.2}>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="15" y1="9" x2="9" y2="15" />
+      <line x1="9" y1="9" x2="15" y2="15" />
+    </svg>
+  ),
+  warning: (
+    <svg {...svgProps} width="17" height="17" strokeWidth={2.2}>
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  ),
+  info: (
+    <svg {...svgProps} width="17" height="17" strokeWidth={2.2}>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12.01" y2="8" />
+    </svg>
+  ),
+};
+
 export function SolarLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1034,6 +1260,33 @@ export function SolarLoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
+  // Toastify-style notification state
+  const [toasts, setToasts] = useState<LoginToast[]>([]);
+  const toastIdRef = useRef(0);
+  const redirectTimerRef = useRef<number | null>(null);
+  const hasRedirectedAfterSubmit = useRef(false);
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const showToast = useCallback(
+    (type: ToastType, title: string, message: string, duration = 4200) => {
+      const id = ++toastIdRef.current;
+      setToasts((prev) => [...prev.slice(-3), { id, type, title, message, duration }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, duration);
+    },
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) window.clearTimeout(redirectTimerRef.current);
+    };
+  }, []);
 
   const getPostLoginTarget = (sessionUser: any): string => {
     const fromPath: string | undefined = (location.state as any)?.from?.pathname;
@@ -1085,9 +1338,9 @@ export function SolarLoginPage() {
     setSuccessMessage('');
   };
 
-  // Auto redirect if already authenticated
+  // Auto redirect if already authenticated (skip immediate redirect right after submit so success toast is visible)
   useEffect(() => {
-    if (isAuthenticated && user) {
+    if (isAuthenticated && user && !hasRedirectedAfterSubmit.current) {
       navigate(getPostLoginTarget(user), { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1120,39 +1373,59 @@ export function SolarLoginPage() {
     setErrorMessage('');
     setSuccessMessage('');
 
+    const fail = (title: string, msg: string, type: ToastType = 'error') => {
+      setErrorMessage(msg);
+      showToast(type, title, msg, type === 'warning' ? 3600 : 4800);
+    };
+
     if (activeTab === 'user') {
-      if (!email.trim()) return setErrorMessage('Please enter your User Email');
-      if (!password) return setErrorMessage('Please enter your Password');
+      const cleanEmail = email.trim();
+      if (!cleanEmail) return fail('Email Required', 'Please enter your User Email.', 'warning');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return fail('Invalid Email', 'Please enter a valid email address.', 'warning');
+      }
+      if (!password) return fail('Password Required', 'Please enter your Password.', 'warning');
 
       setLoading(true);
       try {
-        const res = await loginUser(email, password, rememberMe);
+        const res = await loginUser(cleanEmail, password, rememberMe);
         if (res.success) {
-          setSuccessMessage(res.message || 'Login successful! Redirecting to ERP...');
-          navigate(getPostLoginTarget(res.user), { replace: true });
+          const msg = res.message || 'Login successful! Redirecting to ERP...';
+          hasRedirectedAfterSubmit.current = true;
+          setSuccessMessage(msg);
+          showToast('success', 'Login Successful', msg, 2400);
+          redirectTimerRef.current = window.setTimeout(() => {
+            navigate(getPostLoginTarget(res.user), { replace: true });
+          }, 700);
         } else {
-          setErrorMessage(res.message || 'Credentials do not match.');
+          fail('Login Failed', res.message || 'Credentials do not match.');
         }
       } catch (err: any) {
-        setErrorMessage(err.message || 'Unable to connect to server. Please try again.');
+        fail('Connection Error', err?.message || 'Unable to connect to server. Please try again.');
       } finally {
         setLoading(false);
       }
     } else {
-      if (!vendorId.trim()) return setErrorMessage('The vendor id field is required.');
-      if (!password) return setErrorMessage('The password field is required.');
+      const cleanVendor = vendorId.trim();
+      if (!cleanVendor) return fail('Vendor ID Required', 'The vendor id field is required.', 'warning');
+      if (!password) return fail('Password Required', 'The password field is required.', 'warning');
 
       setLoading(true);
       try {
-        const res = await loginVendor(vendorId, password, rememberMe);
+        const res = await loginVendor(cleanVendor, password, rememberMe);
         if (res.success) {
-          setSuccessMessage(res.message || 'Vendor login successful! Redirecting to V-Portal...');
-          navigate(getPostLoginTarget(res.user), { replace: true });
+          const msg = res.message || 'Vendor login successful! Redirecting to V-Portal...';
+          hasRedirectedAfterSubmit.current = true;
+          setSuccessMessage(msg);
+          showToast('success', 'Vendor Login Successful', msg, 2400);
+          redirectTimerRef.current = window.setTimeout(() => {
+            navigate(getPostLoginTarget(res.user), { replace: true });
+          }, 700);
         } else {
-          setErrorMessage(res.message || 'Invalid Vendor ID or password.');
+          fail('Login Failed', res.message || 'Invalid Vendor ID or password.');
         }
       } catch (err: any) {
-        setErrorMessage(err.message || 'Unable to connect to server. Please try again.');
+        fail('Connection Error', err?.message || 'Unable to connect to server. Please try again.');
       } finally {
         setLoading(false);
       }
@@ -1162,6 +1435,41 @@ export function SolarLoginPage() {
   return (
     <div className="klk-login-root">
       <style>{LOGIN_CSS}</style>
+
+      {/* Toastify-style floating notifications */}
+      {toasts.length > 0 &&
+        createPortal(
+          <div className="klk-toast-container" role="region" aria-label="Notifications" aria-live="polite">
+            {toasts.map((t) => (
+              <div key={t.id} className={`klk-toast ${t.type}`} role={t.type === 'error' ? 'alert' : 'status'}>
+                <span className="klk-toast__accent" />
+                <span className="klk-toast__icon" aria-hidden="true">
+                  {TOAST_ICON[t.type]}
+                </span>
+                <div className="klk-toast__body">
+                  <div className="klk-toast__title">{t.title}</div>
+                  <div className="klk-toast__msg">{t.message}</div>
+                </div>
+                <button
+                  type="button"
+                  className="klk-toast__close"
+                  onClick={() => dismissToast(t.id)}
+                  aria-label="Close notification"
+                >
+                  <svg {...svgProps} width="15" height="15">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+                <span
+                  className="klk-toast__progress"
+                  style={{ animationDuration: `${t.duration}ms` }}
+                />
+              </div>
+            ))}
+          </div>,
+          document.body
+        )}
 
       {/* Mobile overlay */}
       <div className="klk-login-overlay" />

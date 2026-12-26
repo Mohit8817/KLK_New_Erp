@@ -1135,10 +1135,10 @@ export function UPSSL18WAMCVerifyAssignLight() {
       <Modal
         open={Boolean(dRow)}
         onClose={() => setSelectedRowForDetails(null)}
-        title={`AMC Light Details: ${dRow?.pole_no || dRow?.uid || `#${dRow?.id ?? ''}`}`}
+        title={`AMC Light Details: ${dRow?.pole_no || dRow?.uid || ``}`}
         subtitle={
           dRow
-            ? `Batch ID #${dRow.id} • District: ${dRow.district || '—'} • Month: ${dRow.month_year || '—'}`
+            ? `District: ${dRow.district || '—'} • Month: ${dRow.month_year || '—'}`
             : ''
         }
         maxWidth={880}
@@ -1292,10 +1292,10 @@ export function UPSSL18WAMCVerifyAssignLight() {
         onClose={() => {
           if (!submittingAction) setSelectedRowForVerify(null);
         }}
-        title={`Verify AMC Light: ${selectedRowForVerify?.pole_no || selectedRowForVerify?.uid || `#${selectedRowForVerify?.id ?? ''}`}`}
+        title={`Verify AMC Light: ${selectedRowForVerify?.pole_no || selectedRowForVerify?.uid || ``}`}
         subtitle={
           selectedRowForVerify
-            ? `Batch ID #${selectedRowForVerify.id} • UID: ${selectedRowForVerify.uid || '—'} • District: ${selectedRowForVerify.district || '—'}`
+            ? `UID: ${selectedRowForVerify.uid || '—'} • District: ${selectedRowForVerify.district || '—'}`
             : ''
         }
         maxWidth={520}

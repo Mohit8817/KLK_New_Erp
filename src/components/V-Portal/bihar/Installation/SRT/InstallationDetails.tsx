@@ -635,7 +635,7 @@ export function Bihar_Installation_SRT_InstallationDetails() {
         if (isEditMode && editId) {
           const exists = list.some((s) => String(s.id) === String(editId));
           if (!exists) {
-            const fallbackLabel = stateSite?.site_name ? `${stateSite.site_name} (#${editId})` : `Site #${editId}`;
+            const fallbackLabel = stateSite?.site_name || 'Site Details';
             list = [{ id: Number(editId), site_name: fallbackLabel }, ...list];
           }
         }
@@ -702,7 +702,7 @@ export function Bihar_Installation_SRT_InstallationDetails() {
         });
 
         // Ensure site dropdown displays the site
-        const siteLabel = merged.site_name ? `${merged.site_name} (#${editId})` : `Site #${editId}`;
+        const siteLabel = merged.site_name || 'Site Details';
         setSitesList((prev) => {
           if (!prev.some((s) => String(s.id) === String(editId))) {
             return [{ id: Number(editId), site_name: siteLabel }, ...prev];
@@ -916,7 +916,7 @@ export function Bihar_Installation_SRT_InstallationDetails() {
         title={isEditMode ? 'Edit SRT-Installation Details' : 'SRT-Installation Details'}
         subtitle={
           isEditMode
-            ? `Editing installed site #${editId}. Modify details, component serial numbers, and component photos below.`
+            ? `Editing installed site. Modify details, component serial numbers, and component photos below.`
             : 'Capture rooftop solar installation execution data, serial numbers, geocoordinates, and verification photos.'
         }
         breadcrumbs={[

@@ -856,7 +856,7 @@ export function RescoDashboard() {
               onClick={() => loadDashboardData(selectedStatus)}
               disabled={loading}
             >
-              {loading ? 'Refreshing…' : '? Refresh'}
+              {loading ? 'Refreshingï¿½' : '? Refresh'}
             </button>
             <Link to="/vendor-management/jammu/survey/resco/status-view" className="ax-btn ax-btn--secondary ax-btn--sm">
               Status Drill-down
@@ -997,7 +997,7 @@ export function RescoDashboard() {
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Jammu RESCO Survey Operations Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
-              <p className="ax-welcome__eyebrow">Jammu & Kashmir · RESCO Rooftop Solar System</p>
+              <p className="ax-welcome__eyebrow">Jammu & Kashmir ï¿½ RESCO Rooftop Solar System</p>
               <h2 className="ax-card__title">Welcome to Jammu RESCO Survey Operations Dashboard</h2>
               <p className="ax-welcome__lede">
                 {selectedDistrict !== 'All' ? (
@@ -1168,7 +1168,7 @@ export function RescoDashboard() {
           tone="cyan"
           label="Audit Pass Rate"
           value={`${pctOf(stats.verify_approved, (stats.verify_approved + stats.verify_reject) || 1)}%`}
-          sub={`${num(stats.verify_approved)} Passed · ${num(stats.verify_reject)} Rejected`}
+          sub={`${num(stats.verify_approved)} Passed ï¿½ ${num(stats.verify_reject)} Rejected`}
           spark={auditPassSpark}
           onClick={() => openDrillDown('/vendor-management/jammu/survey/resco/verify-survey')}
         />
@@ -1198,7 +1198,7 @@ export function RescoDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Feasibility Benchmark</span>
-              <h3 className="ax-card__title">Jammu & Kashmir · RESCO Solar Survey Operations</h3>
+              <h3 className="ax-card__title">Jammu & Kashmir ï¿½ RESCO Solar Survey Operations</h3>
               <p className="ax-card__subtitle">{num(stats.complete)} rooftop solar technical audits completed across {districtOptions.length} districts</p>
             </div>
             <Link to="/vendor-management/jammu/survey/resco/verify-survey" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1236,7 +1236,7 @@ export function RescoDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Feasibility:</b> {num(stats.verify_approved)} surveys approved ({pctVerified}%) · {num(stats.bos_cleared)} BOS products & single line diagrams logged · {num(stats.capacity_kw)} KW sanctioned solar capacity.
+              <b>Verification & Feasibility:</b> {num(stats.verify_approved)} surveys approved ({pctVerified}%) ï¿½ {num(stats.bos_cleared)} BOS products & single line diagrams logged ï¿½ {num(stats.capacity_kw)} KW sanctioned solar capacity.
             </div>
           </div>
         </section>
@@ -1539,7 +1539,7 @@ export function RescoDashboard() {
                 <SearchInput
                   value={tableQuery}
                   onChange={setTableQuery}
-                  placeholder="Search district…"
+                  placeholder="Search district..."
                   ariaLabel="Search districts"
                 />
                 <TableExportToolbar
@@ -1653,7 +1653,7 @@ export function RescoDashboard() {
                 <SearchInput
                   value={surveyQuery}
                   onChange={setSurveyQuery}
-                  placeholder="Search site, vendor, department…"
+                  placeholder="Search site, vendor, department..."
                   ariaLabel="Search surveys"
                 />
                 <TableExportToolbar
@@ -1809,8 +1809,8 @@ export function RescoDashboard() {
                   <div><b>WO No:</b> {selectedSiteModal.wo_no || 'N/A'}</div>
                   <div><b>CA No:</b> {selectedSiteModal.ca_no || 'N/A'}</div>
                   <div><b>Address:</b> {selectedSiteModal.address || selectedSiteModal.site_address || 'N/A'}</div>
-                  <div><b>Contact:</b> {selectedSiteModal.contact_person || '—'} ({selectedSiteModal.contact_number || '—'})</div>
-                  <div><b>Coordinates:</b> {selectedSiteModal.latitude || '—'}, {selectedSiteModal.longitude || '—'}</div>
+                  <div><b>Contact:</b> {selectedSiteModal.contact_person || 'ï¿½'} ({selectedSiteModal.contact_number || 'ï¿½'})</div>
+                  <div><b>Coordinates:</b> {selectedSiteModal.latitude || 'ï¿½'}, {selectedSiteModal.longitude || 'ï¿½'}</div>
                 </div>
               </div>
 

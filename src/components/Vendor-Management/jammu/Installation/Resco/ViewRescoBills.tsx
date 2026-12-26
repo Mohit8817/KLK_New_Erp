@@ -1104,7 +1104,7 @@ export function ViewRescoBills() {
       <Modal
         open={Boolean(selectedBill)}
         onClose={() => setSelectedBill(null)}
-        title={`Verify Bill — ${selectedBill?.bill_no || `Bill #${selectedBill?.id}`}`}
+        title={`Verify Bill — ${selectedBill?.bill_no || 'Bill'}`}
         subtitle={`Site: ${selectedBill?.site_name || selectedBill?.resco?.site_name || ''} | Month: ${selectedBill?.months_and_year || ''}`}
         footer={
           <>

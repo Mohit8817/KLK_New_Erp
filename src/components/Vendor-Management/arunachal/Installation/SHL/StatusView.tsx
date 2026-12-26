@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import {
@@ -42,6 +42,24 @@ const ClaimBadge = ({ status }: { status?: number }) => {
   if (status === 3) return <Badge tone="danger">Rejected</Badge>;
   if (status === 1) return <Badge tone="info">Raised</Badge>;
   return <Badge tone="neutral">Not Raised</Badge>;
+};
+
+const YesNoBadge = ({ value, yesLabel = 'Done', noLabel = 'Pending' }: { value?: number | string | null; yesLabel?: string; noLabel?: string }) => {
+  const n = Number(value ?? 0);
+  if (n === 1) return <Badge tone="success">{yesLabel}</Badge>;
+  return <Badge tone="warning">{noLabel}</Badge>;
+};
+
+const PayBadge = ({ status }: { status?: number | string | null }) => {
+  const n = Number(status ?? 0);
+  if (n === 1) return <Badge tone="success">Paid</Badge>;
+  if (n === 2) return <Badge tone="warning">Partially Paid</Badge>;
+  return <Badge tone="neutral">Pending</Badge>;
+};
+
+const formatDateVal = (val: unknown): string => {
+  if (val === null || val === undefined || val === '') return DASH;
+  return String(val).slice(0, 10);
 };
 
 const txt = (row: LightVerificationItem, key: string): string => {
@@ -479,7 +497,6 @@ const footerStyle = {
 const monoCell = { fontFamily: 'var(--ax-font-mono, monospace)', fontSize: 'var(--ax-text-xs, 12px)' } as const;
 
 export function ArunachalStatusView() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawStatus = searchParams.get('status') || 'complete';
@@ -632,39 +649,26 @@ export function ArunachalStatusView() {
     const q = search.trim().toLowerCase();
     if (!q) return lights;
     return lights.filter((s) => {
-      const uid = String(s.uid || s.id || '').toLowerCase();
-      const dist = txt(s, 'district').toLowerCase();
-      const blk = txt(s, 'block').toLowerCase();
-      const panch = txt(s, 'panchayat').toLowerCase();
-      const addr = (s.address || s.village || '').toLowerCase();
-      const vName = getVendorName(s).toLowerCase();
-      const cp = (s.contact_person || s.farmer_name || '').toLowerCase();
-      const cNo = (s.contact_number || s.contact_no || '').toLowerCase();
-      const panel = (s.panel_no || '').toLowerCase();
-      const pole = (s.pole_no || '').toLowerCase();
-      const bat = (s.battery_serial_no || '').toLowerCase();
-      const lNo = (s.light_no || s.luminary_no || '').toLowerCase();
-      const lat = String(s.latitude || s.lat || '');
-      const lng = String(s.longitude || s.long || s.lng || '');
-
-      return (
-        uid.includes(q) ||
-        dist.includes(q) ||
-        blk.includes(q) ||
-        panch.includes(q) ||
-        addr.includes(q) ||
-        vName.includes(q) ||
-        cp.includes(q) ||
-        cNo.includes(q) ||
-        panel.includes(q) ||
-        pole.includes(q) ||
-        bat.includes(q) ||
-        lNo.includes(q) ||
-        lat.includes(q) ||
-        lng.includes(q)
-      );
+      const hay = [
+        s.unique_id, s.uid, s.id,
+        s.volume, s.phase, s.ward_no,
+        s.wo_no, s.uuid_no,
+        txt(s, 'district'), txt(s, 'block'), txt(s, 'panchayat'),
+        s.address, s.village,
+        getVendorName(s),
+        s.beneficiary_name, s.contact_person, s.farmer_name,
+        s.contact_no, s.contact_number,
+        s.panel_no, s.pole_no, s.battery_serial_no, s.light_no, s.luminary_no,
+        s.inst_latitude, s.latitude, s.lat,
+        s.inst_longitude, s.longitude, s.long, s.lng,
+        s.inst_remark, s.remark,
+      ]
+        .filter((v) => v !== null && v !== undefined && v !== '')
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
     });
-  }, [lights, search]);
+  }, [lights, search, getVendorName]);
 
   const {
     page: currentPage,
@@ -673,7 +677,7 @@ export function ArunachalStatusView() {
     setPageSize,
     paginatedData,
     totalItems,
-  } = usePagination({ data: filteredLights, initialPageSize: 10 });
+  } = usePagination({ data: filteredLights, initialPageSize: 100 });
 
   useEffect(() => {
     setPage(1);
@@ -708,18 +712,39 @@ export function ArunachalStatusView() {
 
   const hasFilters = Boolean(search || (activeDistrict && activeDistrict !== 'All') || activeVendor);
 
-  const approvedCount = useMemo(
-    () => lights.filter((s) => Number(s.inst_verify_status ?? s.verify_status) === 1).length,
-    [lights]
-  );
-  const pendingAuditCount = useMemo(
-    () => lights.filter((s) => !s.inst_verify_status || Number(s.inst_verify_status ?? s.verify_status) === 0).length,
-    [lights]
-  );
-  const settledCount = useMemo(
-    () => lights.filter((s) => Number(s.inst_pay_status ?? s.pay_status) === 1 || Number(s.inst_claim_status ?? s.claim_status) === 2).length,
-    [lights]
-  );
+  const kpiStats = useMemo(() => {
+    const districtsSet = new Set<string>();
+    let installed = 0;
+    let approved = 0;
+    let verifyPending = 0;
+    let verifyRejected = 0;
+    let payDone = 0;
+    let payPending = 0;
+
+    lights.forEach((s) => {
+      const d = txt(s, 'district').trim();
+      if (d) districtsSet.add(d.toLowerCase());
+      if (Number(s.inst_status ?? 0) === 1) installed++;
+      const vs = Number(s.inst_verify_status ?? s.verify_status ?? 0);
+      if (vs === 1) approved++;
+      else if (vs === 2) verifyRejected++;
+      else verifyPending++;
+      const ps = Number(s.inst_pay_status ?? s.pay_status ?? 0);
+      if (ps === 1) payDone++;
+      else payPending++;
+    });
+
+    return {
+      total: lights.length,
+      districtsCovered: districtsSet.size,
+      installed,
+      approved,
+      verifyPending,
+      verifyRejected,
+      payDone,
+      payPending,
+    };
+  }, [lights]);
 
   const exportCols: ExportColumn<LightVerificationItem>[] = useMemo(
     () => [
@@ -727,22 +752,31 @@ export function ArunachalStatusView() {
         header: 'Sr. No.',
         accessor: (_r: LightVerificationItem, idx?: number) => (idx !== undefined ? idx + 1 : 1),
       } as any,
-      { header: 'Unique Id', accessor: (r: LightVerificationItem) => r.uid || r.id },
+      { header: 'Unique Id', accessor: (r: LightVerificationItem) => r.unique_id || r.uid || r.id },
+      { header: 'Volume', accessor: (r: LightVerificationItem) => r.volume || DASH },
+      { header: 'Phase', accessor: (r: LightVerificationItem) => r.phase || DASH },
       { header: 'State', accessor: (r: LightVerificationItem) => r.state || 'Arunachal Pradesh' },
       { header: 'District', accessor: (r: LightVerificationItem) => txt(r, 'district') || DASH },
       { header: 'Block', accessor: (r: LightVerificationItem) => txt(r, 'block') || DASH },
       { header: 'Panchayat', accessor: (r: LightVerificationItem) => txt(r, 'panchayat') || DASH },
+      { header: 'Ward No', accessor: (r: LightVerificationItem) => txt(r, 'ward_no') || DASH },
       { header: 'Address', accessor: (r: LightVerificationItem) => r.address || r.village || DASH },
-      { header: 'Phase', accessor: (r: LightVerificationItem) => r.phase || r.volume || DASH },
+      { header: 'WO No', accessor: (r: LightVerificationItem) => txt(r, 'wo_no') || DASH },
+      { header: 'WO Date', accessor: (r: LightVerificationItem) => formatDateVal((r as any).wo_date) },
+      { header: 'Material Status', accessor: (r: LightVerificationItem) => (Number((r as any).material_status) === 1 ? 'Supplied' : 'Pending') },
       { header: 'Vendor', accessor: (r: LightVerificationItem) => getVendorName(r) },
-      { header: 'Contact Person', accessor: (r: LightVerificationItem) => r.beneficiary_name || r.contact_person || r.farmer_name || DASH },
-      { header: 'Contact Number', accessor: (r: LightVerificationItem) => r.contact_no || r.contact_number || DASH },
+      { header: 'Beneficiary Name', accessor: (r: LightVerificationItem) => r.beneficiary_name || r.contact_person || r.farmer_name || DASH },
+      { header: 'Contact No.', accessor: (r: LightVerificationItem) => r.contact_no || r.contact_number || DASH },
+      { header: 'UUID No', accessor: (r: LightVerificationItem) => txt(r, 'uuid_no') || DASH },
       { header: 'Panel No.', accessor: (r: LightVerificationItem) => r.panel_no || DASH },
       { header: 'Pole No', accessor: (r: LightVerificationItem) => r.pole_no || DASH },
       { header: 'Battery Serial No', accessor: (r: LightVerificationItem) => r.battery_serial_no || DASH },
       { header: 'Light No', accessor: (r: LightVerificationItem) => r.light_no || DASH },
       { header: 'Latitude', accessor: (r: LightVerificationItem) => txt(r, 'inst_latitude') || txt(r, 'latitude') || txt(r, 'lat') || DASH },
       { header: 'Longitude', accessor: (r: LightVerificationItem) => txt(r, 'inst_longitude') || txt(r, 'longitude') || txt(r, 'long') || DASH },
+      { header: 'Inst Status', accessor: (r: LightVerificationItem) => (Number((r as any).inst_status) === 1 ? 'Installed' : 'Pending') },
+      { header: 'Inst Date', accessor: (r: LightVerificationItem) => formatDateVal((r as any).inst_date) },
+      { header: 'Inspection Status', accessor: (r: LightVerificationItem) => (Number((r as any).inspection_status) === 1 ? 'Done' : 'Pending') },
       { header: 'Remark', accessor: (r: LightVerificationItem) => r.inst_remark || r.inst_verify_remarks || r.remark || '' },
       {
         header: 'Verify Status',
@@ -754,6 +788,7 @@ export function ArunachalStatusView() {
           return 'Pending';
         },
       },
+      { header: 'Verify Date', accessor: (r: LightVerificationItem) => formatDateVal((r as any).inst_verify_date) },
       {
         header: 'Claim Status',
         accessor: (r: LightVerificationItem) =>
@@ -765,8 +800,17 @@ export function ArunachalStatusView() {
             ? 'Raised'
             : 'Not Raised',
       },
+      {
+        header: 'Payment Status',
+        accessor: (r: LightVerificationItem) =>
+          Number(r.inst_pay_status ?? r.pay_status) === 1
+            ? 'Paid'
+            : Number(r.inst_pay_status ?? r.pay_status) === 2
+            ? 'Partially Paid'
+            : 'Pending',
+      },
     ],
-    []
+    [getVendorName]
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -875,8 +919,8 @@ export function ArunachalStatusView() {
         <KpiCard
           tone="accent"
           label="Category Total"
-          value={loading ? '…' : lights.length.toLocaleString('en-IN')}
-          sub={`Status: "${currentStatusMeta.key}"`}
+          value={loading ? '…' : kpiStats.total.toLocaleString('en-IN')}
+          sub={`${kpiStats.installed.toLocaleString('en-IN')} installed · ${currentStatusMeta.key}`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="4" width="16" height="16" rx="2" />
@@ -887,9 +931,9 @@ export function ArunachalStatusView() {
 
         <KpiCard
           tone="cyan"
-          label="Selected Territory"
-          value={activeDistrict || (activeVendor ? resolveVendorLabel(activeVendor) : 'All Districts')}
-          sub={activeDistrict ? 'Single district filter active' : `${districtOptions.length} districts recorded`}
+          label="Districts Covered"
+          value={loading ? '…' : kpiStats.districtsCovered.toLocaleString('en-IN')}
+          sub={activeDistrict ? `Filtered: ${activeDistrict}` : `${districtOptions.length} total districts`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
@@ -901,8 +945,8 @@ export function ArunachalStatusView() {
         <KpiCard
           tone="emerald"
           label="Audit Approved"
-          value={loading ? '…' : approvedCount.toLocaleString('en-IN')}
-          sub={`${pendingAuditCount} audit pending in this view`}
+          value={loading ? '…' : kpiStats.approved.toLocaleString('en-IN')}
+          sub={`${kpiStats.verifyPending} pending · ${kpiStats.verifyRejected} rejected`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="9" />
@@ -914,8 +958,8 @@ export function ArunachalStatusView() {
         <KpiCard
           tone="violet"
           label="Payment Settled"
-          value={loading ? '…' : settledCount.toLocaleString('en-IN')}
-          sub="Disbursed vendor payment sites"
+          value={loading ? '…' : kpiStats.payDone.toLocaleString('en-IN')}
+          sub={`${kpiStats.payPending} payment pending`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <line x1="12" y1="1" x2="12" y2="23" />
@@ -1008,20 +1052,26 @@ export function ArunachalStatusView() {
 
         {/* ── Table Container ── */}
         <div className="ax-table-wrap ula-table--wide" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1900 }}>
+          <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 2600 }}>
             <thead className="ax-table__head">
               <tr className="ax-table__header-row">
                 <th className="ax-table__th ax-num" style={{ width: 50 }}>Sr. No.</th>
                 <th className="ax-table__th" style={{ width: 90 }}>Unique Id</th>
+                <th className="ax-table__th">Volume</th>
+                <th className="ax-table__th">Phase</th>
                 <th className="ax-table__th">State</th>
                 <th className="ax-table__th">District</th>
                 <th className="ax-table__th">Block</th>
                 <th className="ax-table__th">Panchayat</th>
+                <th className="ax-table__th">Ward No</th>
                 <th className="ax-table__th">Address</th>
-                <th className="ax-table__th">Phase</th>
+                <th className="ax-table__th">WO No</th>
+                <th className="ax-table__th">WO Date</th>
+                <th className="ax-table__th">Material Status</th>
                 <th className="ax-table__th">Vendor</th>
-                <th className="ax-table__th">Contact Person</th>
-                <th className="ax-table__th">Contact Number</th>
+                <th className="ax-table__th">Beneficiary Name</th>
+                <th className="ax-table__th">Contact No.</th>
+                <th className="ax-table__th">UUID No</th>
                 <th className="ax-table__th">Panel No.</th>
                 <th className="ax-table__th">Pole No</th>
                 <th className="ax-table__th">Battery Serial No</th>
@@ -1029,15 +1079,20 @@ export function ArunachalStatusView() {
                 <th className="ax-table__th" style={{ textAlign: 'center', width: 80 }}>Light File</th>
                 <th className="ax-table__th">Latitude</th>
                 <th className="ax-table__th">Longitude</th>
+                <th className="ax-table__th">Inst Status</th>
+                <th className="ax-table__th">Inst Date</th>
+                <th className="ax-table__th">Inspection</th>
                 <th className="ax-table__th" style={{ minWidth: 140 }}>Remarks</th>
                 <th className="ax-table__th">Verify Status</th>
+                <th className="ax-table__th">Verify Date</th>
                 <th className="ax-table__th">Claim Status</th>
+                <th className="ax-table__th">Payment Status</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={21} style={{ textAlign: 'center', padding: '48px 24px' }}>
+                  <td colSpan={32} style={{ textAlign: 'center', padding: '48px 24px' }}>
                     <span className="ax-spinner" />
                     <p style={{ marginTop: 8, fontSize: '13px', color: 'var(--ax-text-muted)' }}>
                       Fetching {currentStatusMeta.label} records from server...
@@ -1048,7 +1103,7 @@ export function ArunachalStatusView() {
 
               {!loading && filteredLights.length === 0 && (
                 <tr>
-                  <td colSpan={21} style={{ padding: 0 }}>
+                  <td colSpan={32} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No Light Records Found"
                       message={
@@ -1071,8 +1126,6 @@ export function ArunachalStatusView() {
                   const lightLabel = row.unique_id || row.uid || row.id ? `Light ${row.unique_id || row.uid || row.id}` : 'Light Proof';
                   const mediaRaw = row.light_file || row.file || row.inst_file;
                   const vStatus = Number(row.inst_verify_status ?? row.verify_status ?? 0);
-                  const rawVerifyStr = String(row.inst_verify_status ?? row.verify_status ?? '').toLowerCase().trim();
-                  const isVerifyApproved = vStatus === 1 || rawVerifyStr === '1' || rawVerifyStr === 'approved';
                   const cStatus = Number(row.inst_claim_status ?? row.claim_status ?? 0);
                   const vendorName = getVendorName(row);
 
@@ -1084,19 +1137,27 @@ export function ArunachalStatusView() {
                           {row.unique_id || row.uid || row.id}
                         </span>
                       </td>
+                      <td className="ax-table__td">{txt(row, 'volume') || DASH}</td>
+                      <td className="ax-table__td">{txt(row, 'phase') || DASH}</td>
                       <td className="ax-table__td">{txt(row, 'state')?.toUpperCase() || 'ARUNACHAL PRADESH'}</td>
                       <td className="ax-table__td"><b>{txt(row, 'district') || DASH}</b></td>
                       <td className="ax-table__td">{txt(row, 'block') || DASH}</td>
                       <td className="ax-table__td">{txt(row, 'panchayat') || DASH}</td>
+                      <td className="ax-table__td">{txt(row, 'ward_no') || DASH}</td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {row.address || row.village || DASH}
                       </td>
-                      <td className="ax-table__td">{row.phase || row.volume || DASH}</td>
+                      <td className="ax-table__td" style={monoCell}>{txt(row, 'wo_no') || DASH}</td>
+                      <td className="ax-table__td">{formatDateVal((row as any).wo_date)}</td>
+                      <td className="ax-table__td">
+                        <YesNoBadge value={(row as any).material_status} yesLabel="Supplied" noLabel="Pending" />
+                      </td>
                       <td className="ax-table__td">
                         <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{vendorName}</span>
                       </td>
                       <td className="ax-table__td">{row.beneficiary_name || row.contact_person || row.farmer_name || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.contact_no || row.contact_number || DASH}</td>
+                      <td className="ax-table__td" style={monoCell}>{txt(row, 'uuid_no') || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.panel_no || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.pole_no || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.battery_serial_no || DASH}</td>
@@ -1126,16 +1187,25 @@ export function ArunachalStatusView() {
                         )}
                       </td>
                       <td className="ax-table__td">{lng || DASH}</td>
-
+                      <td className="ax-table__td">
+                        <YesNoBadge value={(row as any).inst_status} yesLabel="Installed" noLabel="Pending" />
+                      </td>
+                      <td className="ax-table__td">{formatDateVal((row as any).inst_date)}</td>
+                      <td className="ax-table__td">
+                        <YesNoBadge value={(row as any).inspection_status} yesLabel="Done" noLabel="Pending" />
+                      </td>
                       <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: '12px' }}>
                         {row.inst_remark || row.inst_verify_remarks || row.remark || DASH}
                       </td>
-
                       <td className="ax-table__td">
                         <VerifyBadge value={vStatus} raw={row.inst_verify_status ?? row.verify_status} />
                       </td>
+                      <td className="ax-table__td">{formatDateVal((row as any).inst_verify_date)}</td>
                       <td className="ax-table__td">
                         <ClaimBadge status={cStatus} />
+                      </td>
+                      <td className="ax-table__td">
+                        <PayBadge status={row.inst_pay_status ?? row.pay_status} />
                       </td>
                     </tr>
                   );

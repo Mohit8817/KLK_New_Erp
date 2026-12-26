@@ -179,7 +179,7 @@ const ClaimStatusBadge = ({ info }: { info: SiteClaimInfo }) => (
         }}
         title={info.remarks || undefined}
       >
-        {info.claimId ? `#${info.claimId}` : ''}
+        {info.claimId ? `` : ''}
         {info.claimId && info.amount ? ' · ' : ''}
         {info.amount ? `₹${Number(info.amount).toLocaleString('en-IN')}` : ''}
       </span>
@@ -1819,7 +1819,7 @@ export function UP_Installation_KusumC_ViewInstallation() {
         status: 1,
       });
 
-      setToastMsg({ type: 'success', text: `Document submitted successfully for Site #${rowId}!` });
+      setToastMsg({ type: 'success', text: `Document submitted successfully for Site!` });
       closeDocModal();
       await loadData();
     } catch (err: any) {
@@ -2378,7 +2378,7 @@ export function UP_Installation_KusumC_ViewInstallation() {
                       <td className="ax-table__td" style={{ verticalAlign: 'middle' }}>
                         <ModuleSerialsCell
                           serials={moduleSerialsList}
-                          siteTitle={`${farmerLabel}${row.id ? ` · Site #${row.id}` : ''}`}
+                          siteTitle={`${farmerLabel}`}
                           farmerName={farmerLabel}
                           siteId={row.id}
                           pumpCapacity={row.pump_capacity || (row as any).volume}

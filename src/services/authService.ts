@@ -32,6 +32,44 @@ export interface LoginResponse {
   errors?: Record<string, string[]>;
 }
 
+/**
+ * Resolves the real profile image URL from a logged-in user/vendor session.
+ * Returns empty string when no image is available (no dummy placeholder photos).
+ */
+export function getUserAvatarUrl(user: UserSession | null | undefined): string {
+  if (!user) return '';
+  const root = API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+  const rawUser =
+    user.rawResponse?.user ||
+    user.rawResponse?.vendor ||
+    user.rawResponse?.data?.user ||
+    {};
+  const candidates = [
+    user.image_url,
+    rawUser?.image_url,
+    user.profile_photo_url,
+    rawUser?.profile_photo_url,
+    user.profile_photo,
+    rawUser?.profile_photo,
+    user.image,
+    rawUser?.image,
+  ];
+  for (const raw of candidates) {
+    if (!raw || typeof raw !== 'string') continue;
+    const clean = raw.trim().replace(/\\\//g, '/').replace(/\\/g, '/');
+    if (!clean || clean.toLowerCase() === 'null') continue;
+    if (/^(https?:)?\/\//i.test(clean) || clean.startsWith('data:') || clean.startsWith('blob:')) {
+      return clean;
+    }
+    const norm = clean.replace(/^\/+/, '');
+    if (norm.startsWith('uploads/') || norm.startsWith('storage/')) {
+      return `${root}/${norm}`;
+    }
+    return `${root}/uploads/employee/${norm}`;
+  }
+  return '';
+}
+
 class AuthService {
   /**
    * Helper to perform JSON requests with proper headers

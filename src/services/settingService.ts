@@ -40,11 +40,15 @@ export interface EmployeeRecord {
   encrypted_id?: string;
   company_id?: number | string;
   name: string;
+  father_name?: string;
   email: string;
   user_id: string; // staff_id
   whatsapp_number: string;
   gender?: string;
   blood_group?: string;
+  district?: string;
+  project?: string;
+  salary?: string;
   location_state?: string;
   city: string;
   address?: string;
@@ -63,6 +67,8 @@ export interface EmployeeRecord {
   status: string; // "0" or "1"
   role: string; // "0".."7"
   user_type: string; // "0".."5"
+  govt_status?: string | number;
+  profile_approved?: string | number | null;
   state_access: string[];
   image?: string;
   image_url?: string;
@@ -82,11 +88,16 @@ export interface AddEmployeeMetadata {
 export interface EmployeeFormPayload {
   id?: number | string;
   name: string;
+  father_name?: string;
   email: string;
   staff_id: string;
   whatsapp_number: string;
   gender: string;
   blood_group: string;
+  state?: string;
+  district?: string;
+  project?: string;
+  salary?: string;
   location_state: string;
   city: string;
   address: string;
@@ -200,30 +211,36 @@ export function normalizeEmployee(raw: Record<string, any>, idx = 0): EmployeeRe
     encrypted_id: raw.encrypted_id || raw.enc_id ? String(raw.encrypted_id || raw.enc_id) : undefined,
     company_id: raw.company_id,
     name: String(raw.name || raw.employee_name || ''),
+    father_name: raw.father_name ? String(raw.father_name) : '',
     email: String(raw.email || ''),
     user_id: String(raw.user_id || raw.staff_id || ''),
     whatsapp_number: String(raw.whatsapp_number || raw.phone || raw.mobile || ''),
     gender: raw.gender ? String(raw.gender) : '',
     blood_group: raw.blood_group ? String(raw.blood_group) : '',
-    location_state: String(raw.location_state || raw.state || ''),
-    city: String(raw.city || ''),
-    address: String(raw.address || ''),
-    temp_address: String(raw.temp_address || ''),
-    working_state: String(raw.working_state || raw.state || ''),
-    working_city: String(raw.working_city || raw.city || ''),
-    working_address: String(raw.working_address || ''),
-    country: String(raw.country || 'India'),
+    district: raw.district ? String(raw.district) : '',
+    project: raw.project ? String(raw.project) : '',
+    salary: raw.salary !== undefined && raw.salary !== null ? String(raw.salary) : '',
+    location_state: raw.location_state ? String(raw.location_state).trim() : '',
+    city: raw.city ? String(raw.city) : '',
+    address: raw.address ? String(raw.address) : '',
+    temp_address: raw.temp_address ? String(raw.temp_address) : '',
+    working_state: raw.working_state ? String(raw.working_state).trim() : '',
+    working_city: raw.working_city ? String(raw.working_city) : '',
+    working_address: raw.working_address ? String(raw.working_address) : '',
+    country: raw.country ? String(raw.country) : '',
     department: raw.department !== undefined && raw.department !== null ? String(raw.department) : '',
     department_name: raw.department_name ? String(raw.department_name) : undefined,
     reporting_head: raw.reporting_head !== undefined && raw.reporting_head !== null ? String(raw.reporting_head) : '',
     reporting_head_name: raw.reporting_head_name ? String(raw.reporting_head_name) : undefined,
-    doj: String(raw.doj || raw.date_of_joining || ''),
-    date_of_confirmation: String(raw.date_of_confirmation || ''),
+    doj: raw.doj || raw.date_of_joining ? String(raw.doj || raw.date_of_joining) : '',
+    date_of_confirmation: raw.date_of_confirmation ? String(raw.date_of_confirmation) : '',
     state: stateVal,
     status: normalizedStatus,
     role: raw.role !== undefined && raw.role !== null ? String(raw.role) : '2',
     user_type: raw.user_type !== undefined && raw.user_type !== null ? String(raw.user_type) : '3',
-    state_access: stateAccessList.length > 0 ? stateAccessList : stateVal ? [stateVal.toLowerCase()] : [],
+    govt_status: raw.govt_status ?? undefined,
+    profile_approved: raw.profile_approved ?? null,
+    state_access: stateAccessList,
     image,
     image_url,
     bank: raw.bank ? String(raw.bank) : '',
@@ -244,21 +261,24 @@ function buildEmployeeFormData(payload: EmployeeFormPayload): FormData {
   fd.append('whatsapp_number', payload.whatsapp_number.trim());
   fd.append('gender', payload.gender);
   fd.append('blood_group', payload.blood_group);
-  fd.append('location_state', payload.location_state);
-  fd.append('city', payload.city.trim());
-  fd.append('address', payload.address.trim());
-  fd.append('temp_address', payload.temp_address.trim());
-  fd.append('working_state', payload.working_state);
-  fd.append('working_city', payload.working_city.trim());
-  fd.append('working_address', payload.working_address.trim());
+  fd.append('location_state', (payload.location_state || '').trim());
+  fd.append('city', (payload.city || '').trim());
+  fd.append('address', (payload.address || '').trim());
+  fd.append('temp_address', (payload.temp_address || '').trim());
+  fd.append('working_state', (payload.working_state || '').trim());
+  fd.append('working_city', (payload.working_city || '').trim());
+  fd.append('working_address', (payload.working_address || '').trim());
   fd.append('department', payload.department);
   fd.append('reporting_head', payload.reporting_head);
   fd.append('doj', payload.doj);
   fd.append('date_of_confirmation', payload.date_of_confirmation);
   fd.append('status', payload.status);
-  if (payload.country?.trim()) {
-    fd.append('country', payload.country.trim());
-  }
+  if (payload.country !== undefined) fd.append('country', payload.country.trim());
+  if (payload.father_name !== undefined) fd.append('father_name', payload.father_name.trim());
+  if (payload.state !== undefined && payload.state.trim()) fd.append('state', payload.state.trim());
+  if (payload.district !== undefined) fd.append('district', payload.district.trim());
+  if (payload.project !== undefined) fd.append('project', payload.project.trim());
+  if (payload.salary !== undefined) fd.append('salary', payload.salary.trim());
   if (payload.file) {
     fd.append('file', payload.file);
   }
