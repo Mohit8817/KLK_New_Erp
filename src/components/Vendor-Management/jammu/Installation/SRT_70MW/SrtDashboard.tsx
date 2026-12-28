@@ -1457,7 +1457,7 @@ export function SrtDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District Wise SRT Summary ({filteredDistricts.length} Districts)</h2>
+              <h2 className="ax-card__title">District Wise SRT Summary</h2>
               <p className="ax-card__subtitle">Allocated, assigned, dispatched, installed, verification & payment metrics per district</p>
             </div>
             <div className="ax-card__actions">
@@ -1848,10 +1848,6 @@ export function SrtDashboard() {
           </div>
         </section>
       </div>
-
-      <footer style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--ax-border, #e2e8f0)', textAlign: 'center', color: 'var(--ax-text-muted)', fontSize: 13 }}>
-        Copyright © ETS NETWORKS. All rights reserved.
-      </footer>
     </div>
   );
 }

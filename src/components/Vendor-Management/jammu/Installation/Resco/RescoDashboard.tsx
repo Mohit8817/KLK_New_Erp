@@ -1460,7 +1460,7 @@ export function RescoDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Geographic Breakdown</span>
-              <h2 className="ax-card__title">District Wise RESCO Summary ({filteredDistricts.length} Districts)</h2>
+              <h2 className="ax-card__title">District Wise RESCO Summary</h2>
               <p className="ax-card__subtitle">Allocated, assigned, installed, verification & payment metrics per district</p>
             </div>
             <div className="ax-card__actions">
