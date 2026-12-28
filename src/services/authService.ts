@@ -30,10 +30,7 @@ export interface LoginResponse {
   errors?: Record<string, string[]>;
 }
 
-/**
- * Resolves the real profile image URL from a logged-in user/vendor session.
- * Returns empty string when no image is available (no dummy placeholder photos).
- */
+
 export function getUserAvatarUrl(user: UserSession | null | undefined): string {
   if (!user) return '';
   const root = API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
