@@ -68,6 +68,7 @@ export function MainErpSidebar({
         {
           title: 'Gallery',
           to: '/apps/gallery',
+          locked: true,
           icon: (
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
@@ -134,28 +135,66 @@ export function MainErpSidebar({
             <p className="ax-sidebar__section" role="presentation">
               {group.section}
             </p>
-            {visibleItems.map((item) => (
-              <Link
-                key={item.title}
-                to={item.to}
-                onClick={onNavigate}
-                className={`ax-nav__item ${item.active ? 'ax-nav__item--active is-active' : ''}`}
-                role="treeitem"
-                aria-current={item.active ? 'page' : undefined}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  textDecoration: 'none',
-                }}
-              >
-                <span className="ax-nav__icon">{item.icon}</span>
-                <span className="ax-nav__label" style={{ fontWeight: item.active ? 700 : 500 }}>
-                  {item.title}
-                </span>
-                {/* {item.hasChevron && CHEVRON_RIGHT} */}
-              </Link> 
-            ))}
+            {visibleItems.map((item: { title: string; to: string; icon: JSX.Element; active?: boolean; hasChevron?: boolean; locked?: boolean }) =>
+              item.locked ? (
+                <div
+                  key={item.title}
+                  className="ax-nav__item"
+                  role="treeitem"
+                  aria-disabled="true"
+                  title="Locked"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    opacity: 0.55,
+                    cursor: 'not-allowed',
+                    userSelect: 'none',
+                  }}
+                >
+                  <span className="ax-nav__icon">{item.icon}</span>
+                  <span className="ax-nav__label" style={{ fontWeight: 500 }}>
+                    {item.title}
+                  </span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ marginLeft: 'auto', flexShrink: 0 }}
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </div>
+              ) : (
+                <Link
+                  key={item.title}
+                  to={item.to}
+                  onClick={onNavigate}
+                  className={`ax-nav__item ${item.active ? 'ax-nav__item--active is-active' : ''}`}
+                  role="treeitem"
+                  aria-current={item.active ? 'page' : undefined}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <span className="ax-nav__icon">{item.icon}</span>
+                  <span className="ax-nav__label" style={{ fontWeight: item.active ? 700 : 500 }}>
+                    {item.title}
+                  </span>
+                  {/* {item.hasChevron && CHEVRON_RIGHT} */}
+                </Link>
+              )
+            )}
           </div>
         );
       })}

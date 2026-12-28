@@ -822,7 +822,7 @@ export function KashmirSrtDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT 70MW) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1242,7 +1242,7 @@ export function KashmirSrtDashboard() {
           tone="cyan"
           label="Audit Pass Rate"
           value={`${pctOf(srt.verify_approved, (srt.verify_approved + srt.verify_reject) || 1)}%`}
-          sub={`${num(srt.verify_approved)} Passed · ${num(srt.verify_reject)} Rejected`}
+          sub={`${num(srt.verify_approved)} Passed Â· ${num(srt.verify_reject)} Rejected`}
           spark={auditPassSpark}
           onClick={() => openDrillDown('verify-approved', 'Approved Audits')}
         />
@@ -1272,7 +1272,7 @@ export function KashmirSrtDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Kashmir · Solar Rooftop (SRT 70MW) Operations</h3>
+              <h3 className="ax-card__title">Kashmir Â· Solar Rooftop (SRT 70MW) Operations</h3>
               <p className="ax-card__subtitle">{num(srt.complete)} rooftop systems installed across {districtOptions.length} districts in Kashmir</p>
             </div>
             <Link to="/vendor-management/kashmir/srt70mw/installation/verify" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1310,7 +1310,7 @@ export function KashmirSrtDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(srt.claim_raised)} claims raised · {num(srt.inst_pay80_complete)} 80% milestone settlements confirmed · {num(srt.inst_pay20_complete)} 20% final settlements confirmed.
+              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) Â· {num(srt.claim_raised)} claims raised Â· {num(srt.inst_pay80_complete)} 80% milestone settlements confirmed Â· {num(srt.inst_pay20_complete)} 20% final settlements confirmed.
             </div>
           </div>
         </section>

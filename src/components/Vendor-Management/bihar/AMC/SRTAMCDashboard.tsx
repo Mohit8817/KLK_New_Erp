@@ -576,8 +576,8 @@ export function BiharSRTAMCDashboard() {
         title="Bihar SRT AMC Dashboard"
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
-            Solar Rooftop (SRT) Annual Maintenance Contract · AMC {selectedAmc}
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            Solar Rooftop (SRT) Annual Maintenance Contract Â· AMC {selectedAmc}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -713,7 +713,7 @@ export function BiharSRTAMCDashboard() {
         <section className="ax-card ax-welcome ax-col--12" role="region" aria-label="Bihar SRT AMC Overview">
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
-              <p className="ax-welcome__eyebrow">Bihar Solar Rooftop AMC · AMC {selectedAmc}</p>
+              <p className="ax-welcome__eyebrow">Bihar Solar Rooftop AMC Â· AMC {selectedAmc}</p>
               <h2 className="ax-card__title">Welcome to Bihar SRT AMC Dashboard</h2>
               <p className="ax-welcome__lede">
                 {selectedDistrict !== 'All' ? <>AMC overview for <b>{selectedDistrict}</b>: </> : <>AMC overview across <b>{districtOptions.length} districts</b>: </>}
@@ -755,7 +755,7 @@ export function BiharSRTAMCDashboard() {
         <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(stats.site_count)} unit="Sites" sub={`${kw(stats.sanction_load)} kW sanction load`} badge={`AMC ${selectedAmc}`} spark={siteSpark} onClick={() => go('view-assign')} />
         <KpiCard icon={I_DONE} tone="cyan" label="AMC Assigned" value={num(stats.assigned)} unit="Sites" sub="Assigned to vendors" badge={`${pctAssigned}%`} spark={assignedSpark} onClick={() => go('view-assign')} />
         <KpiCard icon={I_CLOCK} tone="amber" label="Not Assigned" value={num(stats.not_assigned)} unit="Sites" sub="Awaiting vendor allotment" badge={`${pctNotAssigned}%`} onClick={() => go('assign-vendor')} />
-        <KpiCard icon={I_SHIELD} tone="emerald" label="AMC Complete" value={num(stats.complete)} unit="Sites" sub={`Self ${num(stats.self)} · Onsite ${num(stats.onsite)}`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('view-installation-amc')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="AMC Complete" value={num(stats.complete)} unit="Sites" sub={`Self ${num(stats.self)} Â· Onsite ${num(stats.onsite)}`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_BOLT} tone="violet" label="Onsite Complete" value={num(stats.onsite)} unit="Sites" sub="Visited by vendor onsite" badge={`${pctOnsite}%`} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_DOC} tone="pink" label="Self Complete" value={num(stats.self)} unit="Sites" sub="Completed by self" badge={`${pctSelf}%`} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_X} tone="red" label="AMC Pending" value={num(stats.pending)} unit="Sites" sub="Assigned but pending" onClick={() => go('view-assign')} />
@@ -871,7 +871,7 @@ export function BiharSRTAMCDashboard() {
             </Suspense>
             <ul className="ax-list ax-list--compact" style={{ marginTop: 'var(--ax-space-3)' }}>
               {[
-                { label: 'AMC Complete', sub: `Self ${num(stats.self)} · Onsite ${num(stats.onsite)}`, v: stats.complete, p: pctOf(stats.complete, stats.site_count), color: LIGHT_GREEN },
+                { label: 'AMC Complete', sub: `Self ${num(stats.self)} Â· Onsite ${num(stats.onsite)}`, v: stats.complete, p: pctOf(stats.complete, stats.site_count), color: LIGHT_GREEN },
                 { label: 'Overall Pending', sub: 'AMC not completed yet', v: stats.overall_pending, p: pctOverall, color: LIGHT_AMBER },
                 { label: 'Not Assigned', sub: 'No vendor allotted', v: stats.not_assigned, p: pctNotAssigned, color: LIGHT_RED },
               ].map((s) => (

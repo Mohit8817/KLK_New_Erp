@@ -1154,7 +1154,7 @@ export function UPRescoInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Uttar Pradesh Resco Rooftop Solar Installation Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` � Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1493,7 +1493,7 @@ export function UPRescoInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Uttar Pradesh � Resco Rooftop Solar Operations</h3>
+              <h3 className="ax-card__title">Uttar Pradesh · Resco Rooftop Solar Operations</h3>
               <p className="ax-card__subtitle">{num(resco.complete)} rooftop installations completed across {districtOptions.length} districts in Uttar Pradesh</p>
             </div>
             <Link
@@ -1534,7 +1534,7 @@ export function UPRescoInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(resco.assigned)} assigned ({num(resco.not_assigned)} unassigned) � {num(resco.verify_approved)} verified approved ({num(resco.verify_pending)} QA pending, {num(resco.verify_reject)} rejected) � {num(resco.doc_approved)} handover docs approved ({num(resco.doc_pending)} pending) � {num(resco.inst_claim_raised)} claims raised � {num(resco.inst_pay_complete)} payments settled ({num(resco.inst_pay_partially)} partial, {num(resco.inst_pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {num(resco.assigned)} assigned ({num(resco.not_assigned)} unassigned) · {num(resco.verify_approved)} verified approved ({num(resco.verify_pending)} QA pending, {num(resco.verify_reject)} rejected) · {num(resco.doc_approved)} handover docs approved ({num(resco.doc_pending)} pending) · {num(resco.inst_claim_raised)} claims raised · {num(resco.inst_pay_complete)} payments settled ({num(resco.inst_pay_partially)} partial, {num(resco.inst_pay_pending)} pending).
             </div>
           </div>
         </section>

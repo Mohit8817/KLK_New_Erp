@@ -1079,7 +1079,7 @@ export function BiharULAInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Urban Local Areas (ULA) Solar Pump Installation, Structure Verification & District Execution Analysis
-            {lastRefreshed ? ` � Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {lastRefreshed ? ` · Last updated ${lastRefreshed.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1280,7 +1280,7 @@ export function BiharULAInstallationDashboard() {
           </div>
         </section>
 
-        {/* -- 4. Core KPI Cards (16 Cards � 4x4 Grid using '/') -- */}
+        {/* -- 4. Core KPI Cards (16 Cards · 4x4 Grid using '/') -- */}
         <KpiCard icon={I_PIN} tone="accent" label="Total Sites" value={num(kpiStats.totalSites)} unit="Sites" sub="Total ULA sites" spark={siteSpark} onClick={() => openDrillDown('total', 'Total Sites')} />
         <KpiCard icon={I_PIN} tone="cyan" label="Sites Assigned" value={num(kpiStats.sitesAssigned)} unit="Sites" sub="Sites Assign Status" onClick={() => openDrillDown('site-assigned', 'Sites Assigned')} />
         <KpiCard icon={I_CLOCK} tone="amber" label="Sites Pending / Cancel" value={`${num(kpiStats.sitesPending)} / ${num(kpiStats.sitesCancel)}`} sub="Pending / Cancel" onClick={() => openDrillDown('not-assigned', 'Sites Pending Assignment')} segments={[
@@ -1380,7 +1380,7 @@ export function BiharULAInstallationDashboard() {
           tone="cyan"
           label="Structure Pass Rate"
           value={`${pctStructurePassRate}%`}
-          sub={`${num(kpiStats.structureApproved)} Passed � ${num(kpiStats.structureRejected)} Rejected`}
+          sub={`${num(kpiStats.structureApproved)} Passed · ${num(kpiStats.structureRejected)} Rejected`}
           onClick={() => openDrillDown('structure-approved', 'Structure Approved Sites')}
         />
 
@@ -1389,7 +1389,7 @@ export function BiharULAInstallationDashboard() {
           tone="violet"
           label="Audit Pass Rate"
           value={`${pctAuditPassRate}%`}
-          sub={`${num(kpiStats.verificationApproved)} Passed � ${num(kpiStats.verificationRejected)} Rejected`}
+          sub={`${num(kpiStats.verificationApproved)} Passed · ${num(kpiStats.verificationRejected)} Rejected`}
           onClick={() => openDrillDown('verify-approved', 'Audit Approved Sites')}
         />
 
@@ -1408,7 +1408,7 @@ export function BiharULAInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar � Urban Local Areas (ULA) Solar Pump Operations</h3>
+              <h3 className="ax-card__title">Bihar · Urban Local Areas (ULA) Solar Pump Operations</h3>
               <p className="ax-card__subtitle">{num(kpiStats.installationInstalled)} pumps installed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to="/vendor-management/bihar/ula/installation/view-installation" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1446,7 +1446,7 @@ export function BiharULAInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved � {num(kpiStats.verificationApproved)} installations approved by auditor � {num(totalClaimsApproved)} claims approved � {num(totalPaid)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(kpiStats.structureApproved)} structures approved · {num(kpiStats.verificationApproved)} installations approved by auditor · {num(totalClaimsApproved)} claims approved · {num(totalPaid)} payment settlements confirmed.
             </div>
           </div>
         </section>

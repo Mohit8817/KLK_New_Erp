@@ -805,7 +805,7 @@ export function AssamSwpDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Water Pump (SWP) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1198,7 +1198,7 @@ export function AssamSwpDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Assam · Solar Water Pump (SWP) Operations</h3>
+              <h3 className="ax-card__title">Assam Â· Solar Water Pump (SWP) Operations</h3>
               <p className="ax-card__subtitle">{num(swp.complete)} pumps installed across {districtOptions.length} districts in Assam</p>
             </div>
             <Link to="/vendor-management/assam/swp/view" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1236,7 +1236,7 @@ export function AssamSwpDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {num(swp.assigned)} assigned ({num(swp.not_assigned)} unassigned) · {num(swp.verify_approved)} verified approved ({num(swp.verify_pending)} QA pending, {num(swp.verify_reject)} rejected) · {num(swp.doc_approved)} handover docs approved ({num(swp.doc_pending)} pending) · {num(swp.inst_claim_raised)} claims raised · {num(swp.inst_pay_complete)} payments settled ({num(swp.inst_pay_partially)} partial, {num(swp.inst_pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {num(swp.assigned)} assigned ({num(swp.not_assigned)} unassigned) Â· {num(swp.verify_approved)} verified approved ({num(swp.verify_pending)} QA pending, {num(swp.verify_reject)} rejected) Â· {num(swp.doc_approved)} handover docs approved ({num(swp.doc_pending)} pending) Â· {num(swp.inst_claim_raised)} claims raised Â· {num(swp.inst_pay_complete)} payments settled ({num(swp.inst_pay_partially)} partial, {num(swp.inst_pay_pending)} pending).
             </div>
           </div>
         </section>
@@ -1676,7 +1676,7 @@ export function AssamSwpDashboard() {
                 )}
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td">—</td>
+                    <td className="ax-table__td">â€”</td>
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Districts)</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ cursor: 'pointer' }} title="View all allocated sites" onClick={() => openDrillDown('total', 'Total Sites')}>{num(swp.site_count)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', cursor: 'pointer' }} title="View all assigned sites" onClick={() => openDrillDown('assigned', 'Total Assigned Sites')}>{num(swp.assigned)}</td>
@@ -1856,7 +1856,7 @@ export function AssamSwpDashboard() {
                 )}
                 {pagedVendors.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
-                    <td className="ax-table__td">—</td>
+                    <td className="ax-table__td">â€”</td>
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total (All Vendors)</td>
                     <td className="ax-table__td ax-table__td--num ax-num">{num(vendorwises.reduce((s, v) => s + (Number(v.site_count) || 0), 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(vendorwises.reduce((s, v) => s + (Number(v.complete) || 0), 0))}</td>

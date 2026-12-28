@@ -793,7 +793,7 @@ export function SrtDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT 70MW) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` � Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1193,7 +1193,7 @@ export function SrtDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Jammu � Solar Rooftop (SRT 70MW) Operations</h3>
+              <h3 className="ax-card__title">Jammu · Solar Rooftop (SRT 70MW) Operations</h3>
               <p className="ax-card__subtitle">{num(srt.complete)} rooftop installations across {districtOptions.length} districts in Jammu</p>
             </div>
             <Link to="/vendor-management/jammu/installation/srt-70mw/verify-installation" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1231,7 +1231,7 @@ export function SrtDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) � {num(srt.claim_raised)} claims raised � {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
+              <b>Verification & Compliance:</b> {num(srt.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(srt.claim_raised)} claims raised · {num(srt.inst_pay80_complete)} 80% payments and {num(srt.inst_pay20_complete)} 20% payments settled.
             </div>
           </div>
         </section>
@@ -1850,7 +1850,7 @@ export function SrtDashboard() {
       </div>
 
       <footer style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--ax-border, #e2e8f0)', textAlign: 'center', color: 'var(--ax-text-muted)', fontSize: 13 }}>
-        Copyright � ETS NETWORKS. All rights reserved.
+        Copyright © ETS NETWORKS. All rights reserved.
       </footer>
     </div>
   );

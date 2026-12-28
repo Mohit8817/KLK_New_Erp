@@ -36,6 +36,36 @@ export function HeaderUtils({ onCustomizer: _onCustomizer }: { onCustomizer: () 
   const navigate = useNavigate();
   const [full, setFull] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [notifItems, setNotifItems] = useState([
+    {
+      id: 'n1',
+      title: 'Site Installation Verified',
+      text: 'Bihar SRT — Commissioning & meter report approved.',
+      time: '15m ago',
+      unread: true,
+      tone: 'success' as const,
+      link: '/main-portal/bihar/srt/view',
+    },
+    {
+      id: 'n2',
+      title: 'Vendor Claim Submitted',
+      text: 'UP Kusum-C — Installation claim pending review.',
+      time: '1h ago',
+      unread: true,
+      tone: 'accent' as const,
+      link: '/vendor-management/up/kusum-c/verify-claim',
+    },
+    {
+      id: 'n3',
+      title: 'Material Dispatch Updated',
+      text: 'Kashmir SRT 70MW — Inverter & RMS logger dispatched.',
+      time: '3h ago',
+      unread: false,
+      tone: 'neutral' as const,
+      link: '/main-portal/kashmir/srt-70mw/view',
+    },
+  ]);
+  const unreadCount = notifItems.filter((n) => n.unread).length;
   const shed = useShed();
 
   const avatarUrl = getUserAvatarUrl(user);
@@ -105,31 +135,44 @@ export function HeaderUtils({ onCustomizer: _onCustomizer }: { onCustomizer: () 
           panelRole="dialog"
           panelAriaLabel="Notifications"
           trigger={({ open, triggerProps }) => (
-            <button type="button" className="ax-icon-btn ax-notif__trigger" aria-label="Notifications, 2 unread" {...triggerProps} aria-haspopup="dialog" aria-expanded={open}>
+            <button type="button" className="ax-icon-btn ax-notif__trigger" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'} {...triggerProps} aria-haspopup="dialog" aria-expanded={open}>
               {ICON.bell}
-              <span className="ax-badge-count ax-badge-count--dot" aria-hidden="true">2</span>
+              {unreadCount > 0 && <span className="ax-badge-count ax-badge-count--dot" aria-hidden="true">{unreadCount}</span>}
             </button>
           )}
         >
           <div className="ax-dropdown__head ax-notif__head">
-            <span>Notifications</span>
-            <button type="button" className="ax-notif__mark-all">Mark all read</button>
+            <span>ERP Notifications</span>
+            <button
+              type="button"
+              className="ax-notif__mark-all"
+              onClick={() => setNotifItems((prev) => prev.map((n) => ({ ...n, unread: false })))}
+            >
+              Mark all read
+            </button>
           </div>
           <ul className="ax-notif__list" role="presentation">
-            <li className="ax-notif__row is-unread">
-              <span className="ax-notif__chip"><img className="ax-avatar" src="https://i.pravatar.cc/64?img=32" alt="" width={34} height={34} /></span>
-              <span className="ax-notif__body"><b className="ax-notif__title">Mara Chen mentioned you</b><span className="ax-notif__text">“Can you review the Q3 revenue figures before the sync?”</span><time className="ax-notif__time ax-mono">2m ago</time></span>
-              <span className="ax-notif__dot" aria-label="Unread"></span>
-            </li>
-            <li className="ax-notif__row is-unread">
-              <span className="ax-notif__chip ax-notif__chip--success">{ICON.check}</span>
-              <span className="ax-notif__body"><b className="ax-notif__title">Payment received</b><span className="ax-notif__text">Invoice #INV-2049 was paid — $1,280.00.</span><time className="ax-notif__time ax-mono">1h ago</time></span>
-              <span className="ax-notif__dot" aria-label="Unread"></span>
-            </li>
-            <li className="ax-notif__row">
-              <span className="ax-notif__chip"><img className="ax-avatar" src="https://i.pravatar.cc/64?img=15" alt="" width={34} height={34} /></span>
-              <span className="ax-notif__body"><b className="ax-notif__title">New follower</b><span className="ax-notif__text">Devin Park started following your store.</span><time className="ax-notif__time ax-mono">5h ago</time></span>
-            </li>
+            {notifItems.map((n) => (
+              <li
+                key={n.id}
+                className={`ax-notif__row${n.unread ? ' is-unread' : ''}`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => {
+                  setNotifItems((prev) => prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item)));
+                  navigate(n.link);
+                }}
+              >
+                <span className={`ax-notif__chip${n.tone === 'success' ? ' ax-notif__chip--success' : ''}`}>
+                  {n.tone === 'success' ? ICON.check : ICON.bell}
+                </span>
+                <span className="ax-notif__body">
+                  <b className="ax-notif__title">{n.title}</b>
+                  <span className="ax-notif__text">{n.text}</span>
+                  <time className="ax-notif__time ax-mono">{n.time}</time>
+                </span>
+                {n.unread && <span className="ax-notif__dot" aria-label="Unread"></span>}
+              </li>
+            ))}
           </ul>
           <Link className="ax-dropdown__foot" to="/pages/notifications">View all notifications</Link>
         </Dropdown>

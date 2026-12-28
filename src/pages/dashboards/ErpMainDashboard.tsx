@@ -95,7 +95,7 @@ type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 /* ───────── Access Settings (fallback when /api/state is unavailable) ───────── */
 const ACCESS: { role: string; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
-  modules: { dle: true, vendor: true, gallery: true, complaints: true },
+  modules: { dle: true, vendor: true, gallery: false, complaints: true },
 };
 
 type AccessFilter = 'all' | 'granted' | 'restricted';
@@ -1115,6 +1115,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
             background: 'var(--ax-bg-surface)',
             transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
             minHeight: 200,
+            opacity: ACCESS.modules.gallery ? 1 : 0.78,
           }}
         >
           <div>
@@ -1122,7 +1123,11 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
               <span style={{ width: 48, height: 48, borderRadius: 'var(--ax-radius-lg)', background: 'color-mix(in oklab, var(--ax-viz-pink) 16%, transparent)', color: 'var(--ax-viz-pink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Icon size={26}>{I_IMAGE}</Icon>
               </span>
-              <span className="ax-badge ax-badge--soft ax-badge--pill" style={{ background: 'color-mix(in oklab, var(--ax-viz-pink) 14%, transparent)', color: 'var(--ax-viz-pink)', fontWeight: 600 }}>Active Media</span>
+              {ACCESS.modules.gallery ? (
+                <span className="ax-badge ax-badge--soft ax-badge--pill" style={{ background: 'color-mix(in oklab, var(--ax-viz-pink) 14%, transparent)', color: 'var(--ax-viz-pink)', fontWeight: 600 }}>Active Media</span>
+              ) : (
+                <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill"><Icon size={11} style={{ marginRight: 3 }}>{I_LOCK}</Icon>Locked</span>
+              )}
             </div>
             <h3 style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-text-strong)', margin: '0 0 6px' }}>
               Media & Gallery
@@ -1135,8 +1140,8 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
             <span className="ax-num" style={{ fontWeight: 700, fontSize: 'var(--ax-text-base)', color: 'var(--ax-text-strong)' }}>
               {GALLERY_COUNT} <small style={{ fontWeight: 400, color: 'var(--ax-text-muted)', fontSize: '11px' }}>Files</small>
             </span>
-            <span style={{ color: 'var(--ax-viz-pink)', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 'var(--ax-text-xs)' }}>
-              Browse Media <Icon size={14}>{I_ARROW_UP_RIGHT}</Icon>
+            <span style={{ color: ACCESS.modules.gallery ? 'var(--ax-viz-pink)' : 'var(--ax-text-subtle)', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 'var(--ax-text-xs)' }}>
+              {ACCESS.modules.gallery ? <>Browse Media <Icon size={14}>{I_ARROW_UP_RIGHT}</Icon></> : <><Icon size={12}>{I_LOCK}</Icon> Locked</>}
             </span>
           </div>
         </div>
@@ -1603,8 +1608,15 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
             <button
               type="button"
               className="ax-btn ax-btn--secondary ax-btn--block"
-              style={{ justifyContent: 'space-between', padding: 'var(--ax-space-3) var(--ax-space-4)', height: 'auto', borderRadius: 'var(--ax-radius-lg)' }}
-              onClick={() => navigate('/apps/gallery')}
+              style={{
+                justifyContent: 'space-between',
+                padding: 'var(--ax-space-3) var(--ax-space-4)',
+                height: 'auto',
+                borderRadius: 'var(--ax-radius-lg)',
+                cursor: ACCESS.modules.gallery ? 'pointer' : 'not-allowed',
+                opacity: ACCESS.modules.gallery ? 1 : 0.72,
+              }}
+              onClick={() => openModule('gallery', 'Gallery & Media', '/apps/gallery')}
             >
               <span className="ax-cluster" style={{ gap: 10 }}>
                 <span style={{ width: 32, height: 32, borderRadius: 'var(--ax-radius-md)', background: 'color-mix(in oklab, var(--ax-viz-pink) 14%, transparent)', color: 'var(--ax-viz-pink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1612,10 +1624,12 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                 </span>
                 <span style={{ textAlign: 'left' }}>
                   <span style={{ display: 'block', fontWeight: 700, color: 'var(--ax-text-strong)' }}>Site Photo Verification</span>
-                  <span style={{ display: 'block', fontSize: '11px', color: 'var(--ax-text-muted)' }}>Inspect live project photos & audits</span>
+                  <span style={{ display: 'block', fontSize: '11px', color: 'var(--ax-text-muted)' }}>
+                    {ACCESS.modules.gallery ? 'Inspect live project photos & audits' : 'Currently locked on Main Portal'}
+                  </span>
                 </span>
               </span>
-              <Icon size={14}>{I_CHEV_R}</Icon>
+              {ACCESS.modules.gallery ? <Icon size={14}>{I_CHEV_R}</Icon> : <Icon size={14}>{I_LOCK}</Icon>}
             </button>
           </div>
         </section>
