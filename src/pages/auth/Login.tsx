@@ -1679,14 +1679,6 @@ export function SolarLoginPage() {
                 <span>Remember session</span>
               </label>
 
-              <a
-                href="https://klkerp.com/forgot-password"
-                target="_blank"
-                rel="noreferrer"
-                className="klk-login-forgot"
-              >
-                Forgot Password?
-              </a>
             </div>
 
             <button type="submit" disabled={loading} className="klk-login-btn">
