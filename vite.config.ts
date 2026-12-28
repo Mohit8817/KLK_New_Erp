@@ -40,8 +40,11 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'es2020',
       cssCodeSplit: true,
+      sourcemap: false,
+      reportCompressedSize: false,
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
+        maxParallelFileOps: 4,
         output: {
           manualChunks(id) {
             const normalized = id.replace(/\\/g, '/');
