@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -294,9 +295,31 @@ const X_ICON = (
 );
 
 /* ───────── Helpers ───────── */
+const getBeneficiary = (r: UpSrtSurveyRecord) => r.beneficiary_name ?? r.beneficiary ?? '';
+const getPhone = (r: UpSrtSurveyRecord) => r.phone_no ?? r.phone ?? '';
+const getAadhaar = (r: UpSrtSurveyRecord) => r.aadhaar_number ?? r.aadhaar_no ?? '';
+const getArea = (r: UpSrtSurveyRecord) => (r.sq_ft !== undefined && r.sq_ft !== null && r.sq_ft !== '' ? String(r.sq_ft) : (r.area_sqft ?? ''));
+const getBank = (r: UpSrtSurveyRecord) => r.bank_name ?? r.bank ?? '';
+const getAccountHolder = (r: UpSrtSurveyRecord) => r.account_holder_name ?? r.account_holder ?? '';
+const getIfsc = (r: UpSrtSurveyRecord) => r.ifsc_code ?? r.ifsc ?? '';
+const getVerifierName = (r: UpSrtSurveyRecord) => r.verifier?.name ?? r.verify_by ?? '';
+
+const getPhoto = (
+  r: UpSrtSurveyRecord,
+  urlKey: 'adhar_card_photo_url' | 'pan_card_photo_url' | 'electricity_bill_photo_url' | 'bank_passbook_photo_url' | 'rooftop_photo_url',
+  rawKey: 'adhar_card_photo' | 'pan_card_photo' | 'electricity_bill_photo' | 'bank_passbook_photo' | 'rooftop_photo',
+  legacyKey?: 'aadhaar_photo' | 'pan_photo' | 'electricity_bill' | 'bank_passbook',
+): string => {
+  const raw = r[urlKey] || r[rawKey] || (legacyKey ? r[legacyKey] : '');
+  return raw ? getUpSurveyMediaUrl(String(raw)) : '';
+};
+
 const isVerified = (row: UpSrtSurveyRecord) => {
-  const v = (row.verification || '').toLowerCase().trim();
-  return v === 'verified' || v === 'approved';
+  if (row.verifier && row.verifier.id) return true;
+  const vs = row.verify_status;
+  if (vs === 1 || vs === '1') return true;
+  const v = String(row.verification ?? vs ?? '').toLowerCase().trim();
+  return v === 'verified' || v === 'approved' || v === '1';
 };
 
 /* ───────── UI Modal Component ───────── */
@@ -414,22 +437,52 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
   );
 }
 
-/* ───────── Detail Section Block ───────── */
-function DetailSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div style={{ padding: 14, borderRadius: 10, background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)' }}>
-      <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700 }}>{title}</h4>
-      {children}
-    </div>
-  );
-}
+/* ───────── Photo Thumbnail Box ───────── */
+function DocThumb({ url, label, onOpen }: { url: string; label: string; onOpen: () => void }) {
+  const [failed, setFailed] = useState(false);
 
-function DetailField({ label, value }: { label: string; value: ReactNode }) {
+  useEffect(() => {
+    setFailed(false);
+  }, [url]);
+
+  if (!url || failed) {
+    return <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>;
+  }
+
   return (
-    <div>
-      <span style={{ color: 'var(--ax-text-muted)' }}>{label}: </span>
-      <strong>{value || DASH}</strong>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      title={`View ${label}`}
+      aria-label={`View ${label}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 44,
+        height: 44,
+        padding: 0,
+        border: '1px solid var(--ax-border, #cbd5e1)',
+        background: 'var(--ax-surface-subtle, #f8fafc)',
+        cursor: 'zoom-in',
+        overflow: 'hidden',
+        verticalAlign: 'middle',
+      }}
+    >
+      <img
+        src={url}
+        alt={label}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+          borderRadius: 0,
+        }}
+      />
+    </button>
   );
 }
 
@@ -444,7 +497,6 @@ export function UP_Survey_SRT_ViewSurvey() {
   const [pageSize, setPageSize] = useState(100);
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
 
-  const [detailItem, setDetailItem] = useState<UpSrtSurveyRecord | null>(null);
   const [previewFile, setPreviewFile] = useState<{ url: string; title: string } | null>(null);
 
   const loadData = useCallback(async () => {
@@ -497,7 +549,7 @@ export function UP_Survey_SRT_ViewSurvey() {
         const q = search.toLowerCase();
         const hay = [
           r.district, r.block, r.panchayat, r.village,
-          r.beneficiary, r.phone, r.email, r.aadhaar_no,
+          getBeneficiary(r), getPhone(r), r.email, getAadhaar(r),
           r.ca_no, r.pan_no, String(r.id),
         ]
           .filter(Boolean)
@@ -539,44 +591,34 @@ export function UP_Survey_SRT_ViewSurvey() {
       { header: 'Village', accessor: (r) => r.village || DASH },
       { header: 'Ward No.', accessor: (r) => r.ward_no || DASH },
       { header: 'Address', accessor: (r) => r.address || DASH },
-      { header: 'Beneficiary', accessor: (r) => r.beneficiary || DASH },
-      { header: 'Phone', accessor: (r) => r.phone || DASH },
+      { header: 'Beneficiary', accessor: (r) => getBeneficiary(r) || DASH },
+      { header: 'Phone', accessor: (r) => getPhone(r) || DASH },
       { header: 'Email', accessor: (r) => r.email || DASH },
-      { header: 'Aadhaar No.', accessor: (r) => r.aadhaar_no || DASH },
+      { header: 'Aadhaar No.', accessor: (r) => getAadhaar(r) || DASH },
       { header: 'PAN No.', accessor: (r) => r.pan_no || DASH },
       { header: 'CA No.', accessor: (r) => r.ca_no || DASH },
-      { header: 'Sanctioned Load', accessor: (r) => r.sanctioned_load || DASH },
-      { header: 'Load Demand', accessor: (r) => r.load_demand || DASH },
-      { header: 'Consumption', accessor: (r) => r.consumption || DASH },
-      { header: 'Quotation', accessor: (r) => r.quotation || DASH },
-      { header: 'Area (sq ft)', accessor: (r) => r.area_sqft || DASH },
-      { header: 'Bank', accessor: (r) => r.bank || DASH },
-      { header: 'Account Holder', accessor: (r) => r.account_holder || DASH },
+      { header: 'Sanctioned Load', accessor: (r) => r.sanctioned_load ?? DASH },
+      { header: 'Load Demand', accessor: (r) => r.load_demand ?? DASH },
+      { header: 'Consumption', accessor: (r) => r.consumption ?? DASH },
+      { header: 'Quotation', accessor: (r) => r.quotation ?? DASH },
+      { header: 'Area (sq ft)', accessor: (r) => getArea(r) || DASH },
+      { header: 'Bank', accessor: (r) => getBank(r) || DASH },
+      { header: 'Account Holder', accessor: (r) => getAccountHolder(r) || DASH },
       { header: 'Account No.', accessor: (r) => r.account_no || DASH },
-      { header: 'IFSC', accessor: (r) => r.ifsc || DASH },
-      { header: 'Latitude', accessor: (r) => r.latitude || DASH },
-      { header: 'Longitude', accessor: (r) => r.longitude || DASH },
+      { header: 'IFSC', accessor: (r) => getIfsc(r) || DASH },
+      { header: 'Latitude', accessor: (r) => r.latitude ?? DASH },
+      { header: 'Longitude', accessor: (r) => r.longitude ?? DASH },
       { header: 'Remark', accessor: (r) => r.remark || DASH },
-      { header: 'Verification', accessor: (r) => r.verification || 'Pending' },
-      { header: 'Verify By', accessor: (r) => r.verify_by || DASH },
+      { header: 'Verification', accessor: (r) => (isVerified(r) ? 'Verified' : 'Pending') },
+      { header: 'Verify By', accessor: (r) => getVerifierName(r) || DASH },
     ],
     [],
   );
 
-  /* ── Photo link helper ── */
-  const renderDocLink = (path: string | undefined | null, label: string) => {
-    if (!path) return <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>;
-    const url = getUpSurveyMediaUrl(path);
-    return (
-      <button
-        type="button"
-        className="ax-btn ax-btn--ghost ax-btn--xs"
-        style={{ padding: '0 6px', fontSize: 11, color: 'var(--ax-accent, #2563eb)' }}
-        onClick={() => setPreviewFile({ url, title: label })}
-      >
-        Survey document
-      </button>
-    );
+  /* ── Photo thumbnail helper ── */
+  const renderDocLink = (url: string, label: string) => {
+    if (!url) return <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>;
+    return <DocThumb url={url} label={label} onOpen={() => setPreviewFile({ url, title: label })} />;
   };
 
   const TOTAL_COLUMNS = 34;
@@ -597,6 +639,9 @@ export function UP_Survey_SRT_ViewSurvey() {
         ]}
         actions={
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
+            <Link to="/v/up/srt-surveys/create" className="ax-btn ax-btn--primary ax-btn--sm">
+              <span className="ax-btn__label">+ Add Survey</span>
+            </Link>
             <button
               type="button"
               className="ax-btn ax-btn--secondary ax-btn--sm"
@@ -835,28 +880,28 @@ export function UP_Survey_SRT_ViewSurvey() {
                         <td className="ax-table__td">{row.village || DASH}</td>
                         <td className="ax-table__td">{row.ward_no || DASH}</td>
                         <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.address || DASH}</td>
-                        <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-accent, #2563eb)' }}>{row.beneficiary || DASH}</td>
-                        <td className="ax-table__td">{row.phone || DASH}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-accent, #2563eb)' }}>{getBeneficiary(row) || DASH}</td>
+                        <td className="ax-table__td">{getPhone(row) || DASH}</td>
                         <td className="ax-table__td">{row.email || DASH}</td>
-                        <td className="ax-table__td">{row.aadhaar_no || DASH}</td>
+                        <td className="ax-table__td">{getAadhaar(row) || DASH}</td>
                         <td className="ax-table__td">{row.pan_no || DASH}</td>
                         <td className="ax-table__td">{row.ca_no || DASH}</td>
-                        <td className="ax-table__td">{row.sanctioned_load || DASH}</td>
-                        <td className="ax-table__td">{row.load_demand || DASH}</td>
-                        <td className="ax-table__td">{row.consumption || DASH}</td>
-                        <td className="ax-table__td">{row.quotation ? `₹${row.quotation}` : DASH}</td>
-                        <td className="ax-table__td">{row.area_sqft || DASH}</td>
-                        <td className="ax-table__td">{row.bank || DASH}</td>
-                        <td className="ax-table__td">{row.account_holder || DASH}</td>
+                        <td className="ax-table__td">{row.sanctioned_load ?? DASH}</td>
+                        <td className="ax-table__td">{row.load_demand ?? DASH}</td>
+                        <td className="ax-table__td">{row.consumption ?? DASH}</td>
+                        <td className="ax-table__td">{row.quotation !== undefined && row.quotation !== null && row.quotation !== '' ? `₹${row.quotation}` : DASH}</td>
+                        <td className="ax-table__td">{getArea(row) || DASH}</td>
+                        <td className="ax-table__td">{getBank(row) || DASH}</td>
+                        <td className="ax-table__td">{getAccountHolder(row) || DASH}</td>
                         <td className="ax-table__td">{row.account_no || DASH}</td>
-                        <td className="ax-table__td">{row.ifsc || DASH}</td>
-                        <td className="ax-table__td">{row.latitude || DASH}</td>
-                        <td className="ax-table__td">{row.longitude || DASH}</td>
-                        <td className="ax-table__td">{renderDocLink(row.aadhaar_photo, 'Aadhaar Photo')}</td>
-                        <td className="ax-table__td">{renderDocLink(row.pan_photo, 'PAN Photo')}</td>
-                        <td className="ax-table__td">{renderDocLink(row.electricity_bill, 'Electricity Bill')}</td>
-                        <td className="ax-table__td">{renderDocLink(row.bank_passbook, 'Bank Passbook')}</td>
-                        <td className="ax-table__td">{renderDocLink(row.rooftop_photo, 'Rooftop Photo')}</td>
+                        <td className="ax-table__td">{getIfsc(row) || DASH}</td>
+                        <td className="ax-table__td">{row.latitude ?? DASH}</td>
+                        <td className="ax-table__td">{row.longitude ?? DASH}</td>
+                        <td className="ax-table__td">{renderDocLink(getPhoto(row, 'adhar_card_photo_url', 'adhar_card_photo', 'aadhaar_photo'), 'Aadhaar Photo')}</td>
+                        <td className="ax-table__td">{renderDocLink(getPhoto(row, 'pan_card_photo_url', 'pan_card_photo', 'pan_photo'), 'PAN Photo')}</td>
+                        <td className="ax-table__td">{renderDocLink(getPhoto(row, 'electricity_bill_photo_url', 'electricity_bill_photo', 'electricity_bill'), 'Electricity Bill')}</td>
+                        <td className="ax-table__td">{renderDocLink(getPhoto(row, 'bank_passbook_photo_url', 'bank_passbook_photo', 'bank_passbook'), 'Bank Passbook')}</td>
+                        <td className="ax-table__td">{renderDocLink(getPhoto(row, 'rooftop_photo_url', 'rooftop_photo'), 'Rooftop Photo')}</td>
                         <td className="ax-table__td" style={{ maxWidth: 160, whiteSpace: 'normal', fontSize: 12 }}>{row.remark || DASH}</td>
                         <td className="ax-table__td">
                           {verified ? (
@@ -865,7 +910,7 @@ export function UP_Survey_SRT_ViewSurvey() {
                             <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ fontWeight: 600 }}>Pending</span>
                           )}
                         </td>
-                        <td className="ax-table__td">{row.verify_by || DASH}</td>
+                        <td className="ax-table__td">{getVerifierName(row) || DASH}</td>
                         <td
                           className="ax-table__td"
                           style={{
@@ -877,14 +922,13 @@ export function UP_Survey_SRT_ViewSurvey() {
                             boxShadow: '-2px 0 6px rgba(0,0,0,0.05)',
                           }}
                         >
-                          <button
-                            type="button"
-                            onClick={() => setDetailItem(row)}
-                            className="ax-btn ax-btn--subtle"
-                            style={{ padding: '4px 10px', fontSize: 11.5, borderRadius: 6 }}
+                          <Link
+                            to={`/v/up/srt-surveys/create?id=${encodeURIComponent(String(row.id))}`}
+                            className="ax-btn ax-btn--secondary"
+                            style={{ padding: '4px 10px', fontSize: 11.5, borderRadius: 6, textDecoration: 'none' }}
                           >
-                            View
-                          </button>
+                            Edit
+                          </Link>
                         </td>
                       </tr>
                     );
@@ -911,144 +955,6 @@ export function UP_Survey_SRT_ViewSurvey() {
           </div>
         </section>
       </div>
-
-      {/* ── Detail Modal ── */}
-      {detailItem && (
-        <Modal
-          open={!!detailItem}
-          onClose={() => setDetailItem(null)}
-          labelledBy="srt-detail-title"
-          dialogStyle={{ maxWidth: 740 }}
-        >
-          <div className="ax-modal__header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--ax-border)', background: 'var(--ax-surface-subtle, #f8fafc)' }}>
-            <div>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#2563eb', textTransform: 'uppercase' }}>SRT Survey Details</span>
-              <h3 id="srt-detail-title" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ax-text, #0f172a)' }}>
-                {detailItem.beneficiary} ({detailItem.ca_no || `Survey #${detailItem.id}`})
-              </h3>
-            </div>
-            <button type="button" className="ax-modal__close" onClick={() => setDetailItem(null)} aria-label="Close modal">{X_ICON}</button>
-          </div>
-
-          <div className="ax-modal__body" style={{ padding: 20, overflowY: 'auto', maxHeight: '70vh', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Location */}
-            <DetailSection title="Location Details">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, fontSize: 12.5 }}>
-                <DetailField label="District" value={detailItem.district} />
-                <DetailField label="Block" value={detailItem.block} />
-                <DetailField label="Panchayat" value={detailItem.panchayat} />
-                <DetailField label="Village" value={detailItem.village} />
-                <DetailField label="Ward No." value={detailItem.ward_no} />
-                <DetailField label="Coordinates" value={detailItem.latitude ? `${detailItem.latitude}, ${detailItem.longitude}` : DASH} />
-                <div style={{ gridColumn: 'span 3' }}>
-                  <DetailField label="Address" value={detailItem.address} />
-                </div>
-              </div>
-            </DetailSection>
-
-            {/* Beneficiary */}
-            <DetailSection title="Beneficiary Details">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, fontSize: 12.5 }}>
-                <DetailField label="Beneficiary" value={detailItem.beneficiary} />
-                <DetailField label="Phone No." value={detailItem.phone} />
-                <DetailField label="Email" value={detailItem.email} />
-                <DetailField label="Aadhaar No." value={detailItem.aadhaar_no} />
-                <DetailField label="PAN No." value={detailItem.pan_no} />
-                <DetailField label="CA No." value={detailItem.ca_no} />
-              </div>
-            </DetailSection>
-
-            {/* Electricity & Rooftop */}
-            <DetailSection title="Electricity & Rooftop Details">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, fontSize: 12.5 }}>
-                <DetailField label="Sanctioned Load" value={detailItem.sanctioned_load ? `${detailItem.sanctioned_load} kW` : DASH} />
-                <DetailField label="Load Demand" value={detailItem.load_demand ? `${detailItem.load_demand} kW` : DASH} />
-                <DetailField label="Consumption" value={detailItem.consumption ? `${detailItem.consumption} Units/M` : DASH} />
-                <DetailField label="Quotation" value={detailItem.quotation ? `₹${detailItem.quotation}` : DASH} />
-                <DetailField label="Rooftop Area" value={detailItem.area_sqft ? `${detailItem.area_sqft} Sq.Ft` : DASH} />
-              </div>
-            </DetailSection>
-
-            {/* Bank */}
-            <DetailSection title="Bank Details">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, fontSize: 12.5 }}>
-                <DetailField label="Bank Name" value={detailItem.bank} />
-                <DetailField label="Account Holder" value={detailItem.account_holder} />
-                <DetailField label="Account No." value={detailItem.account_no} />
-                <DetailField label="IFSC Code" value={detailItem.ifsc} />
-              </div>
-            </DetailSection>
-
-            {/* Documents */}
-            <DetailSection title="Survey Documents">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
-                {detailItem.aadhaar_photo && (
-                  <div style={{ textAlign: 'center' }}>
-                    <img
-                      src={getUpSurveyMediaUrl(detailItem.aadhaar_photo)}
-                      alt="Aadhaar"
-                      style={{ width: '100%', height: 90, objectFit: 'cover', border: '1px solid var(--ax-border)', cursor: 'zoom-in', borderRadius: 0 }}
-                      onClick={() => setPreviewFile({ url: getUpSurveyMediaUrl(detailItem.aadhaar_photo!), title: 'Aadhaar Photo' })}
-                    />
-                    <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', display: 'block', marginTop: 4 }}>Aadhaar</span>
-                  </div>
-                )}
-                {detailItem.pan_photo && (
-                  <div style={{ textAlign: 'center' }}>
-                    <img
-                      src={getUpSurveyMediaUrl(detailItem.pan_photo)}
-                      alt="PAN"
-                      style={{ width: '100%', height: 90, objectFit: 'cover', border: '1px solid var(--ax-border)', cursor: 'zoom-in', borderRadius: 0 }}
-                      onClick={() => setPreviewFile({ url: getUpSurveyMediaUrl(detailItem.pan_photo!), title: 'PAN Photo' })}
-                    />
-                    <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', display: 'block', marginTop: 4 }}>PAN</span>
-                  </div>
-                )}
-                {detailItem.electricity_bill && (
-                  <div style={{ textAlign: 'center' }}>
-                    <img
-                      src={getUpSurveyMediaUrl(detailItem.electricity_bill)}
-                      alt="Electricity Bill"
-                      style={{ width: '100%', height: 90, objectFit: 'cover', border: '1px solid var(--ax-border)', cursor: 'zoom-in', borderRadius: 0 }}
-                      onClick={() => setPreviewFile({ url: getUpSurveyMediaUrl(detailItem.electricity_bill!), title: 'Electricity Bill' })}
-                    />
-                    <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', display: 'block', marginTop: 4 }}>Electricity Bill</span>
-                  </div>
-                )}
-                {detailItem.bank_passbook && (
-                  <div style={{ textAlign: 'center' }}>
-                    <img
-                      src={getUpSurveyMediaUrl(detailItem.bank_passbook)}
-                      alt="Bank Passbook"
-                      style={{ width: '100%', height: 90, objectFit: 'cover', border: '1px solid var(--ax-border)', cursor: 'zoom-in', borderRadius: 0 }}
-                      onClick={() => setPreviewFile({ url: getUpSurveyMediaUrl(detailItem.bank_passbook!), title: 'Bank Passbook' })}
-                    />
-                    <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', display: 'block', marginTop: 4 }}>Passbook</span>
-                  </div>
-                )}
-                {detailItem.rooftop_photo && (
-                  <div style={{ textAlign: 'center' }}>
-                    <img
-                      src={getUpSurveyMediaUrl(detailItem.rooftop_photo)}
-                      alt="Rooftop"
-                      style={{ width: '100%', height: 90, objectFit: 'cover', border: '1px solid var(--ax-border)', cursor: 'zoom-in', borderRadius: 0 }}
-                      onClick={() => setPreviewFile({ url: getUpSurveyMediaUrl(detailItem.rooftop_photo!), title: 'Rooftop Photo' })}
-                    />
-                    <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', display: 'block', marginTop: 4 }}>Rooftop</span>
-                  </div>
-                )}
-                {!detailItem.aadhaar_photo && !detailItem.pan_photo && !detailItem.electricity_bill && !detailItem.bank_passbook && !detailItem.rooftop_photo && (
-                  <p style={{ margin: 0, fontSize: 12, color: 'var(--ax-text-muted)' }}>No documents uploaded for this survey.</p>
-                )}
-              </div>
-            </DetailSection>
-          </div>
-
-          <div className="ax-modal__footer" style={{ padding: '12px 20px', borderTop: '1px solid var(--ax-border)', display: 'flex', justifyContent: 'flex-end', background: 'var(--ax-surface-subtle, #f8fafc)' }}>
-            <button type="button" className="ax-btn ax-btn--primary" onClick={() => setDetailItem(null)}>Close</button>
-          </div>
-        </Modal>
-      )}
 
       {/* ── Image Preview Modal ── */}
       {previewFile && (

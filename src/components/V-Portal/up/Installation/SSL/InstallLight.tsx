@@ -1,3 +1,4 @@
+import { API_ROOT_URL } from '../../../../../services/authService';
 import {
   useState,
   useEffect,
@@ -252,7 +253,7 @@ const getMediaUrl = (path?: string | null): string => {
   ) {
     return trimmed;
   }
-  return `https://klkerp.com/${trimmed.replace(/^\/+/, '')}`;
+  return `${API_ROOT_URL}/${trimmed.replace(/^\/+/, '')}`;
 };
 
 interface FormState {
@@ -1060,7 +1061,7 @@ export function UP_Installation_SSL_InstallLight() {
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                   </svg>
                   <span>
-                    <strong>Editing Installation Details:</strong> You are modifying the installation record for <strong>{siteDetail?.uid || editUidParam || (selectedUniqueId ? `Site #${selectedUniqueId}` : 'Selected Light')}</strong>. Update the fields below and submit to save your changes.
+                    <strong>Editing Installation Details:</strong> You are modifying the installation record for <strong>{siteDetail?.uid || editUidParam || 'Selected Light'}</strong>. Update the fields below and submit to save your changes.
                   </span>
                 </div>
               )}
@@ -1102,7 +1103,7 @@ export function UP_Installation_SSL_InstallLight() {
                         id="ssl_unique_id"
                         type="text"
                         className="ax-float__input"
-                        value={siteDetail?.uid ? `${siteDetail.uid} (ID: ${selectedUniqueId || editIdParam})` : (editUidParam ? `${editUidParam} (ID: ${selectedUniqueId || editIdParam})` : `Site #${selectedUniqueId || editIdParam}`)}
+                        value={siteDetail?.uid || editUidParam || ''}
                         disabled
                       />
                       <label htmlFor="ssl_unique_id" className="ax-float__label floating">
@@ -1118,7 +1119,7 @@ export function UP_Installation_SSL_InstallLight() {
                       value={selectedUniqueId}
                       options={lightOptions.map((o) => ({
                         value: String(o.id),
-                        label: o.uid || `Site #${o.id}`,
+                        label: o.uid || `Site`,
                       }))}
                       onChange={(val) => handleSelectLight(val)}
                       onBlur={() => handleBlur('unique_id')}
@@ -1475,7 +1476,7 @@ export function UP_Installation_SSL_InstallLight() {
               className={`ax-badge ax-badge--soft ${isAlreadyInstalled ? 'ax-badge--warning' : 'ax-badge--primary'} ax-badge--pill`}
             >
               {isAlreadyInstalled
-                ? `Update Mode · Site #${selectedUniqueId || editIdParam || ''}`
+                ? `Update Mode · Site`
                 : 'New Installation'}
             </span>
             <span className="ax-badge ax-badge--soft ax-badge--pill" style={{ fontWeight: 600 }}>

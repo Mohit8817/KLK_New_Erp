@@ -22,7 +22,7 @@ type Item = SslInstallationInspectionItem;
 const BLUE_PRIMARY = '#2563eb';
 const GREEN_EMERALD = '#10b981';
 const AMBER_WARNING = '#f59e0b';
-const DASH = '�';
+const DASH = '—';
 
 /* -- Icons -- */
 const svgProps = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -119,7 +119,7 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
       </div>
       <div className="ax-modal__body" style={{ padding: 0 }}>
         <div className="ssi-m-stage">
-          {status === 'loading' && <div className="ssi-m-stage__msg"><span className="ax-spinner" /> Loading image�</div>}
+          {status === 'loading' && <div className="ssi-m-stage__msg"><span className="ax-spinner" /> Loading image...</div>}
           {status === 'error' && <div className="ssi-m-stage__msg">Image could not be loaded. Try opening it in a new tab.</div>}
           <img
             key={url}
@@ -716,7 +716,7 @@ export function Bihar_Installation_SSL_InstallationInspection() {
                 <SearchInput
                   value={search}
                   onChange={setSearch}
-                  placeholder="Search vendor, block, district�"
+                  placeholder="Search vendor, block, district..."
                   size="sm"
                   ariaLabel="Search inspection records"
                 />
@@ -747,7 +747,7 @@ export function Bihar_Installation_SSL_InstallationInspection() {
                 {loading && (
                   <tr>
                     <td className="ax-table__td" colSpan={TOTAL_COLUMNS} style={centerCell}>
-                      <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading inspection records�
+                      <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading inspection records...
                     </td>
                   </tr>
                 )}
@@ -871,7 +871,7 @@ export function Bihar_Installation_SSL_InstallationInspection() {
               <div className="ax-field">
                 <label className="ax-label" htmlFor="ssi-a-block">Block <Req /></label>
                 <select id="ssi-a-block" className="ax-input" value={addBlock} onChange={(e) => setAddBlock(e.target.value)} required disabled={!addDistrict || blocksLoading}>
-                  <option value="">{blocksLoading ? 'Loading blocks�' : '-- Select Block --'}</option>
+                  <option value="">{blocksLoading ? 'Loading blocks...' : '-- Select Block --'}</option>
                   {availableBlocks.map((b) => (<option key={b} value={b}>{b}</option>))}
                 </select>
               </div>
@@ -880,7 +880,7 @@ export function Bihar_Installation_SSL_InstallationInspection() {
             <div className="ax-field">
               <label className="ax-label">Panchayat(s) <Req /></label>
               {panchayatsLoading ? (
-                <div className="ssi-m-note"><span className="ax-spinner" style={{ marginRight: 8 }} /> Fetching panchayats�</div>
+                <div className="ssi-m-note"><span className="ax-spinner" style={{ marginRight: 8 }} /> Fetching panchayats...</div>
               ) : availablePanchayats.length === 0 ? (
                 <div className="ssi-m-cell"><span style={{ textTransform: 'none', fontWeight: 500 }}>
                   {addBlock ? 'No panchayats available for this block.' : 'Please select District and Block first.'}
@@ -923,7 +923,7 @@ export function Bihar_Installation_SSL_InstallationInspection() {
 
             <div className="ax-field">
               <label className="ax-label" htmlFor="ssi-a-rem">Remarks (Optional)</label>
-              <textarea id="ssi-a-rem" className="ax-input" rows={3} placeholder="Enter inspection remarks�" value={addRemarks} onChange={(e) => setAddRemarks(e.target.value)} />
+              <textarea id="ssi-a-rem" className="ax-input" rows={3} placeholder="Enter inspection remarks..." value={addRemarks} onChange={(e) => setAddRemarks(e.target.value)} />
             </div>
 
             <div className="ax-field">

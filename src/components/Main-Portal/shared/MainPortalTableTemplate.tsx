@@ -710,8 +710,8 @@ export function MainPortalTableTemplate({
         // Fallback below
       }
     }
-    if (rawStr.includes(',')) {
-      return rawStr.split(',').map((x) => x.trim()).filter(Boolean);
+    if (/[,;\r\n]/.test(rawStr)) {
+      return rawStr.split(/[,;\r\n]+/).map((x) => x.trim()).filter(Boolean);
     }
     return [rawStr];
   };
@@ -1187,9 +1187,9 @@ export function MainPortalTableTemplate({
                                   url={mediaUrl}
                                   candidates={candidates}
                                   alt={c.header}
-                                  title={`${c.header} - #${rowId}`}
+                                  title={c.header}
                                   onClick={(resolvedUrl, title, cands) =>
-                                    setLightboxUrl({ url: resolvedUrl, title: title || `${c.header} - #${rowId}`, candidates: cands })
+                                    setLightboxUrl({ url: resolvedUrl, title: title || c.header, candidates: cands })
                                   }
                                 />
                               ) : (
@@ -1329,7 +1329,7 @@ export function MainPortalTableTemplate({
                                 title="View AMC"
                                 onClick={() =>
                                   navigate(
-                                    `/main-portal/jammu/srt-70mw/view-amc?id=${encodeURIComponent(String(rowId))}`
+                                    `/main-portal/jammu/srt-70mw/view-amc?id=${encodeURIComponent(String(rowId))}&name=${encodeURIComponent(String(row.site_name || row.site_code || ''))}`
                                   )
                                 }
                               />

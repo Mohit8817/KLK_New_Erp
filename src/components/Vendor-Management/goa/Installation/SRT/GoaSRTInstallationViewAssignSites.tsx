@@ -492,10 +492,10 @@ export function GoaSRTInstallationViewAssignSites() {
       const records = res?.amcsrtRecords || res?.assigns || [];
       if (Array.isArray(records)) {
         const mapped = records.map((r: any) => {
-          const vendorName = r.vendors?.name || (typeof r.vendor === 'object' ? r.vendor?.name : r.vendor ? `Vendor #${r.vendor}` : '—');
+          const vendorName = r.vendors?.name || (typeof r.vendor === 'object' ? r.vendor?.name : r.vendor ? 'Vendor' : '—');
           const siteList: any[] = Array.isArray(r.sites) ? r.sites : [];
           const siteNamesStr = siteList.length > 0
-            ? siteList.map((s: any) => s.site_name || `Site #${s.id}`).join(', ')
+            ? siteList.map((s: any) => s.site_name || `Site`).join(', ')
             : (typeof r.site_name === 'string' ? r.site_name.replace(/[\[\]"]/g, '') : String(r.site_name || '—'));
           const firstDeadline = siteList.find((s: any) => s.inst_deadline)?.inst_deadline || r.deadline_date || r.inst_deadline || null;
           const count = r.sitecount || (siteList.length > 0 ? siteList.length : 1);
@@ -535,12 +535,12 @@ export function GoaSRTInstallationViewAssignSites() {
     setSuccessMsg('');
     try {
       const res = await goaAdminService.approveAssign(id);
-      setSuccessMsg(res?.message || `Assignment #${id} approved successfully!`);
+      setSuccessMsg(res?.message || `Assignment approved successfully!`);
       setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
       await fetchAssignments();
     } catch (err: any) {
-      console.error(`Approval failed for #${id}:`, err);
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+      console.error(`Approval failed for:`, err);
+      setErrorMsg(err?.message || `Failed to approve assignment.`);
     } finally {
       setApprovingId(null);
     }
@@ -1219,8 +1219,8 @@ export function GoaSRTInstallationViewAssignSites() {
       <Modal
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
-        title={`Assigned Sites: ${selectedAssignForSites?.vendor || selectedAssignForSites?.vendors?.name || `Vendor #${selectedAssignForSites?.vendor}`}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.site_count || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
+        title={`Assigned Sites: ${selectedAssignForSites?.vendor || selectedAssignForSites?.vendors?.name || 'Vendor'}`}
+        subtitle={`District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.site_count || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
         maxWidth={840}
         footer={
           <button

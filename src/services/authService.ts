@@ -1,7 +1,5 @@
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://klkerp.com/api'
-).replace(/\/+$/, '');
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '');
+export const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
 
 export interface UserSession {
   id?: number | string;
@@ -30,6 +28,41 @@ export interface LoginResponse {
   user?: any;
   data?: any;
   errors?: Record<string, string[]>;
+}
+
+
+export function getUserAvatarUrl(user: UserSession | null | undefined): string {
+  if (!user) return '';
+  const root = API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '');
+  const rawUser =
+    user.rawResponse?.user ||
+    user.rawResponse?.vendor ||
+    user.rawResponse?.data?.user ||
+    {};
+  const candidates = [
+    user.image_url,
+    rawUser?.image_url,
+    user.profile_photo_url,
+    rawUser?.profile_photo_url,
+    user.profile_photo,
+    rawUser?.profile_photo,
+    user.image,
+    rawUser?.image,
+  ];
+  for (const raw of candidates) {
+    if (!raw || typeof raw !== 'string') continue;
+    const clean = raw.trim().replace(/\\\//g, '/').replace(/\\/g, '/');
+    if (!clean || clean.toLowerCase() === 'null') continue;
+    if (/^(https?:)?\/\//i.test(clean) || clean.startsWith('data:') || clean.startsWith('blob:')) {
+      return clean;
+    }
+    const norm = clean.replace(/^\/+/, '');
+    if (norm.startsWith('uploads/') || norm.startsWith('storage/')) {
+      return `${root}/${norm}`;
+    }
+    return `${root}/uploads/employee/${norm}`;
+  }
+  return '';
 }
 
 class AuthService {

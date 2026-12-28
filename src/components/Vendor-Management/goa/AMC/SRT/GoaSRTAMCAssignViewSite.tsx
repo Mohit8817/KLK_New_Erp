@@ -461,7 +461,7 @@ export function GoaSRTAMCAssignViewSite() {
   const getVendorName = useCallback(
     (vId?: string | number) => {
       if (vId == null || vId === '') return '—';
-      return vendorMap.get(String(vId)) || `Vendor #${vId}`;
+      return vendorMap.get(String(vId)) || 'Vendor';
     },
     [vendorMap]
   );
@@ -541,7 +541,7 @@ export function GoaSRTAMCAssignViewSite() {
       { header: 'State', accessor: (r) => (r.srtdata?.state || r.state || 'Goa').toUpperCase() },
       { header: 'District', accessor: (r) => r.srtdata?.district || r.district || '—' },
       { header: 'Dept Name', accessor: (r) => r.srtdata?.dept_name || r.srtdata?.department_name || r.srtdata?.department || '—' },
-      { header: 'Site Name', accessor: (r) => r.site_name || r.srtdata?.site_name || `Site #${r.site_id}` },
+      { header: 'Site Name', accessor: (r) => r.site_name || r.srtdata?.site_name || `Site` },
       { header: 'Location', accessor: (r) => r.srtdata?.location || r.srtdata?.address || r.srtdata?.city || r.srtdata?.taluka || '—' },
       { header: 'Firm Name', accessor: (r) => r.srtdata?.firm_name || r.srtdata?.agency_name || r.srtdata?.agency || '—' },
       { header: 'CA No', accessor: (r) => r.srtdata?.ca_no || r.srtdata?.consumer_no || '—' },
@@ -928,7 +928,7 @@ export function GoaSRTAMCAssignViewSite() {
                   const stateVal = (srt.state || row.state || 'Goa').toUpperCase();
                   const distVal = srt.district || row.district || '—';
                   const deptVal = srt.dept_name || srt.department_name || srt.department || '—';
-                  const siteVal = row.site_name || srt.site_name || `Site #${row.site_id}`;
+                  const siteVal = row.site_name || srt.site_name || `Site`;
                   const locVal = srt.location || srt.address || srt.city || srt.taluka || '—';
                   const firmVal = srt.firm_name || srt.agency_name || srt.agency || '—';
                   const caVal = srt.ca_no || srt.consumer_no || '—';
@@ -1023,8 +1023,8 @@ export function GoaSRTAMCAssignViewSite() {
       <Modal
         open={Boolean(selectedAssign)}
         onClose={() => setSelectedAssign(null)}
-        title={`AMC Allocation Details: ${selectedAssign?.site_name || selectedAssign?.srtdata?.site_name || `Site #${selectedAssign?.site_id}`}`}
-        subtitle={`Record ID #${selectedAssign?.id} • Round: ${getAmcLabel(selectedAssign?.amc)} • Assigned to: ${getVendorName(selectedAssign?.amc_assigned_to)}`}
+        title={`AMC Allocation Details: ${selectedAssign?.site_name || selectedAssign?.srtdata?.site_name || 'Site'}`}
+        subtitle={`Round: ${getAmcLabel(selectedAssign?.amc)} • Assigned to: ${getVendorName(selectedAssign?.amc_assigned_to)}`}
         maxWidth={840}
         footer={
           <button

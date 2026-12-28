@@ -177,7 +177,7 @@ export function UPSSL18WViewPayment() {
     () => [
       { header: 'S.No.', accessor: ((_r: UpSsl18wPaymentRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'Date', accessor: (r) => fmtDate(r.date) },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || `Vendor #${r.vendor_id}` },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || 'Vendor' },
       { header: 'Light Count', accessor: (r) => (r.site_details || []).length },
       { header: 'Amount', accessor: (r) => r.amount },
       { header: 'Remarks', accessor: (r) => r.remarks || DASH },
@@ -355,7 +355,7 @@ export function UPSSL18WViewPayment() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.date)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || row.vendors?.name || `Vendor #${row.vendor_id}`}
+                        {row.vendor_name || row.vendors?.name || 'Vendor'}
                       </td>
                       <td className="ax-table__td">
                         <button
@@ -378,7 +378,7 @@ export function UPSSL18WViewPayment() {
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           url={row.file ? resolveUpMediaUrl(row.file, 'ssl18w') : null}
-                          alt={`Invoice #${row.id}`}
+                          alt={`Invoice`}
                           onClick={(url, title) => setLightbox({ url, title })}
                         />
                       </td>
@@ -453,7 +453,7 @@ export function UPSSL18WViewPayment() {
         title="Record SSL-18W Installation Payment"
         subtitle={
           payRow
-            ? `Claim #${payRow.id} • ${payRow.vendor_name || ''} • Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
+            ? `${payRow.vendor_name || ''} • Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
             : ''
         }
         maxWidth={480}
@@ -514,7 +514,7 @@ export function UPSSL18WViewPayment() {
       <Modal
         open={Boolean(historyRow)}
         onClose={() => setHistoryRow(null)}
-        title={`Claim #${historyRow?.id} - Payment Ledger & Lights`}
+        title={`Claim - Payment Ledger & Lights`}
         subtitle={historyRow ? `Vendor: ${historyRow.vendor_name || ''} • Claim Amount: ${fmtCurrency(historyRow.amount)}` : ''}
         maxWidth={740}
         footer={

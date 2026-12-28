@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../../services/authService';
 
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 export const API_ROOT = `${ROOT_URL}/api`;
 export const BASE_URL = `${ROOT_URL}/api/admin`;

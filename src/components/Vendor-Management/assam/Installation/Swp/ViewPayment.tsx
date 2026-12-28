@@ -682,8 +682,10 @@ export function ViewPayment() {
       { header: 'Pay Remarks', accessor: (r: PaymentItem) => r.pay_remarks || '—' },
       {
         header: 'Pay Status',
-        accessor: (r: PaymentItem) =>
-          r.pay_status === 2 ? 'Complete' : r.pay_status === 1 ? 'Partially' : 'Pending',
+        accessor: (r: PaymentItem) => {
+          const ps = Number(r.pay_status ?? 0);
+          return ps === 1 ? 'Paid' : ps === 2 ? 'Partially' : 'Pending';
+        },
       },
     ],
     []
@@ -950,8 +952,8 @@ export function ViewPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="All">All Statuses</option>
-              <option value="2">Complete</option>
-              <option value="1">Partially</option>
+              <option value="1">Paid</option>
+              <option value="2">Partially</option>
               <option value="0">Pending</option>
             </select>
           </div>
@@ -1091,11 +1093,11 @@ export function ViewPayment() {
                         {row.pay_remarks || '—'}
                       </td>
                       <td className="ax-table__td">
-                        {row.pay_status === 2 ? (
+                        {pStatus === 1 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Complete
+                            Paid
                           </span>
-                        ) : row.pay_status === 1 ? (
+                        ) : pStatus === 2 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
                             Partially
                           </span>
@@ -1106,7 +1108,7 @@ export function ViewPayment() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {pStatus === 2 || balAmt <= 0 ? (
+                        {pStatus === 1 || balAmt <= 0 ? (
                           <button
                             type="button"
                             disabled

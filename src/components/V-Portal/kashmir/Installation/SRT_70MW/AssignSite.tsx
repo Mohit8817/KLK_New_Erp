@@ -667,7 +667,7 @@ const getBatchSites = (item: KashmirAssignSiteItem): any[] => {
   }
   const raw = item.assign_srt?.site_name;
   if (Array.isArray(raw)) {
-    return raw.map((s) => ({ id: s, site_name: `Site #${s}` }));
+    return raw.map((s) => ({ id: s, site_name: `Site` }));
   }
   if (typeof raw === 'string' && raw.trim()) {
     try {
@@ -681,7 +681,7 @@ const getBatchSites = (item: KashmirAssignSiteItem): any[] => {
     }
     return [{ id: 1, site_name: raw }];
   }
-  return [{ id: item.assign_srt?.id || 1, site_name: `Site #${item.assign_srt?.id || 1}` }];
+  return [{ id: item.assign_srt?.id || 1, site_name: `Site` }];
 };
 
 // Site count helper
@@ -714,7 +714,7 @@ const getSitesSummaryText = (item: KashmirAssignSiteItem): string => {
     return sites
       .map((s) => {
         const dl = s.inst_deadline || s.deadline_date;
-        return dl ? `${s.site_name || `Site #${s.id}`} (${fmtDate(dl)})` : s.site_name || `Site #${s.id}`;
+        return dl ? `${s.site_name || `Site`} (${fmtDate(dl)})` : s.site_name || `Site`;
       })
       .join(', ');
   }
@@ -803,7 +803,7 @@ export function Kashmir_Installation_AssignSite() {
   const handleAccept = async (item: KashmirAssignSiteItem): Promise<boolean> => {
     const aId = getAssignId(item);
     if (!aId || acceptingId !== null) return false;
-    if (!window.confirm(`Are you sure you want to accept Assignment Batch #${aId}?`)) return false;
+    if (!window.confirm(`Are you sure you want to accept Assignment Batch?`)) return false;
 
     setAcceptingId(aId);
     setAcceptErrorMsg(null);
@@ -1255,7 +1255,7 @@ export function Kashmir_Installation_AssignSite() {
                               return (
                                 <div key={i} style={{ fontSize: '12px', lineHeight: 1.35 }}>
                                   <span style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                                    {s.site_name || `Site #${s.id || i + 1}`}
+                                    {s.site_name || `Site`}
                                   </span>
                                   {deadlineStr && (
                                     <span style={{ color: 'var(--ax-text-muted)', marginLeft: 6, fontSize: '11px' }}>
@@ -1386,7 +1386,7 @@ export function Kashmir_Installation_AssignSite() {
       <Modal
         open={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
-        title={activeItem ? `Assignment Details · #${activeItem.assign_srt?.id}` : 'Assignment Details'}
+        title={activeItem ? `Assignment Details` : 'Assignment Details'}
         subtitle="Individual site allocation and assignment configuration details"
         maxWidth={1100}
         footer={
@@ -1511,7 +1511,7 @@ export function Kashmir_Installation_AssignSite() {
                   const districtVal = site.district || activeItem?.assign_srt?.district || DASH;
                   const stateVal = (site.state || activeItem?.assign_srt?.state || 'Kashmir').toUpperCase();
                   const siteId = site.id || site.site_id || idx + 1;
-                  const siteName = site.site_name || site.name || `Site #${siteId}`;
+                  const siteName = site.site_name || site.name || `Site`;
                   const siteFile = site.file || activeItem?.assign_srt?.file;
                   const fileUrl = resolveFileUrl(siteFile);
 

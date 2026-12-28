@@ -746,7 +746,7 @@ export function UPRescoSurveyDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Uttar Pradesh Resco Rooftop Solar Pre-Installation Surveys, District Analysis & Surveyor Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1058,7 +1058,7 @@ export function UPRescoSurveyDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Uttar Pradesh · Resco Rooftop Solar Surveys</h3>
+              <h3 className="ax-card__title">Uttar Pradesh Â· Resco Rooftop Solar Surveys</h3>
               <p className="ax-card__subtitle">{num(detail.survey_done)} feasibility surveys completed across {districtOptions.length} districts in UP</p>
             </div>
             <Link to="/vendor-management/up/resco/survey/verify" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1096,7 +1096,7 @@ export function UPRescoSurveyDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Technical Audit & Sanctions Summary:</b> {num(detail.assigned)} assigned ({num(detail.not_assigned)} unassigned) · {num(detail.survey_verify_complete)} verified approved ({num(detail.survey_verify_pending)} pending review, {num(detail.survey_verify_reject)} rejected).
+              <b>Technical Audit & Sanctions Summary:</b> {num(detail.assigned)} assigned ({num(detail.not_assigned)} unassigned) Â· {num(detail.survey_verify_complete)} verified approved ({num(detail.survey_verify_pending)} pending review, {num(detail.survey_verify_reject)} rejected).
             </div>
           </div>
         </section>

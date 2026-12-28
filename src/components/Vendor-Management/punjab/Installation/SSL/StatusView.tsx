@@ -59,20 +59,35 @@ export interface StatusMeta {
 }
 
 export const PUNJAB_STATUS_LIST: StatusMeta[] = [
-  { key: 'total', label: 'All Allocated Lights', tone: 'accent', desc: 'All solar street lights allocated across Punjab' },
-  { key: 'complete', label: 'Installed Lights', tone: 'emerald', desc: 'Lights where installation is completed on site' },
-  { key: 'pending', label: 'Pending Installation', tone: 'amber', desc: 'Assigned lights awaiting field installation execution' },
-  { key: 'verify-pending', label: 'Verification Pending', tone: 'amber', desc: 'Installed lights awaiting departmental audit' },
-  { key: 'verify-approved', label: 'Verify Approved', tone: 'cyan', desc: 'Lights successfully inspected and authorized' },
-  { key: 'verify-reject', label: 'Verification Rejected', tone: 'amber', desc: 'Lights flagged with audit discrepancies' },
+  { key: 'total-light', label: 'All Allocated Lights', tone: 'accent', desc: 'All solar street lights allocated across Punjab' },
+  { key: 'assign-light', label: 'Assigned Lights', tone: 'cyan', desc: 'Lights assigned to field vendors' },
+  { key: 'not-assign-light', label: 'Not Assigned Lights', tone: 'amber', desc: 'Lights not yet assigned to any vendor' },
+  { key: 'installed-light', label: 'Installed Lights', tone: 'emerald', desc: 'Lights where installation is completed on site' },
+  { key: 'not-installed-light', label: 'Not Installed Lights', tone: 'amber', desc: 'Assigned lights awaiting field installation execution' },
+  { key: 'verify-light', label: 'Verify Approved', tone: 'cyan', desc: 'Lights successfully inspected and authorized' },
+  { key: 'verify-pending-light', label: 'Verification Pending', tone: 'amber', desc: 'Installed lights awaiting departmental audit' },
+  { key: 'verify-reject-light', label: 'Verification Rejected', tone: 'amber', desc: 'Lights flagged with audit discrepancies' },
   { key: 'claim-applicable', label: 'Claim Applicable', tone: 'violet', desc: 'Lights eligible for vendor payment claims' },
+  { key: 'claim-raised', label: 'Claim Raised', tone: 'cyan', desc: 'Lights with vendor claims submitted' },
   { key: 'claim-approved', label: 'Claim Approved', tone: 'emerald', desc: 'Vendor payment claims reviewed and authorized' },
+  { key: 'claim-pending', label: 'Claim Pending', tone: 'amber', desc: 'Vendor payment claims pending approval' },
   { key: 'pay-done', label: 'Payment Settled', tone: 'emerald', desc: 'Fully disbursed and settled light installations' },
+  { key: 'pay-pending', label: 'Payment Pending', tone: 'amber', desc: 'Lights awaiting payment disbursement' },
 ];
 
-const STATUS_META_MAP: Record<string, StatusMeta> = Object.fromEntries(
-  PUNJAB_STATUS_LIST.map((m) => [m.key, m])
-);
+const STATUS_LEGACY_ALIASES: Record<string, StatusMeta> = {
+  total: PUNJAB_STATUS_LIST[0],
+  complete: PUNJAB_STATUS_LIST[3],
+  pending: PUNJAB_STATUS_LIST[4],
+  'verify-approved': PUNJAB_STATUS_LIST[5],
+  'verify-pending': PUNJAB_STATUS_LIST[6],
+  'verify-reject': PUNJAB_STATUS_LIST[7],
+};
+
+const STATUS_META_MAP: Record<string, StatusMeta> = {
+  ...Object.fromEntries(PUNJAB_STATUS_LIST.map((m) => [m.key, m])),
+  ...STATUS_LEGACY_ALIASES,
+};
 
 const ZOOM_STEPS = [1, 1.5, 2, 3];
 
@@ -827,9 +842,9 @@ export function StatusView() {
 
         <KpiCard
           tone="cyan"
-          label="Selected Territory"
-          value={activeDistrict || 'All Punjab Districts'}
-          sub={activeDistrict ? 'Single district filter active' : `${districtOptions.length} districts recorded`}
+          label="Districts Covered"
+          value={loading ? '…' : (activeDistrict ? '1' : districtOptions.length.toLocaleString('en-IN'))}
+          sub={activeDistrict ? `District: ${activeDistrict}` : 'All Punjab Districts'}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
@@ -1103,62 +1118,6 @@ export function StatusView() {
                       </td>
                       <td className="ax-table__td">
                         <ClaimBadge status={cStatus} />
-                      </td>
-
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--ghost ax-btn--sm"
-                            onClick={() => setSelectedLight(row)}
-                            style={{ padding: '3px 8px', fontSize: 11 }}
-                          >
-                            Details
-                          </button>
-                          {isVerifyApproved ? (
-                            <span
-                              className="ax-badge ax-badge--soft"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '3px 8px',
-                                fontSize: '11px',
-                                fontWeight: 600,
-                                color: 'var(--ax-text-muted, #64748b)',
-                                background: 'var(--ax-surface-subtle, #f1f5f9)',
-                                border: '1px solid var(--ax-border, #cbd5e1)',
-                                borderRadius: 6,
-                                cursor: 'not-allowed',
-                                userSelect: 'none',
-                              }}
-                              title="Installation Verified & Approved. Actions are locked."
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth={2}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                style={{ width: 11, height: 11, color: '#64748b' }}
-                                aria-hidden="true"
-                              >
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                              </svg>
-                              <span>Locked</span>
-                            </span>
-                          ) : (
-                            <Link
-                              to={`/vendor-management/punjab/ssl/install-light?uid=${row.uid || row.unique_id || row.id}`}
-                              className="ax-btn ax-btn--secondary ax-btn--sm"
-                              style={{ padding: '3px 8px', fontSize: 11 }}
-                            >
-                              Edit
-                            </Link>
-                          )}
-                        </div>
                       </td>
                     </tr>
                   );

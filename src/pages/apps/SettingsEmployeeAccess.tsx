@@ -1,4 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiCheckCircle,
+  FiClock,
+  FiEdit,
+  FiGrid,
+  FiLayers,
+  FiList,
+  FiPlus,
+  FiRefreshCw,
+  FiShield,
+  FiTrash2,
+  FiUser,
+  FiUsers,
+  FiXCircle,
+} from 'react-icons/fi';
 import { PageHead } from '../../components/shell/PageHead';
 import {
   Pagination,
@@ -332,6 +349,18 @@ export function SettingsEmployeeAccess() {
   const [locationState, setLocationState] = useState('');
   const [city, setCity] = useState('');
   const [country, setCountry] = useState('India');
+  const [fatherName, setFatherName] = useState('');
+  const [primaryState, setPrimaryState] = useState('');
+  const [district, setDistrict] = useState('');
+  const [projectName, setProjectName] = useState('');
+  const [salary, setSalary] = useState('');
+  const [companyIdDisplay, setCompanyIdDisplay] = useState('');
+  const [empRole, setEmpRole] = useState('2');
+  const [empUserType, setEmpUserType] = useState('3');
+  const [empStateAccess, setEmpStateAccess] = useState<string[]>([]);
+  const [empBank, setEmpBank] = useState('');
+  const [empAccountNo, setEmpAccountNo] = useState('');
+  const [empIfsc, setEmpIfsc] = useState('');
   const [address, setAddress] = useState('');
   const [tempAddress, setTempAddress] = useState('');
   const [sameAsPerm, setSameAsPerm] = useState(false);
@@ -346,6 +375,16 @@ export function SettingsEmployeeAccess() {
   const [dateOfConfirmation, setDateOfConfirmation] = useState(new Date().toISOString().slice(0, 10));
   const [empStatus, setEmpStatus] = useState<'1' | '0'>('1');
   const [savingEmp, setSavingEmp] = useState(false);
+  const origAccessRef = useRef<{ role: string; user_type: string; state_access: string[] }>({
+    role: '2',
+    user_type: '3',
+    state_access: [],
+  });
+  const origBankRef = useRef<{ bank: string; account_no: string; ifsc: string }>({
+    bank: '',
+    account_no: '',
+    ifsc: '',
+  });
 
   // Portal Access Modal State (Endpoint 13)
   const [accessTarget, setAccessTarget] = useState<EmployeeRecord | null>(null);
@@ -395,6 +434,7 @@ export function SettingsEmployeeAccess() {
 
   const sec1Ref = useRef<HTMLDivElement>(null);
   const sec2Ref = useRef<HTMLDivElement>(null);
+  const sec3Ref = useRef<HTMLDivElement>(null);
 
   const fetchAllData = useCallback(async () => {
     setLoading(true);
@@ -596,34 +636,59 @@ export function SettingsEmployeeAccess() {
   const resetEmployeeForm = () => {
     setEditingEmpId(null);
     setEmpName('');
+    setFatherName('');
     setEmail('');
     setWhatsappNumber('');
-    setGender('M');
+    setGender('');
     setBloodGroup('');
     setEmpImageFile(null);
     setEmpImagePreview('');
+    setPrimaryState('');
+    setDistrict('');
+    setProjectName('');
+    setSalary('');
+    setCompanyIdDisplay('');
+    setEmpRole('2');
+    setEmpUserType('3');
+    setEmpStateAccess([]);
+    setEmpBank('');
+    setEmpAccountNo('');
+    setEmpIfsc('');
     setLocationState('');
     setCity('');
-    setCountry('India');
+    setCountry('');
     setAddress('');
     setTempAddress('');
     setSameAsPerm(false);
     setDepartment('');
     setReportingHead('');
     setStaffId('');
-    const today = new Date().toISOString().slice(0, 10);
-    setDoj(today);
+    setDoj('');
     setWorkingState('');
     setWorkingCity('');
     setWorkingAddress('');
-    setDateOfConfirmation(today);
+    setDateOfConfirmation('');
     setEmpStatus('1');
+    origAccessRef.current = { role: '2', user_type: '3', state_access: [] };
+    origBankRef.current = { bank: '', account_no: '', ifsc: '' };
   };
 
   const openAddEmployee = () => {
     resetEmployeeForm();
+    const today = new Date().toISOString().slice(0, 10);
+    setGender('M');
+    setCountry('India');
+    setDoj(today);
+    setDateOfConfirmation(today);
     setActiveSection('add');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const toggleEmpFormStateAccess = (stateKey: string) => {
+    const normalized = stateKey.toLowerCase();
+    setEmpStateAccess((prev) =>
+      prev.includes(normalized) ? prev.filter((s) => s !== normalized) : [...prev, normalized]
+    );
   };
 
   const openEditEmployee = async (emp: EmployeeRecord) => {
@@ -634,49 +699,109 @@ export function SettingsEmployeeAccess() {
     setErrorMsg('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
+    const normState = (v?: string | null) => String(v || '').trim().toLowerCase();
+
     try {
       const res = await settingsService.getEditEmployee(emp.id);
       const u = res.user;
       if (res.departments.length > 0) setDepartments(res.departments);
       if (res.employees.length > 0) setMetaEmployees(res.employees);
-      if (res.state_data.length > 0) setStateOptions(res.state_data);
+      const incomingStates = res.state_data.length > 0 ? [...res.state_data] : [...stateOptions];
+      const ensureStateOption = (st?: string) => {
+        const key = normState(st);
+        if (!key) return;
+        if (!incomingStates.some((x) => normState(x.state) === key)) {
+          incomingStates.push({ state_code: key.slice(0, 2).toUpperCase(), state: key });
+        }
+      };
+      ensureStateOption(u.state);
+      ensureStateOption(u.location_state);
+      ensureStateOption(u.working_state);
+      (u.state_access || []).forEach(ensureStateOption);
+      setStateOptions(incomingStates);
 
-      setEmpName(u.name || emp.name);
-      setEmail(u.email || emp.email);
-      setWhatsappNumber(u.whatsapp_number || emp.whatsapp_number);
-      setGender(u.gender || 'M');
-      setBloodGroup(u.blood_group || '');
+      setEmpName(u.name ?? '');
+      setFatherName(u.father_name ?? '');
+      setEmail(u.email ?? '');
+      setWhatsappNumber(u.whatsapp_number ?? '');
+      setGender(u.gender ?? '');
+      setBloodGroup(u.blood_group ?? '');
       setEmpImagePreview(u.image_url || emp.image_url || '');
-      setLocationState(u.location_state || u.state || emp.state || '');
-      setCity(u.city || emp.city || '');
-      setCountry(u.country || 'India');
-      setAddress(u.address || '');
-      setTempAddress(u.temp_address || '');
-      setDepartment(u.department || emp.department || '');
-      setReportingHead(u.reporting_head || emp.reporting_head || '');
-      setStaffId(u.user_id || emp.user_id || '');
-      setDoj(u.doj ? u.doj.slice(0, 10) : emp.doj.slice(0, 10));
-      setWorkingState(u.working_state || u.state || emp.state || '');
-      setWorkingCity(u.working_city || u.city || emp.city || '');
-      setWorkingAddress(u.working_address || '');
+      const fallbackPrimary = normState(u.state || emp.state);
+      setPrimaryState(fallbackPrimary);
+      setDistrict(u.district ?? '');
+      setProjectName(u.project ?? '');
+      setSalary(u.salary ?? '');
+      setCompanyIdDisplay(u.company_id ? String(u.company_id) : '');
+      setLocationState(normState(u.location_state) || fallbackPrimary);
+      setCity(u.city ?? '');
+      setCountry(u.country ?? '');
+      setAddress(u.address ?? '');
+      setTempAddress(u.temp_address ?? '');
+      setSameAsPerm(Boolean(u.address && u.temp_address && u.address === u.temp_address));
+      setDepartment(u.department ?? '');
+      setReportingHead(u.reporting_head ?? '');
+      setStaffId(u.user_id ?? '');
+      setDoj(u.doj ? u.doj.slice(0, 10) : '');
+      setWorkingState(normState(u.working_state) || normState(u.location_state) || fallbackPrimary);
+      setWorkingCity(u.working_city ?? '');
+      setWorkingAddress(u.working_address ?? '');
       setDateOfConfirmation(u.date_of_confirmation ? u.date_of_confirmation.slice(0, 10) : '');
       setEmpStatus(u.status === '1' ? '1' : '0');
+
+      const nextRole = u.role ?? '2';
+      const nextUserType = u.user_type ?? '3';
+      const nextStateAccess = Array.isArray(u.state_access) ? u.state_access.map((s) => normState(s)).filter(Boolean) : [];
+      setEmpRole(nextRole);
+      setEmpUserType(nextUserType);
+      setEmpStateAccess(nextStateAccess);
+      origAccessRef.current = {
+        role: nextRole,
+        user_type: nextUserType,
+        state_access: [...nextStateAccess].sort(),
+      };
+
+      const nextBank = u.bank ?? '';
+      const nextAccount = u.account_no ?? '';
+      const nextIfsc = u.ifsc ?? '';
+      setEmpBank(nextBank);
+      setEmpAccountNo(nextAccount);
+      setEmpIfsc(nextIfsc);
+      origBankRef.current = { bank: nextBank, account_no: nextAccount, ifsc: nextIfsc };
     } catch (err: any) {
       // Fallback to row data if edit endpoint fails
-      setEmpName(emp.name);
-      setEmail(emp.email);
-      setWhatsappNumber(emp.whatsapp_number);
+      setEmpName(emp.name || '');
+      setFatherName(emp.father_name || '');
+      setEmail(emp.email || '');
+      setWhatsappNumber(emp.whatsapp_number || '');
+      setGender(emp.gender || '');
+      setBloodGroup(emp.blood_group || '');
       setEmpImagePreview(emp.image_url || '');
-      setLocationState(emp.state);
-      setCity(emp.city);
-      setDepartment(emp.department);
-      setReportingHead(emp.reporting_head);
-      setStaffId(emp.user_id);
-      setDoj(emp.doj ? emp.doj.slice(0, 10) : '');
-      setWorkingState(emp.state);
-      setWorkingCity(emp.city);
-      setDateOfConfirmation(emp.date_of_confirmation ? emp.date_of_confirmation.slice(0, 10) : '');
+      setPrimaryState(normState(emp.state));
+      setDistrict(emp.district || '');
+      setProjectName(emp.project || '');
+      setSalary(emp.salary || '');
+      setCompanyIdDisplay(emp.company_id ? String(emp.company_id) : '');
+      setLocationState(normState(emp.location_state || emp.state));
+      setCity(emp.city || '');
+      setCountry(emp.country || '');
+      setAddress(emp.address || '');
+      setTempAddress(emp.temp_address || '');
+      setDepartment(emp.department || '');
+      setReportingHead(emp.reporting_head || '');
+      setStaffId(emp.user_id || '');
+      setDoj((emp.doj || '').slice(0, 10));
+      setWorkingState(normState(emp.working_state || emp.state));
+      setWorkingCity(emp.working_city || emp.city || '');
+      setWorkingAddress(emp.working_address || '');
+      setDateOfConfirmation((emp.date_of_confirmation || '').slice(0, 10));
       setEmpStatus(emp.status === '1' ? '1' : '0');
+      setEmpRole(emp.role || '2');
+      setEmpUserType(emp.user_type || '3');
+      setEmpStateAccess(Array.isArray(emp.state_access) ? emp.state_access.map((s) => normState(s)).filter(Boolean) : []);
+      setEmpBank(emp.bank || '');
+      setEmpAccountNo(emp.account_no || '');
+      setEmpIfsc(emp.ifsc || '');
       setErrorMsg(err?.message || 'Loaded partial employee details (edit API warning).');
     } finally {
       setLoadingEdit(false);
@@ -689,48 +814,33 @@ export function SettingsEmployeeAccess() {
     setSuccessMsg('');
 
     const cleanName = empName.trim();
-    if (cleanName.length < 3 || cleanName.length > 50) {
-      return setErrorMsg('Employee Name must be between 3 and 50 characters.');
-    }
-    if (!email.trim()) return setErrorMsg('Email address is required.');
-    if (!/^\d{10}$/.test(whatsappNumber.trim())) {
-      return setErrorMsg('Whatsapp Number must be exactly 10 digits.');
-    }
-    if (!staffId.trim()) return setErrorMsg('Staff Id is required.');
-    if (!locationState || !city.trim() || !address.trim() || !tempAddress.trim()) {
-      return setErrorMsg('State, City, Permanent Address, and Temporary Address are required.');
-    }
-    if (!department || !reportingHead) {
-      return setErrorMsg('Department and Reporting Head are required.');
-    }
-    if (!workingState || !workingCity.trim() || !workingAddress.trim()) {
-      return setErrorMsg('Working State, Working City, and Working Address are required.');
-    }
-    if (!doj || !dateOfConfirmation) {
-      return setErrorMsg('Date of Joining and Date of Confirmation are required.');
-    }
-    if (dateOfConfirmation < doj) {
-      return setErrorMsg('Date of Confirmation must be on or after Date of Joining.');
-    }
     if (empImageFile && empImageFile.size > 5 * 1024 * 1024) {
       return setErrorMsg('Employee Image must not exceed 5 MB.');
     }
+
+    const resolvedWorkingState = (workingState || locationState || primaryState).trim();
+    const resolvedLocationState = (locationState || primaryState || workingState).trim();
 
     setSavingEmp(true);
     try {
       const payload = {
         ...(editingEmpId ? { id: editingEmpId } : {}),
         name: cleanName,
+        father_name: fatherName.trim(),
         email: email.trim(),
         staff_id: staffId.trim(),
         whatsapp_number: whatsappNumber.trim(),
         gender,
         blood_group: bloodGroup,
-        location_state: locationState,
+        state: primaryState || resolvedWorkingState || undefined,
+        district: district.trim(),
+        project: projectName.trim(),
+        salary: salary.trim(),
+        location_state: resolvedLocationState,
         city: city.trim(),
         address: address.trim(),
         temp_address: tempAddress.trim(),
-        working_state: workingState,
+        working_state: resolvedWorkingState,
         working_city: workingCity.trim(),
         working_address: workingAddress.trim(),
         department,
@@ -738,13 +848,42 @@ export function SettingsEmployeeAccess() {
         doj,
         date_of_confirmation: dateOfConfirmation,
         status: empStatus,
-        country: country.trim() || undefined,
+        country: country.trim(),
         file: empImageFile,
       };
 
       const res = editingEmpId
         ? await settingsService.updateEmployee(payload)
         : await settingsService.createEmployee(payload);
+
+      if (editingEmpId) {
+        const sortedStates = [...empStateAccess].sort();
+        const accessChanged =
+          empRole !== origAccessRef.current.role ||
+          empUserType !== origAccessRef.current.user_type ||
+          sortedStates.join(',') !== origAccessRef.current.state_access.join(',');
+        if (accessChanged && empStateAccess.length > 0) {
+          await settingsService.updatePortalAccess({
+            id: editingEmpId,
+            role: empRole,
+            user_type: empUserType,
+            state_access: empStateAccess,
+          });
+        }
+
+        const bankChanged =
+          empBank.trim() !== origBankRef.current.bank ||
+          empAccountNo.trim() !== origBankRef.current.account_no ||
+          empIfsc.trim().toUpperCase() !== origBankRef.current.ifsc.toUpperCase();
+        if (bankChanged) {
+          await settingsService.updateEmployeeProfile({
+            id: editingEmpId,
+            bank: empBank.trim(),
+            account_no: empAccountNo.trim(),
+            ifsc: empIfsc.trim().toUpperCase(),
+          });
+        }
+      }
 
       setSuccessMsg(
         res?.message || `Employee "${cleanName}" ${editingEmpId ? 'updated' : 'added'} successfully.`
@@ -1095,7 +1234,7 @@ export function SettingsEmployeeAccess() {
   const activeTabLabel =
     activeSection === 'add'
       ? editingEmpId
-        ? `Edit Employee #${editingEmpId}`
+        ? `Edit Employee`
         : 'Add Employee'
       : activeSection === 'departments'
       ? 'View Department'
@@ -1113,7 +1252,9 @@ export function SettingsEmployeeAccess() {
         title={activeTabLabel}
         subtitle={
           activeSection === 'add'
-            ? 'The field labels marked with * are required input fields.'
+            ? editingEmpId
+              ? 'Update employee details. Server validates any required fields.'
+              : 'Create a new employee. Server validates any required fields.'
             : activeSection === 'departments'
             ? 'Manage ERP organizational departments & parent hierarchy'
             : activeSection === 'profile'
@@ -1136,7 +1277,7 @@ export function SettingsEmployeeAccess() {
                   setActiveSection('employees');
                 }}
               >
-                ← View Employee
+                <FiArrowLeft size={14} aria-hidden="true" /> View Employee
               </button>
             ) : (
               <>
@@ -1146,6 +1287,7 @@ export function SettingsEmployeeAccess() {
                   onClick={() => void fetchAllData()}
                   disabled={loading}
                 >
+                  <FiRefreshCw size={14} className={loading ? 'animate-spin' : undefined} aria-hidden="true" />
                   {loading ? 'Refreshing...' : 'Refresh'}
                 </button>
                 <button
@@ -1153,10 +1295,14 @@ export function SettingsEmployeeAccess() {
                   className="ax-btn ax-btn--secondary ax-btn--sm"
                   onClick={() => setActiveSection(activeSection === 'departments' ? 'employees' : 'departments')}
                 >
-                  {activeSection === 'departments' ? 'View Employee' : 'All Department'}
+                  {activeSection === 'departments' ? (
+                    <><FiUsers size={14} aria-hidden="true" /> View Employee</>
+                  ) : (
+                    <><FiLayers size={14} aria-hidden="true" /> All Department</>
+                  )}
                 </button>
                 <button type="button" className="ax-btn ax-btn--primary ax-btn--sm" onClick={openAddEmployee}>
-                  + Add Employee
+                  <FiPlus size={14} aria-hidden="true" /> Add Employee
                 </button>
               </>
             )}
@@ -1194,63 +1340,35 @@ export function SettingsEmployeeAccess() {
         <>
           <div className="asw-cards-row">
             <VerifyKpiCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              }
+              icon={<FiUsers size={18} aria-hidden="true" />}
               tone="accent"
               label="Total Employees"
               value={fmtNum(metrics.total)}
               sub="All registered staff"
             />
             <VerifyKpiCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-              }
+              icon={<FiCheckCircle size={18} aria-hidden="true" />}
               tone="emerald"
               label="Active / Approved"
               value={fmtNum(metrics.approved)}
               sub="Active ERP accounts"
             />
             <VerifyKpiCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              }
+              icon={<FiClock size={18} aria-hidden="true" />}
               tone="amber"
               label="Pending / Inactive"
               value={fmtNum(metrics.pending)}
               sub="Awaiting approval"
             />
             <VerifyKpiCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-              }
+              icon={<FiShield size={18} aria-hidden="true" />}
               tone="cyan"
               label="Admin Roles"
               value={fmtNum(metrics.superAdmins)}
               sub="Role 0 & 1 access"
             />
             <VerifyKpiCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <rect x="3" y="3" width="7" height="7" />
-                  <rect x="14" y="3" width="7" height="7" />
-                  <rect x="14" y="14" width="7" height="7" />
-                  <rect x="3" y="14" width="7" height="7" />
-                </svg>
-              }
+              icon={<FiGrid size={18} aria-hidden="true" />}
               tone="violet"
               label="Departments"
               value={fmtNum(metrics.deptCount)}
@@ -1344,12 +1462,7 @@ export function SettingsEmployeeAccess() {
                   onClick={() => setViewMode('card')}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" />
-                  </svg>
+                  <FiGrid size={14} aria-hidden="true" />
                   Card View
                 </button>
                 <button
@@ -1360,11 +1473,7 @@ export function SettingsEmployeeAccess() {
                   onClick={() => setViewMode('table')}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="16" rx="2" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                    <line x1="9" y1="10" x2="9" y2="20" />
-                  </svg>
+                  <FiList size={14} aria-hidden="true" />
                   Table View
                 </button>
               </div>
@@ -1481,7 +1590,7 @@ export function SettingsEmployeeAccess() {
                                     {emp.name || DASH}
                                   </button>
                                   <div style={{ fontSize: 11, color: '#64748b' }}>
-                                    {emp.user_id || `#${emp.id}`} · {emp.state_access.length || 1} state(s)
+                                    {emp.user_id || ``} · {emp.state_access.length || 1} state(s)
                                   </div>
                                 </div>
                               </div>
@@ -1536,10 +1645,7 @@ export function SettingsEmployeeAccess() {
                                   aria-label="View Employee Profile"
                                   onClick={() => void openEmployeeProfile(emp)}
                                 >
-                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                    <circle cx="12" cy="7" r="4" />
-                                  </svg>
+                                  <FiUser size={15} aria-hidden="true" />
                                 </button>
                                 <button
                                   type="button"
@@ -1548,9 +1654,7 @@ export function SettingsEmployeeAccess() {
                                   aria-label="Portal & State Access"
                                   onClick={() => openPortalAccessModal(emp)}
                                 >
-                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                                  </svg>
+                                  <FiShield size={15} aria-hidden="true" />
                                 </button>
                                 <button
                                   type="button"
@@ -1559,10 +1663,7 @@ export function SettingsEmployeeAccess() {
                                   aria-label="Edit Employee"
                                   onClick={() => void openEditEmployee(emp)}
                                 >
-                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                  </svg>
+                                  <FiEdit size={15} aria-hidden="true" />
                                 </button>
                                 <button
                                   type="button"
@@ -1572,16 +1673,9 @@ export function SettingsEmployeeAccess() {
                                   onClick={() => openApprovalModal(emp)}
                                 >
                                   {isApproved ? (
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="12" cy="12" r="10" />
-                                      <line x1="15" y1="9" x2="9" y2="15" />
-                                      <line x1="9" y1="9" x2="15" y2="15" />
-                                    </svg>
+                                    <FiXCircle size={15} aria-hidden="true" />
                                   ) : (
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                      <polyline points="22 4 12 14.01 9 11.01" />
-                                    </svg>
+                                    <FiCheckCircle size={15} aria-hidden="true" />
                                   )}
                                 </button>
                                 <button
@@ -1591,10 +1685,7 @@ export function SettingsEmployeeAccess() {
                                   aria-label="Delete Employee"
                                   onClick={() => void handleDeleteEmployee(emp)}
                                 >
-                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                    <polyline points="3 6 5 6 21 6" />
-                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                  </svg>
+                                  <FiTrash2 size={15} aria-hidden="true" />
                                 </button>
                               </div>
                             </td>
@@ -1757,15 +1848,17 @@ export function SettingsEmployeeAccess() {
 
       {/* ════════════════ SECTION 2: ADD / EDIT EMPLOYEE FORM ════════════════ */}
       {activeSection === 'add' && (
-        <form onSubmit={handleEmployeeSubmit} className="ax-card">
+        <form onSubmit={handleEmployeeSubmit} noValidate className="ax-card">
           <div className="ax-card__header">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                  {editingEmpId ? `Edit Employee (#${editingEmpId})` : 'Add Employee'}
+                  {editingEmpId ? `Edit Employee` : 'Add Employee'}
                 </h2>
-                <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
-                  The field labels marked with * are required input fields.
+                <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '4px 0 0' }}>
+                  {editingEmpId
+                    ? 'Update only the details you need to change. Required fields are validated by the server.'
+                    : 'Fill in employee details below. Required fields are validated by the server.'}
                 </p>
               </div>
               <span style={{ padding: '4px 12px', borderRadius: 999, background: '#eff4fc', color: '#2559bf', fontSize: 11.5, fontWeight: 700 }}>
@@ -1780,6 +1873,9 @@ export function SettingsEmployeeAccess() {
               <button type="button" className="swp-section-pill-btn" onClick={() => sec2Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
                 <span className="pill-num">2</span> Professional Detail
               </button>
+              <button type="button" className="swp-section-pill-btn" onClick={() => sec3Ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                <span className="pill-num">3</span> Access &amp; Bank Detail
+              </button>
             </div>
           </div>
 
@@ -1789,7 +1885,7 @@ export function SettingsEmployeeAccess() {
               <div className="swp-section-header">
                 <div className="swp-section-title-wrap">
                   <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
-                    1. Personal Detail <span style={{ color: '#ef4444' }}>*</span>
+                    1. Personal Detail
                   </h3>
                   <span style={{ fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>
                     Employee identity, contact info, photo and residential address
@@ -1798,17 +1894,19 @@ export function SettingsEmployeeAccess() {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-                <FloatingInput label="Employee Name" name="name" value={empName} onChange={(e) => setEmpName(e.target.value)} required placeholder="3 to 50 characters" />
-                <FloatingInput label="Email address" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                <FloatingInput label="Whatsapp Number" name="whatsapp_number" type="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} required placeholder="10-digit mobile number" />
+                <FloatingInput label="Employee Name" name="name" value={empName} onChange={(e) => setEmpName(e.target.value)} placeholder="3 to 50 characters" />
+                <FloatingInput label="Father's Name" name="father_name" value={fatherName} onChange={(e) => setFatherName(e.target.value)} />
+                <FloatingInput label="Email address" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <FloatingInput label="Whatsapp Number" name="whatsapp_number" type="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="10-digit mobile number" />
 
                 <div className="ax-float">
-                  <select id="emp_gender" className="ax-float__input" value={gender} onChange={(e) => setGender(e.target.value)} required>
+                  <select id="emp_gender" className="ax-float__input" value={gender} onChange={(e) => setGender(e.target.value)}>
+                    <option value="">-- Select Gender --</option>
                     <option value="M">Male (M)</option>
                     <option value="F">Female (F)</option>
                     <option value="O">Others (O)</option>
                   </select>
-                  <label htmlFor="emp_gender" className="ax-float__label floating">Gender <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label htmlFor="emp_gender" className="ax-float__label floating">Gender</label>
                 </div>
 
                 <div className="ax-float">
@@ -1822,21 +1920,22 @@ export function SettingsEmployeeAccess() {
                 </div>
 
                 <div className="ax-float">
-                  <select id="emp_loc_state" className="ax-float__input" value={locationState} onChange={(e) => setLocationState(e.target.value)} required>
-                    <option value="">-- Select State --</option>
+                  <select id="emp_loc_state" className="ax-float__input" value={locationState} onChange={(e) => setLocationState(e.target.value)}>
+                    <option value="">-- Select Location State --</option>
                     {stateOptions.map((s) => (
-                      <option key={s.state} value={s.state}>{formatStateLabel(s.state)}</option>
+                      <option key={s.state} value={s.state.toLowerCase()}>{formatStateLabel(s.state)}</option>
                     ))}
                   </select>
-                  <label htmlFor="emp_loc_state" className="ax-float__label floating">State <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label htmlFor="emp_loc_state" className="ax-float__label floating">Location State</label>
                 </div>
 
-                <FloatingInput label="City" name="city" value={city} onChange={(e) => setCity(e.target.value)} required />
-                <FloatingInput label="Country (Optional)" name="country" value={country} onChange={(e) => setCountry(e.target.value)} />
+                <FloatingInput label="District" name="district" value={district} onChange={(e) => setDistrict(e.target.value)} />
+                <FloatingInput label="City" name="city" value={city} onChange={(e) => setCity(e.target.value)} />
+                <FloatingInput label="Country" name="country" value={country} onChange={(e) => setCountry(e.target.value)} />
 
                 <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
                   <div className="ax-field">
-                    <label className="ax-label" htmlFor="emp_perm_addr">Permanent Address <span style={{ color: '#ef4444' }}>*</span></label>
+                    <label className="ax-label" htmlFor="emp_perm_addr">Permanent Address</label>
                     <textarea
                       id="emp_perm_addr"
                       className="ax-textarea"
@@ -1846,12 +1945,11 @@ export function SettingsEmployeeAccess() {
                         setAddress(e.target.value);
                         if (sameAsPerm) setTempAddress(e.target.value);
                       }}
-                      required
                     />
                   </div>
                   <div className="ax-field">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <label className="ax-label" htmlFor="emp_temp_addr">Temporary Address <span style={{ color: '#ef4444' }}>*</span></label>
+                      <label className="ax-label" htmlFor="emp_temp_addr">Temporary Address</label>
                       <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', color: '#2559bf' }}>
                         <input
                           type="checkbox"
@@ -1870,7 +1968,6 @@ export function SettingsEmployeeAccess() {
                       rows={2}
                       value={tempAddress}
                       onChange={(e) => setTempAddress(e.target.value)}
-                      required
                     />
                   </div>
                 </div>
@@ -1909,7 +2006,7 @@ export function SettingsEmployeeAccess() {
               <div className="swp-section-header">
                 <div className="swp-section-title-wrap">
                   <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
-                    2. Professional Detail <span style={{ color: '#ef4444' }}>*</span>
+                    2. Professional Detail
                   </h3>
                   <span style={{ fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>
                     Department, reporting head, staff ID, joining &amp; working location
@@ -1919,17 +2016,17 @@ export function SettingsEmployeeAccess() {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
                 <div className="ax-float">
-                  <select id="emp_dept" className="ax-float__input" value={department} onChange={(e) => setDepartment(e.target.value)} required>
+                  <select id="emp_dept" className="ax-float__input" value={department} onChange={(e) => setDepartment(e.target.value)}>
                     <option value="">-- Please Choose Department --</option>
                     {departments.map((d) => (
                       <option key={d.id} value={String(d.id)}>{d.name}</option>
                     ))}
                   </select>
-                  <label htmlFor="emp_dept" className="ax-float__label floating">Department <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label htmlFor="emp_dept" className="ax-float__label floating">Department</label>
                 </div>
 
                 <div className="ax-float">
-                  <select id="emp_head" className="ax-float__input" value={reportingHead} onChange={(e) => setReportingHead(e.target.value)} required>
+                  <select id="emp_head" className="ax-float__input" value={reportingHead} onChange={(e) => setReportingHead(e.target.value)}>
                     <option value="">-- Please Choose Reporting Head --</option>
                     {reportingHeadChoices.map((rh) => (
                       <option key={rh.id} value={String(rh.id)}>
@@ -1937,24 +2034,24 @@ export function SettingsEmployeeAccess() {
                       </option>
                     ))}
                   </select>
-                  <label htmlFor="emp_head" className="ax-float__label floating">Reporting Head <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label htmlFor="emp_head" className="ax-float__label floating">Reporting Head</label>
                 </div>
 
-                <FloatingInput label="Staff Id" name="staff_id" value={staffId} onChange={(e) => setStaffId(e.target.value)} required placeholder="e.g. EMP-025" />
-                <FloatingInput label="Date of Joining" name="doj" type="date" value={doj} onChange={(e) => setDoj(e.target.value)} required />
+                <FloatingInput label="Staff Id" name="staff_id" value={staffId} onChange={(e) => setStaffId(e.target.value)} placeholder="e.g. EMP-025" />
+                <FloatingInput label="Date of Joining" name="doj" type="date" value={doj} onChange={(e) => setDoj(e.target.value)} />
 
                 <div className="ax-float">
-                  <select id="emp_work_state" className="ax-float__input" value={workingState} onChange={(e) => setWorkingState(e.target.value)} required>
+                  <select id="emp_work_state" className="ax-float__input" value={workingState} onChange={(e) => setWorkingState(e.target.value)}>
                     <option value="">-- Select Working State --</option>
                     {stateOptions.map((s) => (
-                      <option key={s.state} value={s.state}>{formatStateLabel(s.state)}</option>
+                      <option key={s.state} value={s.state.toLowerCase()}>{formatStateLabel(s.state)}</option>
                     ))}
                   </select>
                   <label htmlFor="emp_work_state" className="ax-float__label floating">Working State <span style={{ color: '#ef4444' }}>*</span></label>
                 </div>
 
-                <FloatingInput label="Working City" name="working_city" value={workingCity} onChange={(e) => setWorkingCity(e.target.value)} required />
-                <FloatingInput label="Date of Confirmation" name="date_of_confirmation" type="date" value={dateOfConfirmation} onChange={(e) => setDateOfConfirmation(e.target.value)} required />
+                <FloatingInput label="Working City" name="working_city" value={workingCity} onChange={(e) => setWorkingCity(e.target.value)} />
+                <FloatingInput label="Date of Confirmation" name="date_of_confirmation" type="date" value={dateOfConfirmation} onChange={(e) => setDateOfConfirmation(e.target.value)} />
 
                 <div className="ax-float">
                   <select id="emp_status" className="ax-float__input" value={empStatus} onChange={(e) => setEmpStatus(e.target.value as '1' | '0')}>
@@ -1965,15 +2062,99 @@ export function SettingsEmployeeAccess() {
                 </div>
 
                 <div className="ax-field" style={{ gridColumn: '1 / -1' }}>
-                  <label className="ax-label" htmlFor="emp_work_addr">Working Address <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className="ax-label" htmlFor="emp_work_addr">Working Address</label>
                   <textarea
                     id="emp_work_addr"
                     className="ax-textarea"
                     rows={2}
                     value={workingAddress}
                     onChange={(e) => setWorkingAddress(e.target.value)}
-                    required
                   />
+                </div>
+              </div>
+            </div>
+
+            <hr className="swp-section-divider" />
+
+            {/* Section 3: Access, Assignment & Bank Detail */}
+            <div ref={sec3Ref} className="swp-section-block">
+              <div className="swp-section-header">
+                <div className="swp-section-title-wrap">
+                  <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>
+                    3. Access, Assignment &amp; Bank Detail
+                  </h3>
+                  <span style={{ fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>
+                    Primary state, role, portal access, salary, project and bank information
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+                <div className="ax-float">
+                  <select id="emp_primary_state" className="ax-float__input" value={primaryState} onChange={(e) => setPrimaryState(e.target.value)}>
+                    <option value="">-- Select Primary State --</option>
+                    {stateOptions.map((s) => (
+                      <option key={s.state} value={s.state.toLowerCase()}>{formatStateLabel(s.state)}</option>
+                    ))}
+                  </select>
+                  <label htmlFor="emp_primary_state" className="ax-float__label floating">Primary State</label>
+                </div>
+
+                <div className="ax-float">
+                  <select id="emp_role" className="ax-float__input" value={empRole} onChange={(e) => setEmpRole(e.target.value)}>
+                    {Object.entries(ROLE_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>{v} ({k})</option>
+                    ))}
+                  </select>
+                  <label htmlFor="emp_role" className="ax-float__label floating">Role</label>
+                </div>
+
+                <div className="ax-float">
+                  <select id="emp_user_type" className="ax-float__input" value={empUserType} onChange={(e) => setEmpUserType(e.target.value)}>
+                    {Object.entries(USER_TYPE_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>{v} ({k})</option>
+                    ))}
+                  </select>
+                  <label htmlFor="emp_user_type" className="ax-float__label floating">Portal Type</label>
+                </div>
+
+                <FloatingInput label="Project" name="project" value={projectName} onChange={(e) => setProjectName(e.target.value)} />
+                <FloatingInput label="Salary" name="salary" value={salary} onChange={(e) => setSalary(e.target.value)} />
+                {companyIdDisplay && (
+                  <FloatingInput label="Company ID" name="company_id" value={companyIdDisplay} onChange={() => {}} readOnly />
+                )}
+
+                <FloatingInput label="Bank Name" name="bank" value={empBank} onChange={(e) => setEmpBank(e.target.value)} />
+                <FloatingInput label="Account Number" name="account_no" value={empAccountNo} onChange={(e) => setEmpAccountNo(e.target.value)} />
+                <FloatingInput label="IFSC Code" name="ifsc" value={empIfsc} onChange={(e) => setEmpIfsc(e.target.value.toUpperCase())} />
+
+                <div className="ax-field" style={{ gridColumn: '1 / -1' }}>
+                  <label className="ax-label">State Access ({empStateAccess.length} selected)</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {stateOptions.map((s) => {
+                      const key = s.state.toLowerCase();
+                      const active = empStateAccess.includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => toggleEmpFormStateAccess(key)}
+                          style={{
+                            padding: '5px 12px',
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            border: `1px solid ${active ? '#2559bf' : '#cbd5e1'}`,
+                            background: active ? '#2559bf' : '#ffffff',
+                            color: active ? '#ffffff' : '#334155',
+                          }}
+                        >
+                          {formatStateLabel(s.state)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1995,9 +2176,13 @@ export function SettingsEmployeeAccess() {
                     <span className="ax-spinner" /> {editingEmpId ? 'Updating...' : 'Creating...'}
                   </span>
                 ) : editingEmpId ? (
-                  'Update Employee →'
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    Update Employee <FiArrowRight size={15} aria-hidden="true" />
+                  </span>
                 ) : (
-                  'Create Employee →'
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    Create Employee <FiArrowRight size={15} aria-hidden="true" />
+                  </span>
                 )}
               </button>
             </div>
@@ -2093,7 +2278,11 @@ export function SettingsEmployeeAccess() {
                   disabled={savingDept}
                   style={{ height: 34, paddingInline: 14, whiteSpace: 'nowrap' }}
                 >
-                  {savingDept ? 'Adding...' : '+ Add Department'}
+                  {savingDept ? (
+                    'Adding...'
+                  ) : (
+                    <><FiPlus size={14} aria-hidden="true" /> Add Department</>
+                  )}
                 </button>
               </form>
             </div>
@@ -2203,7 +2392,7 @@ export function SettingsEmployeeAccess() {
                     {profileLoading && <span className="ax-spinner" />}
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--ax-text-muted)', marginTop: 4 }}>
-                    {profileEmp.user_id || `#${profileEmp.id}`} · {resolveDeptName(profileEmp.department)} · {ROLE_LABELS[profileEmp.role] || `Role ${profileEmp.role}`}
+                    {profileEmp.user_id || ``} · {resolveDeptName(profileEmp.department)} · {ROLE_LABELS[profileEmp.role] || `Role ${profileEmp.role}`}
                   </div>
                   <div style={{ fontSize: 12.5, color: 'var(--ax-text-subtle)', marginTop: 2 }}>
                     {profileEmp.email} · {profileEmp.whatsapp_number || DASH}

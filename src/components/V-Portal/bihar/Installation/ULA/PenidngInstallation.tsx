@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../../../services/authService';
 import { useEffect, useMemo, useRef, useState, useCallback, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -12,7 +13,7 @@ import { DropzonePreviewButton } from '../../../../../common';
 const LIST_ROUTE = '/v/bihar/ula-installation-view-site';
 
 /* ── Base URLs for media assets (same logic as the list page) ── */
-const BACKEND_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://klkerp.com/api')
+const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

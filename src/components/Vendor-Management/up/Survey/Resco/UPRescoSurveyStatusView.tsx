@@ -641,7 +641,7 @@ export function UPRescoSurveyStatusView() {
       { header: 'Department', accessor: (r) => r.dept_name || r.department || DASH },
       { header: 'Location', accessor: (r) => r.site_address || r.location || DASH },
       { header: 'CA No.', accessor: (r) => r.ca_no || DASH },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.survey_vendor ? `Vendor #${r.survey_vendor}` : DASH) },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.survey_vendor ? 'Vendor' : DASH) },
       { header: 'Agency Contact', accessor: (r) => r.agency_contact_person_name || r.agency_person_name || DASH },
       { header: 'Contact No.', accessor: (r) => r.agency_contact_number || r.agency_person_contact || DASH },
       { header: 'Nodal Person', accessor: (r) => r.nodal_person || DASH },
@@ -735,7 +735,7 @@ export function UPRescoSurveyStatusView() {
       {/* ── Page Head ── */}
       <PageHead
         title={`UP Resco Survey: ${currentStatusMeta.label}`}
-        subtitle={`${currentStatusMeta.desc} · Showing records for ${activeDistrict ? `District: ${activeDistrict}` : activeVendor ? `Vendor #${activeVendor}` : 'All Uttar Pradesh Districts'}`}
+        subtitle={`${currentStatusMeta.desc} · Showing records for ${activeDistrict ? `District: ${activeDistrict}` : activeVendor ? 'Vendor' : 'All Uttar Pradesh Districts'}`}
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
@@ -780,9 +780,9 @@ export function UPRescoSurveyStatusView() {
 
         <KpiCard
           tone="cyan"
-          label="Selected Territory"
-          value={activeDistrict || (activeVendor ? `Vendor #${activeVendor}` : 'All Districts')}
-          sub={activeDistrict ? 'Single district filter active' : `${districtOptions.length} districts recorded`}
+          label="Districts Covered"
+          value={activeDistrict || (activeVendor ? 'Vendor' : 'All Districts')}
+          sub={activeDistrict ? `Filtered: ${activeDistrict}` : `${districtOptions.length} total districts`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
@@ -827,7 +827,7 @@ export function UPRescoSurveyStatusView() {
             <p className="ax-card__subtitle">
               <span className="ax-num">{filteredSites.length}</span> of <span className="ax-num">{sites.length}</span> sites
               {' '}· Status: <b>{currentStatusMeta.label}</b>
-              {activeDistrict ? ` · District: ${activeDistrict}` : activeVendor ? ` · Vendor #${activeVendor}` : ' · All Districts'}
+              {activeDistrict ? ` · District: ${activeDistrict}` : activeVendor ? ` · Vendor` : ' · All Districts'}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -1000,7 +1000,7 @@ export function UPRescoSurveyStatusView() {
                       </td>
                       <td className="ax-table__td" style={monoCell}>{row.ca_no || DASH}</td>
                       <td className="ax-table__td">
-                        {row.vendor_name || row.vendors?.name || (row.survey_vendor ? `Vendor #${row.survey_vendor}` : DASH)}
+                        {row.vendor_name || row.vendors?.name || (row.survey_vendor ? 'Vendor' : DASH)}
                       </td>
                       <td className="ax-table__td">{row.agency_contact_person_name || row.agency_person_name || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.agency_contact_number || row.agency_person_contact || DASH}</td>
@@ -1071,53 +1071,6 @@ export function UPRescoSurveyStatusView() {
                           <Badge tone="danger">Rejected</Badge>
                         ) : (
                           <Badge tone="warning">Pending Audit</Badge>
-                        )}
-                      </td>
-
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isApproved ? (
-                          <span
-                            className="ax-badge ax-badge--soft"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '5px 11px',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              color: 'var(--ax-text-muted, #64748b)',
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              borderRadius: 6,
-                              cursor: 'not-allowed',
-                              userSelect: 'none',
-                            }}
-                            title="Survey Approved and locked."
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              style={{ width: 13, height: 13, color: '#64748b' }}
-                              aria-hidden="true"
-                            >
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            <span>Locked</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--sm"
-                            style={{ padding: '4px 10px', fontSize: '12px' }}
-                            onClick={() => navigate(`/vendor-management/up/resco/survey/verify?site_id=${sId}`)}
-                          >
-                            Review
-                          </button>
                         )}
                       </td>
                     </tr>

@@ -525,7 +525,7 @@ export function UPRescoSurveyAssignView() {
   const exportCols: ExportColumn<UpRescoSurveyAssignRecord>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: UpRescoSurveyAssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Vendor', accessor: (r: UpRescoSurveyAssignRecord) => r.vendors?.name || `Vendor #${r.vendor}` },
+      { header: 'Vendor', accessor: (r: UpRescoSurveyAssignRecord) => r.vendors?.name || 'Vendor' },
       { header: 'Assign Date', accessor: (r: UpRescoSurveyAssignRecord) => fmtDate(r.assign_date || r.created_at) },
       { header: 'State', accessor: (r: UpRescoSurveyAssignRecord) => r.state?.toUpperCase() || 'UP' },
       { header: 'Volume', accessor: (r: UpRescoSurveyAssignRecord) => r.volume || '—' },
@@ -834,7 +834,7 @@ export function UPRescoSurveyAssignView() {
               ) : (
                 pagination.paged.map((row: UpRescoSurveyAssignRecord, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendors?.name || `Vendor #${row.vendor}`;
+                  const vendorName = row.vendors?.name || 'Vendor';
                   const siteList = row.sites || [];
                   const count = row.sitecount || (siteList.length > 0 ? siteList.length : 1);
                   const displaySiteStr = siteList.map((s) => s.site_name).filter(Boolean).slice(0, 2).join(', ');
@@ -925,8 +925,8 @@ export function UPRescoSurveyAssignView() {
       <Modal
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
-        title={`Assigned Survey Sites: ${selectedAssignForSites?.vendors?.name || `Vendor #${selectedAssignForSites?.vendor}`}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district} • Volume: ${selectedAssignForSites?.volume}`}
+        title={`Assigned Survey Sites: ${selectedAssignForSites?.vendors?.name || 'Vendor'}`}
+        subtitle={`District: ${selectedAssignForSites?.district} • Volume: ${selectedAssignForSites?.volume}`}
         maxWidth={760}
         footer={
           <button

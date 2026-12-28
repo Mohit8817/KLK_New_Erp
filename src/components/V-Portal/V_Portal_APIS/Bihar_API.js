@@ -3,7 +3,7 @@ import { API_BASE_URL } from '../../../services/authService';
 /**
  * Base URLs for Bihar API Endpoints
  */
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 const ROOT_URL = BASE_URL.replace(/\/api\/?$/, '');
 
 /**
@@ -64,7 +64,7 @@ export const BIHAR_INSTALLATION_API = {
     VIEW_PAYMENT: `${BASE_URL}/bihar/ula/installation/view-payment`,
     CLAIM_PAYMENT_DETAILS: `${BASE_URL}/bihar/ula/installation/claim-payment-details`,
     CLAIM_STORE: `${BASE_URL}/bihar/ula/installation/claim-store`,
-    DOWNLOAD_CLAIM_PDF: (id) => `${BASE_URL}/bihar/ula-installation-claim-pdf/${encodeURIComponent(id)}`,
+    DOWNLOAD_CLAIM_PDF: (id) => `${BASE_URL}/bihar/ula-installation-claim-pdf?id=${encodeURIComponent(id)}`,
   },
 
   // ── SRT Installation ──

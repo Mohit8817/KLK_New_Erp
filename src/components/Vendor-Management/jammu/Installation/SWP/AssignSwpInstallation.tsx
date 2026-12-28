@@ -101,7 +101,7 @@ export function AssignSwpInstallation() {
               const editApplicants: JammuSwpFarmerSiteItem[] = Array.isArray(editRes.applicant_names)
                 ? editRes.applicant_names.map((app: any) => ({
                     id: app.id,
-                    f_farmer_name: app.f_farmer_name || app.farmer_name || `Applicant #${app.id}`,
+                    f_farmer_name: app.f_farmer_name || app.farmer_name || `Applicant`,
                     f_father_name: app.f_father_name || '',
                     f_district: a.district || '',
                   }))
@@ -301,7 +301,7 @@ export function AssignSwpInstallation() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title={isEditing ? `Edit Jammu SWP Installation #${editId}` : 'Assign Jammu SWP Installation'}
+        title={isEditing ? `Edit Jammu SWP Installation` : 'Assign Jammu SWP Installation'}
         subtitle="The field labels marked with * are required input fields."
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -332,7 +332,7 @@ export function AssignSwpInstallation() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditing ? `Edit Jammu SWP Installation (#${editId})` : 'Assign Jammu SWP Installation'}
+                {isEditing ? `Edit Jammu SWP Installation` : 'Assign Jammu SWP Installation'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
                 The field labels marked with * are required input fields.

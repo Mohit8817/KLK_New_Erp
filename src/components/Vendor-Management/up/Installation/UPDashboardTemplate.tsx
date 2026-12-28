@@ -594,7 +594,7 @@ export function UPDashboardTemplate({
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             {pageSubtitle}
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -885,7 +885,7 @@ export function UPDashboardTemplate({
           label="Claims Approved"
           value={dashNum(totals.claim_approved)}
           unit={unitLabel}
-          sub={`${dashNum(totals.claim_raised)} Raised · ${dashNum(totals.claim_applicable)} Applicable`}
+          sub={`${dashNum(totals.claim_raised)} Raised Â· ${dashNum(totals.claim_applicable)} Applicable`}
           badge={`${pctClaimApproved}%`}
           onClick={onDrillDown ? () => drill('claim-approved') : undefined}
         />
@@ -923,7 +923,7 @@ export function UPDashboardTemplate({
           label={`Assigned ${unitLabel}`}
           value={dashNum(totals.assigned)}
           unit={unitLabel}
-          sub={`${dashNum(totals.not_assigned)} unassigned · ${dashNum(totals.accepted)} accepted`}
+          sub={`${dashNum(totals.not_assigned)} unassigned Â· ${dashNum(totals.accepted)} accepted`}
           badge={`${dashPct(totals.assigned, totals.total || 1)}%`}
           spark={siteSpark}
           onClick={onDrillDown ? () => drill('assigned') : undefined}
@@ -943,7 +943,7 @@ export function UPDashboardTemplate({
           label="Payment Claims"
           value={dashNum(totals.claim_raised)}
           unit="Claims"
-          sub={`${dashNum(totals.claim_approved)} Approved · ${dashNum(totals.claim_reject)} Rejected`}
+          sub={`${dashNum(totals.claim_approved)} Approved Â· ${dashNum(totals.claim_reject)} Rejected`}
           badge="Invoices"
           onClick={onDrillDown ? () => drill('claim-raised') : undefined}
         />
@@ -963,7 +963,7 @@ export function UPDashboardTemplate({
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Uttar Pradesh · {moduleName} Installation Operations</h3>
+              <h3 className="ax-card__title">Uttar Pradesh Â· {moduleName} Installation Operations</h3>
               <p className="ax-card__subtitle">{dashNum(totals.complete)} {unitShort} installed across {districtOptions.length} districts in Uttar Pradesh</p>
             </div>
             <Link to={routes.verify} className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1001,7 +1001,7 @@ export function UPDashboardTemplate({
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance Summary:</b> {dashNum(totals.assigned)} assigned ({dashNum(totals.not_assigned)} unassigned) · {dashNum(totals.verify_approved)} verified approved ({dashNum(totals.verify_pending)} QA pending, {dashNum(totals.verify_reject)} rejected) · {dashNum(totals.claim_raised)} claims raised ({dashNum(totals.claim_approved)} approved) · {dashNum(totals.pay_complete)} payments settled ({dashNum(totals.pay_partially)} partial, {dashNum(totals.pay_pending)} pending).
+              <b>Verification & Compliance Summary:</b> {dashNum(totals.assigned)} assigned ({dashNum(totals.not_assigned)} unassigned) Â· {dashNum(totals.verify_approved)} verified approved ({dashNum(totals.verify_pending)} QA pending, {dashNum(totals.verify_reject)} rejected) Â· {dashNum(totals.claim_raised)} claims raised ({dashNum(totals.claim_approved)} approved) Â· {dashNum(totals.pay_complete)} payments settled ({dashNum(totals.pay_partially)} partial, {dashNum(totals.pay_pending)} pending).
             </div>
           </div>
         </section>

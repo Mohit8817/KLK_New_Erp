@@ -535,7 +535,7 @@ export function VerifyClaim() {
       if (vendorMap[vId]) return vendorMap[vId];
       if ((r as any).vendor_name) return (r as any).vendor_name;
       if ((r as any).vendors?.name) return (r as any).vendors.name;
-      return vId ? `Vendor #${vId}` : DASH;
+      return vId ? 'Vendor' : DASH;
     },
     [vendorMap]
   );
@@ -1125,7 +1125,7 @@ export function VerifyClaim() {
         title="Verify Installation Claim"
         subtitle={
           selectedClaimForAction
-            ? `Claim ID: #${selectedClaimForAction.id} • ${vendorNameOf(selectedClaimForAction)} • ${formatPaymentType((selectedClaimForAction as any).payment_type)} • Total: ${fmtMoney((selectedClaimForAction as any).grand_total ?? (selectedClaimForAction as any).grand_amount ?? selectedClaimForAction.amount)}`
+            ? `Claim ${vendorNameOf(selectedClaimForAction)} • ${formatPaymentType((selectedClaimForAction as any).payment_type)} • Total: ${fmtMoney((selectedClaimForAction as any).grand_total ?? (selectedClaimForAction as any).grand_amount ?? selectedClaimForAction.amount)}`
             : ''
         }
         maxWidth={500}
@@ -1205,7 +1205,7 @@ export function VerifyClaim() {
       <Modal
         open={Boolean(viewSitesClaim)}
         onClose={() => setViewSitesClaim(null)}
-        title={`Sites in Claim #${viewSitesClaim?.id ?? ''}`}
+        title={`Sites in Claim`}
         subtitle={viewSitesClaim ? `Total: ${sitesCountOf(viewSitesClaim)} Site(s)` : ''}
         maxWidth={760}
         footer={
@@ -1251,7 +1251,7 @@ export function VerifyClaim() {
                           <td className="ax-table__td">{sIdx + 1}</td>
                           <td className="ax-table__td">{site.id || DASH}</td>
                           <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                            {site.farmer_name || site.f_farmer_name || `Farmer #${site.id}`}
+                            {site.farmer_name || site.f_farmer_name || `Farmer`}
                           </td>
                           <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 700, color: '#2563eb' }}>
                             {site.application_no || `KA-${site.id ?? 1000 + sIdx}`}

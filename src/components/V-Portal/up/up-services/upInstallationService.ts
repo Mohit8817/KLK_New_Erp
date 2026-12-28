@@ -5,7 +5,7 @@ import { extractBackendError } from '../../common-services/vPortalFormUtils';
 export { resolveUpMediaUrl };
 
 const getBaseUrl = (): string => {
-  return (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+  return API_BASE_URL.replace(/\/+$/, '');
 };
 
 const makeHeaders = (isMultipart = false): HeadersInit => {

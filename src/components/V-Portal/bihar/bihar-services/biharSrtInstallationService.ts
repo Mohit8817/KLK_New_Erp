@@ -3,7 +3,7 @@ import { BIHAR_API } from '../../V_Portal_APIS/Bihar_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
 /* ── Base URLs for media assets ── */
-const BACKEND_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://klkerp.com/api')
+const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

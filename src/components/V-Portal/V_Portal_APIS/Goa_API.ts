@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../../services/authService';
  * - AMC: VendorGoaAmcsrtController (/goa/srt/installation/amc/...)
  * - Survey: VendorGoaSrtSurveyController (/goa/srt/installation/survey/...)
  */
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 
 export const GOA_API = {
   INSTALLATION: {

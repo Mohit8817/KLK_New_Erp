@@ -147,6 +147,25 @@ const PAGE_CSS = `
     box-shadow: var(--ax-shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
+  .solar-erp-page .kpi-seg,
+  .solar-erp-page .kpi-seg-label {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0 3px;
+    margin: 0 -2px;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .solar-erp-page .kpi-seg:hover,
+  .solar-erp-page .kpi-seg-label:hover {
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    text-decoration: underline;
+  }
+  .solar-erp-page .kpi-seg:focus-visible,
+  .solar-erp-page .kpi-seg-label:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+  }
 
   /* Tablet (<=1100px) */
   @media (max-width: 1100px) {
@@ -254,6 +273,11 @@ const ICON_FILTER = (
 );
 
 /* ───────── KPI Card Component ───────── */
+interface KpiSegment {
+  value: string;
+  label: string;
+  onClick: () => void;
+}
 interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
@@ -265,6 +289,7 @@ interface KpiProps {
   spark?: number[];
   sparkType?: 'line' | 'bar' | 'area';
   onClick?: () => void;
+  segments?: KpiSegment[];
 }
 const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> = {
   accent: { bg: 'rgba(37, 99, 235, 0.12)', fg: '#2563eb', apex: '#2563eb' },
@@ -276,9 +301,10 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red, #ef4444) 14%, transparent)', fg: '#dc2626', apex: '#dc2626' },
 };
 
-function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
+function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick, segments }: KpiProps) {
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1;
+  const hasSegments = Array.isArray(segments) && segments.length > 0;
 
   return (
     <div
@@ -311,9 +337,48 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
-              {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
+              {hasSegments ? (
+                segments!.map((seg, i) => (
+                  <span key={`${seg.label}-${i}`}>
+                    {i > 0 && <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500 }}> / </span>}
+                    <span
+                      className="kpi-seg"
+                      role="button"
+                      tabIndex={0}
+                      title={`View ${seg.label} (${seg.value})`}
+                      onClick={(e) => { e.stopPropagation(); seg.onClick(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick(); } }}
+                    >
+                      {seg.value}
+                    </span>
+                  </span>
+                ))
+              ) : (
+                value
+              )}{' '}
+              {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {hasSegments ? (
+                segments!.map((seg, i) => (
+                  <span key={`lbl-${seg.label}-${i}`}>
+                    {i > 0 && ' / '}
+                    <span
+                      className="kpi-seg-label"
+                      role="button"
+                      tabIndex={0}
+                      title={`View ${seg.label}`}
+                      onClick={(e) => { e.stopPropagation(); seg.onClick(); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick(); } }}
+                    >
+                      {seg.label}
+                    </span>
+                  </span>
+                ))
+              ) : (
+                sub
+              )}
+            </div>
           </div>
           {hasSpark && (
             <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
@@ -1004,6 +1069,10 @@ export function PunjabSslDashboard() {
           value={`${num(ssl.site_assigned)} / ${num(ssl.site_not_assigned)}`}
           sub="Assigned / Pending"
           onClick={() => openDrillDown('assign-light', 'Assigned Lights')}
+          segments={[
+            { value: num(ssl.site_assigned), label: 'Assigned', onClick: () => openDrillDown('assign-light', 'Assigned Lights') },
+            { value: num(ssl.site_not_assigned), label: 'Pending', onClick: () => openDrillDown('not-assign-light', 'Not Assigned Lights') },
+          ]}
         />
 
         <KpiCard
@@ -1015,6 +1084,10 @@ export function PunjabSslDashboard() {
           badge={`${pctComplete}%`}
           spark={completeSpark}
           onClick={() => openDrillDown('complete', 'Installation Status')}
+          segments={[
+            { value: num(ssl.complete), label: 'Installed', onClick: () => openDrillDown('installed-light', 'Installed Lights') },
+            { value: num(ssl.pending), label: 'Pending', onClick: () => openDrillDown('not-installed-light', 'Pending Installation') },
+          ]}
         />
 
         <KpiCard
@@ -1026,6 +1099,11 @@ export function PunjabSslDashboard() {
           badge={`${pctVerified}%`}
           spark={verifySpark}
           onClick={() => openDrillDown('verify-approved', 'Verification Status')}
+          segments={[
+            { value: num(ssl.verify_approved), label: 'Approved', onClick: () => openDrillDown('verify-light', 'Verified Lights') },
+            { value: num(ssl.verify_pending), label: 'Pending', onClick: () => openDrillDown('verify-pending-light', 'Verification Pending') },
+            { value: num(ssl.verify_reject), label: 'Rejected', onClick: () => openDrillDown('verify-reject-light', 'Verification Rejected') },
+          ]}
         />
 
         <KpiCard
@@ -1035,6 +1113,10 @@ export function PunjabSslDashboard() {
           value={`${num(ssl.claim_applicable)} / ${num(ssl.claim_raised)}`}
           sub="Applicable / Raised"
           onClick={() => openDrillDown('claim-applicable', 'Claim Status')}
+          segments={[
+            { value: num(ssl.claim_applicable), label: 'Applicable', onClick: () => openDrillDown('claim-applicable', 'Claim Applicable') },
+            { value: num(ssl.claim_raised), label: 'Raised', onClick: () => openDrillDown('claim-raised', 'Claim Raised') },
+          ]}
         />
 
         <KpiCard
@@ -1045,6 +1127,10 @@ export function PunjabSslDashboard() {
           sub="Approved / Pending"
           badge={`${pctClaimApproved}%`}
           onClick={() => openDrillDown('claim-approved', 'Claim Verify Status')}
+          segments={[
+            { value: num(ssl.claim_approved), label: 'Approved', onClick: () => openDrillDown('claim-approved', 'Claim Approved') },
+            { value: num(ssl.claim_pending), label: 'Pending', onClick: () => openDrillDown('claim-pending', 'Claim Pending') },
+          ]}
         />
 
         <KpiCard
@@ -1055,6 +1141,10 @@ export function PunjabSslDashboard() {
           sub="Done / Pending"
           badge={`${pctPaid}%`}
           onClick={() => openDrillDown('pay-done', 'Payment Status')}
+          segments={[
+            { value: num(ssl.inst_pay_done), label: 'Done', onClick: () => openDrillDown('pay-done', 'Payment Done') },
+            { value: num(ssl.inst_pay_pending), label: 'Pending', onClick: () => openDrillDown('pay-pending', 'Payment Pending') },
+          ]}
         />
 
         <KpiCard

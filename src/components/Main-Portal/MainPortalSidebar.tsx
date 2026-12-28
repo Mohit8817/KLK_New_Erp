@@ -1287,21 +1287,6 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
         ],
       },
       {
-        id: 'tr.complaints',
-        title: 'Complaints',
-        icon: 'complaints',
-        children: [
-          {
-            id: 'tr.cmp.shl',
-            title: 'SHL Complaint',
-            children: [
-              { id: 'tr.cmp.shl.add', title: 'Add Complaint', to: '/main-portal/tripura/complaints/shl/add' },
-              { id: 'tr.cmp.shl.view', title: 'View Complaint', to: '/main-portal/tripura/complaints/shl/view' },
-            ],
-          },
-        ],
-      },
-      {
         id: 'tr.materials',
         title: 'Materials Detail',
         icon: 'materials',

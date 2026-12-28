@@ -111,7 +111,7 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
           return (
             <DocThumb
               url={fileUrl}
-              alt={`Document #${r.id}`}
+              alt={`Document`}
               onPreview={ctx.openPreview}
               size={36}
             />
@@ -215,7 +215,7 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Assignment ID', value: `#${r.id}` },
+    { label: 'Assignment ID', value: `` },
     { label: 'AMC Type', value: r.amc_type === 'M' ? 'Monthly (M)' : r.amc_type || '—' },
     { label: 'State', value: r.state ? String(r.state).toUpperCase() : '—' },
     { label: 'District', value: r.district || '—' },
@@ -267,7 +267,7 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
         columns={columns}
         searchFields={searchFields}
         detailEyebrow="Assigned Kusum C AMC Details"
-        detailTitle={(r: any) => `Assignment #${r.id} — ${getApplicantNames(r) !== '—' ? getApplicantNames(r) : r.project || 'Kusum C'}`}
+        detailTitle={(r: any) => `${getApplicantNames(r) !== '—' ? getApplicantNames(r) : r.project || 'Kusum C'}`}
         detailFields={detailFields}
         exportName="up_kusumc_view_assign_amc"
         exportTitle="UP Kusum C View Assign AMC"

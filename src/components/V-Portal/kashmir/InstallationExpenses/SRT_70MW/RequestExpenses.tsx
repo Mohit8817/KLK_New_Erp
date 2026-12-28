@@ -281,7 +281,7 @@ export function Kashmir_Expenses_RequestExpenses() {
         subtitle={
           <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             {isEditMode
-              ? `Update expense reimbursement request for Claim #${claimId} (Kashmir SRT 70MW)`
+              ? `Update expense reimbursement request for Claim (Kashmir SRT 70MW)`
               : 'Submit expense reimbursement request for Kashmir SRT 70MW installation'}
           </span>
         }
@@ -332,7 +332,7 @@ export function Kashmir_Expenses_RequestExpenses() {
             <div>
 
               <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
-                {isEditMode ? `Edit Expense Claim #${claimId}` : 'Installation Expenses'}
+                {isEditMode ? `Edit Expense Claim` : 'Installation Expenses'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 The field labels marked with <span style={{ color: 'var(--ax-danger-500)', fontWeight: 700 }}>*</span> are required fields.

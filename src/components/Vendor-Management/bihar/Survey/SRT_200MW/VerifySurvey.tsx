@@ -363,7 +363,7 @@ export function VerifyBiharSRT200Survey() {
          vendor_name:
   item.vendors?.name ||
   item.vendor_name ||
-  (item.survey_vendor ? `Vendor #${item.survey_vendor}` : item.vendor || DASH),
+  (item.survey_vendor ? 'Vendor' : item.vendor || DASH),
           state: item.state || DASH,
           district: item.district || DASH,
           division: item.division || DASH,
@@ -1090,7 +1090,7 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
           if (!submittingAction) setActionItem(null);
         }}
         title="Verify Survey Status"
-        subtitle={actionItem ? `UID: #${actionItem.uid} • Site: ${actionItem.site_name} • District: ${actionItem.district}` : ''}
+        subtitle={actionItem ? `USite: ${actionItem.site_name} • District: ${actionItem.district}` : ''}
         maxWidth={520}
         footer={
           <>
@@ -1193,7 +1193,7 @@ const res: any = await biharAdminService.verifySrt200mwSurveyStatus({
         open={Boolean(selectedSite)}
         onClose={() => setSelectedSite(null)}
         title="Bihar SRT 200MW Site Survey Details"
-        subtitle={selectedSite ? `UID: #${selectedSite.uid} • Site: ${selectedSite.site_name} • District: ${selectedSite.district}` : ''}
+        subtitle={selectedSite ? `USite: ${selectedSite.site_name} • District: ${selectedSite.district}` : ''}
         maxWidth={860}
         footer={
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>

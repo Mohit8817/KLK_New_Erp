@@ -1073,22 +1073,55 @@ export function VPortalDashboard() {
 
             <div className="ax-divider" />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
-                Quick Portal Actions
+                Quick Portal Actions — Vendor Services
               </span>
-              <Link to="/v/progress/add" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Add Daily Progress</span><span>+</span>
-              </Link>
-              <Link to="/v/progress/view" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Progress Reports</span><span>→</span>
-              </Link>
-              <Link to="/v/complaints" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Manage Complaints</span><span>→</span>
-              </Link>
-              <Link to="/v/users" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Manage Sub-Users</span><span>→</span>
-              </Link>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>Reports</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+                  <Link to="/v/reports/daily-report" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    Daily Report
+                  </Link>
+                  <Link to="/v/reports/add-report" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    + Add Report
+                  </Link>
+                  <Link to="/v/reports/view-report" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    View Report
+                  </Link>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>Complaints</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+                  <Link to="/v/complaints/vendor-complaint" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    Complaints
+                  </Link>
+                  <Link to="/v/complaints/add-complaint" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    + Add
+                  </Link>
+                  <Link to="/v/complaints/view-complaint" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    View
+                  </Link>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>Users</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+                  <Link to="/v/users" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    Users
+                  </Link>
+                  <Link to="/v/users/add-user" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    + Add User
+                  </Link>
+                  <Link to="/v/users/view-users" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
+                    View Users
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </section>

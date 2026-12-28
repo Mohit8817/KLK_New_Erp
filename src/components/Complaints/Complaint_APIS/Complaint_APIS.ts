@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../../../services/authService';
 import type { ComplaintApiEndpoints } from '../shared/complaintTypes';
 
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const COMPLAINT_API_BASE_URL = RAW_BASE.endsWith('/api')
   ? `${RAW_BASE}/complaint`
   : `${RAW_BASE}/api/complaint`;

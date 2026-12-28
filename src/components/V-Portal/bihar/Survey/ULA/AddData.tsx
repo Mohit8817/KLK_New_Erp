@@ -631,7 +631,7 @@ export function Bihar_Survey_ULA_AddData() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title={editId ? `Edit Bihar ULA Survey (#${editId})` : 'Bihar ULA Survey Details'}
+        title={editId ? `Edit Bihar ULA Survey` : 'Bihar ULA Survey Details'}
         subtitle="ULA solar rooftop survey entry form"
         breadcrumbs={[
           { label: 'Home', href: '/v-dashboard' },

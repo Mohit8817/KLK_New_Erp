@@ -55,21 +55,21 @@ const SRT_DETAIL_FIELDS: SrtFieldDef[] = [
   { label: 'Convert to Net Meter', keys: ['convert_nm', 'convert_to_net_meter'] },
   { label: 'Net Meter Required', keys: ['nm_required', 'net_meter_required'] },
   { label: 'Firm Name', keys: ['firm_name'] },
-  { label: 'Net Meter Installed', keys: ['nm_installed', 'net_meter_installed'] },
-  { label: 'Testing Slip (Y/N)', keys: ['testing_slip_yn', 'testing_slip'] },
-  { label: 'Fixing Slip (Y/N)', keys: ['fixing_slip_yn', 'fixing_slip'] },
-  { label: 'Meter Installation Date', keys: ['meter_installation_date', 'meter_install_date'] },
+  { label: 'Net Meter Installed', keys: ['nm_install', 'nm_installed', 'net_meter_installed'] },
+  { label: 'Testing Slip (Y/N)', keys: ['test_slip', 'testing_slip_yn', 'testing_slip'] },
+  { label: 'Fixing Slip (Y/N)', keys: ['fix_slip', 'fixing_slip_yn', 'fixing_slip'] },
+  { label: 'Meter Installation Date', keys: ['meter_i_date', 'meter_installation_date', 'meter_install_date'] },
   { label: 'RMS URL', keys: ['rms_url'], isLink: true },
   { label: 'RMS Status', keys: ['rms_status'] },
-  { label: 'Geo tag Photo (Y/N)', keys: ['geo_tag_photo_yn', 'geo_tag_photo'] },
+  { label: 'Geo tag Photo (Y/N)', keys: ['geo_image_status', 'geo_tag_photo_yn', 'geo_tag_photo'] },
   { label: 'ABC Format', keys: ['abc_format'] },
-  { label: 'Commision Report', keys: ['commision_report', 'commission_report'] },
+  { label: 'Commision Report', keys: ['comm_report', 'commision_report', 'commission_report'] },
   { label: 'IV Curv', keys: ['iv_curv', 'iv_curve'] },
-  { label: 'Inspection Photo', keys: ['inspection_photo'] },
+  { label: 'Inspection Photo', keys: ['inspect_image', 'inspection_photo'] },
   { label: 'Insurance', keys: ['insurance'] },
   { label: 'WMS', keys: ['wms'] },
   { label: 'WMS Login Detail', keys: ['wms_login_detail', 'wms_login'] },
-  { label: 'Final Inspection Dt.', keys: ['final_inspection_dt', 'final_inspection_date'] },
+  { label: 'Final Inspection Dt.', keys: ['final_i_dt', 'final_inspection_dt', 'final_inspection_date'] },
   { label: 'Agency Remarks', keys: ['agency_remarks', 'remarks'] },
 ];
 
@@ -83,14 +83,15 @@ const MEDIA_SLOTS: { label: string; keys: string[] }[] = [
   { label: 'Fixing Slip(photo)', keys: ['fixing_slip_photo', 'fixing_slip_image', 'fixing_slip_doc', 'fs_image_url', 'fs_image'] },
   {
     label: 'Geo tag Photo',
-    keys: ['geo_tag_photo1', 'geo_tag_photo_1', 'geo_photo1', 'geo_image1_url', 'geo_image1', 'geo_tag_photo2', 'geo_tag_photo3', 'geo_tag_photo4'],
+    keys: ['geo_image1_url', 'geo_image1', 'geo_image2_url', 'geo_image2', 'geo_image3_url', 'geo_image3', 'geo_image4_url', 'geo_image4', 'geo_tag_photo1', 'geo_tag_photo_1', 'geo_photo1'],
   },
-  { label: 'ABC Photo', keys: ['abc_photo', 'abc_image', 'abc_doc'] },
+  { label: 'ABC Photo', keys: ['abc_photo_url', 'abc_photo', 'abc_image', 'abc_doc'] },
   {
     label: 'Commision Report document',
-    keys: ['commision_report_doc', 'commission_report_doc', 'commision_report_document', 'commission_report_file', 'cr_doc'],
+    keys: ['cr_doc_url', 'cr_doc', 'commision_report_doc', 'commission_report_doc', 'commision_report_document', 'commission_report_file'],
   },
-  { label: 'Insurance Copy', keys: ['insurance_copy', 'insurance_doc', 'insurance_file'] },
+  { label: 'IV Curv Document', keys: ['iv_curv_doc_url', 'iv_curv_doc'] },
+  { label: 'Insurance Copy', keys: ['insurance_copy_url', 'insurance_copy', 'insurance_doc', 'insurance_file'] },
 ];
 
 const AMC_IMAGE_INDICES = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -115,8 +116,13 @@ export default function ViewSrtSite() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const siteRes = await mainPortalService.fetchRecord(BIHAR_MAIN_APIS.SRT_DETAIL.editFetch(siteId));
-      setSite(siteRes);
+      const siteRes = (await mainPortalService.fetchRecord(BIHAR_MAIN_APIS.SRT_DETAIL.editFetch(siteId))) as Record<string, any> | null;
+      const srtObj = (siteRes?.srt || siteRes) as MainPortalRecord | null;
+      if (srtObj && Array.isArray(siteRes?.vendor) && !srtObj.vendor_name && srtObj.vendor) {
+        const matched = siteRes.vendor.find((v: any) => String(v?.id) === String(srtObj.vendor));
+        if (matched?.name) srtObj.vendor_name = String(matched.name);
+      }
+      setSite(srtObj);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to load site details.');
     } finally {

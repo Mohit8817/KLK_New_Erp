@@ -250,7 +250,7 @@ class BiharSrt200mwService {
       },
     };
 
-    const cleanBase = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+    const cleanBase = API_BASE_URL.replace(/\/+$/, '');
     const apiRoot = cleanBase.endsWith('/api') ? cleanBase : `${cleanBase}/api`;
     const rootUrl = cleanBase.replace(/\/api\/?$/, '');
 

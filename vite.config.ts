@@ -62,6 +62,7 @@ export default defineConfig(({ mode }) => {
             if (normalized.includes('/src/components/DLE/Bihar/AMC/')) return 'chunk-dle-bihar-amc';
             if (normalized.includes('/src/components/DLE/Bihar/Installation/')) return 'chunk-dle-bihar-ula';
             if (normalized.includes('/src/components/DLE/UP/AMC/')) return 'chunk-dle-up-amc';
+            if (normalized.includes('/src/components/DLE/JK/')) return 'chunk-dle-jk';
             if (normalized.includes('/src/components/DLE/Management/')) return 'chunk-dle-management';
             if (normalized.includes('/src/components/DLE/DLEDashboard')) return 'chunk-dle-dashboard';
           },

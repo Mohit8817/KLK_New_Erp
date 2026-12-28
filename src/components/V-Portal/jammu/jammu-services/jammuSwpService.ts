@@ -15,7 +15,7 @@ export function getJammuSwpMediaCandidates(path?: string | null): string[] {
   const candidates: string[] = [];
 
   candidates.push(`${ROOT_URL}/${normalized}`);
-  candidates.push(`https://klkerp.com/${normalized}`);
+  candidates.push(`${ROOT_URL}/${normalized}`);
   candidates.push(`${ROOT_URL}/uploads/jammu/installation/swp/module/${filename}`);
   candidates.push(`${ROOT_URL}/uploads/jammu/installation/swp/vfd/${filename}`);
   candidates.push(`${ROOT_URL}/uploads/jammu/installation/swp/running_water/${filename}`);
@@ -24,7 +24,7 @@ export function getJammuSwpMediaCandidates(path?: string | null): string[] {
   candidates.push(`${ROOT_URL}/uploads/jammu/installation/swp/payment/${filename}`);
   candidates.push(`${ROOT_URL}/uploads/jammu/installation/swp/${filename}`);
   candidates.push(`${ROOT_URL}/uploads/${filename}`);
-  candidates.push(`https://klkerp.com/uploads/${filename}`);
+  candidates.push(`${ROOT_URL}/uploads/${filename}`);
 
   const R2_BASE = ((import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');
   if (R2_BASE) {

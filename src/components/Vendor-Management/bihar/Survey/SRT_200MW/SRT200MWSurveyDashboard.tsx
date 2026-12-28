@@ -1154,7 +1154,7 @@ export function BiharSRT200MWSurveyDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT 200MW) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1472,7 +1472,7 @@ export function BiharSRT200MWSurveyDashboard() {
           tone="cyan"
           label="Audit Pass Rate"
           value={`${pctOf(stats.verify_approved, (stats.verify_approved + stats.verify_reject) || 1)}%`}
-          sub={`${num(stats.verify_approved)} Passed · ${num(stats.verify_reject)} Rejected`}
+          sub={`${num(stats.verify_approved)} Passed Â· ${num(stats.verify_reject)} Rejected`}
           spark={auditPassSpark}
           onClick={() => openDrillDown('verify-approved', 'Approved Feasibility Audits')}
         />
@@ -1502,7 +1502,7 @@ export function BiharSRT200MWSurveyDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar · Solar Rooftop (SRT 200MW) Operations</h3>
+              <h3 className="ax-card__title">Bihar Â· Solar Rooftop (SRT 200MW) Operations</h3>
               <p className="ax-card__subtitle">{num(stats.complete)} rooftop surveys completed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to="/vendor-management/bihar/srt200mw/survey/verify" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1540,7 +1540,7 @@ export function BiharSRT200MWSurveyDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Technical Verification & Compliance:</b> {num(stats.verify_approved)} rooftop sites approved by BREDA auditors ({pctVerified}%) · {num(stats.feasible_count)} feasible sites mapped · {num(stats.total_sanction_kw)} KW load sanctioned.
+              <b>Technical Verification & Compliance:</b> {num(stats.verify_approved)} rooftop sites approved by BREDA auditors ({pctVerified}%) Â· {num(stats.feasible_count)} feasible sites mapped Â· {num(stats.total_sanction_kw)} KW load sanctioned.
             </div>
           </div>
         </section>
@@ -2220,7 +2220,7 @@ export function BiharSRT200MWSurveyDashboard() {
         open={Boolean(selectedSiteDetail)}
         onClose={() => setSelectedSiteDetail(null)}
         title={selectedSiteDetail?.site_name || 'Rooftop Site Feasibility Audit'}
-        subtitle={`CA No: ${selectedSiteDetail?.ca_no || selectedSiteDetail?.uid || 'N/A'} · District: ${selectedSiteDetail?.district || 'Bihar'} · Division: ${selectedSiteDetail?.division || '-'}`}
+        subtitle={`CA No: ${selectedSiteDetail?.ca_no || selectedSiteDetail?.uid || 'N/A'} Â· District: ${selectedSiteDetail?.district || 'Bihar'} Â· Division: ${selectedSiteDetail?.division || '-'}`}
         maxWidth={780}
         footer={
           <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>

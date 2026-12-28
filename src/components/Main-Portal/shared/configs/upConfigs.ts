@@ -351,7 +351,7 @@ const UP_OFFGRID_FILTER_COLUMNS: MainPortalColumnConfig[] = [
 
 const UP_POWERPACK_COLUMNS: MainPortalColumnConfig[] = [
   { key: 'state', header: 'State', keys: ['state'] },
-  { key: 'serial_num', header: 'Unique Id', keys: ['serial_num', 'id'], kind: 'accent' },
+  { key: 'u_id', header: 'Unique Id', keys: ['u_id', 'serial_num', 'id'], kind: 'accent' },
   { key: 'order_no', header: 'Work Order', keys: ['order_no'], kind: 'monospace' },
   { key: 'empanelled_agency', header: 'Empanelled Agency', keys: ['empanelled_agency'] },
   { key: 'beneficiary_name', header: 'Beneficiary Name', keys: ['beneficiary_name'], kind: 'strong' },
@@ -643,7 +643,7 @@ const UP_KUSUM_B_VIEW_COLUMNS: MainPortalColumnConfig[] = [
   { key: 'imei', header: 'IMEI', keys: ['imei'], kind: 'monospace' },
   { key: 'pump_no', header: 'Pump No', keys: ['pump_no'] },
   { key: 'pump_controller_no', header: 'Pump Controller No', keys: ['pump_controller_no'] },
-  { key: 'solar_panel_no', header: 'Solar Panel No', keys: ['solar_panel_no'] },
+  { key: 'solar_panel_no', header: 'Solar Panel No', keys: ['solar_panel_no'], kind: 'serial_list' },
   { key: 'southfacing', header: 'Southfacing', keys: ['southfacing'] },
   { key: 'site_suitable', header: 'IS sites Suitable', keys: ['site_suitable'] },
   { key: 'head_pump', header: 'Head Pump', keys: ['head_pump'] },
@@ -706,7 +706,7 @@ const UP_KUSUM_B_FILTER_COLUMNS: MainPortalColumnConfig[] = [
   { key: 'imei', header: 'IMEI', keys: ['imei'], kind: 'monospace' },
   { key: 'pump_no', header: 'Pump No', keys: ['pump_no'] },
   { key: 'pump_controller_no', header: 'Pump Controller No', keys: ['pump_controller_no'] },
-  { key: 'solar_panel_no', header: 'Solar Panel No', keys: ['solar_panel_no'] },
+  { key: 'solar_panel_no', header: 'Solar Panel No', keys: ['solar_panel_no'], kind: 'serial_list' },
   { key: 'southfacing', header: 'Southfacing', keys: ['southfacing'] },
   { key: 'site_suitable', header: 'IS sites Suitable', keys: ['site_suitable'] },
   { key: 'head_pump', header: 'Head Pump', keys: ['head_pump'] },

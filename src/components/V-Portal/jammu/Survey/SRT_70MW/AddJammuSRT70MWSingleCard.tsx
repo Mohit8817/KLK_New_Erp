@@ -828,7 +828,7 @@ export function AddJammuSRT70MWSingleCard() {
 
       {/* ── Page Head ── */}
       <PageHead
-        title={isUpdateMode ? `Update 70MW SRT Survey #${queryId}` : 'Add Jammu SRT 70MW Survey'}
+        title={isUpdateMode ? `Update 70MW SRT Survey` : 'Add Jammu SRT 70MW Survey'}
         subtitle="Record technical rooftop solar feasibility, DG set integration, electrical infrastructure, and high-resolution site photography"
         breadcrumbs={[
           { label: 'Home', href: '/v-dashboard' },
@@ -858,7 +858,7 @@ export function AddJammuSRT70MWSingleCard() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
-                {isUpdateMode ? `Edit Jammu SRT 70MW Survey #${queryId}` : 'Add Jammu SRT 70MW Survey'}
+                {isUpdateMode ? `Edit Jammu SRT 70MW Survey` : 'Add Jammu SRT 70MW Survey'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 All required measurements marked with asterisk must be verified by certified field personnel.

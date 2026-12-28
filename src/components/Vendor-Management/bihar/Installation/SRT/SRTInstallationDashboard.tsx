@@ -674,7 +674,7 @@ export function BiharSRTInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Rooftop (SRT) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -907,7 +907,7 @@ export function BiharSRTInstallationDashboard() {
         </div>
 
         <KpiCard icon={I_BOLT} tone="emerald" label="Execution Rate" value={`${pctComplete}%`} sub={`${num(stats.complete)} of ${num(stats.totalsite)} sites installed`} badge="Installed" spark={execRateSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Audit Pass Rate" value={`${pctOf(stats.approvedsite, stats.approvedsite + stats.rejectsite || 1)}%`} sub={`${num(stats.approvedsite)} Passed · ${num(stats.rejectsite)} Rejected`} spark={auditPassSpark} onClick={() => go('verify')} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Audit Pass Rate" value={`${pctOf(stats.approvedsite, stats.approvedsite + stats.rejectsite || 1)}%`} sub={`${num(stats.approvedsite)} Passed Â· ${num(stats.rejectsite)} Rejected`} spark={auditPassSpark} onClick={() => go('verify')} />
         <KpiCard icon={I_DOC} tone="violet" label="Claim Raise Rate" value={`${pctClaim}%`} sub={`${num(stats.claimraised)} claims raised`} onClick={() => go('claim')} />
         <KpiCard icon={I_CREDIT} tone="accent" label="Payment Disbursement" value={`${pctPaid}%`} sub={`${num(stats.paymentsitecount)} sites disbursed`} onClick={() => go('payment')} />
 
@@ -916,7 +916,7 @@ export function BiharSRTInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar · Solar Rooftop (SRT) Operations</h3>
+              <h3 className="ax-card__title">Bihar Â· Solar Rooftop (SRT) Operations</h3>
               <p className="ax-card__subtitle">{num(stats.complete)} rooftop plants installed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to={`${BASE}/verify`} className="ax-btn ax-btn--sm ax-btn--primary">
@@ -952,7 +952,7 @@ export function BiharSRTInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(stats.approvedsite)} sites approved by auditor ({pctApproved}%) · {num(stats.claimraised)} claims raised · {num(stats.paymentsitecount)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(stats.approvedsite)} sites approved by auditor ({pctApproved}%) Â· {num(stats.claimraised)} claims raised Â· {num(stats.paymentsitecount)} payment settlements confirmed.
             </div>
           </div>
         </section>

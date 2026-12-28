@@ -450,7 +450,7 @@ export function AssignLights() {
               const vname = cleanStr(v?.name || v?.vendor_name || v);
               if (vid && vid !== '[object Object]' && !vendorIds.has(vid)) {
                 vendorIds.add(vid);
-                combinedVendors.push({ id: Number(vid) || (vid as any), name: vname || `Vendor #${vid}` });
+                combinedVendors.push({ id: Number(vid) || (vid as any), name: vname || 'Vendor' });
               }
             });
           }
@@ -494,7 +494,7 @@ export function AssignLights() {
             const vname = cleanStr(assignObj.vendor_name || assignObj.vendors?.name);
             combinedVendors.push({
               id: Number(vendorVal) || (vendorVal as any),
-              name: vname || `Vendor #${vendorVal}`,
+              name: vname || 'Vendor',
             });
           }
 
@@ -909,7 +909,7 @@ export function AssignLights() {
 
       {/* Page Head */}
       <PageHead
-        title={isEditMode ? `Edit Punjab SSL Assigned Lights #${editId}` : 'Assign Punjab SSL Installation Data'}
+        title={isEditMode ? `Edit Punjab SSL Assigned Lights` : 'Assign Punjab SSL Installation Data'}
         subtitle={
           isAcceptedLocked
             ? 'This assignment has been accepted by the vendor (Status 2: Accepted) and is locked for editing.'

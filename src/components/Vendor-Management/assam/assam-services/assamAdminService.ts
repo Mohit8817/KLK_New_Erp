@@ -2,7 +2,7 @@ import { API_BASE_URL, authService } from '../../../../services/authService';
 import { ASSAM_ADMIN_SWP_API } from '../../Vendor_Management_APIS/Assam_Vendor_API';
 
 /* ── Backend & Media Base URLs ── */
-export const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+export const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../../../services/authService';
 import { useState, useMemo, useEffect, useCallback, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -422,7 +423,7 @@ export function getBiharSrtInstallationImageCandidates(path?: string | null): st
     return [clean];
   }
 
-  const backendBase = (import.meta.env.VITE_API_BASE_URL || 'https://klkerp.com/api')
+  const backendBase = API_BASE_URL
     .replace(/\/api\/?$/, '')
     .replace(/\/+$/, '');
 

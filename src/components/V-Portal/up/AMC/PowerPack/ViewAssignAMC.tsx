@@ -150,7 +150,7 @@ export function UP_AMC_PowerPack_ViewAssignAMC() {
           return (
             <DocThumb
               url={fileUrl}
-              alt={`Document #${r.id}`}
+              alt={`Document`}
               onPreview={ctx.openPreview}
               size={36}
             />
@@ -248,7 +248,7 @@ export function UP_AMC_PowerPack_ViewAssignAMC() {
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Assignment ID', value: `#${r.id}` },
+    { label: 'Assignment ID', value: `` },
     { label: 'Project', value: 'Solar Power Pack' },
     { label: 'State', value: r.state ? String(r.state).toUpperCase() : 'UP' },
     { label: 'District', value: r.district || '—' },
@@ -295,7 +295,7 @@ export function UP_AMC_PowerPack_ViewAssignAMC() {
         columns={columns}
         searchFields={searchFields}
         detailEyebrow="Assigned Power Pack Details"
-        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Power Pack AMC Assignment #${r.id} (${r.district || 'UP'})`)}
+        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Power Pack AMC Assignment (${r.district || 'UP'})`)}
         detailFields={detailFields}
         exportName="up_powerpack_assigned_sites"
         exportTitle="UP Power Pack Assigned AMC Sites"

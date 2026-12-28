@@ -1,9 +1,7 @@
-import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
 import { biharAdminService } from '../bihar-services/biharAdminService';
-
-import { DropzonePreviewButton } from '../../../../common';
 
 // Unified Single-Card Layout with Floating Labels & Section Dividers (matching Karnataka SWP Reference)
 const SINGLE_CARD_FORM_CSS = `
@@ -132,266 +130,6 @@ const SINGLE_CARD_FORM_CSS = `
 }
 `;
 
-interface FloatingInputProps {
-  label: string;
-  name: string;
-  value: string;
-  onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
-  required?: boolean;
-  disabled?: boolean;
-  type?: string;
-  placeholder?: string;
-}
-
-function FloatingInput({ label, name, value, onChange, required, disabled, type = 'text', placeholder }: FloatingInputProps) {
-  const [focused, setFocused] = useState(false);
-  const hasVal = Boolean(value && String(value).length > 0);
-
-  return (
-    <div className="ax-float">
-      <input
-        type={type}
-        id={name}
-        name={name}
-        value={value}
-        onChange={onChange}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        required={required}
-        disabled={disabled}
-        placeholder={placeholder || label}
-        className="ax-float__input"
-      />
-      <label htmlFor={name} className={`ax-float__label ${focused ? 'floating' : hasVal ? 'has-val' : ''}`}>
-        {label} {required && <span style={{ color: 'var(--ax-danger, #ef4444)' }}>*</span>}
-      </label>
-    </div>
-  );
-}
-
-/* ───────── Modern Upload Dropzone (matching Karnataka SWP reference) ───────── */
-interface UploadDropzoneProps {
-  id: string;
-  label: string;
-  required?: boolean;
-  disabled?: boolean;
-  accept?: string;
-  file: File | null;
-  preview?: string;
-  onSelect: (file: File) => void;
-  onRemove: () => void;
-  error?: string;
-}
-
-function UploadDropzone({
-  id,
-  label,
-  required,
-  disabled,
-  accept = '.pdf,.jpg,.jpeg,.png',
-  file,
-  preview,
-  onSelect,
-  onRemove,
-  error,
-}: UploadDropzoneProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (disabled) return;
-    onRemove();
-    if (inputRef.current) inputRef.current.value = '';
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    if (disabled) return;
-    setIsDragging(false);
-    const chosen = e.dataTransfer.files?.[0];
-    if (chosen) {
-      onSelect(chosen);
-    }
-  };
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <label
-        htmlFor={id}
-        style={{
-          fontSize: '12.5px',
-          fontWeight: 600,
-          color: error ? 'var(--ax-danger-500, #ef4444)' : 'var(--ax-text-strong, #334155)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 4,
-        }}
-      >
-        <span>{label}</span>
-        {required && <span style={{ color: 'var(--ax-danger-500, #ef4444)' }}>*</span>}
-      </label>
-
-      <input
-        ref={inputRef}
-        id={id}
-        type="file"
-        accept={accept}
-        disabled={disabled}
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          if (disabled) return;
-          const f = e.target.files?.[0];
-          if (f) onSelect(f);
-        }}
-      />
-
-      <div
-        onClick={() => {
-          if (!disabled) inputRef.current?.click();
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          if (!disabled) setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-        onMouseEnter={() => {
-          if (!disabled) setIsHovered(true);
-        }}
-        onMouseLeave={() => setIsHovered(false)}
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        onKeyDown={(e) => {
-          if (disabled) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            inputRef.current?.click();
-          }
-        }}
-        style={{
-          border: disabled
-            ? '1.5px dashed #cbd5e1'
-            : isDragging
-            ? '1.5px dashed #2563eb'
-            : error
-            ? '1.5px dashed var(--ax-danger-500, #ef4444)'
-            : isHovered
-            ? '1.5px dashed #94a3b8'
-            : '1.5px dashed #cbd5e1',
-          borderRadius: 8,
-          background: disabled
-            ? 'var(--ax-surface-subtle, #f8fafc)'
-            : isDragging
-            ? '#eff6ff'
-            : error
-            ? '#fef2f2'
-            : isHovered
-            ? '#fbfcfd'
-            : '#ffffff',
-          opacity: disabled ? 0.75 : 1,
-          padding: file || preview ? '12px 14px' : '22px 16px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          transition: 'all 0.2s ease',
-          minHeight: 110,
-        }}
-      >
-        {file || preview ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textAlign: 'left' }}>
-              {preview ? (
-                <img
-                  src={preview}
-                  alt={label}
-                  style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    background: '#ecfdf5',
-                    color: '#10b981',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 6L9 17l-5-5" />
-                  </svg>
-                </div>
-              )}
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong, #1e293b)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {file ? file.name : label}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 2 }}>
-                  {file ? `${(file.size / 1024).toFixed(0)} KB · Ready to upload` : 'File selected'}
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-              <DropzonePreviewButton file={file} />
-              <button
-                type="button"
-                className="ax-btn ax-btn--ghost ax-btn--sm"
-                onClick={handleClear}
-                style={{ color: '#ef4444', flexShrink: 0 }}
-                title="Remove file"
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: '50%',
-                background: '#eff6ff',
-                color: '#3b82f6',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 6,
-              }}
-            >
-              <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
-                <path d="M12 12v9" />
-                <path d="m8 16 4-4 4 4" />
-              </svg>
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong, #1e293b)' }}>
-              Click to upload or drag & drop
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
-              PDF, JPG, JPEG or PNG (Max 5 MB) - single file
-            </div>
-          </>
-        )}
-      </div>
-
-      {error && (
-        <span style={{ fontSize: 11, color: 'var(--ax-danger-500, #ef4444)', marginTop: 2 }}>
-          {error}
-        </span>
-      )}
-    </div>
-  );
-}
-
 interface DropdownItem {
   id: string | number;
   name: string;
@@ -410,11 +148,6 @@ export function BiharSSLAMCAssignSSL() {
   const [block, setBlock] = useState('');
   const [panchayat, setPanchayat] = useState('');
   const [ward, setWard] = useState('');
-  const [deadlineDate, setDeadlineDate] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [filePreview, setFilePreview] = useState<string | undefined>(undefined);
-  const [existingFileUrl] = useState<string>('');
-  const [remarks, setRemarks] = useState('');
 
   // Status & Lock
   const [isAcceptedLocked] = useState<boolean>(false);
@@ -442,7 +175,6 @@ export function BiharSSLAMCAssignSSL() {
   const sec1 = useRef<HTMLDivElement>(null);
   const sec2 = useRef<HTMLDivElement>(null);
   const sec3 = useRef<HTMLDivElement>(null);
-  const sec4 = useRef<HTMLDivElement>(null);
 
   const scrollTo = (ref: React.RefObject<HTMLDivElement | null>) => {
     ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -614,15 +346,6 @@ export function BiharSSLAMCAssignSSL() {
       formData.append('block', block);
       formData.append('panchayat', panchayat);
       formData.append('ward[]', ward);
-      if (deadlineDate) {
-        formData.append('deadline_date', deadlineDate);
-      }
-      if (file) {
-        formData.append('file', file);
-      }
-      if (remarks.trim()) {
-        formData.append('remarks', remarks.trim());
-      }
 
       if (typeof biharAdminService.assignSslAmc === 'function') {
         await biharAdminService.assignSslAmc(formData);
@@ -653,16 +376,9 @@ export function BiharSSLAMCAssignSSL() {
     setBlock('');
     setPanchayat('');
     setWard('');
-    setDeadlineDate('');
-    setRemarks('');
-    setFile(null);
     setBlockList([]);
     setPanchayatList([]);
     setWardList([]);
-    if (filePreview) {
-      URL.revokeObjectURL(filePreview);
-      setFilePreview(undefined);
-    }
     setErrorMsg('');
     setSuccessMsg('');
   };
@@ -858,9 +574,6 @@ export function BiharSSLAMCAssignSSL() {
             </button>
             <button type="button" className="swp-section-pill-btn" onClick={() => scrollTo(sec3)}>
               <span className="pill-num">3</span> Panchayat & Ward
-            </button>
-            <button type="button" className="swp-section-pill-btn" onClick={() => scrollTo(sec4)}>
-              <span className="pill-num">4</span> Timeline & Work Order
             </button>
           </div>
         </div>
@@ -1075,89 +788,6 @@ export function BiharSSLAMCAssignSSL() {
                   Select Ward <span style={{ color: '#ef4444' }}>*</span>
                 </label>
               </div>
-            </div>
-          </div>
-
-          <hr className="swp-section-divider" />
-
-          {/* Section 4: Timeline & Work Order Document */}
-          <div ref={sec4} className="swp-section-block">
-            <div className="swp-section-header">
-              <div className="swp-section-title-wrap">
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0 }}>4. Timeline & Work Order Document</h3>
-                <span style={{ fontSize: '12px', color: 'var(--ax-text-muted, #64748b)' }}>
-                  Set maintenance completion deadline, attach authorization PO document, and add remarks
-                </span>
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: 20 }}>
-              {/* Deadline Date */}
-              <div>
-                <FloatingInput
-                  label="Deadline Date"
-                  name="deadline_date"
-                  type="date"
-                  value={deadlineDate}
-                  onChange={(e) => setDeadlineDate(e.target.value)}
-                  disabled={isAcceptedLocked || submitting}
-                  required
-                />
-              </div>
-
-              {/* Remarks */}
-              <div>
-                <FloatingInput
-                  label="Remarks"
-                  name="remarks"
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  disabled={isAcceptedLocked || submitting}
-                  placeholder="Optional assignment remarks"
-                />
-              </div>
-            </div>
-
-            {/* Existing File Link */}
-            {existingFileUrl && (
-              <div style={{ marginBottom: 14, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ color: 'var(--ax-text-muted, #64748b)' }}>Currently Attached PO Document:</span>
-                <a
-                  href={existingFileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'underline' }}
-                >
-                  View Attached File ↗
-                </a>
-              </div>
-            )}
-
-            {/* File Dropzone */}
-            <div style={{ maxWidth: 540 }}>
-              <UploadDropzone
-                id="assign_file"
-                label="File"
-                accept=".pdf,.jpg,.jpeg,.png"
-                disabled={isAcceptedLocked || submitting}
-                file={file}
-                preview={filePreview}
-                onSelect={(selected) => {
-                  setFile(selected);
-                  if (selected && selected.type.startsWith('image/')) {
-                    setFilePreview(URL.createObjectURL(selected));
-                  } else {
-                    setFilePreview(undefined);
-                  }
-                }}
-                onRemove={() => {
-                  setFile(null);
-                  if (filePreview) {
-                    URL.revokeObjectURL(filePreview);
-                    setFilePreview(undefined);
-                  }
-                }}
-              />
             </div>
           </div>
 

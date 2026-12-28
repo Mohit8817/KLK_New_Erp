@@ -282,7 +282,7 @@ export function UPKusumCVerifyClaim() {
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           url={row.file ? resolveUpMediaUrl(row.file, 'kusumc') : null}
-                          alt={`Claim #${row.id} Invoice`}
+                          alt={`Claim Invoice`}
                           onClick={(url, title) => setLightbox({ url, title })}
                         />
                       </td>
@@ -348,7 +348,7 @@ export function UPKusumCVerifyClaim() {
         open={Boolean(actionClaim)}
         onClose={() => setActionClaim(null)}
         title="Verify Kusum-C Claim Request"
-        subtitle={actionClaim ? `Claim #${actionClaim.id} • Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
+        subtitle={actionClaim ? `Amount: ${fmtCurrency(actionClaim.amount)}` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleVerifyClaim} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -396,7 +396,7 @@ export function UPKusumCVerifyClaim() {
       <Modal
         open={Boolean(sitesClaim)}
         onClose={() => setSitesClaim(null)}
-        title={`Sites in Claim #${sitesClaim?.id}`}
+        title={`Sites in Claim`}
         subtitle={`Amount: ${fmtCurrency(sitesClaim?.amount)} • Date: ${fmtDate(sitesClaim?.date)}`}
         maxWidth={560}
         footer={

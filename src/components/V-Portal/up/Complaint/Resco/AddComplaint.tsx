@@ -405,7 +405,7 @@ export function UP_Complaint_Resco_AddComplaint() {
       ]}
       viewLink="/v/complaint/up/resco-view-complaint"
       eyebrow="RESCO Rooftop Solar"
-      formTitle={isEdit ? `Edit UP Resco Complaint${complaintCode ? ` #${complaintCode}` : ''}` : 'Add UP Resco Complaint'}
+      formTitle={isEdit ? `Edit UP Resco Complaint` : 'Add UP Resco Complaint'}
       formSubtitle={isEdit ? 'Update complaint details and save changes.' : 'Fill in complaint details across 3 dedicated sections with automatic site data population.'}
       sections={SECTIONS}
       onSubmit={handleSubmit}

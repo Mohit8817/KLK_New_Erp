@@ -747,13 +747,25 @@ export function ViewSrtPayment() {
             { header: 'Payment 80% Date', accessor: (r: any) => fmtDate(r.inst_pay80_date) },
             { header: 'Payment 80% Amount', accessor: (r: any) => `₹ ${Number(r.inst_pay80 || 0).toLocaleString('en-IN')}` },
             { header: 'Payment 80% Remarks', accessor: (r: any) => r.inst_pay80_remark || '—' },
-            { header: 'Payment 80% Status', accessor: (r: any) => (Number(r.inst_pay80_status) === 1 ? 'Complete' : 'Pending') },
+            {
+              header: 'Payment 80% Status',
+              accessor: (r: any) => {
+                const s = Number(r.inst_pay80_status ?? 0);
+                return s === 1 ? 'Paid' : s === 2 ? 'Partially' : 'Pending';
+              },
+            },
           ]
         : [
             { header: 'Payment 20% Date', accessor: (r: any) => fmtDate(r.inst_pay20_date) },
             { header: 'Payment 20% Amount', accessor: (r: any) => `₹ ${Number(r.inst_pay20 || 0).toLocaleString('en-IN')}` },
             { header: 'Payment 20% Remarks', accessor: (r: any) => r.inst_pay20_remark || '—' },
-            { header: 'Payment 20% Status', accessor: (r: any) => (Number(r.inst_pay20_status) === 1 ? 'Complete' : 'Pending') },
+            {
+              header: 'Payment 20% Status',
+              accessor: (r: any) => {
+                const s = Number(r.inst_pay20_status ?? 0);
+                return s === 1 ? 'Paid' : s === 2 ? 'Partially' : 'Pending';
+              },
+            },
           ]),
     ],
     [activeTab]
@@ -1038,7 +1050,8 @@ export function ViewSrtPayment() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="All">All Statuses</option>
-              <option value="1">Complete / Done</option>
+              <option value="1">Paid</option>
+              <option value="2">Partially</option>
               <option value="0">Pending</option>
             </select>
           </div>
@@ -1174,7 +1187,8 @@ export function ViewSrtPayment() {
                 pagination.paged.map((row: any, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const is80 = activeTab === 'pay80';
-                  const isDone = Number(is80 ? row.inst_pay80_status : row.inst_pay20_status) === 1;
+                  const rowPayStatus = Number(is80 ? row.inst_pay80_status : row.inst_pay20_status);
+                  const isDone = rowPayStatus === 1;
                   const claimAmt = Number(row.inst_claim_amount || 0);
                   const payAmt = Number((is80 ? row.inst_pay80 : row.inst_pay20) || 0);
                   const payDate = is80 ? row.inst_pay80_date : row.inst_pay20_date;
@@ -1208,9 +1222,13 @@ export function ViewSrtPayment() {
                         {remark || '—'}
                       </td>
                       <td className="ax-table__td">
-                        {isDone ? (
+                        {rowPayStatus === 1 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Complete
+                            Paid
+                          </span>
+                        ) : rowPayStatus === 2 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Partially
                           </span>
                         ) : (
                           <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>

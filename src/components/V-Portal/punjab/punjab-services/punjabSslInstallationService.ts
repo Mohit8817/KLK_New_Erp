@@ -67,7 +67,7 @@ export const getCompanyId = (): string => {
   return String(candidate).trim();
 };
 
-const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -460,7 +460,7 @@ class PunjabSslInstallationService {
    * Resilient request executor with automatic route prefix fallback (/api/vendor/... and /api/...)
    */
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    const baseClean = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+    const baseClean = API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     let cleanPath = urlOrEndpoint;

@@ -96,7 +96,7 @@ export function UPKusumCAssignInstallation() {
                   .filter((s: any) => s && typeof s === 'object')
                   .map((s: any) => ({
                     id: Number(s.id),
-                    f_farmer_name: s.f_farmer_name || s.farmer_name || `Applicant #${s.id}`,
+                    f_farmer_name: s.f_farmer_name || s.farmer_name || `Applicant`,
                     f_father_name: s.f_father_name || s.father_name || '',
                   }))
               : [];
@@ -129,10 +129,10 @@ export function UPKusumCAssignInstallation() {
                     typeof s === 'object'
                       ? {
                           id: Number(s.id),
-                          f_farmer_name: s.f_farmer_name || `Applicant #${s.id}`,
+                          f_farmer_name: s.f_farmer_name || `Applicant`,
                           f_father_name: s.f_father_name || '',
                         }
-                      : { id: Number(s), f_farmer_name: `Applicant #${s}` }
+                      : { id: Number(s), f_farmer_name: `Applicant` }
                   )
                   .filter((s) => !isNaN(s.id) && s.id > 0)
               : [];
@@ -327,9 +327,9 @@ export function UPKusumCAssignInstallation() {
       <PageHead
         title={
           isReassign
-            ? `Reassign UP Kusum C Installation #${activeId}`
+            ? `Reassign UP Kusum C Installation`
             : isEditing
-            ? `Edit UP Kusum C Installation #${activeId}`
+            ? `Edit UP Kusum C Installation`
             : 'Assign UP Kusum C Installation'
         }
         subtitle="The field labels marked with * are required input fields."
@@ -364,9 +364,9 @@ export function UPKusumCAssignInstallation() {
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
                 {isReassign
-                  ? `Reassign UP Kusum C Installation (#${activeId})`
+                  ? `Reassign UP Kusum C Installation`
                   : isEditing
-                  ? `Edit UP Kusum C Installation (#${activeId})`
+                  ? `Edit UP Kusum C Installation`
                   : 'Assign UP Kusum C Installation'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>

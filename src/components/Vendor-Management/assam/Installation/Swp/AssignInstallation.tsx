@@ -810,7 +810,7 @@ export function AssignInstallation() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditMode ? `Edit Assigned Installation #${editId}` : 'Assign Assam SWP Installation Data'}
+                {isEditMode ? `Edit Assigned Installation` : 'Assign Assam SWP Installation Data'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: isAcceptedLocked ? '#2563eb' : '#ef4444', margin: '4px 0 0' }}>
                 {isAcceptedLocked

@@ -387,7 +387,7 @@ export function UPComplaintOngridAdd() {
       viewLink="/v/complaint/up/ongrid-view-complaint"
       viewLabel="View Complaints"
       eyebrow="On Grid Solar System"
-      formTitle={isEdit ? `Edit UP On Grid Complaint${complaintCode ? ` #${complaintCode}` : ''}` : 'Add UP On Grid Complaint'}
+      formTitle={isEdit ? `Edit UP On Grid Complaint` : 'Add UP On Grid Complaint'}
       formSubtitle={isEdit ? 'Update complaint details and save changes.' : 'Enter complaint details, select the plant beneficiary, and register the rooftop system repair ticket across 3 dedicated sections.'}
       sections={SECTIONS}
       onSubmit={handleSubmit}

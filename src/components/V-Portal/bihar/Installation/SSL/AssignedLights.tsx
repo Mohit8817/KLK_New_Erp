@@ -1,3 +1,4 @@
+import { API_ROOT_URL } from '../../../../../services/authService';
 import { useCallback, useEffect, useMemo, useState, useDeferredValue, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHead } from '../../../../shell/PageHead';
@@ -147,7 +148,7 @@ const resolveMediaCandidates = (file?: string | null): string[] => {
 
   const clean = raw.replace(/^\/+/, '');
   const primary = getMediaUrl(raw);
-  const root = 'https://klkerp.com';
+  const root = API_ROOT_URL;
   const cdn = 'https://media.klksolar.in';
 
   const list: string[] = [];

@@ -512,14 +512,14 @@ export function ViewAssignSrtSites() {
     try {
       const res = await jammuSrt70mwAdminService.approvalAssign(id);
       if (res.success) {
-        setSuccessMsg(res.message || `Assignment #${id} approved successfully!`);
+        setSuccessMsg(res.message || `Assignment approved successfully!`);
         setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
       } else {
-        setErrorMsg(res.message || `Failed to approve assignment #${id}.`);
+        setErrorMsg(res.message || `Failed to approve assignment.`);
       }
     } catch (err: any) {
-      console.error(`Approval failed for #${id}:`, err);
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+      console.error(`Approval failed for:`, err);
+      setErrorMsg(err?.message || `Failed to approve assignment.`);
     } finally {
       setApprovingId(null);
     }
@@ -574,7 +574,7 @@ export function ViewAssignSrtSites() {
   const exportCols: ExportColumn<AmcSrtRecord>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: AmcSrtRecord, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Vendor', accessor: (r: AmcSrtRecord) => r.vendors?.name || (typeof r.vendor === 'string' ? r.vendor : `Vendor #${r.vendor}`) },
+      { header: 'Vendor', accessor: (r: AmcSrtRecord) => r.vendors?.name || (typeof r.vendor === 'string' ? r.vendor : 'Vendor') },
       { header: 'Assign Date', accessor: (r: AmcSrtRecord) => fmtDate(r.assign_date || r.created_at) },
       { header: 'State', accessor: (r: AmcSrtRecord) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'District', accessor: (r: AmcSrtRecord) => r.district || '—' },
@@ -949,7 +949,7 @@ export function ViewAssignSrtSites() {
               ) : (
                 pagination.paged.map((row: AmcSrtRecord, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendors?.name || (typeof row.vendor === 'string' ? row.vendor : `Vendor #${row.vendor}`);
+                  const vendorName = row.vendors?.name || (typeof row.vendor === 'string' ? row.vendor : 'Vendor');
                   
                   // Site display string
                   let siteDisplay = '—';
@@ -1213,8 +1213,8 @@ export function ViewAssignSrtSites() {
       <Modal
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
-        title={`Assigned Sites: ${selectedAssignForSites?.vendors?.name || (typeof selectedAssignForSites?.vendor === 'string' ? selectedAssignForSites.vendor : `Vendor #${selectedAssignForSites?.vendor}`)}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.sitecount || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
+        title={`Assigned Sites: ${selectedAssignForSites?.vendors?.name || (typeof selectedAssignForSites?.vendor === 'string' ? selectedAssignForSites.vendor : 'Vendor')}`}
+        subtitle={`District: ${selectedAssignForSites?.district} • Total: ${selectedAssignForSites?.sitecount || (selectedAssignForSites?.sites ? selectedAssignForSites.sites.length : 1)} Site(s)`}
         maxWidth={780}
         footer={
           <button
@@ -1237,7 +1237,7 @@ export function ViewAssignSrtSites() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span>
-                <strong style={{ fontSize: 13 }}>{selectedAssignForSites.vendors?.name || (typeof selectedAssignForSites.vendor === 'string' ? selectedAssignForSites.vendor : `Vendor #${selectedAssignForSites.vendor}`)}</strong>
+                <strong style={{ fontSize: 13 }}>{selectedAssignForSites.vendors?.name || (typeof selectedAssignForSites.vendor === 'string' ? selectedAssignForSites.vendor : 'Vendor')}</strong>
               </div>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Deadline Date</span>

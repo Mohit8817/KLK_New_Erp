@@ -4,7 +4,7 @@ import { API_BASE_URL } from '../../../services/authService';
  * Base URLs for Kashmir SRT 70MW V-Portal API Endpoints
  * All endpoints authenticated via Sanctum/Passport Bearer token
  */
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 
 export const KASHMIR_API = {
   INSTALLATION: {

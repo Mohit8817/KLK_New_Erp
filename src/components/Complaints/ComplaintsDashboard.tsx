@@ -485,7 +485,7 @@ export function ComplaintsDashboard() {
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
               <p className="ax-welcome__eyebrow">KLK Solar ERP · Complaints Desk</p>
-              <h2 className="ax-welcome__title">Unified Complaints Command Center</h2>
+              <h2 className="ax-welcome__title">Complaints Management Desk</h2>
               <p className="ax-welcome__lede">
                 Monitor breakdown tickets, vendor assignments, and closure approvals across{' '}
                 <b>{states.length} States</b> and <b>{ALL_COMPLAINT_MODULES.length} Program Portals</b> from one centralized desk.
@@ -597,7 +597,7 @@ export function ComplaintsDashboard() {
           </div>
         </section>
 
-        <section className="ax-card ax-col--4">
+        <section className="ax-card ax-card--chart ax-col--4">
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow">Program Mix</span>
@@ -606,47 +606,85 @@ export function ComplaintsDashboard() {
             </div>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            <Suspense fallback={<div className="ax-skeleton" style={{ height: 250 }} />}>
-              <ApexChart
-                key={`cat-${byCategory.map(([k, v]) => `${k}:${v.total}`).join('|')}`}
-                type="donut"
-                height={250}
-                legend="bottom"
-                ariaLabel="Categories"
-                series={filteredTotals.total > 0 ? byCategory.map(([, v]) => v.total) : [1]}
-                apex={{
-                  labels: filteredTotals.total > 0 ? byCategory.map(([name]) => name) : ['No Tickets'],
-                  colors: [
-                    cv('--ax-accent') || LIGHT_BLUE,
-                    cv('--ax-viz-emerald') || LIGHT_GREEN,
-                    cv('--ax-viz-amber') || LIGHT_AMBER,
-                    cv('--ax-viz-violet') || LIGHT_VIOLET,
-                    cv('--ax-viz-cyan') || LIGHT_CYAN,
-                    '#ec4899',
-                    '#64748b',
-                  ],
-                  stroke: { width: 2, colors: [cv('--ax-surface') || '#ffffff'] },
-                  dataLabels: { enabled: false },
-                  plotOptions: {
-                    pie: {
-                      donut: {
-                        size: '70%',
-                        labels: {
-                          show: true,
-                          name: { offsetY: 16, fontSize: '12px' },
-                          value: { offsetY: -12, fontSize: '22px', fontWeight: 800, formatter: (v: string) => num(Number(v) || 0) },
-                          total: {
-                            show: true,
-                            label: 'Filtered Tickets',
-                            formatter: () => num(filteredTotals.total),
+            {(() => {
+              const positiveCategories = byCategory.filter(([, v]) => v.total > 0);
+              if (positiveCategories.length === 0) {
+                return (
+                  <div
+                    style={{
+                      height: 290,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'var(--ax-text-muted)',
+                      fontSize: 'var(--ax-text-sm)',
+                      gap: 6,
+                    }}
+                  >
+                    <strong style={{ color: 'var(--ax-text-strong)' }}>No Tickets Available</strong>
+                    <span>No complaints match the current filters.</span>
+                  </div>
+                );
+              }
+              return (
+                <Suspense fallback={<div className="ax-skeleton" style={{ height: 290 }} />}>
+                  <ApexChart
+                    key={`cat-${positiveCategories.map(([k, v]) => `${k}:${v.total}`).join('|')}`}
+                    type="donut"
+                    height={290}
+                    legend="bottom"
+                    ariaLabel="Complaints by Category"
+                    series={positiveCategories.map(([, v]) => v.total)}
+                    apex={{
+                      labels: positiveCategories.map(([name]) => name),
+                      colors: [
+                        cv('--ax-accent') || LIGHT_BLUE,
+                        cv('--ax-viz-emerald') || LIGHT_GREEN,
+                        cv('--ax-viz-amber') || LIGHT_AMBER,
+                        cv('--ax-viz-violet') || LIGHT_VIOLET,
+                        cv('--ax-viz-cyan') || LIGHT_CYAN,
+                        '#ec4899',
+                        '#64748b',
+                      ],
+                      stroke: { width: 2, colors: [cv('--ax-surface-raised') || '#ffffff'] },
+                      dataLabels: { enabled: false },
+                      tooltip: {
+                        y: { formatter: (v: number) => `${num(v)} tickets` },
+                      },
+                      legend: {
+                        position: 'bottom',
+                        fontSize: '12px',
+                        itemMargin: { horizontal: 8, vertical: 4 },
+                      },
+                      plotOptions: {
+                        pie: {
+                          donut: {
+                            size: '68%',
+                            labels: {
+                              show: true,
+                              name: { show: true, offsetY: 18, fontSize: '12px' },
+                              value: {
+                                show: true,
+                                offsetY: -14,
+                                fontSize: '20px',
+                                fontWeight: 800,
+                                formatter: (v: string) => num(Number(v) || 0),
+                              },
+                              total: {
+                                show: true,
+                                label: 'Total Tickets',
+                                formatter: () => num(filteredTotals.total),
+                              },
+                            },
                           },
                         },
                       },
-                    },
-                  },
-                }}
-              />
-            </Suspense>
+                    }}
+                  />
+                </Suspense>
+              );
+            })()}
           </div>
         </section>
 
@@ -824,7 +862,7 @@ export function ComplaintsDashboard() {
                   <th className="ax-table__th" style={{ textAlign: 'right' }}>Closed</th>
                   <th className="ax-table__th" style={{ textAlign: 'right' }}>Total</th>
                   <th className="ax-table__th" style={{ width: 160 }}>Resolution</th>
-                  <th className="ax-table__th" style={{ width: 280 }}>Actions</th>
+                  <th className="ax-table__th" style={{ width: 290, textAlign: 'center' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -876,7 +914,7 @@ export function ComplaintsDashboard() {
                             <span className="ax-num" style={{ fontSize: '11px', fontWeight: 600, minWidth: 38, textAlign: 'right' }}>{resPct}%</span>
                           </div>
                         </td>
-                        <td className="ax-table__td">
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           <div className="cd-actions" role="group" aria-label={`${mod.stateLabel} ${mod.categoryLabel} actions`}>
                             <Link
                               to={mod.routes.dashboard}

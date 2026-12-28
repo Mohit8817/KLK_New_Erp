@@ -574,7 +574,7 @@ export function BiharSSLAMCVerrifyAMC() {
             : it
         )
       );
-      setSuccessMsg(`SSL Pole #${verifyingItem.pole_no} (${verifyingItem.uid}) marked as ${updatedText} successfully!`);
+      setSuccessMsg(`SSL Pole (${verifyingItem.uid}) marked as ${updatedText} successfully!`);
       setVerifyingItem(null);
       await fetchData();
     } catch (err: any) {
@@ -963,14 +963,14 @@ export function BiharSSLAMCVerrifyAMC() {
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaFileThumbnail
                           file={row.amc_image_1}
-                          onClick={(url) => setPreviewImage({ url, title: `Pole #${row.pole_no} (${row.uid}) - Luminary Photo` })}
+                          onClick={(url) => setPreviewImage({ url, title: `Pole (${row.uid}) - Luminary Photo` })}
                           label="Luminary"
                         />
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaFileThumbnail
                           file={row.amc_image_2}
-                          onClick={(url) => setPreviewImage({ url, title: `Pole #${row.pole_no} (${row.uid}) - Battery & Controller Photo` })}
+                          onClick={(url) => setPreviewImage({ url, title: `Pole (${row.uid}) - Battery & Controller Photo` })}
                           label="Battery/Controller"
                         />
                       </td>
@@ -1052,7 +1052,7 @@ export function BiharSSLAMCVerrifyAMC() {
       <Modal
         open={Boolean(detailItem)}
         onClose={() => setDetailItem(null)}
-        title={`SSL AMC Details: Pole #${detailItem?.pole_no || ''}`}
+        title={`SSL AMC Details: Pole`}
         subtitle={
           detailItem
             ? `UID: ${detailItem.uid} • District: ${detailItem.district} • Panchayat: ${detailItem.panchayat}`
@@ -1176,7 +1176,7 @@ export function BiharSSLAMCVerrifyAMC() {
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block', marginBottom: 6 }}>Luminary Photo</span>
                 <MediaFileThumbnail
                   file={detailItem.amc_image_1}
-                  onClick={(url) => setPreviewImage({ url, title: `Pole #${detailItem.pole_no} (${detailItem.uid}) - Luminary Photo` })}
+                  onClick={(url) => setPreviewImage({ url, title: `Pole (${detailItem.uid}) - Luminary Photo` })}
                   label="Luminary"
                 />
               </div>
@@ -1184,7 +1184,7 @@ export function BiharSSLAMCVerrifyAMC() {
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block', marginBottom: 6 }}>Battery/Controller Photo</span>
                 <MediaFileThumbnail
                   file={detailItem.amc_image_2}
-                  onClick={(url) => setPreviewImage({ url, title: `Pole #${detailItem.pole_no} (${detailItem.uid}) - Battery & Controller Photo` })}
+                  onClick={(url) => setPreviewImage({ url, title: `Pole (${detailItem.uid}) - Battery & Controller Photo` })}
                   label="Battery/Controller"
                 />
               </div>
@@ -1199,7 +1199,7 @@ export function BiharSSLAMCVerrifyAMC() {
         onClose={() => {
           if (!submittingVerify) setVerifyingItem(null);
         }}
-        title={`Verify AMC: Pole #${verifyingItem?.pole_no || ''}`}
+        title={`Verify AMC: Pole`}
         subtitle={
           verifyingItem
             ? `UID: ${verifyingItem.uid} • ${verifyingItem.ward_no}, ${verifyingItem.panchayat}, ${verifyingItem.district}`

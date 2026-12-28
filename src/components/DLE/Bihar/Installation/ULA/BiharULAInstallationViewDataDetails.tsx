@@ -557,7 +557,7 @@ export default function BiharULAInstallationViewDataDetails() {
                       <span className="ax-badge ax-badge--soft ax-badge--warning ax-badge--sm">QR</span>
                     </div>
                     <div style={{ color: 'var(--ax-accent)', fontSize: 'var(--ax-text-sm)', fontWeight: 700, fontFamily: 'monospace', overflowWrap: 'anywhere' }}>
-                      {row.panel2 || 'KLK54020625005377'}
+                      {row.panel2}
                     </div>
                   </div>
 

@@ -656,7 +656,7 @@ export function BiharSSLInstallationDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Street Light (SSL) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -869,7 +869,7 @@ export function BiharSSLInstallationDashboard() {
         </div>
 
         <KpiCard icon={I_BOLT} tone="emerald" label="Execution Rate" value={`${pctComplete}%`} sub={`${num(stats.completeLights)} of ${num(stats.totalLights)} lights installed`} badge="Installed" spark={execRateSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Audit Pass Rate" value={`${pctOf(stats.approveLights, stats.approveLights + stats.rejectLights || 1)}%`} sub={`${num(stats.approveLights)} Passed · ${num(stats.rejectLights)} Rejected`} spark={auditPassSpark} onClick={() => go('verify')} />
+        <KpiCard icon={I_SHIELD} tone="cyan" label="Audit Pass Rate" value={`${pctOf(stats.approveLights, stats.approveLights + stats.rejectLights || 1)}%`} sub={`${num(stats.approveLights)} Passed Â· ${num(stats.rejectLights)} Rejected`} spark={auditPassSpark} onClick={() => go('verify')} />
         <KpiCard icon={I_DOC} tone="violet" label="Claim Rate" value={`${pctClaim}%`} sub={`${num(stats.claimApplicable)} claims applicable`} onClick={() => go('claim-request')} />
         <KpiCard icon={I_CREDIT} tone="accent" label="Payment Disbursement" value={`${pctPaid}%`} sub={`${num(stats.paymentDone)} lights disbursed`} onClick={() => go('payment-request')} />
 
@@ -878,7 +878,7 @@ export function BiharSSLInstallationDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Bihar · Solar Street Light (SSL) Operations</h3>
+              <h3 className="ax-card__title">Bihar Â· Solar Street Light (SSL) Operations</h3>
               <p className="ax-card__subtitle">{num(stats.completeLights)} street lights installed across {districtOptions.length} districts in Bihar</p>
             </div>
             <Link to={`${BASE}/verify`} className="ax-btn ax-btn--sm ax-btn--primary">
@@ -914,7 +914,7 @@ export function BiharSSLInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(stats.approveLights)} lights approved by auditor ({pctApproved}%) · {num(stats.claimApplicable)} claims applicable · {num(stats.paymentDone)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(stats.approveLights)} lights approved by auditor ({pctApproved}%) Â· {num(stats.claimApplicable)} claims applicable Â· {num(stats.paymentDone)} payment settlements confirmed.
             </div>
           </div>
         </section>

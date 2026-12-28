@@ -703,7 +703,7 @@ export function ViewAssignTask({
                         <MediaFileThumbnail
                           url={p.file_url || p.file ? resolveMainPortalMediaUrl(p.file_url || p.file) || null : null}
                           alt="Claim File"
-                          onClick={(url, title) => setLightbox({ url, title: title || `Claim #${p.id}` })}
+                          onClick={(url, title) => setLightbox({ url, title: title || `Claim` })}
                         />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700 }}>₹{p.claim_amount}</td>
@@ -905,7 +905,7 @@ export function ViewAssignTask({
               <div key={rowIdx} style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: claimRows.length > 1 ? 10 : 0, border: claimRows.length > 1 ? '1px solid #e2e8f0' : 'none', borderRadius: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 0 }}>
-                    Select Task {claimRows.length > 1 ? `#${rowIdx + 1}` : ''} *
+                    Select Task {claimRows.length > 1 ? `` : ''} *
                   </label>
                   {claimRows.length > 1 && (
                     <button
@@ -1008,7 +1008,7 @@ export function ViewAssignTask({
           setModalError('');
         }}
         title="Claim Approval"
-        subtitle={approveClaimRow ? `Claim #${approveClaimRow.id} — ₹${approveClaimRow.claim_amount}` : undefined}
+        subtitle={approveClaimRow ? `Claim — ₹${approveClaimRow.claim_amount}` : undefined}
         footer={
           <>
             <button

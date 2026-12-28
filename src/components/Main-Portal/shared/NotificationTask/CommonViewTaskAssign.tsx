@@ -525,7 +525,7 @@ export function CommonViewTaskAssign({ state, stateLabel }: NotificationTaskProp
                           <MediaFileThumbnail
                             url={p.file_url || p.file ? resolveMainPortalMediaUrl(p.file_url || p.file) || null : null}
                             alt="Claim File"
-                            onClick={(url, title) => setLightbox({ url, title: title || `Claim #${p.id}` })}
+                            onClick={(url, title) => setLightbox({ url, title: title || 'Claim' })}
                           />
                         </td>
                         <td className="ax-table__td" style={{ fontWeight: 700 }}>₹{p.claim_amount}</td>

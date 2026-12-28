@@ -68,10 +68,10 @@ export const getCompanyId = (): string => {
   return String(candidate).trim();
 };
 
-const RAW_BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+const RAW_BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
-const BACKEND_BASE = /^https?:\/\//i.test(RAW_BACKEND_BASE) ? RAW_BACKEND_BASE : 'https://klkerp.com';
+const BACKEND_BASE = RAW_BACKEND_BASE;
 
 const R2_BASE = (
   (import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ||

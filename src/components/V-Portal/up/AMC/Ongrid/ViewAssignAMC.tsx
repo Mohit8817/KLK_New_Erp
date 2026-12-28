@@ -150,7 +150,7 @@ export function UP_AMC_Ongrid_ViewAssignAMC() {
           return (
             <DocThumb
               url={fileUrl}
-              alt={`Document #${r.id}`}
+              alt={`Document`}
               onPreview={ctx.openPreview}
               size={36}
             />
@@ -248,7 +248,7 @@ export function UP_AMC_Ongrid_ViewAssignAMC() {
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Assignment ID', value: `#${r.id}` },
+    { label: 'Assignment ID', value: `` },
     { label: 'Project', value: 'Ongrid Solar System' },
     { label: 'State', value: r.state ? String(r.state).toUpperCase() : 'UP' },
     { label: 'District', value: r.district || '—' },
@@ -295,7 +295,7 @@ export function UP_AMC_Ongrid_ViewAssignAMC() {
         columns={columns}
         searchFields={searchFields}
         detailEyebrow="Assigned Ongrid Site Details"
-        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Ongrid AMC Assignment #${r.id} (${r.district || 'UP'})`)}
+        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Ongrid AMC Assignment (${r.district || 'UP'})`)}
         detailFields={detailFields}
         exportName="up_ongrid_assigned_sites"
         exportTitle="UP Ongrid Solar Assigned AMC Sites"

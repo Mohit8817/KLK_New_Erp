@@ -360,7 +360,7 @@ export function UPKusumCVerifyDocument() {
         open={Boolean(actionSite)}
         onClose={() => setActionSite(null)}
         title="Verify Installation Document"
-        subtitle={actionSite ? `Applicant: ${actionSite.f_farmer_name || actionSite.farmer_name} (Site #${actionSite.id})` : ''}
+        subtitle={actionSite ? `Applicant: ${actionSite.f_farmer_name || actionSite.farmer_name} (Site)` : ''}
         maxWidth={480}
       >
         <form onSubmit={handleDocVerify} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

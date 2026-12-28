@@ -332,8 +332,8 @@ export default function UpRescoGenerateBill() {
   }, [resco?.panel_no]);
 
   const siteSubtitle = resco
-    ? `${resco.site_name || `Site #${siteId}`} — ${resco.district || DASH}, ${resco.state || 'up'}`
-    : `Site #${siteId}`;
+    ? `${resco.site_name || `Site`} — ${resco.district || DASH}, ${resco.state || 'up'}`
+    : `Site`;
 
   return (
     <div className="solar-erp-page">
@@ -767,7 +767,7 @@ export default function UpRescoGenerateBill() {
                   View Months Wise Bill Details
                 </h2>
                 <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
-                  {bills.length} bill(s) for {resco?.site_name || `Site #${siteId}`}
+                  {bills.length} bill(s) for {resco?.site_name || `Site`}
                 </p>
               </div>
               {siteId && (
@@ -804,7 +804,7 @@ export default function UpRescoGenerateBill() {
                       <td colSpan={11} style={{ padding: 0 }}>
                         <TableEmptyState
                           title="No Bills Yet"
-                          message={`0 bill(s) for ${resco?.site_name || `Site #${siteId}`}.`}
+                          message={`0 bill(s) for ${resco?.site_name || 'Site'}.`}
                         />
                       </td>
                     </tr>
@@ -817,7 +817,7 @@ export default function UpRescoGenerateBill() {
                         <tr key={b.id ?? idx}>
                           <td className="ax-table__td ax-num">{idx + 1}</td>
                           <td className="ax-table__td" style={{ fontWeight: 700, color: '#2559bf' }}>
-                            {b.bill_no || b.invoice_no || `Bill #${b.id}`}
+                            {b.bill_no || b.invoice_no || `Bill`}
                           </td>
                           <td className="ax-table__td">
                             {fmtDate(b.billing_from)} to {fmtDate(b.billing_to)}
@@ -866,7 +866,7 @@ export default function UpRescoGenerateBill() {
       <Modal
         open={siteModalOpen && Boolean(resco)}
         onClose={() => setSiteModalOpen(false)}
-        title={`Site Details — ${resco?.site_name || `Site #${siteId}`}`}
+        title={`Site Details — ${resco?.site_name || 'Site'}`}
         subtitle={`${resco?.district || DASH} · ${resco?.state || 'up'}`}
         maxWidth={760}
       >
@@ -887,7 +887,7 @@ export default function UpRescoGenerateBill() {
       <Modal
         open={Boolean(billReadingsModal)}
         onClose={() => setBillReadingsModal(null)}
-        title={`Inverter Readings — ${billReadingsModal?.bill_no || `Bill #${billReadingsModal?.id}`}`}
+        title={`Inverter Readings — ${billReadingsModal?.bill_no || 'Bill'}`}
         subtitle={`${fmtDate(billReadingsModal?.billing_from)} to ${fmtDate(billReadingsModal?.billing_to)}`}
         maxWidth={820}
       >

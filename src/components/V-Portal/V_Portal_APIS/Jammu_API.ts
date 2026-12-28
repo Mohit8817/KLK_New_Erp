@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../../services/authService';
  *  - VendorJammuSrtInstallation70mwController (/jammu/srt70mw/...)
  *  - VendorJammuInstalltionExpenseController (/jammu/installation-expenses...)
  */
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const API_PREFIX = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
 export const BASE_URL = API_PREFIX;
 export const ROOT_URL = API_PREFIX.replace(/\/api\/?$/, '');

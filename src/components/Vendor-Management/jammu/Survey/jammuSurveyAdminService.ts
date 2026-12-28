@@ -7,7 +7,7 @@ export { JAMMU_VENDOR_API };
    Base URL & Media URL Resolution (Strictly Jammu Survey)
    ═══════════════════════════════════════════════════════════════════════════════ */
 
-const RAW_BASE = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
 export const BASE_ROOT_URL = RAW_BASE.replace(/\/api\/?$/, '');
 export const BASE_API_URL = `${BASE_ROOT_URL}/api`;
 export const ADMIN_API_URL = `${BASE_ROOT_URL}/api/admin`;
@@ -73,8 +73,8 @@ export function getJammuSurveyMediaCandidates(
       `${base}/uploads/jammu/survey/resco/surveyassign/${filename}`,
       `${base}/uploads/jammu/survey/srt/surveyassign/${filename}`,
       `${base}/uploads/${filename}`,
-      `https://klkerp.com/${clean}`,
-      `https://klkerp.com/api/${clean}`,
+      `${BASE_ROOT_URL}/${clean}`,
+      `${BASE_API_URL}/${clean}`,
     ])
   );
 }

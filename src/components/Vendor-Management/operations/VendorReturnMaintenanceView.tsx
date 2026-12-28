@@ -815,7 +815,7 @@ export function VendorReturnMaintenanceView() {
                         <div style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{row.workorder}</div>
                       </td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.vendor_name || (row.vendor_id ? `Vendor #${row.vendor_id}` : '—')}</div>
+                        <div style={{ fontWeight: 600 }}>{row.vendor_name || (row.vendor_id ? 'Vendor' : '—')}</div>
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 240 }}>
                         <span style={{ fontWeight: 700, color: '#2563eb' }}>{row.product}</span>
@@ -912,7 +912,7 @@ export function VendorReturnMaintenanceView() {
         open={Boolean(selectedRmForView)}
         onClose={() => setSelectedRmForView(null)}
         title="Return & Maintenance Request Details"
-        subtitle={selectedRmForView ? `Request #${selectedRmForView.id} • ${selectedRmForView.vendor_name || ''}` : ''}
+        subtitle={selectedRmForView ? `${selectedRmForView.vendor_name || ''}` : ''}
         maxWidth={640}
         footer={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -965,7 +965,7 @@ export function VendorReturnMaintenanceView() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
               <div style={{ padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Request Summary</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{selectedRmForView.vendor_name || `Vendor #${selectedRmForView.vendor_id}`}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{selectedRmForView.vendor_name || 'Vendor'}</div>
                 <div style={{ fontSize: 13, color: '#2563eb', fontWeight: 700, marginTop: 2 }}>Status: {selectedRmForView.status}</div>
               </div>
 
@@ -975,7 +975,7 @@ export function VendorReturnMaintenanceView() {
                   Dispatch Date: {selectedRmForView.dispatch_date || 'Pending'}
                 </div>
                 <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                  Company: {selectedRmForView.company_id || '—'} {selectedRmForView.updated_by ? `• Updated By #${selectedRmForView.updated_by}` : ''}
+                  Company: {selectedRmForView.company_id || '—'} {selectedRmForView.updated_by ? `• Updated By` : ''}
                 </div>
               </div>
             </div>
@@ -989,7 +989,7 @@ export function VendorReturnMaintenanceView() {
                   {selectedRmForView.products.map((p, idx) => (
                     <div key={`${p.id}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: '#f8fafc', borderRadius: 6, fontSize: 13 }}>
                       <span style={{ fontWeight: 600, color: '#0f172a' }}>
-                        {p.product_name || p.name || `Product #${p.product_id ?? p.id}`}
+                        {p.product_name || p.name || `Product`}
                       </span>
                       <span style={{ fontWeight: 700, color: '#2563eb' }}>Qty: {p.quantity}</span>
                     </div>

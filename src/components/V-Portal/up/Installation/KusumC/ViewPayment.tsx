@@ -2180,7 +2180,7 @@ export function UP_Installation_KusumC_ViewPayment() {
       <Modal
         open={!!viewingPaymentClaim}
         onClose={() => setViewingPaymentClaim(null)}
-        title={viewingPaymentClaim ? `Payment Details — Claim #${viewingPaymentClaim.id}` : 'Payment Details'}
+        title={viewingPaymentClaim ? `Payment Details` : 'Payment Details'}
         subtitle="Detailed breakdown of disbursements, approval records, and balance"
         maxWidth={740}
       >

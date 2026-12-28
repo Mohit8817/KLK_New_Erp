@@ -156,12 +156,12 @@ export default function JKPreSurveyDetails() {
     <div className="ax-detail-page">
       <style>{RESPONSIVE_CSS}</style>
       <PageHead
-        title={data?.buildingName ? `Pre Survey · ${data.buildingName}` : `J&K Pre Survey #${id}`}
+        title={data?.buildingName ? `Pre Survey · ${data.buildingName}` : 'J&K Pre Survey'}
         subtitle="Building pre-survey details along with terrace, meter, and electricity bill photos."
         breadcrumb={[
           { label: 'DLE Portal', to: '/dle/dashboard' },
           { label: 'J&K SRT Pre Surveys', to: '/dle/jk/pre-survey/view' },
-          { label: `#${id}` },
+          { label: `` },
         ]}
         actions={
           <div className="ax-cluster">
@@ -226,7 +226,7 @@ export default function JKPreSurveyDetails() {
           <div className="ax-card" style={{ marginBottom: 'var(--ax-space-5)' }}>
             <div className="ax-card__header">
               <div className="ax-card__titles">
-                <h2 className="ax-card__title">{data.buildingName || `Pre Survey #${data.id}`}</h2>
+                <h2 className="ax-card__title">{data.buildingName || `Pre Survey`}</h2>
                 <p className="ax-card__subtitle">
                   {[data.department, data.district, data.region].filter(Boolean).join(' · ')}
                 </p>

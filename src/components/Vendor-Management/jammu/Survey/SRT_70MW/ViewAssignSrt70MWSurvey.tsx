@@ -117,8 +117,8 @@ export function ViewAssignSrt70MWSurvey() {
         if (Array.isArray(parsed)) {
           return parsed.map((item, i) =>
             typeof item === 'object' && item !== null
-              ? { id: item.id || i + 1, site_name: item.site_name || item.name || `Site #${item.id || i + 1}` }
-              : { id: Number(item) || i + 1, site_name: `Site #${item}` }
+              ? { id: item.id || i + 1, site_name: item.site_name || item.name || `Site` }
+              : { id: Number(item) || i + 1, site_name: `Site` }
           );
         }
       } catch {
@@ -301,7 +301,7 @@ export function ViewAssignSrt70MWSurvey() {
                 </tr>
               ) : (
                 pagedBatches.map((b, idx) => {
-                  const vendorName = b.vendors?.name || (b.vendor ? `Vendor #${b.vendor}` : DASH);
+                  const vendorName = b.vendors?.name || (b.vendor ? 'Vendor' : DASH);
                   const siteList = getBatchSites(b);
                   const siteCount = b.sitecount ?? siteList.length;
 
@@ -344,8 +344,8 @@ export function ViewAssignSrt70MWSurvey() {
                         {b.file ? (
                           <MediaFileThumbnail
                             url={b.file}
-                            title={`Batch #${b.id} Work Order`}
-                            onClick={(url, title) => setLightbox({ url, title: title || `Batch #${b.id} Work Order` })}
+                            title={`Batch Work Order`}
+                            onClick={(url, title) => setLightbox({ url, title: title || `Batch Work Order` })}
                           />
                         ) : (
                           <span style={{ color: '#94a3b8', fontSize: 12 }}>{DASH}</span>
@@ -400,7 +400,7 @@ export function ViewAssignSrt70MWSurvey() {
       {selectedBatch && (
         <Modal
           open={Boolean(selectedBatch)}
-          title={`Batch #${selectedBatch.id} Assigned Survey Sites (${getBatchSites(selectedBatch).length})`}
+          title={`Batch Assigned Survey Sites (${getBatchSites(selectedBatch).length})`}
           onClose={() => setSelectedBatch(null)}
           maxWidth={640}
         >
@@ -408,7 +408,7 @@ export function ViewAssignSrt70MWSurvey() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>
-                  Vendor: {selectedBatch.vendors?.name || `Vendor #${selectedBatch.vendor}`}
+                  Vendor: {selectedBatch.vendors?.name || 'Vendor'}
                 </div>
                 <div style={{ fontSize: 12, color: '#64748b' }}>
                   District: <b>{selectedBatch.district || 'Jammu'}</b> | State: <b>Jammu</b>
@@ -449,7 +449,7 @@ export function ViewAssignSrt70MWSurvey() {
                         </td>
                         <td>
                           <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>
-                            {site.site_name || `Site #${site.id}`}
+                            {site.site_name || `Site`}
                           </div>
                         </td>
                       </tr>

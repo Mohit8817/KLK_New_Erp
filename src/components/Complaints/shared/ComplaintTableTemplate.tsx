@@ -1809,7 +1809,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
         title={config.table.detailTitle || `${config.categoryLabel} Details`}
         subtitle={
           selectedForDetails
-            ? `ID: #${selectedForDetails.complaint_id || selectedForDetails.id || '—'} • District: ${selectedForDetails.district || '—'}`
+            ? `District: ${selectedForDetails.district || '—'}`
             : ''
         }
         maxWidth={860}
@@ -2027,7 +2027,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           title={config.table.closeModal.title || `Close ${config.categoryLabel}`}
           subtitle={
             selectedForClose
-              ? `ID: #${selectedForClose.complaint_id || selectedForClose.id || '—'} • District: ${selectedForClose.district || '—'}`
+              ? `District: ${selectedForClose.district || '—'}`
               : ''
           }
           maxWidth={880}
@@ -2298,7 +2298,7 @@ export function ComplaintTableTemplate({ config, mode = 'view' }: ComplaintTable
           title={config.table.actionModal.title}
           subtitle={
             selectedForAction
-              ? `ID: #${selectedForAction.complaint_id || selectedForAction.id || '—'} • District: ${selectedForAction.district || '—'}`
+              ? `District: ${selectedForAction.district || '—'}`
               : ''
           }
           maxWidth={520}

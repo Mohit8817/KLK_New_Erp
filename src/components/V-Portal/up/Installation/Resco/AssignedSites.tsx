@@ -679,7 +679,7 @@ function getDeadlineDate(item: UpRescoAssignSiteItem | null | undefined): string
 
 function getVendorLabel(item: UpRescoAssignSiteItem | null | undefined): string {
   if (!item) return DASH;
-  return item.vendors?.name || item.vendor || `Vendor #${item.vendor_id || item.id}`;
+  return item.vendors?.name || item.vendor || 'Vendor';
 }
 
 function getSitesSummaryText(item: UpRescoAssignSiteItem): string {
@@ -781,14 +781,14 @@ export function UP_Installation_Resco_AssignedSites() {
     try {
       const res = await upInstallationService.acceptRescoAssignment(id);
       if (res?.status) {
-        setAcceptSuccessMsg(res.message || `Site allocation #${id} accepted successfully! Ready for installation.`);
+        setAcceptSuccessMsg(res.message || `Site allocation accepted successfully! Ready for installation.`);
         setRecords((prev) => prev.map((b) => (b.id === id ? { ...b, status: 2 } : b)));
         if (activeItem && activeItem.id === id) {
           setActiveItem((prev) => (prev ? { ...prev, status: 2 } : prev));
         }
         return true;
       } else {
-        setAcceptErrorMsg(res?.message || `Failed to accept site allocation #${id}.`);
+        setAcceptErrorMsg(res?.message || `Failed to accept site allocation.`);
         return false;
       }
     } catch (err: any) {
@@ -1381,7 +1381,7 @@ export function UP_Installation_Resco_AssignedSites() {
       <Modal
         open={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
-        title={activeItem ? `Assignment Details · #${activeItem.id}` : 'Assignment Details'}
+        title={activeItem ? `Assignment Details` : 'Assignment Details'}
         subtitle="Individual rooftop solar site allocation and assignment configuration details"
         maxWidth={1100}
         footer={

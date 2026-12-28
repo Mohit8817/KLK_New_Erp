@@ -926,3 +926,304 @@ ul.ax-pagination__pages,
     align-items: center !important;
   }
 }
+
+/* ── 10. DESKTOP / LAPTOP PAGE HEAD: TITLE & BUTTONS ALWAYS ONE LINE ────── */
+@media (min-width: 1024px) {
+  .ax-page-head__row {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+  }
+  .ax-page-head__row > div:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .ax-page-head__actions {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 65% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    padding-bottom: 0 !important;
+  }
+  .ax-page-head__actions > div,
+  .ax-page-head__actions .ax-cluster {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .ax-page-head__actions .ax-btn,
+  .ax-page-head__actions a.ax-btn,
+  .ax-page-head__actions .ax-badge {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding-inline: 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+}
+
+/* ── 11. 14-INCH LAPTOP BALANCED RESPONSIVE SCALE (1024px–1536px at 100%) ── */
+/* Tames oversized desktop headings & 6-col KPI cards without feeling tiny  */
+@media (min-width: 1024px) and (max-width: 1536px) {
+  :root {
+    --ax-sidebar-w: 244px;
+    --ax-header-h: 58px;
+    --ax-space-6: 20px;
+
+    --ax-text-4xl: 40px;
+    --ax-leading-4xl: 46px;
+    --ax-text-3xl: 32px;
+    --ax-leading-3xl: 38px;
+    --ax-text-2xl: 24px;
+    --ax-leading-2xl: 31px;
+    --ax-text-xl: 20px;
+    --ax-leading-xl: 27px;
+    --ax-text-lg: 17px;
+    --ax-leading-lg: 24px;
+    --ax-text-md: 15px;
+    --ax-leading-md: 22px;
+    --ax-text-base: 14px;
+    --ax-leading-base: 21px;
+    --ax-text-sm: 12.5px;
+    --ax-leading-sm: 18px;
+    --ax-text-xs: 11.5px;
+    --ax-leading-xs: 16px;
+    --ax-text-2xs: 10.5px;
+    --ax-leading-2xs: 15px;
+    --ax-num-kpi: 26px;
+    --ax-leading-kpi: 30px;
+  }
+
+  .ax-main > :not(.ax-footer) {
+    padding-inline: 20px !important;
+    padding-block: 16px !important;
+  }
+
+  /* PageHead */
+  .ax-page-head {
+    margin-block-end: 16px !important;
+  }
+  .ax-page-head__title {
+    font-size: 1.45rem !important;
+    line-height: 1.25 !important;
+  }
+  .ax-page-head__subtitle {
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+  }
+  .ax-breadcrumb__list {
+    font-size: 12px !important;
+  }
+
+  /* Welcome / Hero Banner (single padding on __body, never double on .ax-welcome) */
+  .ax-welcome {
+    padding: 0 !important;
+  }
+  .ax-welcome__body {
+    padding: 18px 22px !important;
+    gap: 18px !important;
+  }
+  .ax-welcome__eyebrow {
+    font-size: 11px !important;
+  }
+  .ax-welcome__title,
+  .ax-welcome .ax-card__title {
+    font-size: 1.45rem !important;
+    line-height: 1.24 !important;
+  }
+  .ax-welcome__lede {
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    max-width: 64ch !important;
+  }
+  .ax-welcome__stats {
+    gap: 22px !important;
+  }
+  .ax-welcome__stat dd {
+    font-size: 1.45rem !important;
+    line-height: 1.18 !important;
+  }
+  .ax-welcome__stat dt {
+    font-size: 12px !important;
+  }
+  .ax-welcome__stat small {
+    font-size: 11px !important;
+  }
+
+  /* Dashboard Grid & KPI Cards — switch cramped 6-up to crisp 4-up */
+  .ax-dash-grid {
+    gap: 14px !important;
+  }
+  .ax-dash-grid > .ax-col--2 {
+    grid-column: span 3;
+  }
+  .ax-dash-grid > .ax-col--2 > div:only-child,
+  .ax-dash-grid > .ax-col--3 > div:only-child {
+    padding: 14px 16px !important;
+    gap: 8px !important;
+  }
+  .ax-dash-grid > .ax-col--2 span[style*="text-overflow"],
+  .ax-dash-grid > .ax-col--3 span[style*="text-overflow"] {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+  }
+  .ax-dash-grid > .ax-col--2 div[style*="font-size: 1.35rem"],
+  .ax-dash-grid > .ax-col--3 div[style*="font-size: 1.35rem"],
+  .ax-kpi__value,
+  .ax-card__kpi-val {
+    font-size: 1.3rem !important;
+    line-height: 1.18 !important;
+  }
+  .ax-kpi__label {
+    font-size: 12px !important;
+  }
+  .ax-dash-grid > .ax-col--2 div[style*="font-size: 11px"],
+  .ax-dash-grid > .ax-col--3 div[style*="font-size: 11px"] {
+    font-size: 11.5px !important;
+  }
+  .solar-erp-page .asw-cards-row,
+  .asw-cards-row {
+    gap: 14px !important;
+  }
+
+  /* Card Headers, Titles & Subtitles — clean vertical breathing room */
+  .ax-card__header {
+    padding: 16px 20px !important;
+    gap: 12px 16px !important;
+    flex-wrap: wrap !important;
+  }
+  /* Keep stacked/column form card headers left-aligned across all forms */
+  form .ax-card__header,
+  .up-single-card-form .ax-card__header,
+  .swp-inst-form .ax-card__header,
+  .ax-card__header:has(.up-section-pills),
+  .ax-card__header:has(.swp-section-pills) {
+    align-items: stretch !important;
+    text-align: left !important;
+  }
+  .ax-card__titles {
+    flex: 1 1 240px !important;
+    min-width: 220px !important;
+  }
+  .ax-card__eyebrow {
+    font-size: 10.5px !important;
+    letter-spacing: 0.05em !important;
+    margin-bottom: 2px !important;
+  }
+  .ax-card__title {
+    font-size: 1.0625rem !important;
+    line-height: 1.32 !important;
+    margin-bottom: 2px !important;
+  }
+  .ax-card__subtitle {
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
+  }
+  .ax-card__body {
+    padding: 18px 20px !important;
+  }
+  .ax-card__footer {
+    padding: 12px 18px !important;
+  }
+
+  /* Toolbar Actions, Inputs, Selects, Search & Placeholders */
+  .ax-card__actions {
+    flex: 0 1 auto !important;
+    max-width: 100% !important;
+  }
+  .ax-card__actions .ax-cluster {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+  }
+  .ax-card__actions .ax-search,
+  .ax-card__actions [class*="search"] {
+    min-width: 205px !important;
+    max-width: 265px !important;
+  }
+  :where(
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+    select,
+    textarea
+  )::placeholder {
+    font-size: 12px !important;
+  }
+  .ax-input,
+  .ax-select,
+  .ax-form-input {
+    font-size: 13px !important;
+  }
+  .ax-input--sm,
+  .ax-select--sm,
+  .ax-card__actions select,
+  .ax-card__actions input {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 12.5px !important;
+  }
+  .ax-btn,
+  .ax-export-toolbar__button {
+    font-size: 12.5px !important;
+  }
+  .ax-btn--sm,
+  .ax-export-toolbar__button {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding-inline: 11px !important;
+  }
+
+  /* Floating Form Controls */
+  .ax-float__input {
+    height: 44px !important;
+    font-size: 13px !important;
+    padding: 12px 14px 4px 14px !important;
+  }
+  .ax-float__label {
+    font-size: 12.5px !important;
+  }
+  .ax-float__input:focus + .ax-float__label,
+  .ax-float__input:not(:placeholder-shown) + .ax-float__label,
+  .ax-float--select .ax-float__label,
+  .ax-float--file .ax-float__label,
+  .ax-float__label.floating,
+  .ax-float__label.has-val {
+    font-size: 11px !important;
+  }
+
+  /* Tables & Badges */
+  .ax-table__th {
+    font-size: 11.5px !important;
+    padding: 10px 12px !important;
+  }
+  .ax-table__td {
+    font-size: 12.5px !important;
+    padding: 9px 12px !important;
+  }
+  .ax-badge {
+    font-size: 11px !important;
+    padding: 2px 8px !important;
+  }
+
+  /* Sidebar items */
+  .vp-sb__item-link,
+  .vp-sb__item-btn,
+  .vp-sb__leaf-link,
+  .ax-nav__item {
+    font-size: 13px !important;
+  }
+}
+
+/* Slightly tighter 12–13" laptops (1024px–1240px) */
+@media (min-width: 1024px) and (max-width: 1240px) {
+  .ax-dash-grid > .ax-col--2,
+  .ax-dash-grid > .ax-col--3 {
+    grid-column: span 4;
+  }
+}

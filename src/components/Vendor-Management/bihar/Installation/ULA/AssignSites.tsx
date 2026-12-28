@@ -488,7 +488,7 @@ export function BiharULAInstallationAssignSites() {
           setVendorList(
             rawVendors.map((v: any) => ({
               id: v.id ?? v.vendor_id,
-              name: v.name || v.vendor_name || v.firm_name || `Vendor #${v.id ?? v.vendor_id}`,
+              name: v.name || v.vendor_name || v.firm_name || 'Vendor',
             }))
           );
         }
@@ -862,7 +862,7 @@ const handleSubmit = async (e: FormEvent) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--ax-text-strong, #0f172a)' }}>
-                {isEditMode ? `Edit Assigned Installation #${editId}` : 'Assign Bihar ULA Installation'}
+                {isEditMode ? `Edit Assigned Installation` : 'Assign Bihar ULA Installation'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: '#ef4444', margin: '4px 0 0' }}>
                 The field labels marked with * are required input fields.

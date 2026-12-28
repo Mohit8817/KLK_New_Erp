@@ -113,10 +113,10 @@ export function UPKusumCViewAssignInstallation() {
     setSuccessMsg('');
     try {
       const res = await upKusumCAdminService.approveAssign(id);
-      setSuccessMsg(res.message || `Assignment #${id} approved successfully!`);
+      setSuccessMsg(res.message || `Assignment approved successfully!`);
       setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
     } catch (err: any) {
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+      setErrorMsg(err?.message || `Failed to approve assignment.`);
     } finally {
       setApprovingId(null);
     }
@@ -214,7 +214,7 @@ export function UPKusumCViewAssignInstallation() {
   const exportCols = useMemo<ExportColumn<UpKusumCAssignRecord>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpKusumCAssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || `Vendor #${r.vendor}` },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || 'Vendor' },
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date || r.created_at) },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
       { header: 'District', accessor: (r) => r.district || DASH },
@@ -375,7 +375,7 @@ export function UPKusumCViewAssignInstallation() {
               ) : (
                 pagination.paged.map((row, idx) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendor_name || row.vendors?.name || `Vendor #${row.vendor}`;
+                  const vendorName = row.vendor_name || row.vendors?.name || 'Vendor';
                   const sites = getSiteList(row);
                   const count = row.site_count || sites.length;
                   const fileUrl = row.file ? resolveUpMediaUrl(row.file, 'kusumc') : '';
@@ -586,7 +586,7 @@ export function UPKusumCViewAssignInstallation() {
         open={Boolean(selectedAssign)}
         onClose={() => setSelectedAssign(null)}
         title={`Assigned Farmers: ${selectedAssign?.vendor_name || selectedAssign?.vendors?.name || ''}`}
-        subtitle={`Batch #${selectedAssign?.id} • District: ${selectedAssign?.district} • Volume: ${selectedAssign?.volume ?? DASH}`}
+        subtitle={`District: ${selectedAssign?.district} • Volume: ${selectedAssign?.volume ?? DASH}`}
         maxWidth={880}
         footer={
           <button type="button" className="ax-btn ax-btn--primary" onClick={() => setSelectedAssign(null)}>

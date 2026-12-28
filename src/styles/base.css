@@ -90,7 +90,7 @@ svg {
 }
 img,
 video {
-  block-size: auto; /* RESPONSIVE+ keep aspect ratio when max-width kicks in */
+  /* block-size: auto; */ /* RESPONSIVE+ disabled so fixed-size avatars/images don't stretch vertically */
 }
 svg:not([fill]) {
   fill: none;

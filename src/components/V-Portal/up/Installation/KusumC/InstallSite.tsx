@@ -442,10 +442,10 @@ export function UP_Installation_KusumC_InstallSite() {
       }`,
     }));
     if (selectedSiteId && !opts.some((o) => o.value === selectedSiteId)) {
-      const fName = siteDetails?.f_farmer_name || `Site #${selectedSiteId}`;
+      const fName = siteDetails?.f_farmer_name || `Site`;
       opts.unshift({
         value: selectedSiteId,
-        label: `${fName} (Site #${selectedSiteId})${isEdit ? ' [Editing]' : ''}`,
+        label: `${fName} (Site)${isEdit ? ' [Editing]' : ''}`,
       });
     }
     return opts;
@@ -512,7 +512,7 @@ export function UP_Installation_KusumC_InstallSite() {
             <div>
 
               <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
-                {isEdit ? `Update Installed Site #${selectedSiteId || editId}` : 'UP Kusum-C Site Installation'}
+                {isEdit ? `Update Installed Site` : 'UP Kusum-C Site Installation'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 The field labels marked with <span style={{ color: 'var(--ax-danger-500)', fontWeight: 700 }}>*</span> are required input fields.
@@ -762,7 +762,7 @@ export function UP_Installation_KusumC_InstallSite() {
         {/* Sticky Action Footer (outside the card, same as Kashmir) */}
         <div className="up-form-sticky-bar">
           <span className={`ax-badge ax-badge--soft ${isEdit ? 'ax-badge--warning' : 'ax-badge--primary'} ax-badge--pill`}>
-            {isEdit ? `Update Mode · Site #${selectedSiteId}` : 'New Installation'}
+            {isEdit ? 'Update Mode' : 'New Installation'}
           </span>
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)' }}>
             <button type="button" className="ax-btn ax-btn--secondary" onClick={() => navigate('/v/up/view-kusum-c-install-site')} disabled={submitting}>

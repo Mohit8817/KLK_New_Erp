@@ -80,10 +80,10 @@ export function UPSSL18WViewAssignInstallation() {
     setSuccessMsg('');
     try {
       const res = await upSsl18wAdminService.approveAssign(id);
-      setSuccessMsg(res.message || `Assigned installation #${id} approved successfully.`);
+      setSuccessMsg(res.message || `Assigned installation approved successfully.`);
       setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
     } catch (err: any) {
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+      setErrorMsg(err?.message || `Failed to approve assignment.`);
     } finally {
       setApprovingId(null);
     }
@@ -118,7 +118,7 @@ export function UPSSL18WViewAssignInstallation() {
   const exportCols = useMemo<ExportColumn<UpSsl18wAssignRecord>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpSsl18wAssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || `Vendor #${r.vendor}` },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || 'Vendor' },
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date || r.created_at) },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
       { header: 'District', accessor: (r) => r.district || DASH },
@@ -267,7 +267,7 @@ export function UPSSL18WViewAssignInstallation() {
               ) : (
                 pagination.paged.map((row, idx) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendor_name || row.vendors?.name || `Vendor #${row.vendor}`;
+                  const vendorName = row.vendor_name || row.vendors?.name || 'Vendor';
                   const panchayats = parseStringArray(row.village);
                   const previewPanchayats =
                     panchayats.slice(0, 2).join(', ') + (panchayats.length > 2 ? ` +${panchayats.length - 2} more` : '');
@@ -401,7 +401,7 @@ export function UPSSL18WViewAssignInstallation() {
       <Modal
         open={Boolean(detailRow)}
         onClose={() => setDetailRow(null)}
-        title={`SSL-18W Assignment #${detailRow?.id}`}
+        title={`SSL-18W Assignment`}
         subtitle={detailRow ? `${detailRow.district} · ${detailRow.block} · ${fmtNum(detailRow.site_count)} Lights` : ''}
         maxWidth={640}
         footer={
@@ -413,7 +413,7 @@ export function UPSSL18WViewAssignInstallation() {
         {detailRow && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 13 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
-              <div><span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span><b>{detailRow.vendor_name || detailRow.vendors?.name || `Vendor #${detailRow.vendor}`}</b></div>
+              <div><span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span><b>{detailRow.vendor_name || detailRow.vendors?.name || 'Vendor'}</b></div>
               <div><span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Assign Date</span><b>{fmtDate(detailRow.assign_date || detailRow.created_at)}</b></div>
               <div><span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Deadline</span><b>{fmtDate(detailRow.deadline_date)}</b></div>
             </div>

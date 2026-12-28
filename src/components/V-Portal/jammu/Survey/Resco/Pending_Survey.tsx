@@ -905,7 +905,7 @@ export function Pending_Survey() {
 
       {/* ── Page Head ── */}
       <PageHead
-        title={isUpdateMode ? 'Update Jammu RESCO Survey' : 'Conduct Jammu RESCO Survey'}
+        title={isUpdateMode ? 'Update Jammu RESCO Survey' : 'Add Jammu RESCO Survey'}
         subtitle="Capture rooftop feasibility details, electrical specifications, access parameters, and upload site photos"
         breadcrumbs={[
           { label: 'Home', href: '/v-dashboard' },
@@ -940,7 +940,7 @@ export function Pending_Survey() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="ax-card__title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
-                {isUpdateMode ? `Editing Survey #${queryEditId}` : 'JK RESCO Rooftop Solar Feasibility Survey'}
+                {isUpdateMode ? `Editing Survey` : 'JK RESCO Rooftop Solar Feasibility Survey'}
               </h2>
               <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
                 Complete all required field measurements, electrical audit data, and GPS photographic verification.

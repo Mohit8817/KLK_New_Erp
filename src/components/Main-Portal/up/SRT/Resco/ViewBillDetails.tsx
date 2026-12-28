@@ -170,7 +170,7 @@ export default function UpRescoViewBillDetails() {
   const exportCols = useMemo<ExportColumn<MainPortalRecord>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: MainPortalRecord, i?: number) => String((i ?? 0) + 1)) as any },
-      { header: 'Bill / Invoice No.', accessor: (b) => b.bill_no || b.invoice_no || `Bill #${b.id}` },
+      { header: 'Bill / Invoice No.', accessor: (b) => b.bill_no || b.invoice_no || `Bill` },
       { header: 'Billing From', accessor: (b) => fmtDate(b.billing_from) },
       { header: 'Billing To', accessor: (b) => fmtDate(b.billing_to) },
       { header: 'Bill Date', accessor: (b) => fmtDate(b.bill_date) },
@@ -246,8 +246,8 @@ export default function UpRescoViewBillDetails() {
   }, [resco?.loger_no]);
 
   const subtitle = resco
-    ? `${resco.site_name || `Site #${siteId}`} — ${resco.district || DASH}, ${resco.state || 'up'}`
-    : `Site #${siteId}`;
+    ? `${resco.site_name || `Site`} — ${resco.district || DASH}, ${resco.state || 'up'}`
+    : `Site`;
 
   return (
     <div className="solar-erp-page">
@@ -404,7 +404,7 @@ export default function UpRescoViewBillDetails() {
           <div className="ax-card__titles">
             <h2 className="ax-card__title">View Months Wise Bill Details</h2>
             <p className="ax-card__subtitle">
-              Showing {filteredBills.length} of {bills.length} bill(s) for {resco?.site_name || `Site #${siteId}`}
+              Showing {filteredBills.length} of {bills.length} bill(s) for {resco?.site_name || `Site`}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -462,7 +462,7 @@ export default function UpRescoViewBillDetails() {
                   <td colSpan={16} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No Bills Found"
-                      message={search ? 'No bills match your search query.' : `0 bill(s) found for ${resco?.site_name || `Site #${siteId}`}.`}
+                      message={search ? 'No bills match your search query.' : `0 bill(s) found for ${resco?.site_name || 'Site'}.`}
                       onClear={search ? () => setSearch('') : undefined}
                     />
                   </td>
@@ -484,7 +484,7 @@ export default function UpRescoViewBillDetails() {
                         {srNo}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#2559bf' }}>
-                        {b.bill_no || b.invoice_no || `Bill #${b.id}`}
+                        {b.bill_no || b.invoice_no || `Bill`}
                       </td>
                       <td className="ax-table__td">
                         {fmtDate(b.billing_from)} to {fmtDate(b.billing_to)}
@@ -564,7 +564,7 @@ export default function UpRescoViewBillDetails() {
       <Modal
         open={Boolean(readingsModalBill)}
         onClose={() => setReadingsModalBill(null)}
-        title={`Inverter Readings — ${readingsModalBill?.bill_no || `Bill #${readingsModalBill?.id}`}`}
+        title={`Inverter Readings — ${readingsModalBill?.bill_no || 'Bill'}`}
         subtitle={`${fmtDate(readingsModalBill?.billing_from)} to ${fmtDate(readingsModalBill?.billing_to)}`}
         maxWidth={820}
       >
@@ -619,7 +619,7 @@ export default function UpRescoViewBillDetails() {
       <Modal
         open={Boolean(paymentBill)}
         onClose={() => setPaymentBill(null)}
-        title={`Record Bill Payment — ${paymentBill?.bill_no || `Bill #${paymentBill?.id}`}`}
+        title={`Record Bill Payment — ${paymentBill?.bill_no || 'Bill'}`}
         subtitle={`Approved Bill · Total ${fmtCurrency(paymentBill?.bill_amount)}`}
         maxWidth={500}
       >

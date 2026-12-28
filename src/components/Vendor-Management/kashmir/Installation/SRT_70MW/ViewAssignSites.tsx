@@ -394,7 +394,7 @@ const parseSiteItems = (row?: AssignRecord | null): ParsedSiteItem[] => {
   if (Array.isArray(row.sites) && row.sites.length > 0) {
     return row.sites.map((s: any, idx: number) => ({
       id: s.id ?? idx + 1,
-      name: s.site_name || s.name || s.farmer_name || `Site #${s.id || idx + 1}`,
+      name: s.site_name || s.name || s.farmer_name || `Site`,
       deadline: fmtDate(s.deadline || s.deadline_date || row.deadline_date),
       district: s.district || row.district || '—',
     }));
@@ -402,7 +402,7 @@ const parseSiteItems = (row?: AssignRecord | null): ParsedSiteItem[] => {
   if (Array.isArray(row.site_details) && row.site_details.length > 0) {
     return row.site_details.map((s: any, idx: number) => ({
       id: s.id ?? idx + 1,
-      name: s.site_name || s.name || s.farmer_name || `Site #${s.id || idx + 1}`,
+      name: s.site_name || s.name || s.farmer_name || `Site`,
       deadline: fmtDate(s.deadline || s.deadline_date || row.deadline_date),
       district: s.district || row.district || '—',
     }));
@@ -427,7 +427,7 @@ const parseSiteItems = (row?: AssignRecord | null): ParsedSiteItem[] => {
       if (typeof s === 'object' && s !== null) {
         return {
           id: s.id || idx + 1,
-          name: s.site_name || s.name || `Site #${idx + 1}`,
+          name: s.site_name || s.name || `Site`,
           deadline: fmtDate(s.deadline || row.deadline_date),
           district: s.district || row.district || '—',
         };
@@ -477,7 +477,7 @@ const siteCountOf = (r: AssignRecord): number => {
 };
 
 const vendorOf = (r: AssignRecord): string => {
-  return r.vendors?.name || r.vendor_name || (r.vendor ? `Vendor #${r.vendor}` : '—');
+  return r.vendors?.name || r.vendor_name || (r.vendor ? 'Vendor' : '—');
 };
 
 /* ── In-Row Media File Thumbnail Component ── */
@@ -616,11 +616,11 @@ export function ViewAssignSites() {
     setSuccessMsg('');
     try {
       const res = await kashmirAdminService.approveAssign(id);
-      setSuccessMsg(res?.message || `Assignment #${id} approved successfully!`);
+      setSuccessMsg(res?.message || `Assignment approved successfully!`);
       setAssigns((prev) => prev.map((a) => (a.id === id ? { ...a, status: 1 } : a)));
     } catch (err: any) {
-      console.error(`Approval failed for #${id}:`, err);
-      setErrorMsg(err?.message || `Failed to approve assignment #${id}.`);
+      console.error(`Approval failed for:`, err);
+      setErrorMsg(err?.message || `Failed to approve assignment.`);
     } finally {
       setApprovingId(null);
     }
@@ -1270,7 +1270,7 @@ export function ViewAssignSites() {
         open={Boolean(selectedAssignForSites)}
         onClose={() => setSelectedAssignForSites(null)}
         title={`Assigned Sites: ${vendorOf(selectedAssignForSites || ({} as any))}`}
-        subtitle={`Batch ID #${selectedAssignForSites?.id} • District: ${selectedAssignForSites?.district || '—'} • Total: ${siteCountOf(selectedAssignForSites || ({} as any))} Site(s)`}
+        subtitle={`District: ${selectedAssignForSites?.district || '—'} • Total: ${siteCountOf(selectedAssignForSites || ({} as any))} Site(s)`}
         maxWidth={780}
         footer={
           <button

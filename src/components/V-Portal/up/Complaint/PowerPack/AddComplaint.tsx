@@ -484,7 +484,7 @@ export function UPComplaintPPAdd() {
       viewLink="/v/complaint/up/powerpack-view-complaint"
       viewLabel="View Complaints"
       eyebrow="Solar Power Pack"
-      formTitle={isEdit ? `Edit UP Power Pack Complaint${complaintCode ? ` #${complaintCode}` : ''}` : 'Add UP Power Pack Complaints'}
+      formTitle={isEdit ? `Edit UP Power Pack Complaint` : 'Add UP Power Pack Complaints'}
       formSubtitle={isEdit ? 'Update complaint details and save changes.' : 'Select the rural micro-grid beneficiary, verify solar power pack details, and submit the service request across 3 dedicated sections.'}
       sections={SECTIONS}
       onSubmit={handleSubmit}

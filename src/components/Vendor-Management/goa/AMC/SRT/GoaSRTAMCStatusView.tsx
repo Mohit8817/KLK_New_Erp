@@ -786,9 +786,9 @@ export function GoaSRTAMCStatusView() {
 
         <KpiCard
           tone="cyan"
-          label="Selected Territory"
-          value={activeDistrict || 'All Districts'}
-          sub={activeDistrict ? 'Single district filter active' : `${districtOptions.length} districts recorded`}
+          label="Districts Covered"
+          value={loading ? '…' : districtOptions.length.toLocaleString('en-IN')}
+          sub={activeDistrict ? `Filtered: ${activeDistrict}` : `${districtOptions.length} total districts`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
@@ -1050,41 +1050,6 @@ export function GoaSRTAMCStatusView() {
                       </td>
                       <td className="ax-table__td">
                         <VerifyBadge value={vStatus} raw={row.amcverify_status ?? row.verify_status} />
-                      </td>
-
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {isVerifyApproved ? (
-                          <span
-                            className="ax-badge ax-badge--soft"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '5px 11px',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              color: 'var(--ax-text-muted, #64748b)',
-                              background: 'var(--ax-surface-subtle, #f1f5f9)',
-                              border: '1px solid var(--ax-border, #cbd5e1)',
-                              borderRadius: 6,
-                              cursor: 'not-allowed',
-                              userSelect: 'none',
-                            }}
-                            title="AMC Verified & Approved. Actions are locked."
-                          >
-                            {I_LOCKED}
-                            <span>Locked</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--sm"
-                            style={{ padding: '4px 10px', fontSize: '12px' }}
-                            onClick={() => navigate(`/vendor-management/goa/srt/amc/verify?site_id=${siteId}`)}
-                          >
-                            Audit
-                          </button>
-                        )}
                       </td>
                     </tr>
                   );

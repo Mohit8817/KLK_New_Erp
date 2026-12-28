@@ -507,7 +507,7 @@ export function CommonTaskAssignByMe({ state, stateLabel }: NotificationTaskProp
                           <MediaFileThumbnail
                             url={docUrl ? resolveMainPortalMediaUrl(docUrl) || null : null}
                             alt="Claim Document"
-                            onClick={(url, title) => setLightbox({ url, title: title || `Claim #${c.id}` })}
+                            onClick={(url, title) => setLightbox({ url, title: title || 'Claim' })}
                           />
                         </td>
                         <td className="ax-table__td">
@@ -703,7 +703,7 @@ export function CommonTaskAssignByMe({ state, stateLabel }: NotificationTaskProp
           setClaimModal(null);
           setModalError('');
         }}
-        title={`Claim Decision #${claimModal?.id || ''}`}
+        title="Claim Decision"
         subtitle={`Amount: ₹${claimModal?.claim_amount || 0}`}
         footer={
           <>

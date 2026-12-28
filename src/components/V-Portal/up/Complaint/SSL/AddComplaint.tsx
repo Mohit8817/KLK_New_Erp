@@ -460,7 +460,7 @@ useEffect(() => {
       ]}
       viewLink="/v/complaint/up/ssl-view-complaint"
       eyebrow="Solar Street Light (SSL)"
-      formTitle={isEdit ? `Edit UP SSL Complaint${complaintCode ? ` #${complaintCode}` : ''}` : 'Add UP SSL Complaint'}
+      formTitle={isEdit ? `Edit UP SSL Complaint` : 'Add UP SSL Complaint'}
       formSubtitle={isEdit ? 'Update complaint details and save changes.' : 'Enter location, luminary details, and issue description across 3 sections.'}
       sections={SECTIONS}
       onSubmit={handleSubmit}

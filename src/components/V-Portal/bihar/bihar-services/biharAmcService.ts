@@ -2,7 +2,7 @@ import { authService, API_BASE_URL } from '../../../../services/authService';
 import { BIHAR_AMC_API } from '../../V_Portal_APIS/Bihar_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
-const BASE_URL = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
 const ROOT_URL = BASE_URL.replace(/\/api\/?$/, '');
 
 const R2_BASE = (

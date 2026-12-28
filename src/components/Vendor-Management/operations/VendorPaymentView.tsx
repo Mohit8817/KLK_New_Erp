@@ -1043,7 +1043,7 @@ export function VendorPaymentView() {
         open={formOpen}
         onClose={() => !formSaving && setFormOpen(false)}
         title={formMode === 'edit' ? 'Edit Payment' : 'Add Payment'}
-        subtitle={formMode === 'edit' ? `Voucher #${paymentForm.id}` : 'Store a new vendor payment record'}
+        subtitle={formMode === 'edit' ? `Voucher` : 'Store a new vendor payment record'}
         maxWidth={680}
         footer={
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>

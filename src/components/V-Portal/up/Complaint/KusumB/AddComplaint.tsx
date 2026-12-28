@@ -523,7 +523,7 @@ export function UPComplaintKBAdd() {
       ]}
       viewLink="/v/complaint/up/kusumb-view-complaint"
       eyebrow="Kusum Component-B"
-      formTitle={isEdit ? `Edit UP Kusum B Complaint${complaintCode ? ` #${complaintCode}` : ''}` : 'Add UP Kusum B Complaint'}
+      formTitle={isEdit ? `Edit UP Kusum B Complaint` : 'Add UP Kusum B Complaint'}
       formSubtitle={isEdit ? 'Update complaint details and save changes.' : 'Enter complaint information, select beneficiary farmer, and submit pump repair ticket across 4 dedicated sections.'}
       sections={SECTIONS}
       onSubmit={handleSubmit}

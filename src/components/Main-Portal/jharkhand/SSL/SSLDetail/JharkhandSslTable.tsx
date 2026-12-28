@@ -471,7 +471,7 @@ export function JharkhandSslTable({ mode }: { mode: 'view' | 'filter' }) {
         row={viewRow}
         loading={viewLoading}
         title="Jharkhand SSL — Record Details"
-        subtitle={viewRow?.id ? `SSL Record #${viewRow.id}` : ''}
+        subtitle={viewRow?.id ? `SSL Record` : ''}
         onClose={() => setViewRow(null)}
         onPreviewImage={(url, t) => setLightbox({ url, title: t })}
       />

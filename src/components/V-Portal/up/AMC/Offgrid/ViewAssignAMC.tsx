@@ -150,7 +150,7 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
           return (
             <DocThumb
               url={fileUrl}
-              alt={`Document #${r.id}`}
+              alt={`Document`}
               onPreview={ctx.openPreview}
               size={36}
             />
@@ -248,7 +248,7 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
   ];
 
   const detailFields = (r: any): DetailField[] => [
-    { label: 'Assignment ID', value: `#${r.id}` },
+    { label: 'Assignment ID', value: `` },
     { label: 'Project', value: 'Standalone Offgrid Solar System' },
     { label: 'State', value: r.state ? String(r.state).toUpperCase() : 'UP' },
     { label: 'District', value: r.district || '—' },
@@ -295,7 +295,7 @@ export function UP_AMC_Offgrid_ViewAssignAMC() {
         columns={columns}
         searchFields={searchFields}
         detailEyebrow="Assigned Offgrid Site Details"
-        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Offgrid AMC Assignment #${r.id} (${r.district || 'UP'})`)}
+        detailTitle={(r: any) => (getApplicantNames(r) !== '—' ? getApplicantNames(r) : `Offgrid AMC Assignment (${r.district || 'UP'})`)}
         detailFields={detailFields}
         exportName="up_offgrid_assigned_sites"
         exportTitle="UP Offgrid Solar Assigned AMC Sites"

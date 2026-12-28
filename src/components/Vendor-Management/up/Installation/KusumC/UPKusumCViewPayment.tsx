@@ -181,7 +181,7 @@ export function UPKusumCViewPayment() {
     () => [
       { header: 'S.No.', accessor: ((_r: UpKusumCPaymentRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'Date', accessor: (r) => fmtDate(r.date) },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || `Vendor #${r.vendor_id}` },
+      { header: 'Vendor', accessor: (r) => r.vendor_name || 'Vendor' },
       { header: 'Sites', accessor: (r) => (r.site_details || []).length },
       { header: 'Amount', accessor: (r) => r.amount },
       { header: 'Remarks', accessor: (r) => r.remarks || DASH },
@@ -359,7 +359,7 @@ export function UPKusumCViewPayment() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.date)}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || `Vendor #${row.vendor_id}`}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || 'Vendor'}</td>
                       <td className="ax-table__td">
                         <button
                           type="button"
@@ -381,7 +381,7 @@ export function UPKusumCViewPayment() {
                       <td className="ax-table__td">
                         <MediaFileThumbnail
                           url={row.file ? resolveUpMediaUrl(row.file, 'kusumc') : null}
-                          alt={`Invoice #${row.id}`}
+                          alt={`Invoice`}
                           onClick={(url, title) => setLightbox({ url, title })}
                         />
                       </td>
@@ -456,7 +456,7 @@ export function UPKusumCViewPayment() {
         title="Record Kusum-C Installation Payment"
         subtitle={
           payRow
-            ? `Claim #${payRow.id} • ${payRow.vendor_name || ''} • Remaining Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
+            ? `${payRow.vendor_name || ''} • Remaining Balance: ${fmtCurrency(getPaidAndBalance(payRow).balance)}`
             : ''
         }
         maxWidth={480}
@@ -517,7 +517,7 @@ export function UPKusumCViewPayment() {
       <Modal
         open={Boolean(historyRow)}
         onClose={() => setHistoryRow(null)}
-        title={`Claim #${historyRow?.id} - Payment Ledger & Sites`}
+        title={`Claim - Payment Ledger & Sites`}
         subtitle={historyRow ? `Vendor: ${historyRow.vendor_name || ''} • Claim Amount: ${fmtCurrency(historyRow.amount)}` : ''}
         maxWidth={740}
         footer={

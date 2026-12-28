@@ -33,8 +33,8 @@ export default function AmcDetails() {
     let active = true;
     mainPortalService
       .fetchRecord(BIHAR_MAIN_APIS.SRT_DETAIL.editFetch(siteId))
-      .then((res) => {
-        if (active && res) setSiteInfo(res);
+      .then((res: any) => {
+        if (active && res) setSiteInfo(res?.srt || res);
       })
       .catch(() => {
         // Keep fallback values if site fetch fails
@@ -46,9 +46,9 @@ export default function AmcDetails() {
 
   const listEndpoint = useMemo(() => {
     if (!siteId) return '';
-    const base = BIHAR_MAIN_APIS.SRT_DETAIL.actions.amcDetails(siteId);
-    if (selectedYear === 'all') return base;
-    return `${base}${base.includes('?') ? '&' : '?'}year=${encodeURIComponent(selectedYear)}`;
+    const base = BIHAR_MAIN_APIS.SRT_DETAIL.actions.amcDocumentDetails(siteId);
+    if (selectedYear === 'all') return `${base}&year=all`;
+    return `${base}&year=${encodeURIComponent(selectedYear)}`;
   }, [siteId, selectedYear]);
 
   const siteInfoCard = useMemo(
@@ -201,9 +201,10 @@ export default function AmcDetails() {
           tone: 'emerald',
           icon: 'completed',
           getValue: (summary, rows) => {
-            const total = Number(summary.total_visits ?? summary.total ?? (rows.length || 20));
+            const total = Number(summary.total ?? summary.total_visits ?? (rows.length || 20));
             const done = Number(
-              summary.completed_visits ??
+              summary.completed ??
+                summary.completed_visits ??
                 summary.amc_completed ??
                 rows.filter((r) => ['1', 'completed', 'done', 'approved'].includes(String(r.status ?? '').toLowerCase())).length
             );
@@ -217,11 +218,13 @@ export default function AmcDetails() {
           tone: 'amber',
           icon: 'pending',
           getValue: (summary, rows) => {
+            if (summary.pending !== undefined) return Number(summary.pending);
             if (summary.pending_visits !== undefined) return Number(summary.pending_visits);
             if (summary.amc_pending !== undefined) return Number(summary.amc_pending);
-            const total = Number(summary.total_visits ?? summary.total ?? (rows.length || 20));
+            const total = Number(summary.total ?? summary.total_visits ?? (rows.length || 20));
             const done = Number(
-              summary.completed_visits ??
+              summary.completed ??
+                summary.completed_visits ??
                 summary.amc_completed ??
                 rows.filter((r) => ['1', 'completed', 'done', 'approved'].includes(String(r.status ?? '').toLowerCase())).length
             );
@@ -231,10 +234,10 @@ export default function AmcDetails() {
         },
         {
           key: 'due_this_month',
-          label: 'Due This Month (Dec 2026)',
+          label: 'Due This Month',
           tone: 'cyan',
           icon: 'active',
-          getValue: (summary) => Number(summary.due_this_month ?? 0),
+          getValue: (summary) => Number(summary.current ?? summary.due_this_month ?? 0),
           sub: 'Scheduled This Month',
         },
         {
@@ -302,13 +305,13 @@ export default function AmcDetails() {
           {
             key: 'document_1',
             header: 'Document 1',
-            keys: ['document_1', 'doc1', 'amc_image1', 'file1'],
+            keys: ['document1', 'document_1', 'doc1', 'amc_image1', 'file1'],
             kind: 'image',
           },
           {
             key: 'document_2',
             header: 'Document 2',
-            keys: ['document_2', 'doc2', 'amc_image2', 'file2'],
+            keys: ['document2', 'document_2', 'doc2', 'amc_image2', 'file2'],
             kind: 'image',
           },
           {

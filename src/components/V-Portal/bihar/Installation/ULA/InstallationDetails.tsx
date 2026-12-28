@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../../../services/authService';
 import { useState, useEffect, useCallback, useRef, useMemo, type FormEvent, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
@@ -9,7 +10,7 @@ import {
 
 
 /* ── Media and image helpers ── */
-const BACKEND_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://klkerp.com/api')
+const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

@@ -67,7 +67,7 @@ export const getCompanyId = (): string => {
   return String(candidate).trim();
 };
 
-const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -449,7 +449,7 @@ class ArunachalShlInstallationService {
    * /api/arunachal/...
    */
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    const baseClean = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+    const baseClean = API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     let cleanPath = urlOrEndpoint;
@@ -814,7 +814,7 @@ class ArunachalShlInstallationService {
       const urlsToTry: string[] = [];
       if (targetDistrict) {
         urlsToTry.push(ARUNACHAL_API.INSTALLATION.SHL.DISTRICTWISE_BY_STATUS(normalizedStatus, targetDistrict));
-        const base = (API_BASE_URL || 'https://klkerp.com/api').replace(/\/+$/, '');
+        const base = API_BASE_URL.replace(/\/+$/, '');
         urlsToTry.push(`${base}/arunachal/shl/installation/view-dashboard/districtwise/${encodeURIComponent(normalizedStatus)}/${encodeURIComponent(targetDistrict)}`);
         urlsToTry.push(`${base}/arunachal/shl/installation/view-dashboard/${encodeURIComponent(normalizedStatus)}?district=${encodeURIComponent(targetDistrict)}`);
       }

@@ -95,7 +95,7 @@ type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 /* ───────── Access Settings (fallback when /api/state is unavailable) ───────── */
 const ACCESS: { role: string; modules: Record<ModuleKey, boolean> } = {
   role: 'Operations Manager',
-  modules: { dle: true, vendor: true, gallery: true, complaints: true },
+  modules: { dle: true, vendor: true, gallery: false, complaints: true },
 };
 
 type AccessFilter = 'all' | 'granted' | 'restricted';
@@ -386,7 +386,120 @@ const DASHBOARD_RESPONSIVE_CSS = `
     }
   }
 
-  /* 6. Card Header Responsive */
+  /* 6. Card Header Responsive & Single-Line Search + Grid/List Toggle */
+  .ax-erp-card-header-responsive {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .ax-erp-header-actions-wrap {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+  .ax-erp-header-actions-wrap .ax-search,
+  .ax-erp-header-actions-wrap [class*="search"] {
+    flex: 0 1 240px !important;
+    min-width: 190px !important;
+    max-width: 260px !important;
+    width: 230px !important;
+  }
+  .ax-erp-header-actions-wrap .ax-btn-group--segmented {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .ax-erp-header-actions-wrap .ax-btn-group--segmented .ax-btn {
+    flex-shrink: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 34px !important;
+    padding-inline: 9px !important;
+  }
+
+  /* 7. 14.5-inch Laptop Optimization (1024px–1536px at 100% zoom) */
+  @media (min-width: 1024px) and (max-width: 1536px) {
+    .ax-erp-main-grid {
+      gap: 14px !important;
+    }
+    .ax-erp-hero-banner {
+      padding: 18px 22px !important;
+    }
+    .ax-erp-hero-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) !important;
+      gap: 18px !important;
+    }
+    .ax-erp-hero-banner h1 {
+      font-size: 1.4rem !important;
+      line-height: 1.22 !important;
+      margin-bottom: 6px !important;
+    }
+    .ax-erp-hero-banner p {
+      font-size: 12.5px !important;
+      line-height: 1.45 !important;
+    }
+    .ax-erp-hero-stats {
+      gap: 10px !important;
+    }
+    .ax-erp-hero-stat-card {
+      padding: 10px 12px !important;
+      min-width: 0 !important;
+    }
+    .ax-erp-hero-stat-num {
+      font-size: 1.28rem !important;
+      line-height: 1.15 !important;
+    }
+    .ax-erp-module-tile {
+      min-height: 168px !important;
+      padding: 16px 18px !important;
+    }
+    .ax-erp-module-tile h3 {
+      font-size: 15.5px !important;
+      margin-bottom: 4px !important;
+    }
+    .ax-erp-module-tile p {
+      font-size: 12px !important;
+      line-height: 1.4 !important;
+    }
+    .ax-erp-module-tile span[style*="width: 48"] {
+      width: 40px !important;
+      height: 40px !important;
+    }
+    .ax-erp-card-header-responsive {
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      padding: 14px 18px !important;
+    }
+    .ax-erp-card-header-responsive .ax-card__titles {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+    }
+    .ax-erp-map-split {
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) !important;
+      gap: 16px !important;
+    }
+    .ax-erp-leaflet-container {
+      height: 500px !important;
+    }
+    .ax-erp-state-scroll {
+      max-height: 500px !important;
+    }
+    .ax-erp-state-cards-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+      gap: 10px !important;
+    }
+    .ax-erp-wave-kpis {
+      gap: 10px !important;
+    }
+  }
+
   @media (max-width: 640px) {
     .ax-erp-card-header-responsive {
       flex-direction: column !important;
@@ -394,9 +507,17 @@ const DASHBOARD_RESPONSIVE_CSS = `
       gap: var(--ax-space-3) !important;
     }
     .ax-erp-header-actions-wrap {
-      flex-wrap: wrap !important;
-      gap: var(--ax-space-2) !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
       width: 100% !important;
+      justify-content: space-between !important;
+    }
+    .ax-erp-header-actions-wrap .ax-search,
+    .ax-erp-header-actions-wrap [class*="search"] {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: auto !important;
+      max-width: none !important;
     }
     .ax-erp-header-actions-wrap > * {
       max-width: 100%;
@@ -775,7 +896,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
 
       <style>{DASHBOARD_RESPONSIVE_CSS}</style>
 
-      <div className="ax-dash-grid ax-erp-main-grid" style={{ marginTop: '-30px' }}>
+      <div className="ax-dash-grid ax-erp-main-grid" style={{ marginTop: 0 }}>
 
         {/* ═══════ 1. EXECUTIVE HERO COMMAND BANNER ═══════ */}
         <section
@@ -994,6 +1115,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
             background: 'var(--ax-bg-surface)',
             transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
             minHeight: 200,
+            opacity: ACCESS.modules.gallery ? 1 : 0.78,
           }}
         >
           <div>
@@ -1001,7 +1123,11 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
               <span style={{ width: 48, height: 48, borderRadius: 'var(--ax-radius-lg)', background: 'color-mix(in oklab, var(--ax-viz-pink) 16%, transparent)', color: 'var(--ax-viz-pink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Icon size={26}>{I_IMAGE}</Icon>
               </span>
-              <span className="ax-badge ax-badge--soft ax-badge--pill" style={{ background: 'color-mix(in oklab, var(--ax-viz-pink) 14%, transparent)', color: 'var(--ax-viz-pink)', fontWeight: 600 }}>Active Media</span>
+              {ACCESS.modules.gallery ? (
+                <span className="ax-badge ax-badge--soft ax-badge--pill" style={{ background: 'color-mix(in oklab, var(--ax-viz-pink) 14%, transparent)', color: 'var(--ax-viz-pink)', fontWeight: 600 }}>Active Media</span>
+              ) : (
+                <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill"><Icon size={11} style={{ marginRight: 3 }}>{I_LOCK}</Icon>Locked</span>
+              )}
             </div>
             <h3 style={{ fontSize: 'var(--ax-text-lg)', fontWeight: 700, color: 'var(--ax-text-strong)', margin: '0 0 6px' }}>
               Media & Gallery
@@ -1014,8 +1140,8 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
             <span className="ax-num" style={{ fontWeight: 700, fontSize: 'var(--ax-text-base)', color: 'var(--ax-text-strong)' }}>
               {GALLERY_COUNT} <small style={{ fontWeight: 400, color: 'var(--ax-text-muted)', fontSize: '11px' }}>Files</small>
             </span>
-            <span style={{ color: 'var(--ax-viz-pink)', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 'var(--ax-text-xs)' }}>
-              Browse Media <Icon size={14}>{I_ARROW_UP_RIGHT}</Icon>
+            <span style={{ color: ACCESS.modules.gallery ? 'var(--ax-viz-pink)' : 'var(--ax-text-subtle)', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 'var(--ax-text-xs)' }}>
+              {ACCESS.modules.gallery ? <>Browse Media <Icon size={14}>{I_ARROW_UP_RIGHT}</Icon></> : <><Icon size={12}>{I_LOCK}</Icon> Locked</>}
             </span>
           </div>
         </div>
@@ -1482,8 +1608,15 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
             <button
               type="button"
               className="ax-btn ax-btn--secondary ax-btn--block"
-              style={{ justifyContent: 'space-between', padding: 'var(--ax-space-3) var(--ax-space-4)', height: 'auto', borderRadius: 'var(--ax-radius-lg)' }}
-              onClick={() => navigate('/apps/gallery')}
+              style={{
+                justifyContent: 'space-between',
+                padding: 'var(--ax-space-3) var(--ax-space-4)',
+                height: 'auto',
+                borderRadius: 'var(--ax-radius-lg)',
+                cursor: ACCESS.modules.gallery ? 'pointer' : 'not-allowed',
+                opacity: ACCESS.modules.gallery ? 1 : 0.72,
+              }}
+              onClick={() => openModule('gallery', 'Gallery & Media', '/apps/gallery')}
             >
               <span className="ax-cluster" style={{ gap: 10 }}>
                 <span style={{ width: 32, height: 32, borderRadius: 'var(--ax-radius-md)', background: 'color-mix(in oklab, var(--ax-viz-pink) 14%, transparent)', color: 'var(--ax-viz-pink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1491,10 +1624,12 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                 </span>
                 <span style={{ textAlign: 'left' }}>
                   <span style={{ display: 'block', fontWeight: 700, color: 'var(--ax-text-strong)' }}>Site Photo Verification</span>
-                  <span style={{ display: 'block', fontSize: '11px', color: 'var(--ax-text-muted)' }}>Inspect live project photos & audits</span>
+                  <span style={{ display: 'block', fontSize: '11px', color: 'var(--ax-text-muted)' }}>
+                    {ACCESS.modules.gallery ? 'Inspect live project photos & audits' : 'Currently locked on Main Portal'}
+                  </span>
                 </span>
               </span>
-              <Icon size={14}>{I_CHEV_R}</Icon>
+              {ACCESS.modules.gallery ? <Icon size={14}>{I_CHEV_R}</Icon> : <Icon size={14}>{I_LOCK}</Icon>}
             </button>
           </div>
         </section>

@@ -464,7 +464,7 @@ export function UPComplaintSRLMAdd() {
       viewLink="/v/complaint/up/srlmsrt/view-complaint"
       viewLabel="View Complaints"
       eyebrow="SRLM Solar Rooftop"
-      formTitle={isEdit ? `Edit Vendor UP SRLMSRT Complaint${complaintCode ? ` #${complaintCode}` : ''}` : 'Add Vendor UP SRLMSRT Complaint'}
+      formTitle={isEdit ? `Edit Vendor UP SRLMSRT Complaint` : 'Add Vendor UP SRLMSRT Complaint'}
       formSubtitle={isEdit ? 'Update complaint details and save changes.' : 'Select block and rooftop solar site, verify technical parameters, and register the complaint across 3 dedicated sections.'}
       sections={SECTIONS}
       onSubmit={handleSubmit}

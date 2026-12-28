@@ -529,7 +529,7 @@ export function BiharSRTInstallationViewAssignSites() {
             item?.agency_name,
           ''
         );
-        const vendorText = vendorMap[vendorId] || vendorObjName || (vendorId ? `Vendor #${vendorId}` : DASH);
+        const vendorText = vendorMap[vendorId] || vendorObjName || (vendorId ? 'Vendor' : DASH);
 
         // Site name + deadline from item.sites array first, fallback to srtdata / item
         const sitesArr = Array.isArray(item?.sites) ? item.sites : [];
@@ -635,7 +635,7 @@ export function BiharSRTInstallationViewAssignSites() {
       setErrorMsg('');
       setSuccessMsg('');
       await biharAdminService.approveSrtAssign(id);
-      setSuccessMsg(`Assignment #${id} approved successfully!`);
+      setSuccessMsg(`Assignment approved successfully!`);
       await loadData();
     } catch (err: any) {
       setErrorMsg(`Approval failed: ${err?.message || 'Server error'}`);
@@ -1042,7 +1042,7 @@ export function BiharSRTInstallationViewAssignSites() {
         open={Boolean(detailItem)}
         onClose={() => setDetailItem(null)}
         title={`Assigned Sites: ${detailItem?.vendor || ''}`}
-        subtitle={`Batch ID #${detailItem?.id} • District: ${detailItem?.district} • Total: ${detailItem?.site_count} Site(s)`}
+        subtitle={`District: ${detailItem?.district} • Total: ${detailItem?.site_count} Site(s)`}
         maxWidth={780}
         footer={
           <button

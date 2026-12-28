@@ -60,7 +60,7 @@ const resolveAssignedTo = (item: any, session: UserSession | null): string => {
   ) {
     return sessionName;
   }
-  return vid ? `Vendor #${vid}` : '';
+  return vid ? 'Vendor' : '';
 };
 
 export function UP_AMC_Resco_ViewAssignSite() {
@@ -269,7 +269,7 @@ export function UP_AMC_Resco_ViewAssignSite() {
       columns={columns}
       searchFields={searchFields}
       detailEyebrow="Assigned RESCO Site Details"
-      detailTitle={(r: any) => r.site_name || `Site #${r.id}`}
+      detailTitle={(r: any) => r.site_name || `Site`}
       detailFields={detailFields}
       exportName="up_resco_assigned_sites"
       exportTitle="UP RESCO Assigned AMC Sites"

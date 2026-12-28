@@ -800,7 +800,7 @@ export function KarnatakaSwpDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             Solar Water Pump (SWP) Operations, District Analysis & Execution Throughput
-            {updatedAt ? ` · Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
+            {updatedAt ? ` Â· Last updated ${updatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}` : ''}
           </span>
         }
         breadcrumbs={[
@@ -1123,7 +1123,7 @@ export function KarnatakaSwpDashboard() {
           tone="cyan"
           label="Audit Pass Rate"
           value={`${pctOf(swp.verify_approved, (swp.verify_approved + swp.verify_reject) || 1)}%`}
-          sub={`${num(swp.verify_approved)} Passed · ${num(swp.verify_reject)} Rejected`}
+          sub={`${num(swp.verify_approved)} Passed Â· ${num(swp.verify_reject)} Rejected`}
           spark={auditPassSpark}
           onClick={() => openDrillDown('verify-approved', 'Approved Audits')}
         />
@@ -1153,7 +1153,7 @@ export function KarnatakaSwpDashboard() {
           <div className="ax-card__header">
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
-              <h3 className="ax-card__title">Karnataka · Solar Water Pump (SWP) Operations</h3>
+              <h3 className="ax-card__title">Karnataka Â· Solar Water Pump (SWP) Operations</h3>
               <p className="ax-card__subtitle">{num(swp.complete)} pumps installed across {districtOptions.length} districts in Karnataka</p>
             </div>
             <Link to="/vendor-management/karnataka/swp/verify-installation" className="ax-btn ax-btn--sm ax-btn--primary">
@@ -1191,7 +1191,7 @@ export function KarnatakaSwpDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(swp.verify_approved)} sites approved by auditor ({pctVerified}%) · {num(swp.claim_approved)} claims approved · {num(swp.inst_pay_complete)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(swp.verify_approved)} sites approved by auditor ({pctVerified}%) Â· {num(swp.claim_approved)} claims approved Â· {num(swp.inst_pay_complete)} payment settlements confirmed.
             </div>
           </div>
         </section>
@@ -1764,7 +1764,7 @@ export function KarnatakaSwpDashboard() {
       </div>
 
       <footer style={{ marginTop: 24, paddingTop: 16, borderTop: '1px solid var(--ax-border, #e2e8f0)', textAlign: 'center', color: 'var(--ax-text-muted)', fontSize: 13 }}>
-        Copyright © ETS NETWORKS. All rights reserved.
+        Copyright Â© ETS NETWORKS. All rights reserved.
       </footer>
     </div>
   );

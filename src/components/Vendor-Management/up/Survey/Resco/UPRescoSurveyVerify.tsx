@@ -733,8 +733,8 @@ export function UPRescoSurveyVerify() {
   const exportCols: ExportColumn<UpRescoSurveySiteRow>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: UpRescoSurveySiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Unique ID', accessor: (r: UpRescoSurveySiteRow) => r.unique_id || `#${r.id}` },
-      { header: 'Vendor Name', accessor: (r: UpRescoSurveySiteRow) => r.vendors?.name || r.vendor_name || `Vendor #${r.survey_vendor || r.vendor}` },
+      { header: 'Unique ID', accessor: (r: UpRescoSurveySiteRow) => r.unique_id || `` },
+      { header: 'Vendor Name', accessor: (r: UpRescoSurveySiteRow) => r.vendors?.name || r.vendor_name || 'Vendor' },
       { header: 'State', accessor: (r: UpRescoSurveySiteRow) => r.state?.toUpperCase() || 'UP' },
       { header: 'District', accessor: (r: UpRescoSurveySiteRow) => r.district || '—' },
       { header: 'Site Name', accessor: (r: UpRescoSurveySiteRow) => r.site_name || '—' },
@@ -1217,10 +1217,10 @@ export function UPRescoSurveyVerify() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                        {row.unique_id || `#${row.id}`}
+                        {row.unique_id || ``}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendors?.name || row.vendor_name || `Vendor #${row.survey_vendor || row.vendor || '—'}`}
+                        {row.vendors?.name || row.vendor_name || 'Vendor'}
                       </td>
                       <td className="ax-table__td">{row.state?.toUpperCase() || 'UP'}</td>
                       <td className="ax-table__td">{row.district || '—'}</td>
@@ -1493,7 +1493,7 @@ export function UPRescoSurveyVerify() {
         open={Boolean(selectedSiteForVerify)}
         onClose={() => setSelectedSiteForVerify(null)}
         title="Verify Survey Status"
-        subtitle={selectedSiteForVerify ? `Site: #${selectedSiteForVerify.id} — ${selectedSiteForVerify.site_name} (${selectedSiteForVerify.district})` : ''}
+        subtitle={selectedSiteForVerify ? `${selectedSiteForVerify.site_name} (${selectedSiteForVerify.district})` : ''}
         maxWidth={520}
       >
         {selectedSiteForVerify && (
@@ -1546,7 +1546,7 @@ export function UPRescoSurveyVerify() {
         open={Boolean(selectedSiteForDispatch)}
         onClose={() => setSelectedSiteForDispatch(null)}
         title="Material Dispatch"
-        subtitle={selectedSiteForDispatch ? `Site: #${selectedSiteForDispatch.id} — ${selectedSiteForDispatch.site_name}` : ''}
+        subtitle={selectedSiteForDispatch ? `${selectedSiteForDispatch.site_name}` : ''}
         maxWidth={540}
       >
         {selectedSiteForDispatch && (
@@ -1623,7 +1623,7 @@ export function UPRescoSurveyVerify() {
         open={Boolean(selectedSiteForBOS)}
         onClose={() => setSelectedSiteForBOS(null)}
         title="BOS Verification"
-        subtitle={selectedSiteForBOS ? `Site: #${selectedSiteForBOS.id} — ${selectedSiteForBOS.site_name}` : ''}
+        subtitle={selectedSiteForBOS ? `${selectedSiteForBOS.site_name}` : ''}
         maxWidth={500}
       >
         {selectedSiteForBOS && (
@@ -1684,7 +1684,7 @@ export function UPRescoSurveyVerify() {
         open={Boolean(selectedSiteForDetails)}
         onClose={() => setSelectedSiteForDetails(null)}
         title="UP Resco Survey Site Details"
-        subtitle={selectedSiteForDetails ? `ID: #${selectedSiteForDetails.id} • ${selectedSiteForDetails.site_name} (${selectedSiteForDetails.district})` : ''}
+        subtitle={selectedSiteForDetails ? `${selectedSiteForDetails.site_name} (${selectedSiteForDetails.district})` : ''}
         maxWidth={860}
         footer={
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
@@ -1751,7 +1751,7 @@ export function UPRescoSurveyVerify() {
                   <span style={{ color: '#64748b' }}>Site Name:</span>
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.site_name || '—'}</span>
                   <span style={{ color: '#64748b' }}>Unique ID:</span>
-                  <span style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.unique_id || `#${selectedSiteForDetails.id}`}</span>
+                  <span style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.unique_id || ``}</span>
                   <span style={{ color: '#64748b' }}>State / District:</span>
                   <span>{selectedSiteForDetails.state?.toUpperCase() || 'UP'} / {selectedSiteForDetails.district || '—'}</span>
                   <span style={{ color: '#64748b' }}>Division / Sub-Div:</span>

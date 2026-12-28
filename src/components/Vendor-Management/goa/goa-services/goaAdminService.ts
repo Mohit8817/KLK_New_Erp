@@ -7,7 +7,7 @@ import {
 } from '../../Vendor_Management_APIS/Goa_Vendor_API';
 
 /* ── Base URLs for media assets ── */
-export const BACKEND_BASE = (API_BASE_URL || 'https://klkerp.com/api')
+export const BACKEND_BASE = API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
