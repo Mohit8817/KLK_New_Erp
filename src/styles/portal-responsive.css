@@ -417,17 +417,47 @@ ul.ax-pagination__pages,
     overflow: visible !important;
   }
 
-  /* Operations & Dashboard Filter Bars */
+  /* Operations & Dashboard Filter Bars (Clean mobile stack across all portals) */
+  .solar-erp-page .ax-card--flat[role="region"][aria-label*="Filter"] {
+    padding: 12px !important;
+  }
+
+  .solar-erp-page .ax-card--flat[role="region"][aria-label*="Filter"] > .ax-cluster {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .solar-erp-page .ax-card--flat[role="region"][aria-label*="Filter"] > .ax-cluster > .ax-cluster {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+  }
+
   .dle-filter-item,
   .ula-filter-item,
   .asw-filter-item,
   .srt-filter-item,
   .ula-filter-scope {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    flex: 1 1 140px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
     max-width: 100% !important;
+  }
+
+  .dle-filter-item label,
+  .ula-filter-item label,
+  .asw-filter-item label,
+  .srt-filter-item label,
+  .ula-filter-scope label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--ax-text-muted, #64748b) !important;
   }
 
   .dle-filter-item select,
@@ -435,11 +465,21 @@ ul.ax-pagination__pages,
   .asw-filter-item select,
   .srt-filter-item select,
   .ula-filter-scope select {
-    flex: 1 1 auto !important;
-    min-height: 32px !important;
-    height: 32px !important;
+    width: 100% !important;
+    min-height: 34px !important;
+    height: 34px !important;
     font-size: 12.5px !important;
     max-width: 100% !important;
+  }
+
+  /* Quick Filter Pills: Clean wrapping on mobile so nothing is clipped */
+  .ax-quick-filter-strip,
+  .solar-erp-page .ax-quick-filter-strip,
+  div.ax-quick-filter-strip {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    gap: 6px !important;
+    padding-bottom: 2px !important;
   }
 
   .ax-card__body {

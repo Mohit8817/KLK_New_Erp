@@ -131,7 +131,7 @@ export function DashboardTableSection({
         <div className="ax-card__titles">
           <span className="ax-card__eyebrow">{section.eyebrow}</span>
           <h2 className="ax-card__title">
-            {activeTab.title} ({filteredRows.length})
+            {activeTab.title}
           </h2>
           <p className="ax-card__subtitle">
             {activeTab.subtitle ||

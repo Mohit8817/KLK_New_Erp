@@ -149,6 +149,17 @@ const PAGE_CSS = `
 
   @media (max-width: 760px) {
     .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+    .solar-erp-page .ax-page-head__row,
+    .solar-erp-page .ax-page-head__main { flex-direction: column; align-items: flex-start !important; gap: 10px; max-width: 100%; }
+    .solar-erp-page .ax-page-head__actions,
+    .solar-erp-page .vp-head-actions { display: none !important; }
+    .solar-erp-page .vp-filter-top { flex-direction: column; align-items: stretch !important; gap: 10px !important; }
+    .solar-erp-page .vp-filter-controls { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; width: 100%; }
+    .solar-erp-page .vp-filter-badge-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .solar-erp-page .asw-filter-item { width: 100%; flex-direction: column; align-items: stretch !important; gap: 4px !important; }
+    .solar-erp-page .asw-filter-item select { width: 100% !important; max-width: 100% !important; min-width: 0; }
+    .solar-erp-page .vp-filter-summary { width: 100%; justify-content: flex-start; }
+    .solar-erp-page .ax-quick-filter-strip { flex-wrap: wrap !important; gap: 6px !important; }
     .solar-erp-page .ax-welcome__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .solar-erp-page .ax-grid--2 { grid-template-columns: 1fr !important; }
     .solar-erp-page .asw-filter-item { width: 100%; justify-content: space-between; }
@@ -572,17 +583,17 @@ export function VPortalDashboard() {
           { label: 'Dashboard' },
         ]}
         actions={
-          <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="vp-head-actions" style={{ display: 'flex', gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
               <span className="ax-badge__dot" /> Scope: {num(visibleStateCount)} States
             </span>
             <Link to="/v/complaints" className="ax-btn ax-btn--secondary ax-btn--sm">
               Complaints
             </Link>
-            <Link to="/v/progress/view" className="ax-btn ax-btn--secondary ax-btn--sm">
+            <Link to="/v/reports/view-report" className="ax-btn ax-btn--secondary ax-btn--sm">
               View Progress
             </Link>
-            <Link to="/v/progress/add" className="ax-btn ax-btn--primary ax-btn--sm">
+            <Link to="/v/reports/add-report" className="ax-btn ax-btn--primary ax-btn--sm">
               <span className="ax-btn__label">+ Add Progress</span>
             </Link>
           </div>
@@ -601,28 +612,39 @@ export function VPortalDashboard() {
           className="ax-card ax-card--flat ax-col--12"
           role="region"
           aria-label="Vendor Portal Dashboard Filters"
-          style={{ padding: '8px 16px', borderRadius: 'var(--ax-radius-lg, 12px)', border: '1px solid var(--ax-border-subtle, #f1f5f9)', background: 'var(--ax-bg-surface, #ffffff)' }}
+          style={{ padding: '12px 14px', borderRadius: 'var(--ax-radius-lg, 12px)', border: '1px solid var(--ax-border-subtle, #f1f5f9)', background: 'var(--ax-bg-surface, #ffffff)' }}
         >
-          <div className="ax-cluster" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--ax-space-3)', alignItems: 'center' }}>
-            <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
-              <span
-                className="ax-cluster"
-                style={{
-                  gap: '6px', color: 'var(--ax-text-strong)', fontSize: 'var(--ax-text-xs)', fontWeight: 700,
-                  textTransform: 'uppercase', letterSpacing: '0.04em', padding: '4px 10px',
-                  background: 'rgba(37, 99, 235, 0.08)', borderRadius: 'var(--ax-radius-pill, 9999px)',
-                  border: '1px solid rgba(37, 99, 235, 0.2)',
-                }}
-              >
-                {ICON_FILTER} Filter Operations
-              </span>
+          <div className="vp-filter-top" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--ax-space-3)', alignItems: 'center' }}>
+            <div className="vp-filter-controls" style={{ display: 'flex', gap: 'var(--ax-space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div className="vp-filter-badge-row" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <span
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--ax-text-strong)', fontSize: 'var(--ax-text-xs)', fontWeight: 700,
+                    textTransform: 'uppercase', letterSpacing: '0.04em', padding: '4px 10px',
+                    background: 'rgba(37, 99, 235, 0.08)', borderRadius: 'var(--ax-radius-pill, 9999px)',
+                    border: '1px solid rgba(37, 99, 235, 0.2)',
+                  }}
+                >
+                  {ICON_FILTER} Filter Operations
+                </span>
+                {filtersActive && (
+                  <button
+                    type="button"
+                    className="ax-btn ax-btn--ghost ax-btn--sm"
+                    style={{ height: 28, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
+                    onClick={() => { setSelectedState('All'); setSelectedProject('All'); setTableQuery(''); }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
 
-              <div className="ax-cluster asw-filter-item">
+              <div className="asw-filter-item">
                 <label htmlFor="vp-state-select" style={labelStyle}>State:</label>
                 <select
                   id="vp-state-select"
                   className="ax-input ax-input--sm"
-                  style={{ height: 30, fontSize: 'var(--ax-text-xs)', paddingInline: '8px' }}
+                  style={{ height: 32, fontSize: 'var(--ax-text-xs)', paddingInline: '8px' }}
                   value={selectedState}
                   onChange={(e) => setSelectedState(e.target.value)}
                 >
@@ -631,12 +653,12 @@ export function VPortalDashboard() {
                 </select>
               </div>
 
-              <div className="ax-cluster asw-filter-item">
+              <div className="asw-filter-item">
                 <label htmlFor="vp-project-select" style={labelStyle}>Project:</label>
                 <select
                   id="vp-project-select"
                   className="ax-input ax-input--sm"
-                  style={{ height: 30, fontSize: 'var(--ax-text-xs)', paddingInline: '8px' }}
+                  style={{ height: 32, fontSize: 'var(--ax-text-xs)', paddingInline: '8px' }}
                   value={selectedProject}
                   onChange={(e) => setSelectedProject(e.target.value)}
                 >
@@ -644,20 +666,9 @@ export function VPortalDashboard() {
                   {projectOptions.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
-
-              {filtersActive && (
-                <button
-                  type="button"
-                  className="ax-btn ax-btn--ghost ax-btn--sm"
-                  style={{ height: 28, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
-                  onClick={() => { setSelectedState('All'); setSelectedProject('All'); setTableQuery(''); }}
-                >
-                  Reset Filters
-                </button>
-              )}
             </div>
 
-            <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', alignItems: 'center' }}>
+            <div className="vp-filter-summary" style={{ display: 'flex', gap: 'var(--ax-space-2)', alignItems: 'center' }}>
               <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-subtle)' }}>
                 Showing <b style={{ color: 'var(--ax-text-strong)' }}>{num(visibleProjectCount)}</b> Projects across <b style={{ color: 'var(--ax-text-strong)' }}>{num(visibleStateCount)}</b> {visibleStateCount === 1 ? 'State' : 'States'}
               </span>
@@ -665,7 +676,7 @@ export function VPortalDashboard() {
           </div>
 
           {/* Quick Filter Project Pills */}
-          <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)' }}>
+          <div className="ax-quick-filter-strip" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--ax-border, #e2e8f0)' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Filter:</span>
             {['All', ...projectOptions].map((key) => {
               const isActive = selectedProject === key;
