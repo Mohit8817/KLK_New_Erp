@@ -1699,7 +1699,7 @@ export function SolarLoginPage() {
             </button>
           </form>
 
-          {/* Footer */}
+        
           <div className="klk-login-divider">
             <div className="line" />
             <span className="text">
