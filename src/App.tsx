@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './pages/auth/ProtectedRoute';
 import { RequireUserPortal, RequireVendorPortal } from './routes/routeHelpers';
 import { DocumentTitle } from './hooks/useDocumentTitle';
+import { NewYear2027Modal } from './components/new-year';
 import {
   standaloneRoutes,
   appShellRoutes,
@@ -50,6 +51,7 @@ export function App() {
         <BrowserRouter>
           <ScrollToTop />
           <DocumentTitle />
+          <NewYear2027Modal />
           <Routes>
             {/* Standalone pages outside shell (auth, errors, coming soon, etc.) */}
             {standaloneRoutes}
