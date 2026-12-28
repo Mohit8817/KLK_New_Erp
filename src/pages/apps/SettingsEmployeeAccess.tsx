@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -316,6 +317,9 @@ function formatStateLabel(state: string): string {
 }
 
 export function SettingsEmployeeAccess() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<'employees' | 'add' | 'departments' | 'profile'>('employees');
   const [statusTab, setStatusTab] = useState<'all' | 'approved' | 'pending'>('all');
   const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
@@ -1076,7 +1080,13 @@ export function SettingsEmployeeAccess() {
   };
 
   // Employee Profile Page Loader (Endpoints 9 & 10 + fallback to 4)
-  const openEmployeeProfile = async (emp: EmployeeRecord) => {
+  const openEmployeeProfile = useCallback(async (emp: EmployeeRecord, skipNavigate = false) => {
+    if (!skipNavigate) {
+      const targetUrl = `/pages/profile-settings?id=${encodeURIComponent(String(emp.id))}`;
+      if (`${location.pathname}${location.search}` !== targetUrl) {
+        navigate(targetUrl);
+      }
+    }
     setProfileEmp(emp);
     setProfileTab('overview');
     setActiveSection('profile');
@@ -1127,7 +1137,26 @@ export function SettingsEmployeeAccess() {
     } finally {
       setProfileLoading(false);
     }
-  };
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    if (location.pathname === '/pages/profile-settings') {
+      const targetId = searchParams.get('id');
+      if (targetId && employees.length > 0 && String(profileEmp?.id ?? '') !== String(targetId)) {
+        const matched = employees.find(
+          (e) =>
+            String(e.id) === String(targetId) ||
+            String(e.user_id) === String(targetId) ||
+            String(e.encrypted_id ?? '') === String(targetId)
+        );
+        if (matched) {
+          void openEmployeeProfile(matched, true);
+        }
+      }
+    } else if (location.pathname === '/settings' && activeSection === 'profile') {
+      setActiveSection('employees');
+    }
+  }, [location.pathname, searchParams, employees, profileEmp?.id, activeSection, openEmployeeProfile]);
 
   const handleProfileBankPhotoSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -1275,6 +1304,9 @@ export function SettingsEmployeeAccess() {
                 onClick={() => {
                   resetEmployeeForm();
                   setActiveSection('employees');
+                  if (location.pathname === '/pages/profile-settings') {
+                    navigate('/settings');
+                  }
                 }}
               >
                 <FiArrowLeft size={14} aria-hidden="true" /> View Employee
@@ -2120,9 +2152,6 @@ export function SettingsEmployeeAccess() {
 
                 <FloatingInput label="Project" name="project" value={projectName} onChange={(e) => setProjectName(e.target.value)} />
                 <FloatingInput label="Salary" name="salary" value={salary} onChange={(e) => setSalary(e.target.value)} />
-                {companyIdDisplay && (
-                  <FloatingInput label="Company ID" name="company_id" value={companyIdDisplay} onChange={() => {}} readOnly />
-                )}
 
                 <FloatingInput label="Bank Name" name="bank" value={empBank} onChange={(e) => setEmpBank(e.target.value)} />
                 <FloatingInput label="Account Number" name="account_no" value={empAccountNo} onChange={(e) => setEmpAccountNo(e.target.value)} />
@@ -2166,6 +2195,9 @@ export function SettingsEmployeeAccess() {
                 onClick={() => {
                   resetEmployeeForm();
                   setActiveSection('employees');
+                  if (location.pathname === '/pages/profile-settings') {
+                    navigate('/settings');
+                  }
                 }}
               >
                 Cancel

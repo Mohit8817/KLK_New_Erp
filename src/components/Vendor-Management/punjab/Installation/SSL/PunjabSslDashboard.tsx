@@ -1001,7 +1001,7 @@ export function PunjabSslDashboard() {
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
               <p className="ax-welcome__eyebrow">
-                Punjab Solar Street Light System {data?.company_id ? `· ${data.company_id}` : ''}
+                Punjab Solar Street Light System
               </p>
               <h2 className="ax-card__title">
                 Welcome, {data?.loginName || 'Manish Yadav'}

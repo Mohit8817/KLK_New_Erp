@@ -169,7 +169,6 @@ export function UP_Complaint_SSL_ViewComplaint() {
       ]}
       detailEyebrow="SSL Complaint Details"
       detailFields={(r) => [
-        { label: 'Company ID', value: pick(r, ['company_id']) },
         { label: 'Complaint ID', value: pick(r, ['complaint_id', 'id']) },
         { label: 'UID No', value: pick(r, ['uid', 'uid_no', 'uuid_no', 'system_id']) },
         { label: 'SSL Type', value: formatSslType(r) },

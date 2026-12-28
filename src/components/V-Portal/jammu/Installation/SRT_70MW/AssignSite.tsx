@@ -1180,10 +1180,6 @@ export function AssignSite() {
                   <b style={{ color: '#2563eb', fontFamily: 'monospace' }}>#{detailModalItem.assign_srt.id}</b>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Company ID</span>
-                  <b>{detailModalItem.assign_srt.company_id || '—'}</b>
-                </div>
-                <div>
                   <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Vendor</span>
                   <b>{getVendorDisplay(detailModalItem.assign_srt.vendor)}</b>
                 </div>

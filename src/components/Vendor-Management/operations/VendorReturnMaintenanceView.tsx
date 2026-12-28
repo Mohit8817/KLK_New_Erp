@@ -974,9 +974,11 @@ export function VendorReturnMaintenanceView() {
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>
                   Dispatch Date: {selectedRmForView.dispatch_date || 'Pending'}
                 </div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                  Company: {selectedRmForView.company_id || '—'} {selectedRmForView.updated_by ? `• Updated By` : ''}
-                </div>
+                {selectedRmForView.updated_by && (
+                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                    Updated By: {selectedRmForView.updated_by}
+                  </div>
+                )}
               </div>
             </div>
 

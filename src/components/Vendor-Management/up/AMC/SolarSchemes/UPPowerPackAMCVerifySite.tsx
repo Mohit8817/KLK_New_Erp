@@ -14,6 +14,7 @@ import {
 import {
   upPowerPackAmcAdminService,
   resolveUpAmcMediaUrl,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpPowerPackAmcReportRecord,
 } from '../../up-services';
@@ -622,7 +623,7 @@ export function UPPowerPackAMCVerifySite() {
       { header: 'Latitude', accessor: (r) => String(r.latitude || '—') },
       { header: 'Longitude', accessor: (r) => String(r.longitude || '—') },
       { header: 'Vendor Remarks', accessor: (r) => r.remarks || r.inst_remarks || '—' },
-      { header: 'AMC Status', accessor: (r) => formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, '—') },
+      { header: 'AMC Status', accessor: (r) => formatUpAmcDoneStatus(r.amc_status, 'Pending') },
       { header: 'Verify Status', accessor: (r) => (Number(r.verify_status) === 1 ? 'Approved' : Number(r.verify_status) === 2 ? 'Rejected' : 'Pending') },
     ];
 
@@ -1136,7 +1137,7 @@ export function UPPowerPackAMCVerifySite() {
                             border: '1px solid #bbf7d0',
                           }}
                         >
-                          {formatUpAmcStatusLabel(row.amc_status ?? row.amc_type, '—')}
+                          {formatUpAmcDoneStatus(row.amc_status, 'Pending')}
                         </span>
                       </td>
 

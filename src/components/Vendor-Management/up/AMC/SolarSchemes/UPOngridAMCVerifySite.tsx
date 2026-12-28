@@ -14,6 +14,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpOngridAmcReportRecord,
 } from '../../up-services';
@@ -102,7 +103,7 @@ const getAmcTypeLabel = (r: UpOngridAmcReportRecord): string =>
   formatUpAmcStatusLabel(r.amc_type, DASH);
 
 const getAmcStatusLabel = (r: UpOngridAmcReportRecord): string =>
-  formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, DASH);
+  formatUpAmcDoneStatus(r.amc_status, 'Pending');
 
 const getImageSlots = (r: UpOngridAmcReportRecord): Array<{ label: string; raw: string | null | undefined }> => [
   { label: 'AMC Photo 1 (Roof / Array)', raw: r.image1 || r.amc_image_1 },

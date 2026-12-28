@@ -16,6 +16,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpSslAmcReportRecord,
 } from '../../up-services';
@@ -623,7 +624,7 @@ export function UPSSLAMCVerifyAssignLight() {
       { header: 'AMC Image-3', accessor: (r) => { const s = r.image3 || r.amc_image_3 || r.panel_image; return s ? resolveUpAmcMediaUrl(s, 'ssl') : '—'; } },
       { header: 'AMC Image-4', accessor: (r) => { const s = r.image4 || r.amc_image_4 || r.luminary_image; return s ? resolveUpAmcMediaUrl(s, 'ssl') : '—'; } },
       { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || '—' },
-      { header: 'AMC Status', accessor: (r) => formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, '—') },
+      { header: 'AMC Status', accessor: (r) => formatUpAmcDoneStatus(r.amc_status, 'Pending') },
       { header: 'Verify Status', accessor: (r) => (Number(r.verify_status) === 1 ? 'Approved' : Number(r.verify_status) === 2 ? 'Rejected' : 'Pending') },
     ];
 
@@ -1278,7 +1279,7 @@ export function UPSSLAMCVerifyAssignLight() {
                             border: '1px solid #bbf7d0',
                           }}
                         >
-                          {formatUpAmcStatusLabel(row.amc_status ?? row.amc_type, '—')}
+                          {formatUpAmcDoneStatus(row.amc_status, 'Pending')}
                         </span>
                       </td>
 

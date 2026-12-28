@@ -16,6 +16,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpSsl18wAmcAssignedRecord,
 } from '../../up-services';
@@ -1307,7 +1308,7 @@ function Ssl18wDetailsModal({
                         <td className="ax-table__td">{[light.district, light.block, light.village].filter(Boolean).join(' / ') || '—'}</td>
                         <td className="ax-table__td">{light.inst_date ? fmtDate(light.inst_date) : '—'}</td>
                         <td className="ax-table__td">{fmtDate(light.amc_date)}</td>
-                        <td className="ax-table__td">{formatUpAmcStatusLabel(light.amc_status ?? light.amc_type, '—')}</td>
+                        <td className="ax-table__td">{formatUpAmcDoneStatus(light.amc_status, 'Pending')}</td>
                       </tr>
                     ))}
                   </tbody>

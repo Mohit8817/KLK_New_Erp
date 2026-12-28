@@ -873,10 +873,6 @@ export function Arunachal_Installation_SHL_AssignedLights() {
                   <b style={{ color: '#2563eb', fontFamily: 'monospace' }}>{detailModalItem.id}</b>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Company ID</span>
-                  <b>{detailModalItem.company_id || '—'}</b>
-                </div>
-                <div>
                   <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Vendor</span>
                   <b>{detailModalItem.vendor || '—'}</b>
                 </div>

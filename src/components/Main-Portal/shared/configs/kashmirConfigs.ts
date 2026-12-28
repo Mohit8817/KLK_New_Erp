@@ -2951,7 +2951,6 @@ export const KASHMIR_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       allowEdit: false,
       allowDelete: true,
       columns: [
-        { key: 'company_id', header: 'Company ID', keys: ['company_id'] },
         { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
         { key: 'state', header: 'State', keys: ['state'], render: (r) => r.state || 'Kashmir' },
         { key: 'project', header: 'Project Name', keys: ['project', 'project_name'], kind: 'strong' },

@@ -7,7 +7,8 @@
   "license": "LicenseRef-Envato-Regular",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
+    "typecheck": "tsc -b",
     "preview": "vite preview",
     "lint": "eslint ."
   },

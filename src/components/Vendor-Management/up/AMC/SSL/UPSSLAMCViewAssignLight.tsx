@@ -16,6 +16,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpSslAmcAssignedRecord,
 } from '../../up-services';
@@ -306,29 +307,30 @@ function KpiCard({
   sub?: string;
 }) {
   const toneMap = {
-    accent: { bg: 'rgba(37,99,235,0.08)', text: '#2563eb', border: '#bfdbfe' },
-    cyan: { bg: 'rgba(8,145,178,0.08)', text: '#0891b2', border: '#a5f3fc' },
-    emerald: { bg: 'rgba(16,185,129,0.08)', text: '#10b981', border: '#a7f3d0' },
-    amber: { bg: 'rgba(245,158,11,0.08)', text: '#f59e0b', border: '#fde68a' },
+    accent: { bg: 'rgba(37,99,235,0.1)', text: '#2563eb', border: 'rgba(37,99,235,0.22)' },
+    cyan: { bg: 'rgba(8,145,178,0.1)', text: '#0891b2', border: 'rgba(8,145,178,0.22)' },
+    emerald: { bg: 'rgba(16,185,129,0.1)', text: '#059669', border: 'rgba(16,185,129,0.22)' },
+    amber: { bg: 'rgba(245,158,11,0.1)', text: '#d97706', border: 'rgba(245,158,11,0.22)' },
   }[tone];
 
   return (
     <div
+      className="ax-card"
       style={{
-        background: 'var(--ax-surface, #ffffff)',
-        border: '1px solid var(--ax-border, #e2e8f0)',
-        borderRadius: 12,
-        padding: '16px 20px',
+        padding: '14px 16px',
         display: 'flex',
         alignItems: 'center',
-        gap: 16,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+        gap: 14,
+        minWidth: 0,
+        borderRadius: 12,
+        border: '1px solid var(--ax-border, #e2e8f0)',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
       }}
     >
       <div
         style={{
-          width: 48,
-          height: 48,
+          width: 44,
+          height: 44,
           borderRadius: 10,
           background: toneMap.bg,
           border: `1px solid ${toneMap.border}`,
@@ -339,16 +341,40 @@ function KpiCard({
           flexShrink: 0,
         }}
       >
-        <div style={{ width: 24, height: 24 }}>{icon}</div>
+        <div style={{ width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</div>
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ax-text-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <div
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            color: 'var(--ax-text-muted, #64748b)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
           {label}
         </div>
-        <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)', lineHeight: 1.2, marginTop: 2 }}>
-          {value}
+        <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ax-text-strong, #0f172a)', lineHeight: 1.2, marginTop: 2 }}>
+          {typeof value === 'number' ? value.toLocaleString('en-IN') : value}
         </div>
-        {sub && <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #94a3b8)', marginTop: 2 }}>{sub}</div>}
+        {sub && (
+          <div
+            style={{
+              fontSize: 11,
+              color: 'var(--ax-text-muted, #94a3b8)',
+              marginTop: 2,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {sub}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -612,14 +638,15 @@ export function UPSSLAMCViewAssignLight() {
 
   // Top KPI Metrics
   const metrics = useMemo(() => {
-    const total = data.length;
+    const source = filtered;
+    const total = source.length;
     let totalLights = 0;
     const vendorSet = new Set<string>();
     const districtSet = new Set<string>();
 
-    data.forEach((r) => {
+    source.forEach((r) => {
       totalLights += getSslLightCount(r);
-      const v = r.vendor_name || r.vendors?.name;
+      const v = String(r.vendor_name || r.vendors?.name || '').trim();
       if (v) vendorSet.add(v);
       if (r.district && r.district.trim()) districtSet.add(r.district.trim());
     });
@@ -630,7 +657,7 @@ export function UPSSLAMCViewAssignLight() {
       uniqueDistricts: districtSet.size,
       uniqueVendors: vendorSet.size,
     };
-  }, [data]);
+  }, [filtered]);
 
   // Export Columns definition
   const exportCols: ExportColumn<UpSslAmcAssignedRecord>[] = useMemo(
@@ -659,7 +686,7 @@ export function UPSSLAMCViewAssignLight() {
       },
       { header: 'Start Date', accessor: (r) => fmtDate(r.start_date) },
       { header: 'Assigned Date', accessor: (r) => fmtDate(r.assign_date || r.amc_date || r.assigned_date || r.created_at) },
-      { header: 'AMC Status', accessor: (r) => formatUpAmcStatusLabel(r.status ?? r.amc_status ?? r.amc_type, '—') },
+      { header: 'AMC Status', accessor: (r) => formatUpAmcDoneStatus(r.status ?? r.amc_status, 'Pending') },
       { header: 'Remarks', accessor: (r) => r.remarks || '—' },
     ],
     []
@@ -991,7 +1018,6 @@ export function UPSSLAMCViewAssignLight() {
                 <th className="ax-table__th">Start Date</th>
                 <th className="ax-table__th">Assigned Date</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>AMC Status</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Document File</th>
                 <th className="ax-table__th">Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center', width: 120 }}>Action</th>
               </tr>
@@ -999,7 +1025,7 @@ export function UPSSLAMCViewAssignLight() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={15} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading UP SSL AMC assignments...</span>
@@ -1008,7 +1034,7 @@ export function UPSSLAMCViewAssignLight() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={15} style={centerCell}>
+                  <td colSpan={14} style={centerCell}>
                     <TableEmptyState
                       title="No assigned SSL AMC lights found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'Click "+ Assign Light" to create a new AMC allocation.'}
@@ -1022,11 +1048,10 @@ export function UPSSLAMCViewAssignLight() {
                   const count = getSslLightCount(row);
                   const firstLight = sslList[0];
                   const vendorName = row.vendor_name || row.vendors?.name || '—';
-                  const docUrl = row.file;
                   const villageText = Array.isArray(row.village)
                     ? row.village.join(', ')
                     : String(row.village || row.panchayat || '—');
-                  const amcStatusLabel = formatUpAmcStatusLabel(row.status ?? row.amc_status ?? row.amc_type, '—');
+                  const amcStatusLabel = formatUpAmcDoneStatus(row.status ?? row.amc_status, 'Pending');
 
                   return (
                     <tr key={row.id}>
@@ -1130,16 +1155,7 @@ export function UPSSLAMCViewAssignLight() {
                         </span>
                       </td>
 
-                      {/* 13. Document File */}
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {docUrl ? (
-                          <MediaThumbnail rawFile={docUrl} onOpen={(resolved) => setLightboxUrl(resolved)} />
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>—</span>
-                        )}
-                      </td>
-
-                      {/* 14. Remarks */}
+                      {/* 13. Remarks */}
                       <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 12, color: 'var(--ax-text-muted)' }}>
                         {row.remarks || '—'}
                       </td>

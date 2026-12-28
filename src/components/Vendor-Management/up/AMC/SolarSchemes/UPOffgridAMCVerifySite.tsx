@@ -14,6 +14,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpOffgridAmcReportRecord,
 } from '../../up-services';
@@ -99,7 +100,7 @@ const getAmcTypeLabel = (r: UpOffgridAmcReportRecord): string =>
   formatUpAmcStatusLabel(r.amc_type, DASH);
 
 const getAmcStatusLabel = (r: UpOffgridAmcReportRecord): string =>
-  formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, DASH);
+  formatUpAmcDoneStatus(r.amc_status, 'Pending');
 
 const getImageSlots = (r: UpOffgridAmcReportRecord): Array<{ label: string; raw: string | null | undefined }> => [
   { label: 'AMC Photo 1 (Solar Panel Array)', raw: r.image1 || r.amc_image_1 },

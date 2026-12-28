@@ -14,6 +14,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpPowerPackAmcAssignedRecord,
 } from '../../up-services';
@@ -272,7 +273,7 @@ export function UPPowerPackAMCViewAssignSite() {
         header: 'Status',
         accessor: (r) =>
           r.amc_status !== undefined && r.amc_status !== null
-            ? formatUpAmcStatusLabel(r.amc_status, DASH)
+            ? formatUpAmcDoneStatus(r.amc_status, 'Pending')
             : getAssignStatusMeta(r.status).label,
       },
     ],
@@ -639,7 +640,7 @@ export function UPPowerPackAMCViewAssignSite() {
                       <td className="ax-table__td" style={{ whiteSpace: 'nowrap' }}>
                         {hasAmcStatus ? (
                           <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontSize: 11, fontWeight: 700 }}>
-                            {formatUpAmcStatusLabel(row.amc_status, DASH)}
+                            {formatUpAmcDoneStatus(row.amc_status, 'Pending')}
                           </span>
                         ) : (
                           <span className={`ax-badge ax-badge--soft ax-badge--${statusMeta.tone}`} style={{ fontSize: 11, fontWeight: 700 }}>
@@ -745,7 +746,7 @@ export function UPPowerPackAMCViewAssignSite() {
                 <div style={{ color: '#64748b', fontSize: 11 }}>Status</div>
                 <div style={{ fontWeight: 700 }}>
                   {selectedAssign.amc_status !== undefined && selectedAssign.amc_status !== null && String(selectedAssign.amc_status) !== ''
-                    ? formatUpAmcStatusLabel(selectedAssign.amc_status, DASH)
+                    ? formatUpAmcDoneStatus(selectedAssign.amc_status, 'Pending')
                     : getAssignStatusMeta(selectedAssign.status).label}
                 </div>
               </div>

@@ -682,10 +682,6 @@ function SiteDetailModal({
                 <div className="goa-detail-label">Plant SC</div>
                 <div className="goa-detail-val">{txt(site, 'plant_sc') || DASH}</div>
               </div>
-              <div className="goa-detail-item">
-                <div className="goa-detail-label">Company ID</div>
-                <div className="goa-detail-val">{txt(site, 'company_id') || DASH}</div>
-              </div>
             </div>
           </div>
 

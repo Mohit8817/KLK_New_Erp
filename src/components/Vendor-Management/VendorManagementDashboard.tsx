@@ -789,7 +789,6 @@ export function VendorManagementDashboard() {
         subtitle={
           <span style={{ display: 'inline-block', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
             {dashData?.loginName ? `${dashData.loginName} · ` : ''}
-            {dashData?.company_id ? `Company ${dashData.company_id} · ` : ''}
             {dashData?.state ? `Home State: ${formatStateLabel(dashData.state)} · ` : ''}
             Live API metrics
             {updatedAt ? ` · last updated ${fmtTime(updatedAt)}` : ''}
@@ -885,7 +884,7 @@ export function VendorManagementDashboard() {
           <div className="ax-welcome__body">
             <div className="ax-welcome__text">
               <p className="ax-welcome__eyebrow">
-                Vendor Management System{dashData?.company_id ? ` · ${dashData.company_id}` : ''}
+                Vendor Management System
               </p>
               <h2 className="ax-welcome__title">
                 {dashData?.loginName ? `Welcome, ${dashData.loginName}` : 'Welcome to Vendor Dashboard'}

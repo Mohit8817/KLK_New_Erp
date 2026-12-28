@@ -459,10 +459,6 @@ export default function BiharAMCSSLSurveyLightDetails() {
                     label="Warranty / Period"
                     value={data.periodStart && data.periodEnd ? `${data.periodStart} to ${data.periodEnd}` : '—'}
                   />
-                  <InfoCard
-                    label="Company ID"
-                    value={<span style={{ fontFamily: 'monospace' }}>{data.companyId}</span>}
-                  />
                   <InfoCard label="Surveyor User ID" value={data.userId ? `User #${data.userId}` : '—'} />
                   <InfoCard label="Complaint Reference" value={data.complaintRef || 'None'} />
                   <InfoCard label="Survey Remarks" value={data.remarks || 'No remarks recorded'} />

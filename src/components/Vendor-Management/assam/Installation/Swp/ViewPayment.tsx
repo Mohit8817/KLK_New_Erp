@@ -500,10 +500,45 @@ export function ViewPayment() {
 
   // Action Disbursement Modal
   const [disbursePayment, setDisbursePayment] = useState<PaymentItem | null>(null);
+  const [historyRow, setHistoryRow] = useState<PaymentItem | null>(null);
   const [disburseAmount, setDisburseAmount] = useState<string>('');
   const [disburseDate, setDisburseDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [disburseRemarks, setDisburseRemarks] = useState<string>('');
   const [submittingDisburse, setSubmittingDisburse] = useState<boolean>(false);
+
+  const getPaymentHistory = useCallback((row: PaymentItem): any[] => {
+    return Array.isArray(row.allpayment) ? row.allpayment : [];
+  }, []);
+
+  const getPaymentSummary = useCallback(
+    (row: PaymentItem) => {
+      const history = getPaymentHistory(row);
+      const totalAmt = Number(row.amount || 0);
+      const paidAmt =
+        history.length > 0
+          ? history.reduce((sum, p) => sum + (Number(p?.amount ?? 0) || 0), 0)
+          : Number(row.pay_amount || 0);
+      const lastPay = history.length > 0 ? history[history.length - 1] : null;
+      const balAmt =
+        lastPay && lastPay.balance !== undefined && lastPay.balance !== null
+          ? Number(lastPay.balance)
+          : Math.max(0, totalAmt - paidAmt);
+      const payDate = lastPay?.date || row.pay_date || '';
+      const payRemarks = lastPay?.pay_remarks || row.pay_remarks || '';
+      const farmerName =
+        row.farmer_name ||
+        row.farmer ||
+        (Array.isArray(row.sites)
+          ? row.sites
+              .map((s: any) => s?.farmer_name)
+              .filter(Boolean)
+              .join(', ')
+          : '') ||
+        '—';
+      return { history, totalAmt, paidAmt, balAmt, payDate, payRemarks, farmerName };
+    },
+    [getPaymentHistory]
+  );
 
   // Helper to reliably resolve vendor name
   const getVendorName = useCallback(
@@ -638,12 +673,15 @@ export function ViewPayment() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return payments;
     return payments.filter((item) => {
+      const s = getPaymentSummary(item);
       const vName = getVendorName(item.vendor_id, item.vendors).toLowerCase();
-      const fName = (item.farmer_name || item.farmer || '').toLowerCase();
-      const amtStr = String(item.amount || '');
-      const payAmtStr = String(item.pay_amount || '');
+      const fName = s.farmerName.toLowerCase();
+      const amtStr = String(s.totalAmt);
+      const payAmtStr = String(s.paidAmt);
       const remarks = (item.remarks || '').toLowerCase();
-      const payRemarks = (item.pay_remarks || '').toLowerCase();
+      const payRemarks = [s.payRemarks, ...s.history.map((h: any) => h?.pay_remarks || '')]
+        .join(' ')
+        .toLowerCase();
       const idStr = String(item.id);
       return (
         vName.includes(q) ||
@@ -655,7 +693,7 @@ export function ViewPayment() {
         idStr.includes(q)
       );
     });
-  }, [payments, searchQuery, getVendorName]);
+  }, [payments, searchQuery, getVendorName, getPaymentSummary]);
 
   const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
 
@@ -665,21 +703,14 @@ export function ViewPayment() {
       { header: 'S.No.', accessor: (_r: PaymentItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'Date', accessor: (r: PaymentItem) => fmtDate(r.created_at) },
       { header: 'Vendor', accessor: (r: PaymentItem) => getVendorName(r.vendor_id, r.vendors) },
-      { header: 'Farmer', accessor: (r: PaymentItem) => r.farmer_name || r.farmer || '—' },
+      { header: 'Farmer', accessor: (r: PaymentItem) => getPaymentSummary(r).farmerName },
       { header: 'Invoice', accessor: (r: PaymentItem) => r.file || '—' },
-      { header: 'Amount', accessor: (r: PaymentItem) => `₹ ${Number(r.amount || 0).toLocaleString('en-IN')}` },
+      { header: 'Amount', accessor: (r: PaymentItem) => `₹ ${getPaymentSummary(r).totalAmt.toLocaleString('en-IN')}` },
       { header: 'Remarks', accessor: (r: PaymentItem) => r.remarks || '—' },
-      { header: 'Pay Amount', accessor: (r: PaymentItem) => `₹ ${Number(r.pay_amount || 0).toLocaleString('en-IN')}` },
-      {
-        header: 'Balance Amount',
-        accessor: (r: PaymentItem) => {
-          const tot = Number(r.amount || 0);
-          const pd = Number(r.pay_amount || 0);
-          return `₹ ${Math.max(0, tot - pd).toLocaleString('en-IN')}`;
-        },
-      },
-      { header: 'Pay Date', accessor: (r: PaymentItem) => fmtDate(r.pay_date) },
-      { header: 'Pay Remarks', accessor: (r: PaymentItem) => r.pay_remarks || '—' },
+      { header: 'Pay Amount', accessor: (r: PaymentItem) => `₹ ${getPaymentSummary(r).paidAmt.toLocaleString('en-IN')}` },
+      { header: 'Balance Amount', accessor: (r: PaymentItem) => `₹ ${getPaymentSummary(r).balAmt.toLocaleString('en-IN')}` },
+      { header: 'Pay Date', accessor: (r: PaymentItem) => fmtDate(getPaymentSummary(r).payDate) },
+      { header: 'Pay Remarks', accessor: (r: PaymentItem) => getPaymentSummary(r).payRemarks || '—' },
       {
         header: 'Pay Status',
         accessor: (r: PaymentItem) => {
@@ -688,7 +719,7 @@ export function ViewPayment() {
         },
       },
     ],
-    []
+    [getVendorName, getPaymentSummary]
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -1060,9 +1091,7 @@ export function ViewPayment() {
               ) : (
                 pagination.paged.map((row: PaymentItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const totalAmt = Number(row.amount || 0);
-                  const paidAmt = Number(row.pay_amount || 0);
-                  const balAmt = Math.max(0, totalAmt - paidAmt);
+                  const { history, totalAmt, paidAmt, balAmt, payDate, payRemarks, farmerName } = getPaymentSummary(row);
                   const pStatus = Number(row.pay_status ?? 0);
 
                   return (
@@ -1072,7 +1101,7 @@ export function ViewPayment() {
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {getVendorName(row.vendor_id, row.vendors)}
                       </td>
-                      <td className="ax-table__td">{row.farmer_name || row.farmer || '—'}</td>
+                      <td className="ax-table__td">{farmerName}</td>
                       <td className="ax-table__td">
                         <MediaFileThumbnail file={row.file} onClick={setLightboxUrl} />
                       </td>
@@ -1086,11 +1115,29 @@ export function ViewPayment() {
                         ₹ {paidAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>
-                        ₹ {balAmt.toLocaleString('en-IN')}
+                        <span>₹ {balAmt.toLocaleString('en-IN')}</span>
+                        {history.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setHistoryRow(row)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              marginLeft: 5,
+                              color: '#2563eb',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ...more
+                          </button>
+                        )}
                       </td>
-                      <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
-                      <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.pay_remarks || '—'}
+                      <td className="ax-table__td">{fmtDate(payDate)}</td>
+                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {payRemarks || '—'}
                       </td>
                       <td className="ax-table__td">
                         {pStatus === 1 ? (
@@ -1176,6 +1223,103 @@ export function ViewPayment() {
           </div>
         </div>
       </section>
+
+      {/* ── Payment Transactions History Modal (More) ── */}
+      <Modal
+        open={Boolean(historyRow)}
+        onClose={() => setHistoryRow(null)}
+        title={`Payment Transactions — Claim #${historyRow?.id ?? ''}`}
+        subtitle={
+          historyRow
+            ? `${getVendorName(historyRow.vendor_id, historyRow.vendors)} · ${getPaymentSummary(historyRow).farmerName}`
+            : ''
+        }
+        maxWidth={760}
+        footer={
+          <button type="button" className="ax-btn ax-btn--secondary" onClick={() => setHistoryRow(null)}>
+            Close
+          </button>
+        }
+      >
+        {historyRow && (() => {
+          const { history, totalAmt, paidAmt, balAmt } = getPaymentSummary(historyRow);
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: 10,
+                  padding: 12,
+                  background: '#f8fafc',
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>₹ {totalAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Paid</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#16a34a' }}>₹ {paidAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Balance Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>₹ {balAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Transactions</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{history.length}</div>
+                </div>
+              </div>
+
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 13 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                      <th className="ax-table__th">Txn ID</th>
+                      <th className="ax-table__th">Payment Date</th>
+                      <th className="ax-table__th">Paid Amount</th>
+                      <th className="ax-table__th">Balance Amount</th>
+                      <th className="ax-table__th">Payment Remark</th>
+                      <th className="ax-table__th">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={centerCell}>No payment transactions recorded yet.</td>
+                      </tr>
+                    ) : (
+                      history.map((p: any, i: number) => (
+                        <tr key={p.id ?? i}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{p.id ?? '—'}</td>
+                          <td className="ax-table__td">{fmtDate(p.date || p.created_at)}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            ₹ {Number(p.amount || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: Number(p.balance || 0) > 0 ? '#d97706' : '#16a34a' }}>
+                            ₹ {Number(p.balance ?? 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td">{p.pay_remarks || p.remarks || '—'}</td>
+                          <td className="ax-table__td">
+                            <span className={`ax-badge ax-badge--soft ${Number(p.status) === 1 ? 'ax-badge--success' : 'ax-badge--warning'}`}>
+                              {Number(p.status) === 1 ? 'Paid' : 'Pending'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       {/* ── Action Disbursement Modal ── */}
       <Modal

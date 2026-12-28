@@ -14,6 +14,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpKusumBAmcReportRecord,
 } from '../../up-services';
@@ -106,7 +107,7 @@ const getAmcTypeLabel = (r: UpKusumBAmcReportRecord): string =>
   formatUpAmcStatusLabel(r.amc_type, DASH);
 
 const getAmcStatusLabel = (r: UpKusumBAmcReportRecord): string =>
-  formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, DASH);
+  formatUpAmcDoneStatus(r.amc_status, 'Pending');
 
 const getImageSlots = (r: UpKusumBAmcReportRecord): Array<{ label: string; raw: string | null | undefined }> => [
   { label: 'AMC Photo 1 (Pump System)', raw: r.image1 || r.amc_image_1 },

@@ -751,7 +751,7 @@ export function DleDashboard() {
     totalItems,
     setPage,
     setPageSize,
-  } = usePagination({ data: tableDistricts, initialPageSize: 100 });
+  } = usePagination({ data: tableDistricts, initialPageSize: 15 });
 
   // Filter / search badalne par page 1 par wapas jao
   useEffect(() => {

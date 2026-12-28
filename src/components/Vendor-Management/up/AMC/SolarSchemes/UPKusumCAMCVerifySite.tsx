@@ -14,6 +14,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpKusumCAmcReportRecord,
 } from '../../up-services';
@@ -130,7 +131,7 @@ const getAmcTypeLabel = (r: UpKusumCAmcReportRecord): string =>
   formatUpAmcStatusLabel(r.amc_type, DASH);
 
 const getAmcStatusLabel = (r: UpKusumCAmcReportRecord): string =>
-  formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, DASH);
+  formatUpAmcDoneStatus(r.amc_status, 'Pending');
 
 const getVerifyByLabel = (
   r: UpKusumCAmcReportRecord,

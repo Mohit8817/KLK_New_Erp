@@ -55,14 +55,14 @@ export function UP_AMC_Ongrid_CompletedAMC() {
       header: 'AMC Status',
       cell: (r) => {
         const s = String(r.amc_status ?? r.status ?? '').trim();
-        if (s === '1' || s.toLowerCase() === 'completed') {
-          return <span className="ax-badge ax-badge--soft ax-badge--info">Completed</span>;
+        if (s === '1' || s.toLowerCase() === 'completed' || s.toLowerCase() === 'done') {
+          return <span className="ax-badge ax-badge--soft ax-badge--success">Done</span>;
         }
         return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
       },
       exportValue: (r) => {
         const s = String(r.amc_status ?? r.status ?? '').trim();
-        return s === '1' || s.toLowerCase() === 'completed' ? 'Completed' : 'Pending';
+        return s === '1' || s.toLowerCase() === 'completed' || s.toLowerCase() === 'done' ? 'Done' : 'Pending';
       },
     },
     {

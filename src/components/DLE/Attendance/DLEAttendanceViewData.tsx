@@ -393,7 +393,7 @@ export function DLEAttendanceViewData() {
       {/* Header */}
       <PageHead
         title="Attendance Monitoring"
-        subtitle={`Field technician punch in/out & GPS tracking log${myCompanyId ? ` · Company ID: ${myCompanyId}` : ''}`}
+        subtitle="Field technician punch in/out & GPS tracking log"
         breadcrumbs={[
           { label: 'DLE Portal', href: '/dle/dashboard' },
           { label: 'Attendance' },

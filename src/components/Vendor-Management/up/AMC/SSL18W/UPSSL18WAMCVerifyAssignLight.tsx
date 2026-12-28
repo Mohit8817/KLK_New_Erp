@@ -16,6 +16,7 @@ import {
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
   downloadUpAmcMediaFile,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpSsl18wAmcReportRecord,
 } from '../../up-services';
@@ -601,7 +602,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
       { header: 'AMC Image-3', accessor: (r) => { const s = r.image3 || r.amc_image_3 || r.panel_image; return s ? resolveUpAmcMediaUrl(s, 'ssl18w') : '—'; } },
       { header: 'AMC Image-4', accessor: (r) => { const s = r.image4 || r.amc_image_4 || r.luminary_image; return s ? resolveUpAmcMediaUrl(s, 'ssl18w') : '—'; } },
       { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || '—' },
-      { header: 'AMC Status', accessor: (r) => formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, '—') },
+      { header: 'AMC Status', accessor: (r) => formatUpAmcDoneStatus(r.amc_status, 'Pending') },
       {
         header: 'Verify Status',
         accessor: (r) => (Number(r.verify_status) === 1 ? 'Approved' : Number(r.verify_status) === 2 ? 'Rejected' : 'Pending'),
@@ -1048,7 +1049,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
                       <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img4} label="AMC Image-4" onOpen={setLightboxUrl} /></td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || row.vendors?.name || '—'}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <PillBadge tone="success" label={formatUpAmcStatusLabel(row.amc_status ?? row.amc_type, '—')} />
+                        <PillBadge tone="success" label={formatUpAmcDoneStatus(row.amc_status, 'Pending')} />
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <PillBadge tone={vt.tone} label={vt.label} />
