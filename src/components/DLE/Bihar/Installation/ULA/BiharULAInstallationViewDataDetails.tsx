@@ -453,7 +453,7 @@ export default function BiharULAInstallationViewDataDetails() {
                   Survey Remarks
                 </h3>
                 <div className="ax-detail-grid">
-                  <InfoCard label="1st Visit Remarks" value={row.visit1Note || 'testing'} />
+                  <InfoCard label="1st Visit Remarks" value={row.visit1Note || '—'} />
                   <InfoCard label="2nd Visit Remarks" value={row.visit2Note || '—'} />
                 </div>
               </div>
@@ -480,7 +480,7 @@ export default function BiharULAInstallationViewDataDetails() {
                   Visit Date, Time &amp; GPS
                 </h3>
                 <div className="ax-detail-grid">
-                  <InfoCard label="1st Visit Date &amp; Time" value={row.visit1.at || '05 Oct 2026, 12:25 pm'} />
+                  <InfoCard label="1st Visit Date &amp; Time" value={row.visit1.at || '—'} />
                   <InfoCard label="2nd Visit Date &amp; Time" value={row.visit2.at || '—'} />
                   <InfoCard
                     label="1st Visit GPS"
@@ -495,7 +495,7 @@ export default function BiharULAInstallationViewDataDetails() {
                           {row.lat}, {row.lng} ↗
                         </a>
                       ) : (
-                        <span style={{ color: 'var(--ax-accent)' }}>28.603313, 77.357694</span>
+                        '—'
                       )
                     }
                   />
@@ -539,7 +539,7 @@ export default function BiharULAInstallationViewDataDetails() {
                       <span className="ax-badge ax-badge--soft ax-badge--warning ax-badge--sm">QR</span>
                     </div>
                     <div style={{ color: 'var(--ax-accent)', fontSize: 'var(--ax-text-sm)', fontWeight: 700, fontFamily: 'monospace', overflowWrap: 'anywhere' }}>
-                      {row.panel1 || 'KLK54020625005392'}
+                      {row.panel1 || '—'}
                     </div>
                   </div>
 
@@ -557,7 +557,7 @@ export default function BiharULAInstallationViewDataDetails() {
                       <span className="ax-badge ax-badge--soft ax-badge--warning ax-badge--sm">QR</span>
                     </div>
                     <div style={{ color: 'var(--ax-accent)', fontSize: 'var(--ax-text-sm)', fontWeight: 700, fontFamily: 'monospace', overflowWrap: 'anywhere' }}>
-                      {row.panel2}
+                      {row.panel2 || '—'}
                     </div>
                   </div>
 
@@ -575,7 +575,7 @@ export default function BiharULAInstallationViewDataDetails() {
                       <span className="ax-badge ax-badge--soft ax-badge--warning ax-badge--sm">QR</span>
                     </div>
                     <div style={{ color: 'var(--ax-accent)', fontSize: 'var(--ax-text-sm)', fontWeight: 700, fontFamily: 'monospace', overflowWrap: 'anywhere' }}>
-                      {row.inverter || 'KLK540206250056'}
+                      {row.inverter || '—'}
                     </div>
                   </div>
                 </div>

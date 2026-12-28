@@ -1074,54 +1074,115 @@ export function VPortalDashboard() {
             <div className="ax-divider" />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
-                Quick Portal Actions — Vendor Services
-              </span>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>Reports</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-                  <Link to="/v/reports/daily-report" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    Daily Report
-                  </Link>
-                  <Link to="/v/reports/add-report" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    + Add Report
-                  </Link>
-                  <Link to="/v/reports/view-report" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    View Report
-                  </Link>
-                </div>
+              <div className="ax-cluster" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 'var(--ax-text-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.05em' }}>
+                  Quick Portal Actions
+                </span>
+                <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--sm">Vendor Services</span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>Complaints</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-                  <Link to="/v/complaints/vendor-complaint" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    Complaints
+              {[
+                {
+                  title: 'Reports',
+                  subtitle: 'Daily service & progress logs',
+                  mainTo: '/v/reports/daily-report',
+                  mainLabel: 'Daily Report',
+                  addTo: '/v/reports/add-report',
+                  viewTo: '/v/reports/view-report',
+                  toneBg: 'rgba(37, 99, 235, 0.1)',
+                  toneFg: '#2563eb',
+                },
+                {
+                  title: 'Complaints',
+                  subtitle: 'Vendor complaint tracking',
+                  mainTo: '/v/complaints/vendor-complaint',
+                  mainLabel: 'Overview',
+                  addTo: '/v/complaints/add-complaint',
+                  viewTo: '/v/complaints/view-complaint',
+                  toneBg: 'rgba(217, 119, 6, 0.12)',
+                  toneFg: '#d97706',
+                },
+                {
+                  title: 'Users',
+                  subtitle: 'Manage vendor sub-users',
+                  mainTo: '/v/users',
+                  mainLabel: 'All Users',
+                  addTo: '/v/users/add-user',
+                  viewTo: '/v/users/view-users',
+                  toneBg: 'rgba(16, 185, 129, 0.12)',
+                  toneFg: '#059669',
+                },
+              ].map((group) => (
+                <div
+                  key={group.title}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    padding: '10px 12px',
+                    borderRadius: 'var(--ax-radius-md)',
+                    border: '1px solid var(--ax-border)',
+                    background: 'var(--ax-surface-subtle)',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <Link
+                    to={group.mainTo}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      textDecoration: 'none',
+                      minWidth: 0,
+                      flex: '1 1 140px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 8,
+                        background: group.toneBg,
+                        color: group.toneFg,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 700,
+                        fontSize: 13,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {group.title.slice(0, 1)}
+                    </span>
+                    <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                      <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 700, color: 'var(--ax-text-strong)', lineHeight: 1.2 }}>
+                        {group.title}
+                      </span>
+                      <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', lineHeight: 1.3 }}>
+                        {group.mainLabel} →
+                      </span>
+                    </span>
                   </Link>
-                  <Link to="/v/complaints/add-complaint" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    + Add
-                  </Link>
-                  <Link to="/v/complaints/view-complaint" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    View
-                  </Link>
-                </div>
-              </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ax-text-muted)' }}>Users</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-                  <Link to="/v/users" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    Users
-                  </Link>
-                  <Link to="/v/users/add-user" className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    + Add User
-                  </Link>
-                  <Link to="/v/users/view-users" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'center', padding: '6px 8px', fontSize: 12 }}>
-                    View Users
-                  </Link>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <Link
+                      to={group.addTo}
+                      className="ax-btn ax-btn--primary ax-btn--xs"
+                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                    >
+                      + Add
+                    </Link>
+                    <Link
+                      to={group.viewTo}
+                      className="ax-btn ax-btn--secondary ax-btn--xs"
+                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                    >
+                      View
+                    </Link>
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
           </div>
         </section>
