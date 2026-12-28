@@ -33,7 +33,8 @@ export interface BiharSRTInstallationItem {
   plant_sc?: string;
   wo_no?: string | null;
   phase?: string;
-  vendor?: string;
+  vendor?: string | { id?: number | string; name?: string };
+  vendors?: { id?: number | string; name?: string; firm?: string; company?: string } | null;
   inst_vendor?: string;
   vendor_name?: string;
   contact_person?: string;
@@ -74,7 +75,15 @@ type VerifyState = 'approved' | 'rejected' | 'pending';
 const DASH = '-';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
 
-const vendorOf = (r: Row) => r.firm_name || r.vendor_name || r.vendor || r.inst_vendor || DASH;
+const vendorOf = (r: Row) =>
+  r.vendors?.name ||
+  r.vendors?.firm ||
+  r.vendors?.company ||
+  r.vendor_name ||
+  (typeof r.vendor === 'object' && r.vendor !== null ? r.vendor.name : r.vendor) ||
+  r.firm_name ||
+  r.inst_vendor ||
+  DASH;
 
 const verifyState = (r: Row): VerifyState => {
   const s = String(r.inst_verify_status ?? '0');
@@ -477,8 +486,7 @@ export function BiharSRTInstallationVerifySites() {
     return activeList.filter((r) =>
       [
         r.firm_name,
-        r.vendor,
-        r.vendor_name,
+        vendorOf(r),
         r.inst_vendor,
         r.site_name,
         r.district,

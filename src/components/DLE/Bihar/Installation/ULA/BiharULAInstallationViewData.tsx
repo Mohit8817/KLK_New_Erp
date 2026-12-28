@@ -386,7 +386,6 @@ function UlaModal({
           }}>
             {([
               ['ID', row.id],
-              ['Company ID', row.companyId],
               ['CA No.', row.caNo],
               ['CA Name', row.caName],
               ['Beneficiary', row.beneficiary],

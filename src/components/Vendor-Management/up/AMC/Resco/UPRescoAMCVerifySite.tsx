@@ -15,6 +15,7 @@ import {
   upRescoAmcAdminService,
   resolveUpAmcMediaUrl,
   getUpAmcMediaCandidates,
+  formatUpAmcDoneStatus,
   formatUpAmcStatusLabel,
   type UpRescoAmcReportRecord,
 } from '../../up-services';
@@ -662,7 +663,7 @@ export function UPRescoAMCVerifySite() {
       return items.length > 0 ? items.map((p) => resolveUpAmcMediaUrl(p, 'resco')).join(', ') : '—';
     };
     const resolveAmcStatus = (r: UpRescoAmcReportRecord) =>
-      formatUpAmcStatusLabel(r.amc_status ?? r.amc_type, '—');
+      formatUpAmcDoneStatus(r.amc_status, 'Pending');
 
     const base: ExportColumn<UpRescoAmcReportRecord>[] = [
       { header: 'Sr. No.', accessor: (_r: UpRescoAmcReportRecord, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
@@ -1274,9 +1275,9 @@ export function UPRescoAMCVerifySite() {
                       ? parsedAmcDate.getMonth() + 1
                       : '';
                   const vendorName = resolveRescoVendor(row);
-                  const amcStatusLabel = formatUpAmcStatusLabel(
-                    row.amc_status ?? row.assignment?.status ?? row.amc_type ?? row.assignment?.amc_type ?? row.resco?.amc_type,
-                    '—'
+                  const amcStatusLabel = formatUpAmcDoneStatus(
+                    row.amc_status ?? row.assignment?.status,
+                    'Pending'
                   );
 
                   return (

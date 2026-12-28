@@ -73,8 +73,8 @@ export const AmcStatusBadge = ({ row }: { row: unknown }) => {
     return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
   }
   const s = String(r.amc_status ?? r.status ?? '').trim();
-  if (s === '1' || s.toLowerCase() === 'completed') {
-    return <span className="ax-badge ax-badge--soft ax-badge--info">Completed</span>;
+  if (s === '1' || s.toLowerCase() === 'completed' || s.toLowerCase() === 'done') {
+    return <span className="ax-badge ax-badge--soft ax-badge--success">Done</span>;
   }
   return <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>;
 };
@@ -177,7 +177,7 @@ export function amcStatusCol<T>(header = 'AMC Status'): AmcColumn<T> {
     cell: (row) => <AmcStatusBadge row={row} />,
     exportValue: (row) => {
       const k = amcStatusKey(row);
-      return k.toUpperCase();
+      return k === 'completed' ? 'Done' : k === 'pending' ? 'Pending' : k.toUpperCase();
     },
   };
 }

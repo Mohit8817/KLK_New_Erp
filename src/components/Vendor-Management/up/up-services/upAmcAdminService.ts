@@ -439,6 +439,18 @@ export function formatUpAmcStatusLabel(val?: unknown, fallback = '—'): string 
   return raw;
 }
 
+/**
+ * Format UP AMC completion status (`amc_status`): 0 -> Pending, 1 -> Done.
+ */
+export function formatUpAmcDoneStatus(val?: unknown, fallback = 'Pending'): string {
+  if (val === undefined || val === null || val === '') return fallback;
+  const raw = String(val).trim().toLowerCase();
+  if (!raw || raw === 'null' || raw === 'undefined' || raw === '—') return fallback;
+  if (raw === '1' || raw === 'done' || raw === 'completed' || raw === 'complete') return 'Done';
+  if (raw === '0' || raw === 'pending' || raw === 'incomplete') return 'Pending';
+  return fallback;
+}
+
 export interface UpAmcLinkedSiteDetail {
   id?: number | string;
   beneficiary_name?: string;

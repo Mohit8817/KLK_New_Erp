@@ -3,3 +3,5 @@ dist
 *.local
 .vite
 .DS_Store
+.env
+env

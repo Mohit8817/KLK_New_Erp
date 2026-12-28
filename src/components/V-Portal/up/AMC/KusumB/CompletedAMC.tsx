@@ -73,7 +73,7 @@ const resolveVendorName = (item: any, session: UserSession | null): string => {
 const getAmcStatusInfo = (val: unknown): { label: string; tone: string } => {
   const s = cleanText(val).toLowerCase();
   if (s === '1' || s === 'completed' || s === 'done') {
-    return { label: 'Completed', tone: 'ax-badge--info' };
+    return { label: 'Done', tone: 'ax-badge--success' };
   }
   return { label: 'Pending', tone: 'ax-badge--warning' };
 };

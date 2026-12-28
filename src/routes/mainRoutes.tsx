@@ -172,6 +172,7 @@ export const mainPortalRoutes: ReactElement[] = [
   <Route key="main.reports.analytics" path="reports/analytics" element={wrap(DashboardsAnalytics)} />,
   <Route key="main.reports.geo" path="reports/geo-reports" element={wrap(MapsLeaflet)} />,
   <Route key="main.settings" path="settings" element={wrap(SettingsEmployeeAccess)} />,
+  <Route key="main.profile-settings" path="pages/profile-settings" element={wrap(SettingsEmployeeAccess)} />,
 
   // DLE Portal
   ...Object.entries(dleRoutesMap).map(([slug, C]) => (

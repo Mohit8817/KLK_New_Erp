@@ -1247,10 +1247,6 @@ export function ViewData() {
                 <b>{activeRecord.uid ? `SRT-${activeRecord.uid}` : `SRT-${activeRecord.id}`}</b>
               </div>
               <div>
-                <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>Company ID</span>
-                <b style={{ color: '#2563eb' }}>{activeRecord.company_id || '—'}</b>
-              </div>
-              <div>
                 <span style={{ color: 'var(--ax-text-muted)', display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>State</span>
                 <b>{activeRecord.state || 'Jammu'}</b>
               </div>

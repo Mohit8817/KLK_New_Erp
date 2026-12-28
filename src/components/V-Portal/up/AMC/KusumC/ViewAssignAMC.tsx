@@ -242,7 +242,6 @@ export function UP_AMC_KusumC_ViewAssignAMC() {
     { label: 'Assigned Vendor', value: String(r.vendors?.name || r.vendor_name || r.assigned_vendor || r.vendor || '—') },
     { label: 'Created By', value: String(r.created_by || '—') },
     { label: 'Volume', value: r.volume || '—' },
-    { label: 'Company ID', value: r.company_id || '—' },
     { label: 'Site IDs', value: Array.isArray(r.site_id) ? r.site_id.join(', ') : String(r.site_id || '—') },
   ];
 

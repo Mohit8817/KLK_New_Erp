@@ -314,7 +314,7 @@ export function Bihar_AMC_SRT_ViewData() {
         { header: 'Plant SC', accessor: (r) => r.srtdata?.plant_sc || DASH },
         { header: 'WO No', accessor: (r) => r.srtdata?.wo_no || DASH },
         { header: 'Phase', accessor: (r) => r.srtdata?.phase || DASH },
-        { header: 'Amc Status', accessor: () => 'Completed' },
+        { header: 'Amc Status', accessor: () => 'Done' },
         {
           header: 'AMC Verify Status',
           accessor: (r) => (r.amcverify_status === 1 ? 'Approved' : r.amcverify_status === 2 ? 'Rejected' : 'Pending'),
@@ -334,7 +334,7 @@ export function Bihar_AMC_SRT_ViewData() {
       { header: 'Plant SC', accessor: (r) => r.srtdata?.plant_sc || DASH },
       { header: 'WO No', accessor: (r) => r.srtdata?.wo_no || DASH },
       { header: 'Phase', accessor: (r) => r.srtdata?.phase || DASH },
-      { header: 'Amc Status', accessor: () => 'Incomplete' },
+      { header: 'Amc Status', accessor: () => 'Pending' },
     ];
   }, [tab]);
 
@@ -556,7 +556,7 @@ export function Bihar_AMC_SRT_ViewData() {
                           <td className="ax-table__td">{txt(site.phase)}</td>
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
                             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill">
-                              <span className="ax-badge__dot" /> Completed
+                              <span className="ax-badge__dot" /> Done
                             </span>
                           </td>
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -595,7 +595,7 @@ export function Bihar_AMC_SRT_ViewData() {
                           <td className="ax-table__td">{txt(site.phase)}</td>
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
                             <span className="ax-badge ax-badge--soft ax-badge--warning ax-badge--pill">
-                              <span className="ax-badge__dot" /> Incomplete
+                              <span className="ax-badge__dot" /> Pending
                             </span>
                           </td>
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
@@ -666,7 +666,7 @@ function SrtAmcDetailModal({ item, onClose }: { item: Row; onClose: () => void }
           {/* Status Bar */}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', padding: '10px 14px', background: 'var(--ax-surface-subtle)', borderRadius: 8, border: '1px solid var(--ax-border)' }}>
             <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>AMC Cycle: <b>{item.amc || '—'}</b></span>
-            <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>Status: <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill">Completed</span></span>
+            <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>Status: <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill">Done</span></span>
             <span style={{ fontSize: 12, color: 'var(--ax-text-muted)' }}>
               Verify Status:{' '}
               {item.amcverify_status === 1 ? (

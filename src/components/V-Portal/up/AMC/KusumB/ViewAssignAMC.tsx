@@ -266,7 +266,7 @@ export function UP_AMC_KusumB_ViewAssignAMC() {
     { label: 'Remarks', value: r.remarks || '—' },
     {
       label: 'AMC Status',
-      value: String(r.status) === '1' ? 'Completed' : 'Assigned / Pending Execution',
+      value: String(r.status) === '1' ? 'Done' : 'Pending',
     },
   ];
 

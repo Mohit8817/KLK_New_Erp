@@ -591,12 +591,17 @@ export function BiharULAInstallationViewClaim() {
               return {
                 id: item.id || idx + 1,
                 payment_type: item.payment_type || (item.claim_percent ? `${item.claim_percent}% Tranche` : '50% First Tranche (Supply & MMS)'),
-                vendor: typeof item.vendor_name === 'string' && item.vendor_name
-                  ? item.vendor_name
-                  : typeof item.vendor === 'object' && item.vendor !== null
-                  ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
-                  : (item.vendor || '-'),
-                vendor_id: typeof item.vendor === 'object' && item.vendor !== null ? item.vendor.id : (item.vendor_id || item.vendor),
+                vendor:
+                  (typeof item.vendors === 'object' && item.vendors !== null
+                    ? (item.vendors.name || item.vendors.firm || item.vendors.company || '')
+                    : '') ||
+                  (typeof item.vendor_name === 'string' && item.vendor_name ? item.vendor_name : '') ||
+                  (typeof item.vendor === 'object' && item.vendor !== null
+                    ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
+                    : (item.vendor || '-')),
+                vendor_id:
+                  (typeof item.vendors === 'object' && item.vendors !== null ? item.vendors.id : undefined) ??
+                  (typeof item.vendor === 'object' && item.vendor !== null ? item.vendor.id : (item.vendor_id || item.vendor)),
                 date: item.date || item.created_at ? fmtDate(item.date || item.created_at) : '-',
                 sites: item.sites || item.site_id || item.site_count || 1,
                 site_id: item.site_id || item.sites,
@@ -708,7 +713,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
     () => [
       { header: 'S.No.', accessor: (_r: UlaClaimItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'Date', accessor: (r: UlaClaimItem) => r.date },
-      { header: 'Vendor', accessor: (r: UlaClaimItem) => r.vendor || 'ETS Networks Pvt Ltd' },
+      { header: 'Vendor', accessor: (r: UlaClaimItem) => r.vendor || '—' },
       { header: 'Payment Type', accessor: (r: UlaClaimItem) => r.payment_type },
       {
         header: 'Sites',
@@ -1035,7 +1040,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{row.date}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor || 'ETS Networks Pvt Ltd'}
+                        {row.vendor || '—'}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: '#334155' }}>
                         {row.payment_type}
@@ -1333,7 +1338,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
         open={Boolean(previewInvoiceDetails)}
         onClose={() => setPreviewInvoiceDetails(null)}
         title={`Tax Invoice: ${previewInvoiceDetails?.invoice}`}
-        subtitle={previewInvoiceDetails ? `Vendor: ${previewInvoiceDetails.vendor || 'ETS Networks Pvt Ltd'}` : ''}
+        subtitle={previewInvoiceDetails ? `Vendor: ${previewInvoiceDetails.vendor || '—'}` : ''}
         maxWidth={560}
         footer={
           <button

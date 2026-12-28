@@ -2040,8 +2040,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       allowDelete: true,
       tabs: [{ key: 'all', label: 'All Imports', filter: () => true }],
       columns: [
-        { key: 'company_id', header: 'Company ID', keys: ['company_id'] },
-        { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
+          { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
         { key: 'state', header: 'State', keys: ['state'] },
         { key: 'project_name', header: 'Project Name', keys: ['project_name', 'table_name', 'project'], kind: 'strong' },
         { key: 'quantity', header: 'Quantity', keys: ['quantity', 'saved_count', 'total_rows', 'count'] },
@@ -2338,8 +2337,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       allowDelete: true,
       tabs: [{ key: 'all', label: 'All Imports', filter: () => true }],
       columns: [
-        { key: 'company_id', header: 'Company ID', keys: ['company_id'] },
-        { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
+          { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
         { key: 'state', header: 'State', keys: ['state'] },
         { key: 'project_name', header: 'Project Name', keys: ['project_name', 'table_name', 'project'], kind: 'strong' },
         { key: 'quantity', header: 'Quantity', keys: ['quantity', 'saved_count', 'total_rows', 'count'] },
@@ -2550,8 +2548,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       allowDelete: true,
       tabs: [{ key: 'all', label: 'All Imports', filter: () => true }],
       columns: [
-        { key: 'company_id', header: 'Company ID', keys: ['company_id'] },
-        { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
+          { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
         { key: 'state', header: 'State', keys: ['state'] },
         { key: 'project_name', header: 'Project Name', keys: ['project_name', 'table_name', 'project'], kind: 'strong' },
         { key: 'quantity', header: 'Quantity', keys: ['quantity', 'saved_count', 'total_rows', 'count'] },
@@ -2727,8 +2724,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       allowDelete: true,
       tabs: [{ key: 'all', label: 'All Imports', filter: () => true }],
       columns: [
-        { key: 'company_id', header: 'Company ID', keys: ['company_id'] },
-        { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
+          { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
         { key: 'state', header: 'State', keys: ['state'] },
         { key: 'project_name', header: 'Project Name', keys: ['project_name', 'table_name', 'project'], kind: 'strong' },
         { key: 'quantity', header: 'Quantity', keys: ['quantity', 'saved_count', 'total_rows', 'count'] },
@@ -2884,8 +2880,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       allowDelete: true,
       tabs: [{ key: 'all', label: 'All Imports', filter: () => true }],
       columns: [
-        { key: 'company_id', header: 'Company ID', keys: ['company_id'] },
-        { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
+          { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
         { key: 'state', header: 'State', keys: ['state'] },
         { key: 'project_name', header: 'Project Name', keys: ['project_name', 'table_name', 'project'], kind: 'strong' },
         { key: 'quantity', header: 'Quantity', keys: ['quantity', 'saved_count', 'total_rows', 'count'] },
@@ -3143,8 +3138,7 @@ export const UP_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
       allowDelete: true,
       tabs: [{ key: 'all', label: 'All Imports', filter: () => true }],
       columns: [
-        { key: 'company_id', header: 'Company ID', keys: ['company_id'] },
-        { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
+          { key: 'excel_id', header: 'Excel ID', keys: ['excel_id', 'id'], kind: 'accent' },
         { key: 'state', header: 'State', keys: ['state'] },
         { key: 'project_name', header: 'Project Name', keys: ['project_name', 'table_name', 'project'], kind: 'strong' },
         { key: 'quantity', header: 'Quantity', keys: ['quantity', 'saved_count', 'total_rows', 'count'] },

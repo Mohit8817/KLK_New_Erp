@@ -386,16 +386,6 @@ export function DLEAttendanceDetail() {
                 }}>
                   User #{record.user_id}
                 </span>
-                <span style={{
-                  padding: '2px 8px',
-                  borderRadius: 6,
-                  background: '#eff6ff',
-                  color: '#2563eb',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                }}>
-                  Company: {record.company_id}
-                </span>
               </div>
               <div style={{ fontSize: 13, color: 'var(--ax-text-muted)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span>📞 {record.user_contact_no || 'No contact'}</span>

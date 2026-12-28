@@ -513,7 +513,7 @@ export function AssignedSitesModal({
                           <td style={{ padding: '8px 12px', textAlign: 'center' }}><SmallImageCell path={d.digital_signature} alt="Digital Signature" /></td>
                           <td style={{ padding: '10px 12px' }}>{val(d.remark ?? d.remarks)}</td>
                           <td style={{ padding: '10px 12px' }}>{val(d.vendors?.name || d.vendor_name || fallbackVendor)}</td>
-                          <td style={{ padding: '10px 12px' }}><span className={`ax-badge ax-badge--soft ${amcDone ? 'ax-badge--success' : 'ax-badge--warning'}`}>{amcDone ? 'Completed' : 'Pending'}</span></td>
+                          <td style={{ padding: '10px 12px' }}><span className={`ax-badge ax-badge--soft ${amcDone ? 'ax-badge--success' : 'ax-badge--warning'}`}>{amcDone ? 'Done' : 'Pending'}</span></td>
                           <td style={{ padding: '10px 12px' }}><span className={`ax-badge ax-badge--soft ${vCode === 1 ? 'ax-badge--success' : vCode === 2 ? 'ax-badge--danger' : 'ax-badge--warning'}`}>{vCode === 1 ? 'Approved' : vCode === 2 ? 'Reject' : 'Pending'}</span></td>
                         </tr>
                       );
@@ -612,7 +612,7 @@ export function AssignedSitesModal({
                           <td style={{ padding: '8px 12px', textAlign: 'center' }}><SmallImageCell path={d.image3} alt="AMC Image 3" /></td>
                           <td style={{ padding: '8px 12px', textAlign: 'center' }}><SmallImageCell path={d.image4} alt="AMC Image 4" /></td>
                           <td style={{ padding: '10px 12px' }}>{val(vendorName)}</td>
-                          <td style={{ padding: '10px 12px' }}><span className={`ax-badge ax-badge--soft ${amcDone ? 'ax-badge--success' : 'ax-badge--warning'}`}>{amcDone ? 'Completed' : 'Pending'}</span></td>
+                          <td style={{ padding: '10px 12px' }}><span className={`ax-badge ax-badge--soft ${amcDone ? 'ax-badge--success' : 'ax-badge--warning'}`}>{amcDone ? 'Done' : 'Pending'}</span></td>
                           <td style={{ padding: '10px 12px' }}><span className={`ax-badge ax-badge--soft ${vCode === 1 ? 'ax-badge--success' : vCode === 2 ? 'ax-badge--danger' : 'ax-badge--warning'}`}>{vCode === 1 ? 'Approved' : vCode === 2 ? 'Reject' : 'Pending'}</span></td>
                         </tr>
                       );

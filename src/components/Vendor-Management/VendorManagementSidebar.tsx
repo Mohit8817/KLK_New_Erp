@@ -1664,6 +1664,40 @@ export function VendorManagementSidebar({
 
   return (
     <div className="vp-sidebar">
+      {/* ── Top Portal Switcher Card (matches Complaints Desk / V-Portal pattern) ── */}
+      <div className="vp-sb__top-card">
+        <div className="vp-sb__portal-info">
+          <div
+            className="vp-sb__portal-badge-icon"
+            style={{ background: '#e0f2fe', borderColor: 'rgba(14, 165, 233, 0.35)', color: '#0284c7' }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </div>
+          <div className="vp-sb__portal-text">
+            <span className="vp-sb__portal-title">
+              Vendor Management
+              <span
+                className="vp-sb__live-dot"
+                style={{ background: '#0ea5e9', boxShadow: '0 0 0 2px rgba(14, 165, 233, 0.25)' }}
+              />
+            </span>
+            <span className="vp-sb__portal-sub">Operations &amp; Vendors</span>
+          </div>
+        </div>
+        <Link to="/" className="vp-sb__back-btn" onClick={onNavigate}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5" />
+            <path d="M12 19l-7-7 7-7" />
+          </svg>
+          <span>Back to Main ERP</span>
+        </Link>
+      </div>
+
       {/* ── Primary Vendor Dashboard Link (Identical to V-Portal) ── */}
       <div className="vp-sb__item-wrapper" style={{ marginBottom: 10 }}>
         <Link
