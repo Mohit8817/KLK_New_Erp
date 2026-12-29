@@ -1,6 +1,20 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '');
 export const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
-export const V_PORTAL_API_BASE_URL = String(import.meta.env.VITE_V_PORTAL_API ?? '').trim().replace(/\/+$/, '');
+const RAW_V_PORTAL = String(import.meta.env.VITE_V_PORTAL_API ?? '').trim().replace(/\/+$/, '');
+const hasVPortalApiPath = (() => {
+  if (!RAW_V_PORTAL) return false;
+  try {
+    const p = new URL(RAW_V_PORTAL).pathname;
+    return p === '/api' || p.startsWith('/api/');
+  } catch {
+    return /\/api(\/|$)/i.test(RAW_V_PORTAL);
+  }
+})();
+export const V_PORTAL_API_BASE_URL = !RAW_V_PORTAL
+  ? ''
+  : hasVPortalApiPath
+  ? RAW_V_PORTAL
+  : `${RAW_V_PORTAL}/api`;
 
 export interface UserSession {
   id?: number | string;

@@ -4,7 +4,7 @@ import { BIHAR_AMC_API } from '../../V_Portal_APIS/Bihar_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
 const BASE_URL = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
-const ROOT_URL = BASE_URL.replace(/\/api\/?$/, '');
+const ROOT_URL = BASE_URL.replace(/\/api(\/.*)?$/i, '');
 
 const R2_BASE = (
   (import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ||

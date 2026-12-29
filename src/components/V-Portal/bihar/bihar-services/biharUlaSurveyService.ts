@@ -89,40 +89,13 @@ class BiharUlaSurveyService {
    * Helper: try fetching with fallback URLs
    */
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    let urls: string[] = [];
     const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
-    const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
+    const targetUrl =
+      urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')
+        ? urlOrEndpoint
+        : `${baseClean}${urlOrEndpoint.startsWith('/') ? '' : '/'}${urlOrEndpoint.replace(/^\/api(?=\/|$)/i, '')}`;
 
-    if (urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')) {
-      const u = new URL(urlOrEndpoint);
-      const cleanPath = (u.pathname + u.search).replace(/^\/api/, '');
-      urls = [
-        urlOrEndpoint,
-        `${baseClean}${cleanPath}`,
-        `${altBase}${cleanPath}`,
-        `${baseClean}/v${cleanPath}`,
-      ];
-      urls = Array.from(new Set(urls));
-    } else {
-      const cleanEndpoint = urlOrEndpoint.startsWith('/') ? urlOrEndpoint : `/${urlOrEndpoint}`;
-      urls = [
-        `${baseClean}${cleanEndpoint}`,
-        `${altBase}${cleanEndpoint}`,
-        `${baseClean}/v${cleanEndpoint}`,
-      ];
-    }
-
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, options);
-        if (res.status !== 404) {
-          return res;
-        }
-      } catch {
-        // continue fallback
-      }
-    }
-    return fetch(urls[0], options);
+    return fetch(targetUrl, options);
   }
 
   /**

@@ -65,7 +65,7 @@ export const getMediaUrl = (path?: string | null): string => {
     return trimmed;
   }
   const root = V_PORTAL_API_BASE_URL
-    .replace(/\/api\/?$/, '')
+    .replace(/\/api(\/.*)?$/i, '')
     .replace(/\/+$/, '');
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return `${root}${cleanPath}`;
@@ -88,7 +88,7 @@ export const getBiharSslMediaCandidates = (path?: string | null): string[] => {
   }
 
   const root = V_PORTAL_API_BASE_URL
-    .replace(/\/api\/?$/, '')
+    .replace(/\/api(\/.*)?$/i, '')
     .replace(/\/+$/, '');
   const normalized = trimmed.replace(/\\/g, '/').replace(/^\/+/, '');
   const filename = normalized.split('/').pop() || normalized;
@@ -403,68 +403,13 @@ class BiharSslInstallationService {
   }
 
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    let urls: string[] = [];
     const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
-    const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
+    const targetUrl =
+      urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')
+        ? urlOrEndpoint
+        : `${baseClean}${urlOrEndpoint.startsWith('/') ? '' : '/'}${urlOrEndpoint.replace(/^\/api(?=\/|$)/i, '')}`;
 
-    let cleanEndpoint = urlOrEndpoint;
-    if (cleanEndpoint.startsWith('http://') || cleanEndpoint.startsWith('https://')) {
-      const u = new URL(cleanEndpoint);
-      cleanEndpoint = (u.pathname + u.search).replace(/^\/api/, '');
-    }
-    if (!cleanEndpoint.startsWith('/')) {
-      cleanEndpoint = `/${cleanEndpoint}`;
-    }
-
-    const cid = getCompanyId();
-    const queryPart = cleanEndpoint.includes('?')
-      ? `&company_id=${encodeURIComponent(cid)}`
-      : `?company_id=${encodeURIComponent(cid)}`;
-
-    // Build unique URL variations (with and without company_id param, with and without /api/ /v/)
-    urls = [
-      `${baseClean}${cleanEndpoint}`,
-      `${baseClean}${cleanEndpoint}${queryPart}`,
-      `${altBase}${cleanEndpoint}`,
-      `${altBase}${cleanEndpoint}${queryPart}`,
-      `${baseClean}/v${cleanEndpoint}`,
-      `${altBase}/v${cleanEndpoint}`,
-    ];
-
-    // If endpoint starts with /ssl/, also try /bihar/ssl/
-    if (cleanEndpoint.startsWith('/ssl/')) {
-      const biharEndpoint = cleanEndpoint.replace('/ssl/', '/bihar/ssl/');
-      urls.push(
-        `${baseClean}${biharEndpoint}`,
-        `${baseClean}${biharEndpoint}${queryPart}`,
-        `${altBase}${biharEndpoint}`
-      );
-    }
-    // If endpoint starts with /bihar/ssl-, also try /bihar/ssl/-
-    if (cleanEndpoint.startsWith('/bihar/ssl-')) {
-      const slashEndpoint = cleanEndpoint.replace('/bihar/ssl-', '/bihar/ssl/');
-      urls.push(
-        `${baseClean}${slashEndpoint}`,
-        `${baseClean}${slashEndpoint}${queryPart}`
-      );
-    }
-
-    urls = Array.from(new Set(urls));
-
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, options);
-        if (res.status === 200) {
-          return res;
-        }
-        if (res.status !== 404 && res.status !== 401 && res.status !== 302) {
-          return res;
-        }
-      } catch {
-        // Continue to fallback
-      }
-    }
-    return fetch(urls[0], options);
+    return fetch(targetUrl, options);
   }
 
   /* ─────────────────────────────────────────────────────────────────────────

@@ -424,7 +424,7 @@ export function getBiharSrtInstallationImageCandidates(path?: string | null): st
   }
 
   const backendBase = V_PORTAL_API_BASE_URL
-    .replace(/\/api\/?$/, '')
+    .replace(/\/api(\/.*)?$/i, '')
     .replace(/\/+$/, '');
 
   if (clean.startsWith('r2:')) {

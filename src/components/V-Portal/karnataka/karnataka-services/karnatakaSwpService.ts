@@ -1,11 +1,9 @@
 import { authService } from '../../../../services/authService';
-import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
+import { V_PORTAL_API_BASE_URL, V_PORTAL_ROOT_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { KARNATAKA_SWP_API } from '../../V_Portal_APIS/Karnataka_API';
 
 /* ── Backend & Media Base URLs ── */
-export const BACKEND_BASE = V_PORTAL_API_BASE_URL
-  .replace(/\/api\/?$/, '')
-  .replace(/\/+$/, '');
+export const BACKEND_BASE = V_PORTAL_ROOT_URL;
 
 export const R2_BASE = ((import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');
 
@@ -594,23 +592,23 @@ class KarnatakaSwpService {
    * (No fallbacks or modified paths so only exact canonical endpoints are hit)
    */
   private async fetchApi(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    const rawBase = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
-    const apiPrefix = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
-
     let finalUrl: string;
 
     if (urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')) {
-      const u = new URL(urlOrEndpoint);
-      let path = u.pathname;
-      // Guarantee /api prefix is present in the URL
-      if (!path.startsWith('/api/') && path !== '/api') {
-        path = '/api' + (path.startsWith('/') ? path : `/${path}`);
-      }
-      finalUrl = `${u.origin}${path}${u.search}`;
+      finalUrl = urlOrEndpoint;
     } else {
       const cleanEndpoint = urlOrEndpoint.startsWith('/') ? urlOrEndpoint : `/${urlOrEndpoint}`;
-      const pathWithoutApi = cleanEndpoint.replace(/^\/api/, '');
-      finalUrl = `${apiPrefix}${pathWithoutApi}`;
+      const basePath = (() => {
+        try {
+          return new URL(V_PORTAL_API_BASE_URL).pathname.replace(/\/+$/, '');
+        } catch {
+          return '';
+        }
+      })();
+      const suffix = basePath && cleanEndpoint.startsWith(`${basePath}/`)
+        ? cleanEndpoint.slice(basePath.length)
+        : cleanEndpoint.replace(/^\/api(?=\/|$)/i, '');
+      finalUrl = `${V_PORTAL_API_BASE_URL}${suffix}`;
     }
 
     return fetch(finalUrl, options);

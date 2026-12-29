@@ -101,10 +101,10 @@ class BiharSrt200mwService {
   async getSurveyPendingSites(): Promise<{ sites: BiharSrtSiteItem[]; message?: string }> {
     const urlsToTry = [
       BIHAR_API.SURVEY.SRT_200MW.PENDING_SITES,
-      V_PORTAL_API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw-survey',
+      V_PORTAL_API_BASE_URL.replace(/\/api(\/.*)?$/i, '') + '/bihar/srt200mw-survey',
       `${V_PORTAL_API_BASE_URL}/v/bihar/srt200mw-survey`,
       `${V_PORTAL_API_BASE_URL}/bihar/srt200mw/survey/fetch-site`,
-      V_PORTAL_API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw/survey/fetch-site',
+      V_PORTAL_API_BASE_URL.replace(/\/api(\/.*)?$/i, '') + '/bihar/srt200mw/survey/fetch-site',
       `${V_PORTAL_API_BASE_URL}/admin/bihar/srt200mw/survey/fetch-site`,
     ];
 
@@ -253,7 +253,7 @@ class BiharSrt200mwService {
 
     const cleanBase = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const apiRoot = cleanBase.endsWith('/api') ? cleanBase : `${cleanBase}/api`;
-    const rootUrl = cleanBase.replace(/\/api\/?$/, '');
+    const rootUrl = cleanBase.replace(/\/api(\/.*)?$/i, '');
 
     const candidateUrls = Array.from(new Set([
       BIHAR_API.SURVEY.SRT_200MW.VIEW_SURVEY,

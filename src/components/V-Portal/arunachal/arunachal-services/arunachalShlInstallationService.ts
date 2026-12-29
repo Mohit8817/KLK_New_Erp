@@ -69,7 +69,7 @@ export const getCompanyId = (): string => {
 };
 
 const BACKEND_BASE = V_PORTAL_API_BASE_URL
-  .replace(/\/api\/?$/, '')
+  .replace(/\/api(\/.*)?$/i, '')
   .replace(/\/+$/, '');
 
 const R2_BASE = '';
@@ -451,47 +451,12 @@ class ArunachalShlInstallationService {
    */
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
     const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
-    const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
+    const targetUrl =
+      urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')
+        ? urlOrEndpoint
+        : `${baseClean}${urlOrEndpoint.startsWith('/') ? '' : '/'}${urlOrEndpoint.replace(/^\/api(?=\/|$)/i, '')}`;
 
-    let cleanPath = urlOrEndpoint;
-    if (urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')) {
-      try {
-        const u = new URL(urlOrEndpoint);
-        cleanPath = (u.pathname + u.search).replace(/^\/api/, '');
-      } catch {}
-    }
-    if (!cleanPath.startsWith('/')) cleanPath = `/${cleanPath}`;
-
-    const pathDirect = cleanPath.replace(/^\/vendor/, '');
-    const pathWithVendor = cleanPath.startsWith('/vendor/') ? cleanPath : `/vendor${cleanPath}`;
-
-    const urls: string[] = [
-      urlOrEndpoint,
-      `${baseClean}${pathDirect}`,
-      `${baseClean}${pathWithVendor}`,
-      `${altBase}${pathDirect}`,
-      `${altBase}${pathWithVendor}`,
-    ];
-
-    const uniqueUrls = Array.from(new Set(urls));
-    let lastError: Error | null = null;
-    let lastRes: Response | null = null;
-
-    for (const u of uniqueUrls) {
-      try {
-        const res = await fetch(u, options);
-        if (res.status === 404) {
-          lastRes = res;
-          continue;
-        }
-        return res;
-      } catch (err: any) {
-        lastError = err;
-      }
-    }
-
-    if (lastRes) return lastRes;
-    throw lastError || new Error(`Network error requesting ${urlOrEndpoint}`);
+    return fetch(targetUrl, options);
   }
 
   /* ─────────────────────────────────────────────────────────────────────────
