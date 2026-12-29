@@ -1,5 +1,6 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '');
 export const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
+export const V_PORTAL_API_BASE_URL = String(import.meta.env.VITE_V_PORTAL_API ?? '').trim().replace(/\/+$/, '');
 
 export interface UserSession {
   id?: number | string;
@@ -246,7 +247,10 @@ class AuthService {
     password: string
   ): Promise<LoginResponse> {
     try {
-      const result = await this.request('/vendor-login', {
+      const vendorLoginUrl = V_PORTAL_API_BASE_URL
+        ? `${V_PORTAL_API_BASE_URL}/vendor-login`
+        : '/vendor-login';
+      const result = await this.request(vendorLoginUrl, {
         method: 'POST',
         body: JSON.stringify({
           vendor_id: vendorId.trim(),
@@ -330,7 +334,11 @@ class AuthService {
 
     try {
       // Choose primary logout endpoint based on role
-      const endpoint = isVendor ? '/vendor-logout' : '/user/logout';
+      const endpoint = isVendor
+        ? V_PORTAL_API_BASE_URL
+          ? `${V_PORTAL_API_BASE_URL}/vendor-logout`
+          : '/vendor-logout'
+        : '/user/logout';
 
       await this.request(endpoint, {
         method: 'POST',

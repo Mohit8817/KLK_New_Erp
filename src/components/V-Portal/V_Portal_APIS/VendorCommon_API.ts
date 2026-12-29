@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from './vPortalEnv';
 
 /**
  * Base URLs for Vendor Portal Common API Endpoints:
@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../../services/authService';
  *  - VendorController (Vendor Profile & Sub-Users)
  *  - VendorComplaintController (Vendor Complaints)
  */
-const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
+const RAW_BASE = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
 export const API_PREFIX = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
 export const BASE_URL = API_PREFIX;
 export const ROOT_URL = API_PREFIX.replace(/\/api\/?$/, '');

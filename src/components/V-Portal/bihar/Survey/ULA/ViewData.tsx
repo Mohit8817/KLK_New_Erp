@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../../V_Portal_APIS/vPortalEnv';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
@@ -498,7 +498,7 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
 }
 
 /* ───────── Image URL resolution ───────── */
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

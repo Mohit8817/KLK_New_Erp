@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from './vPortalEnv';
 
 /**
  * Base URLs for Goa V Portal API Endpoints
@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../../services/authService';
  * - AMC: VendorGoaAmcsrtController (/goa/srt/installation/amc/...)
  * - Survey: VendorGoaSrtSurveyController (/goa/srt/installation/survey/...)
  */
-const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
+const BASE_URL = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
 
 export const GOA_API = {
   INSTALLATION: {

@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../../V_Portal_APIS/vPortalEnv';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { useState, useMemo, useEffect, useCallback, useRef, type FormEvent, type ReactNode } from 'react';
@@ -22,7 +22,7 @@ import {
 } from '../../../../../common';
 
 /* ── Base URLs for media assets ── */
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -55,7 +55,7 @@ function RobustClaimImage({
 }: {
   path?: string | null;
   alt: string;
-  onClick?: () => void;
+  onClick?: (resolvedUrl: string) => void;
 }) {
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [hasError, setHasError] = useState(false);
@@ -67,11 +67,40 @@ function RobustClaimImage({
     setHasError(false);
   }, [path]);
 
-  if (!path || candidates.length === 0 || hasError) {
+  if (!path || candidates.length === 0) {
     return <span style={{ color: 'var(--ax-text-muted)', fontSize: '11px' }}>{DASH}</span>;
   }
 
   const currentSrc = candidates[candidateIndex];
+  const isPdf = /\.pdf(\?|#|$)/i.test(path);
+
+  if (isPdf) {
+    return (
+      <a
+        href={currentSrc}
+        target="_blank"
+        rel="noreferrer"
+        className="ax-btn ax-btn--secondary ax-btn--xs"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+      >
+        PDF
+      </a>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <a
+        href={candidates[0]}
+        target="_blank"
+        rel="noreferrer"
+        className="ax-btn ax-btn--secondary ax-btn--xs"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+      >
+        View
+      </a>
+    );
+  }
 
   return (
     <img
@@ -86,7 +115,7 @@ function RobustClaimImage({
         cursor: onClick ? 'pointer' : 'default',
         display: 'inline-block',
       }}
-      onClick={onClick}
+      onClick={() => onClick?.(currentSrc)}
       onError={() => {
         if (candidateIndex + 1 < candidates.length) {
           setCandidateIndex((prev) => prev + 1);
@@ -282,15 +311,33 @@ const PAGE_CSS = `
 /* ── Lightbox Zoom Steps ── */
 const ZOOM_STEPS = [1, 1.5, 2, 3];
 
-function ImagePreviewModal({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
+function ImagePreviewModal({
+  url,
+  candidates = [],
+  title,
+  onClose,
+}: {
+  url: string;
+  candidates?: string[];
+  title: string;
+  onClose: () => void;
+}) {
   const [zoomIdx, setZoomIdx] = useState(0);
+  const [candIdx, setCandIdx] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const zoom = ZOOM_STEPS[zoomIdx];
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, true);
 
+  const allUrls = useMemo(() => {
+    const list = [url, ...candidates].filter(Boolean);
+    return Array.from(new Set(list));
+  }, [url, candidates]);
+  const activeUrl = allUrls[candIdx] || url;
+
   useEffect(() => {
     setZoomIdx(0);
+    setCandIdx(0);
     setStatus('loading');
   }, [url]);
 
@@ -320,11 +367,17 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
             {status === 'loading' && <div className="ula-m-stage__msg"><span className="ax-spinner" /> Loading image…</div>}
             {status === 'error' && <div className="ula-m-stage__msg">Image could not be loaded. Try opening it in a new tab.</div>}
             <img
-              key={url}
-              src={url}
+              key={activeUrl}
+              src={activeUrl}
               alt={title || 'Preview'}
               onLoad={() => setStatus('ready')}
-              onError={() => setStatus('error')}
+              onError={() => {
+                if (candIdx + 1 < allUrls.length) {
+                  setCandIdx((prev) => prev + 1);
+                } else {
+                  setStatus('error');
+                }
+              }}
               style={{
                 display: status === 'ready' ? 'block' : 'none',
                 margin: 'auto',
@@ -344,7 +397,7 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
             <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setZoomIdx((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))} disabled={zoomIdx === ZOOM_STEPS.length - 1} aria-label="Zoom in">+</button>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <a href={url} target="_blank" rel="noreferrer" className="ax-btn ax-btn--secondary ax-btn--sm">Open Full</a>
+            <a href={activeUrl} target="_blank" rel="noreferrer" className="ax-btn ax-btn--secondary ax-btn--sm">Open Full</a>
             <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={onClose}>Close</button>
           </div>
         </div>
@@ -372,7 +425,7 @@ export function Goa_Installation_SRT_ClaimRequest() {
   const [pageSize, setPageSize] = useState(100);
 
   // Modals
-  const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ url: string; candidates?: string[]; title: string } | null>(null);
 
   // Raise 3rd Payment Modal State
   const [pay3Modal, setPay3Modal] = useState<GoaSrtInstalledSiteItem | null>(null);
@@ -499,27 +552,36 @@ export function Goa_Installation_SRT_ClaimRequest() {
       { header: 'Claim Raised Date', accessor: (r) => r.inst_claim_date || r.created_at || DASH },
       { header: 'Claim Invoice', accessor: (r) => (r.inst_claim_invoice ? 'Uploaded' : DASH) },
       { header: 'Claim Amount', accessor: (r) => `₹${num(r.inst_claim_amount)}` },
-      { header: 'Claim Update Date', accessor: (r) => r.claim_updated_at || r.updated_at || DASH },
-      { header: 'Claim Update by', accessor: (r) => r.claim_updated_by || DASH },
+      { header: 'Claim Update Date', accessor: (r) => r.inst_claim_update_date || r.claim_updated_at || r.updated_at || DASH },
+      { header: 'Claim Update by', accessor: (r) => r.inst_claim_update_by || r.claim_updated_by || DASH },
       {
         header: 'Claim Status',
         accessor: (r) =>
           Number(r.inst_claim_status) === 2 ? 'Approved' : Number(r.inst_claim_status) === 3 ? 'Rejected' : 'Pending',
       },
       { header: 'Payment 1st 70% Date', accessor: (r) => r.inst_pay1_date || DASH },
-      { header: 'Payment 1st 70% Amount', accessor: (r) => `₹${num(r.inst_pay1_amount)}` },
-      { header: 'Payment 1st 70% Status', accessor: (r) => (r.inst_pay1_status === 1 ? 'Paid' : 'Pending') },
-      { header: 'Installation Inspection', accessor: (r) => r.inspection_status || 'Done' },
-      { header: 'Document Submit', accessor: (r) => (r.inst_doc_submit === 1 ? 'Submitted' : 'Pending') },
+      { header: 'Payment 1st 70% Amount', accessor: (r) => (r.inst_pay1_amount ?? r.inst_pay1 ? `₹${num(r.inst_pay1_amount ?? r.inst_pay1)}` : DASH) },
+      { header: 'Payment 1st 70% Status', accessor: (r) => (Number(r.inst_pay1_status) === 1 ? 'Approved' : 'Pending') },
+      { header: 'Installation Inspection', accessor: (r) => (Number(r.inst_inspection ?? r.inspection_status) === 1 ? 'Approved' : 'Pending') },
+      {
+        header: 'Document Submit',
+        accessor: (r) => {
+          const st = Number(r.inst_doc_submit ?? 0);
+          if (st === 2) return 'Approved';
+          if (st === 3) return 'Rejected';
+          if (st === 1) return 'Submitted';
+          return 'Pending';
+        },
+      },
       { header: 'Payment 2nd 15% Date', accessor: (r) => r.inst_pay2_date || DASH },
-      { header: 'Payment 2nd 15% Amount', accessor: (r) => `₹${num(r.inst_pay2_amount)}` },
-      { header: 'Payment 2nd 15% Status', accessor: (r) => (r.inst_pay2_status === 1 ? 'Paid' : 'Pending') },
-      { header: 'Raised 3rd Payment 15%', accessor: (r) => (r.inst_pay3_raised_status === 1 ? 'Raised' : 'Not Raised') },
+      { header: 'Payment 2nd 15% Amount', accessor: (r) => (r.inst_pay2_amount ?? r.inst_pay2 ? `₹${num(r.inst_pay2_amount ?? r.inst_pay2)}` : DASH) },
+      { header: 'Payment 2nd 15% Status', accessor: (r) => (Number(r.inst_pay2_status) === 1 ? 'Approved' : 'Pending') },
+      { header: 'Raised 3rd Payment 15%', accessor: (r) => (Number(r.inst_pay3_raised_status) === 1 ? 'Raised' : 'Not Raised') },
       { header: 'Generation Image', accessor: (r) => (r.inst_gen_image ? 'Uploaded' : DASH) },
       { header: 'RMS Logger Image', accessor: (r) => (r.inst_rms_loger_image ? 'Uploaded' : DASH) },
       { header: 'Payment 3rd 15% Date', accessor: (r) => r.inst_pay3_date || DASH },
-      { header: 'Payment 3rd 15% Amount', accessor: (r) => `₹${num(r.inst_pay3_amount)}` },
-      { header: 'Payment 3rd 15% Status', accessor: (r) => (r.inst_pay3_status === 1 ? 'Paid' : 'Pending') },
+      { header: 'Payment 3rd 15% Amount', accessor: (r) => (r.inst_pay3_amount ?? r.inst_pay3 ? `₹${num(r.inst_pay3_amount ?? r.inst_pay3)}` : DASH) },
+      { header: 'Payment 3rd 15% Status', accessor: (r) => (Number(r.inst_pay3_status) === 1 ? 'Approved' : 'Pending') },
     ],
     []
   );
@@ -729,7 +791,6 @@ export function Goa_Installation_SRT_ClaimRequest() {
                 ) : (
                   paginatedClaims.map((item, idx) => {
                     const srNo = (currentPage - 1) * pageSize + idx + 1;
-                    const invoiceUrl = mediaUrl(item.inst_claim_invoice);
 
                     return (
                       <tr key={item.id || idx}>
@@ -743,30 +804,28 @@ export function Goa_Installation_SRT_ClaimRequest() {
                           {item.inst_claim_date || item.created_at || DASH}
                         </td>
 
-                        {/* Claim Invoice Link */}
+                        {/* Claim Invoice Image with Preview */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {invoiceUrl ? (
-                            <a
-                              href={invoiceUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                            >
-                              📄 View Invoice
-                            </a>
-                          ) : (
-                            <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
-                          )}
+                          <RobustClaimImage
+                            path={item.inst_claim_invoice}
+                            alt="Claim Invoice"
+                            onClick={(resolvedUrl) =>
+                              setPreviewImage({
+                                url: resolvedUrl,
+                                candidates: getGoaSrtInstallationImageCandidates(item.inst_claim_invoice),
+                                title: `${item.site_name || 'Site'} - Claim Invoice`,
+                              })
+                            }
+                          />
                         </td>
 
                         <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)', fontFamily: 'var(--ax-font-mono)' }}>
                           ₹{num(item.inst_claim_amount)}
                         </td>
                         <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono)', fontSize: '11px' }}>
-                          {item.claim_updated_at || item.updated_at || DASH}
+                          {item.inst_claim_update_date || item.claim_updated_at || item.updated_at || DASH}
                         </td>
-                        <td className="ax-table__td">{item.claim_updated_by || DASH}</td>
+                        <td className="ax-table__td">{item.inst_claim_update_by || item.claim_updated_by || DASH}</td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
                           <ClaimStatusBadge status={item.inst_claim_status} />
                         </td>
@@ -776,11 +835,11 @@ export function Goa_Installation_SRT_ClaimRequest() {
                           {item.inst_pay1_date || DASH}
                         </td>
                         <td className="ax-table__td" style={{ fontWeight: 600, fontFamily: 'var(--ax-font-mono)' }}>
-                          {item.inst_pay1_amount ? `₹${num(item.inst_pay1_amount)}` : DASH}
+                          {item.inst_pay1_amount ?? item.inst_pay1 ? `₹${num(item.inst_pay1_amount ?? item.inst_pay1)}` : DASH}
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {item.inst_pay1_status === 1 ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success">Paid</span>
+                          {Number(item.inst_pay1_status) === 1 ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>
                           ) : (
                             <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                           )}
@@ -788,24 +847,38 @@ export function Goa_Installation_SRT_ClaimRequest() {
 
                         {/* Inspection & Document */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {String(item.inspection_status || '').toLowerCase() === '1' || String(item.inspection_status || '').toLowerCase() === 'done' || String(item.inspection_status || '').toLowerCase() === 'complete' ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success">Complete</span>
+                          {Number(item.inst_inspection ?? item.inspection_status) === 1 ||
+                          ['done', 'complete', 'approved'].includes(String(item.inst_inspection ?? item.inspection_status ?? '').toLowerCase().trim()) ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>
                           ) : (
                             <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                           )}
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {item.inst_doc_submit === 1 ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success">Submitted</span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--secondary ax-btn--xs"
-                              onClick={() => handleSubmitDoc(item.id)}
-                            >
-                              Submit Doc
-                            </button>
-                          )}
+                          {(() => {
+                            const docSt = Number(item.inst_doc_submit ?? 0);
+                            if (docSt === 2) {
+                              return <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>;
+                            }
+                            if (docSt === 3) {
+                              return <span className="ax-badge ax-badge--soft ax-badge--danger">Rejected</span>;
+                            }
+                            if (docSt === 1) {
+                              return <span className="ax-badge ax-badge--soft ax-badge--info">Submitted</span>;
+                            }
+                            return (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
+                                <button
+                                  type="button"
+                                  className="ax-btn ax-btn--secondary ax-btn--xs"
+                                  onClick={() => handleSubmitDoc(item.id)}
+                                >
+                                  Submit Doc
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* 2nd 15% Payment */}
@@ -813,11 +886,11 @@ export function Goa_Installation_SRT_ClaimRequest() {
                           {item.inst_pay2_date || DASH}
                         </td>
                         <td className="ax-table__td" style={{ fontWeight: 600, fontFamily: 'var(--ax-font-mono)' }}>
-                          {item.inst_pay2_amount ? `₹${num(item.inst_pay2_amount)}` : DASH}
+                          {item.inst_pay2_amount ?? item.inst_pay2 ? `₹${num(item.inst_pay2_amount ?? item.inst_pay2)}` : DASH}
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {item.inst_pay2_status === 1 ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success">Paid</span>
+                          {Number(item.inst_pay2_status) === 1 ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>
                           ) : (
                             <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                           )}
@@ -825,7 +898,7 @@ export function Goa_Installation_SRT_ClaimRequest() {
 
                         {/* Raised 3rd Payment 15% */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {item.inst_pay3_raised_status === 1 ? (
+                          {Number(item.inst_pay3_raised_status) === 1 ? (
                             <span className="ax-badge ax-badge--soft ax-badge--info">Raised</span>
                           ) : (
                             <button
@@ -843,7 +916,13 @@ export function Goa_Installation_SRT_ClaimRequest() {
                           <RobustClaimImage
                             path={item.inst_gen_image}
                             alt="Generation"
-                            onClick={() => setPreviewImage({ url: mediaUrl(item.inst_gen_image), title: `${item.site_name || 'Site'} - Generation Photo` })}
+                            onClick={(resolvedUrl) =>
+                              setPreviewImage({
+                                url: resolvedUrl,
+                                candidates: getGoaSrtInstallationImageCandidates(item.inst_gen_image),
+                                title: `${item.site_name || 'Site'} - Generation Photo`,
+                              })
+                            }
                           />
                         </td>
 
@@ -852,7 +931,13 @@ export function Goa_Installation_SRT_ClaimRequest() {
                           <RobustClaimImage
                             path={item.inst_rms_loger_image}
                             alt="RMS Logger"
-                            onClick={() => setPreviewImage({ url: mediaUrl(item.inst_rms_loger_image), title: `${item.site_name || 'Site'} - RMS Logger Photo` })}
+                            onClick={(resolvedUrl) =>
+                              setPreviewImage({
+                                url: resolvedUrl,
+                                candidates: getGoaSrtInstallationImageCandidates(item.inst_rms_loger_image),
+                                title: `${item.site_name || 'Site'} - RMS Logger Photo`,
+                              })
+                            }
                           />
                         </td>
 
@@ -861,11 +946,11 @@ export function Goa_Installation_SRT_ClaimRequest() {
                           {item.inst_pay3_date || DASH}
                         </td>
                         <td className="ax-table__td" style={{ fontWeight: 600, fontFamily: 'var(--ax-font-mono)' }}>
-                          {item.inst_pay3_amount ? `₹${num(item.inst_pay3_amount)}` : DASH}
+                          {item.inst_pay3_amount ?? item.inst_pay3 ? `₹${num(item.inst_pay3_amount ?? item.inst_pay3)}` : DASH}
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {item.inst_pay3_status === 1 ? (
-                            <span className="ax-badge ax-badge--soft ax-badge--success">Paid</span>
+                          {Number(item.inst_pay3_status) === 1 ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--success">Approved</span>
                           ) : (
                             <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
                           )}
@@ -900,6 +985,7 @@ export function Goa_Installation_SRT_ClaimRequest() {
       {previewImage && (
         <ImagePreviewModal
           url={previewImage.url}
+          candidates={previewImage.candidates}
           title={previewImage.title}
           onClose={() => setPreviewImage(null)}
         />

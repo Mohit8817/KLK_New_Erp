@@ -1,8 +1,9 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { GOA_API } from '../../V_Portal_APIS/Goa_API';
 
 /* ── Base URLs for media assets ── */
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -36,6 +37,10 @@ export function getGoaSrtInstallationImageCandidates(path?: string | null): stri
   }
 
   // Goa SRT specific paths
+  candidates.push(`${BACKEND_BASE}/uploads/goa/installation/srt/claim/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/goa/installation/srt/invoice/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/goa/srt/installation/claim/${filename}`);
+  candidates.push(`${BACKEND_BASE}/uploads/goa/srt/claim/${filename}`);
   candidates.push(`${BACKEND_BASE}/uploads/goa/installation/srt/${filename}`);
   candidates.push(`${BACKEND_BASE}/uploads/goa/srt/installation/${filename}`);
   candidates.push(`${BACKEND_BASE}/uploads/goa/installation/srt/geo/${filename}`);
@@ -260,7 +265,7 @@ class GoaSrtInstallationService {
 
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
     let urls: string[] = [];
-    const baseClean = API_BASE_URL.replace(/\/+$/, '');
+    const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     if (urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')) {

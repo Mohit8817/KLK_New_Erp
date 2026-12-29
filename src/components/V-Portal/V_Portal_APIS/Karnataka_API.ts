@@ -1,11 +1,11 @@
-import { API_BASE_URL } from '../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from './vPortalEnv';
 
 /**
  * Base URLs for Karnataka SWP API Endpoints
  * VendorKarnatakaSwpInstallationController routes are grouped under /karnataka/swp/...
  * API routes must ALWAYS be prefixed with /api (e.g. https://klkerp.com/api/karnataka/swp/...)
  */
-const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
+const RAW_BASE = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
 export const API_PREFIX = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
 export const BASE_URL = API_PREFIX;
 export const ROOT_URL = API_PREFIX.replace(/\/api\/?$/, '');
@@ -89,6 +89,22 @@ export const KARNATAKA_SWP_API = {
     `${BASE_URL}/karnataka/swp/installation/view-dashboard-districtwise/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
   VIEW_DASHBOARD_DISTRICTWISE_ALT: (status: string, district: string) =>
     `${BASE_URL}/karnataka-swp-view-dashboard-districtwise/${encodeURIComponent(status)}/${encodeURIComponent(district)}`,
+
+  // 19. View Dispatch Materials: GET /api/karnataka/swp/view-dispatch-materials-details
+  VIEW_DISPATCH_MATERIALS: `${BASE_URL}/karnataka/swp/view-dispatch-materials-details`,
+
+  // 20. Receive Dispatch Material: GET /api/karnataka/swp/received-dispatch-materials?id=5
+  RECEIVE_DISPATCH_MATERIAL: (id: number | string) =>
+    `${BASE_URL}/karnataka/swp/received-dispatch-materials?id=${encodeURIComponent(id)}`,
+
+  // 21. Claim Payment Form Data: GET /api/karnataka/swp/installation/add-payment-claim
+  ADD_PAYMENT_CLAIM: `${BASE_URL}/karnataka/swp/installation/add-payment-claim`,
+
+  // 22. Raise Claim Payment: POST /api/karnataka/swp/installation/add-claim-payment (multipart/form-data)
+  ADD_CLAIM_PAYMENT: `${BASE_URL}/karnataka/swp/installation/add-claim-payment`,
+
+  // 23. Eligible Sites by Payment Type: POST /api/karnataka/swp/get-sites
+  GET_SITES_BY_PAYMENT_TYPE: `${BASE_URL}/karnataka/swp/get-sites`,
 };
 
 export const KARNATAKA_API = {

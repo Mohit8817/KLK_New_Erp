@@ -1,4 +1,5 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { ARUNACHAL_API } from '../../V_Portal_APIS/Arunachal_API';
 
 /**
@@ -67,7 +68,7 @@ export const getCompanyId = (): string => {
   return String(candidate).trim();
 };
 
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -449,7 +450,7 @@ class ArunachalShlInstallationService {
    * /api/arunachal/...
    */
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    const baseClean = API_BASE_URL.replace(/\/+$/, '');
+    const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     let cleanPath = urlOrEndpoint;
@@ -814,7 +815,7 @@ class ArunachalShlInstallationService {
       const urlsToTry: string[] = [];
       if (targetDistrict) {
         urlsToTry.push(ARUNACHAL_API.INSTALLATION.SHL.DISTRICTWISE_BY_STATUS(normalizedStatus, targetDistrict));
-        const base = API_BASE_URL.replace(/\/+$/, '');
+        const base = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
         urlsToTry.push(`${base}/arunachal/shl/installation/view-dashboard/districtwise/${encodeURIComponent(normalizedStatus)}/${encodeURIComponent(targetDistrict)}`);
         urlsToTry.push(`${base}/arunachal/shl/installation/view-dashboard/${encodeURIComponent(normalizedStatus)}?district=${encodeURIComponent(targetDistrict)}`);
       }

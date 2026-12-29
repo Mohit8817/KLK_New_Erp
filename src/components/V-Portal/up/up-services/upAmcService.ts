@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { getAuthToken, resolveUpMediaUrl } from './upComplaintService';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 import { encryptLaravelId } from '../../common-services/vendorCommonService';
@@ -10,7 +10,7 @@ const encodeClaimPdfId = async (id: number | string): Promise<string> => {
 };
 
 const getBaseUrl = (): string => {
-  return API_BASE_URL.replace(/\/+$/, '');
+  return V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
 };
 
 const makeHeaders = (isMultipart = false): HeadersInit => {

@@ -4,7 +4,6 @@ import { PageHead } from '../../../../shell/PageHead';
 import { SearchInput, TableEmptyState, Pagination, usePagination, DropzonePreviewButton } from '../../../../../common';
 import {
   karnatakaSwpService,
-  isSiteClaimEligible,
   type ClaimEligibleSite,
 } from '../../karnataka-services';
 
@@ -16,11 +15,11 @@ export interface PaymentMilestoneOption {
 }
 
 export const KARNATAKA_PAYMENT_MILESTONES: PaymentMilestoneOption[] = [
-  { id: '20_phys', label: '20% on Physical Document', percentage: 20 },
-  { id: '20_erp', label: '20% on ERP Doc Upload', percentage: 20 },
-  { id: '30_kredl', label: '30% after KREDL Approval', percentage: 30 },
-  { id: '15_klk', label: '15% on KLK Payment Receipt', percentage: 15 },
-  { id: '15_amc', label: '15% over 5 Yrs AMC Reports', percentage: 15 },
+  { id: '20%_on_erp_doc', label: '20% on ERP Document', percentage: 20 },
+  { id: '20%_on_physical_doc', label: '20% on Physical Document', percentage: 20 },
+  { id: '30%_after_kredl', label: '30% after KREDL', percentage: 30 },
+  { id: '15%_on_klk_payment', label: '15% on KLK Payment', percentage: 15 },
+  { id: '15%_over_5years_against_amc_reports', label: '15% over 5 years against AMC Reports', percentage: 15 },
 ];
 
 /* ───────── Unified Single-Card Layout CSS with Floating Labels ───────── */
@@ -564,13 +563,13 @@ export function KarnatakaAddPayment() {
   // Eligible Sites state (100% Real API)
   const [eligibleSites, setEligibleSites] = useState<ClaimEligibleSite[]>([]);
   const [loadingSites, setLoadingSites] = useState(true);
-  const [siteAmounts, setSiteAmounts] = useState<Record<number, number>>({});
+  const [siteAmounts, setSiteAmounts] = useState<Record<number, number | string | null>>({});
   const [selectedSiteIds, setSelectedSiteIds] = useState<number[]>([]);
 
   // Form Fields
   const [documentFile, setDocumentFile] = useState<File | null>(null);
   const [claimDate, setClaimDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
-  const [paymentType, setPaymentType] = useState<string>('20% on Physical Document');
+  const [paymentType, setPaymentType] = useState<string>('');
   const [remarks, setRemarks] = useState<string>('');
 
   // Table Search
@@ -584,65 +583,119 @@ export function KarnatakaAddPayment() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Load sites directly from GET /api/karnataka-swp-installation-claim (data.sites)
+  const mapSitesResponse = (rawSites: any[]): ClaimEligibleSite[] =>
+    rawSites.map((s: any) => ({
+      ...s,
+      id: Number(s.id),
+      farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
+      f_farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
+      application_no: s.application_no || s.app_no,
+      district: s.district || s.f_district,
+      state: s.state || 'karnataka',
+      pump_capacity: s.pump_capacity || s.hp,
+      hp: s.hp,
+      inst_verify_status: s.inst_verify_status ?? s.verify_status,
+      verify_status: s.verify_status ?? s.inst_verify_status,
+      inst_doc_status: s.inst_doc_status ?? s.document_status ?? s.doc_status,
+      document_status: s.document_status ?? s.inst_doc_status ?? s.doc_status,
+      doc_status: s.doc_status ?? s.inst_doc_status ?? s.document_status,
+      inst_claim_status: s.inst_claim_status ?? s.claim_status,
+      claim_status: s.claim_status ?? s.inst_claim_status,
+      amount: s.amount !== undefined ? s.amount : (s.total_amount !== undefined ? s.total_amount : null),
+      total_amount: s.total_amount !== undefined ? s.total_amount : (s.amount !== undefined ? s.amount : null),
+    }));
+
+  // Initial load from GET /api/karnataka/swp/installation/add-payment-claim
   useEffect(() => {
     let isMounted = true;
-    const fetchSites = async () => {
+    const fetchInitialSites = async () => {
       setLoadingSites(true);
       setServerError(null);
       try {
-        const claimRes = await karnatakaSwpService.getViewClaims();
+        const res = await karnatakaSwpService.getAddPaymentClaimData();
         if (isMounted) {
-          const rawSites = Array.isArray(claimRes?.sites) ? claimRes.sites : [];
-          const mappedSites: ClaimEligibleSite[] = rawSites.map((s: any) => ({
-            ...s,
-            id: Number(s.id),
-            farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
-            f_farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
-            district: s.district || s.f_district,
-            state: s.state || 'karnataka',
-            pump_capacity: s.pump_capacity || s.hp,
-            hp: s.hp,
-            inst_verify_status: s.inst_verify_status ?? s.verify_status,
-            verify_status: s.verify_status ?? s.inst_verify_status,
-            inst_doc_status: s.inst_doc_status ?? s.document_status ?? s.doc_status,
-            document_status: s.document_status ?? s.inst_doc_status ?? s.doc_status,
-            doc_status: s.doc_status ?? s.inst_doc_status ?? s.document_status,
-            inst_claim_status: s.inst_claim_status ?? s.claim_status,
-            claim_status: s.claim_status ?? s.inst_claim_status,
-            amount: Number(s.amount ?? s.total_amount ?? 0),
-            total_amount: Number(s.total_amount ?? s.amount ?? 0),
-          }));
+          const mappedSites = mapSitesResponse(Array.isArray(res?.sites) ? res.sites : []);
           setEligibleSites(mappedSites);
-          const amountsMap: Record<number, number> = {};
+          const amountsMap: Record<number, number | string | null> = {};
           mappedSites.forEach((s) => {
-            amountsMap[s.id] = Number(s.amount ?? s.total_amount ?? 0);
+            amountsMap[s.id] = s.amount !== undefined ? s.amount : (s.total_amount ?? null);
           });
           setSiteAmounts(amountsMap);
         }
       } catch (err: any) {
-        console.error('Failed to load claim sites:', err);
+        console.error('Failed to load initial claim sites:', err);
         if (isMounted) {
-          setServerError(err?.message || 'Failed to fetch sites from claim API');
+          setServerError(err?.message || 'Failed to fetch sites from payment claim API');
         }
       } finally {
         if (isMounted) setLoadingSites(false);
       }
     };
-    fetchSites();
+    fetchInitialSites();
     return () => {
       isMounted = false;
     };
   }, []);
 
+  // Fetch eligible sites by payment_type via POST /api/karnataka/swp/get-sites
+  const handlePaymentTypeChange = async (nextType: string) => {
+    setPaymentType(nextType);
+    setSelectedSiteIds([]);
+    setErrors((prev) => ({ ...prev, paymentType: validateField('paymentType', nextType) }));
+    setServerError(null);
+
+    if (!nextType) {
+      setLoadingSites(true);
+      try {
+        const res = await karnatakaSwpService.getAddPaymentClaimData();
+        const mapped = mapSitesResponse(Array.isArray(res?.sites) ? res.sites : []);
+        setEligibleSites(mapped);
+        const amountsMap: Record<number, number | string | null> = {};
+        mapped.forEach((s) => {
+          amountsMap[s.id] = s.amount !== undefined ? s.amount : (s.total_amount ?? null);
+        });
+        setSiteAmounts(amountsMap);
+      } catch {
+        setEligibleSites([]);
+      } finally {
+        setLoadingSites(false);
+      }
+      return;
+    }
+
+    setLoadingSites(true);
+    try {
+      const sites = await karnatakaSwpService.getSitesByPaymentType(nextType);
+      const mapped = mapSitesResponse(sites);
+      setEligibleSites(mapped);
+      const amountsMap: Record<number, number | string | null> = {};
+      mapped.forEach((s) => {
+        amountsMap[s.id] = s.amount !== undefined ? s.amount : (s.total_amount ?? null);
+      });
+      setSiteAmounts(amountsMap);
+    } catch (err: any) {
+      console.error('Failed to fetch sites for payment type:', err);
+      setEligibleSites([]);
+      setServerError(err?.message || 'Failed to fetch eligible sites for selected payment type');
+    } finally {
+      setLoadingSites(false);
+    }
+  };
+
   // Determine current milestone percentage based on paymentType
   const currentPercentage = useMemo(() => {
+    if (!paymentType) return 0;
     const matched = KARNATAKA_PAYMENT_MILESTONES.find(
-      (m) => m.label.toLowerCase() === paymentType.toLowerCase() || m.id === paymentType
+      (m) => m.id === paymentType || m.label.toLowerCase() === paymentType.toLowerCase()
     );
     if (matched) return matched.percentage;
-    const matchPct = paymentType.match(/(\d+)%/);
-    return matchPct ? Number(matchPct[1]) : 20;
+    const parsed = parseFloat(paymentType);
+    return !isNaN(parsed) ? parsed : 0;
+  }, [paymentType]);
+
+  const currentMilestoneLabel = useMemo(() => {
+    const matched = KARNATAKA_PAYMENT_MILESTONES.find((m) => m.id === paymentType);
+    return matched ? matched.label : paymentType || 'Not selected';
   }, [paymentType]);
 
   // Site selection toggle
@@ -678,19 +731,10 @@ export function KarnatakaAddPayment() {
     }
   };
 
-  // Update individual site base amount
-  const handleSiteAmountChange = (id: number, val: string) => {
-    const num = Number(val);
-    setSiteAmounts((prev) => ({
-      ...prev,
-      [id]: isNaN(num) || num < 0 ? 0 : num,
-    }));
-  };
-
   // Calculate live total amount of selected sites
   const totalCalculatedAmount = useMemo(() => {
     return selectedSiteIds.reduce((sum, siteId) => {
-      const base = siteAmounts[siteId] ?? 0;
+      const base = parseFloat(String(siteAmounts[siteId] ?? 0)) || 0;
       const calc = (base * currentPercentage) / 100;
       return sum + calc;
     }, 0);
@@ -720,9 +764,6 @@ export function KarnatakaAddPayment() {
     }
     if (name === 'paymentType' && (!value || String(value).trim() === '')) {
       return 'Payment milestone type is required.';
-    }
-    if (name === 'remarks' && (!value || String(value).trim() === '')) {
-      return 'Claim remarks are required.';
     }
     return '';
   };
@@ -755,11 +796,10 @@ export function KarnatakaAddPayment() {
       documentFile: validateField('documentFile', documentFile),
       claimDate: validateField('claimDate', claimDate),
       paymentType: validateField('paymentType', paymentType),
-      remarks: validateField('remarks', remarks),
     };
     setErrors(errs);
 
-    if (Object.values(errs).some((e) => e)) {
+    if (Object.values(errs).some((errMsg) => errMsg)) {
       scrollToSection('sec-header-info');
       return;
     }
@@ -778,19 +818,25 @@ export function KarnatakaAddPayment() {
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append('amount', String(totalCalculatedAmount.toFixed(2)));
       formData.append('payment_type', paymentType);
-      formData.append('date', claimDate);
-      formData.append('remarks', remarks.trim());
+      formData.append('document_date', claimDate);
+      selectedSiteIds.forEach((id) => {
+        const baseAmt = parseFloat(String(siteAmounts[id] ?? 0)) || 0;
+        const calcAmt = (baseAmt * currentPercentage) / 100;
+        formData.append('site_id[]', String(id));
+        formData.append('amount[]', String(baseAmt));
+        formData.append('calculated_amount[]', String(calcAmt.toFixed(2)));
+      });
+      formData.append('total_amount', String(totalCalculatedAmount.toFixed(2)));
       if (documentFile) {
         formData.append('file', documentFile);
       }
-      selectedSiteIds.forEach((id) => {
-        formData.append('site_id[]', String(id));
-      });
+      if (remarks.trim()) {
+        formData.append('remarks', remarks.trim());
+      }
 
-      const res = await karnatakaSwpService.addClaim(formData);
-      setSuccessMessage(res.message || 'Payment claim raised successfully!');
+      const res = await karnatakaSwpService.addClaimPayment(formData);
+      setSuccessMessage(res.message || 'Claim raised successfully.');
       setTimeout(() => {
         navigate('/v/karnataka/installation/swp/payment');
       }, 1500);
@@ -941,15 +987,15 @@ export function KarnatakaAddPayment() {
                 <FloatingSelect
                   id="claim-payment-type"
                   label="Payment Type"
+                  placeholder="Select Payment"
                   required
                   value={paymentType}
                   options={KARNATAKA_PAYMENT_MILESTONES.map((m) => ({
                     label: m.label,
-                    value: m.label,
+                    value: m.id,
                   }))}
                   onChange={(val) => {
-                    setPaymentType(val);
-                    setErrors((prev) => ({ ...prev, paymentType: validateField('paymentType', val) }));
+                    void handlePaymentTypeChange(val);
                   }}
                   onBlur={() => setTouched((prev) => ({ ...prev, paymentType: true }))}
                   status={getStatus('paymentType', paymentType)}
@@ -975,14 +1021,10 @@ export function KarnatakaAddPayment() {
                     </h3>
                   </div>
                   <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ax-text-muted)' }}>
-                    Calculated Amount updates automatically at <b>{currentPercentage}%</b> based on selected payment milestone.
+                    {paymentType
+                      ? <>Calculated Amount updates automatically at <b>{currentPercentage}%</b> for <b>{currentMilestoneLabel}</b>.</>
+                      : 'Showing available sites. Select a Payment Type above to fetch milestone-eligible sites and compute percentage.'}
                   </p>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 6, padding: '4px 10px', borderRadius: 6, background: '#f0fdf4', border: '1px solid #bbf7d0', fontSize: 11.5, color: '#15803d', fontWeight: 600 }}>
-                    <svg viewBox="0 0 20 20" fill="currentColor" style={{ width: 14, height: 14, flexShrink: 0 }}>
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                    <span>Strict Approval Rule: Only sites with <b>Verify Status: Approved</b> AND <b>Document Status: Approved</b> are displayed.</span>
-                  </div>
                 </div>
 
                 <div className="ax-cluster" style={{ gap: 10, alignItems: 'center' }}>
@@ -1045,7 +1087,8 @@ export function KarnatakaAddPayment() {
                     ) : (
                       paginatedSites.map((site) => {
                         const isSelected = selectedSiteIds.includes(site.id);
-                        const baseAmt = siteAmounts[site.id] ?? 0;
+                        const rawAmt = siteAmounts[site.id];
+                        const baseAmt = parseFloat(String(rawAmt ?? 0)) || 0;
                         const calcAmt = (baseAmt * currentPercentage) / 100;
                         const farmerTitle = site.f_farmer_name || site.farmer_name || `Farmer ${site.id}`;
 
@@ -1078,30 +1121,14 @@ export function KarnatakaAddPayment() {
                                 {farmerTitle}
                               </div>
                               <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', marginTop: 2 }}>
+                                {site.application_no ? <>App No: <b>{site.application_no}</b> · </> : null}
                                 Site ID: <b>{site.id}</b> · {site.district || 'Karnataka'} {site.pump_capacity ? `· ${site.pump_capacity}` : ''}
                               </div>
                             </td>
 
-                            {/* 3. Amount (locked / read-only from API) */}
-                            <td onClick={(e) => e.stopPropagation()}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                <span style={{ fontSize: 13, color: 'var(--ax-text-muted)' }}>₹</span>
-                                <input
-                                  type="number"
-                                  className="ax-input"
-                                  style={{
-                                    height: 32,
-                                    fontSize: 12.5,
-                                    width: 110,
-                                    background: 'var(--ax-surface-subtle, #f1f5f9)',
-                                    color: 'var(--ax-text-muted, #64748b)',
-                                    cursor: 'not-allowed',
-                                  }}
-                                  value={baseAmt}
-                                  readOnly
-                                  disabled
-                                />
-                              </div>
+                            {/* 3. Amount (directly from get-sites / API) */}
+                            <td style={{ fontWeight: 600, color: 'var(--ax-text-strong)', textAlign: 'center' }}>
+                              {rawAmt === null || rawAmt === undefined || rawAmt === '' ? 'null' : String(rawAmt)}
                             </td>
 
                             {/* 5. Percentage (%) */}
@@ -1168,7 +1195,7 @@ export function KarnatakaAddPayment() {
                     ₹{totalCalculatedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>
-                    Applied Tranche: <b>{paymentType}</b> ({currentPercentage}%)
+                    Applied Tranche: <b>{currentMilestoneLabel}</b> ({currentPercentage}%)
                   </div>
                 </div>
 
@@ -1185,15 +1212,13 @@ export function KarnatakaAddPayment() {
                 </div>
               </div>
 
-              {/* Remarks * */}
+              {/* Remarks (Optional) */}
               <FloatingTextarea
                 id="claim-remarks"
-                label="Remarks"
-                required
+                label="Remarks (Optional)"
                 value={remarks}
                 onChange={(val) => {
                   setRemarks(val);
-                  setErrors((prev) => ({ ...prev, remarks: validateField('remarks', val) }));
                 }}
                 onBlur={() => setTouched((prev) => ({ ...prev, remarks: true }))}
                 status={getStatus('remarks', remarks)}

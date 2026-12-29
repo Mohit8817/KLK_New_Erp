@@ -1,8 +1,9 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { KARNATAKA_SWP_API } from '../../V_Portal_APIS/Karnataka_API';
 
 /* ── Backend & Media Base URLs ── */
-export const BACKEND_BASE = API_BASE_URL
+export const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -301,8 +302,8 @@ export interface ClaimEligibleSite {
   doc_status?: number | string;
   inst_claim_status?: number | string;
   claim_status?: number | string;
-  amount?: number;
-  total_amount?: number;
+  amount?: number | string | null;
+  total_amount?: number | string | null;
   pump_capacity?: string;
   hp?: string | number;
   [key: string]: any;
@@ -339,6 +340,61 @@ export function isSiteDocApproved(site?: any): boolean {
  */
 export function isSiteClaimEligible(site?: any): boolean {
   return isSiteVerifyApproved(site) && isSiteDocApproved(site);
+}
+
+export interface DispatchMaterialProductItem {
+  id?: number;
+  quantity?: number | string;
+  unit?: string;
+  product_name?: string;
+  name?: string;
+  product_details?: {
+    id?: number;
+    name?: string;
+    category?: string;
+    make?: string;
+    capacity?: string;
+    [key: string]: any;
+  };
+  [key: string]: any;
+}
+
+export interface DispatchMaterialRecord {
+  id: number;
+  company_id?: number | string;
+  state?: string;
+  vendor_id?: number | string;
+  status?: number | string;
+  received_date?: string | null;
+  dispatch_date?: string | null;
+  created_at?: string | null;
+  challan_no?: string | null;
+  truck_no?: string | null;
+  remarks?: string | null;
+  material?: DispatchMaterialProductItem[] | DispatchMaterialProductItem | null;
+  vendors?: { id?: number; name?: string } | { id?: number; name?: string }[] | null;
+  [key: string]: any;
+}
+
+export interface ViewDispatchMaterialsResponse {
+  username?: string;
+  parent_id?: number | string;
+  loginId?: number | string;
+  state?: string;
+  company_id?: number | string;
+  dispatchmaterials: DispatchMaterialRecord[];
+}
+
+export interface AddPaymentClaimResponse {
+  username?: string;
+  parent_id?: number | string;
+  login_id?: number | string;
+  role?: string;
+  state?: string;
+  company_id?: number | string;
+  payments: ClaimItem[];
+  pay_mode: any[];
+  sites: ClaimEligibleSite[];
 }
 
 export interface ViewClaimResponse {
@@ -538,7 +594,7 @@ class KarnatakaSwpService {
    * (No fallbacks or modified paths so only exact canonical endpoints are hit)
    */
   private async fetchApi(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    const rawBase = API_BASE_URL.replace(/\/+$/, '');
+    const rawBase = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const apiPrefix = rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`;
 
     let finalUrl: string;
@@ -1043,6 +1099,144 @@ class KarnatakaSwpService {
           const firstErr = Object.values(json.errors)[0];
           errMsg = Array.isArray(firstErr) ? firstErr[0] : String(firstErr);
         }
+      }
+      throw new Error(errMsg);
+    }
+    return json;
+  }
+
+  /**
+   * 11b. Add Payment Claim Form Metadata
+   * GET /api/karnataka/swp/installation/add-payment-claim
+   */
+  async getAddPaymentClaimData(): Promise<AddPaymentClaimResponse> {
+    const res = await this.fetchWithFallback(KARNATAKA_SWP_API.ADD_PAYMENT_CLAIM, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok && json.success === false && json.status === false) {
+      throw new Error(json.message || `Failed to load claim form data (${res.status})`);
+    }
+    const data = json.data || json;
+    return {
+      username: data.username,
+      parent_id: data.parent_id,
+      login_id: data.login_id,
+      role: data.role,
+      state: data.state || 'karnataka',
+      company_id: data.company_id,
+      payments: Array.isArray(data.payments) ? data.payments : [],
+      pay_mode: Array.isArray(data.pay_mode) ? data.pay_mode : [],
+      sites: Array.isArray(data.sites) ? data.sites : [],
+    };
+  }
+
+  /**
+   * 11c. Eligible Sites by Payment Type
+   * POST /api/karnataka/swp/get-sites
+   */
+  async getSitesByPaymentType(paymentType: string): Promise<ClaimEligibleSite[]> {
+    const res = await this.fetchWithFallback(KARNATAKA_SWP_API.GET_SITES_BY_PAYMENT_TYPE, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ payment_type: paymentType }),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok || json.status === false || json.success === false) {
+      let errMsg = json.message || `Failed to fetch eligible sites (${res.status})`;
+      if (json.errors && typeof json.errors === 'object') {
+        const firstErr = Object.values(json.errors)[0];
+        errMsg = Array.isArray(firstErr) ? String(firstErr[0]) : String(firstErr);
+      }
+      throw new Error(errMsg);
+    }
+    const rawList = Array.isArray(json.data)
+      ? json.data
+      : Array.isArray(json.sites)
+      ? json.sites
+      : Array.isArray(json)
+      ? json
+      : [];
+    return rawList.map((s: any) => ({
+      ...s,
+      id: Number(s.id),
+      farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
+      f_farmer_name: s.f_farmer_name || s.farmer_name || `Site ${s.id}`,
+      application_no: s.application_no || s.app_no,
+      district: s.district || s.f_district,
+      state: s.state || 'karnataka',
+      pump_capacity: s.pump_capacity || s.hp,
+      hp: s.hp,
+      amount: s.amount !== undefined ? s.amount : (s.total_amount !== undefined ? s.total_amount : null),
+      total_amount: s.total_amount !== undefined ? s.total_amount : (s.amount !== undefined ? s.amount : null),
+    }));
+  }
+
+  /**
+   * 11d. Raise Claim Payment (Milestone Tranche)
+   * POST /api/karnataka/swp/installation/add-claim-payment (multipart/form-data)
+   */
+  async addClaimPayment(formData: FormData): Promise<ApiResponse> {
+    const res = await this.fetchWithFallback(KARNATAKA_SWP_API.ADD_CLAIM_PAYMENT, {
+      method: 'POST',
+      headers: this.getHeaders(true),
+      body: formData,
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok || json.success === false || json.status === false) {
+      let errMsg = json.message || 'Failed to raise payment claim.';
+      if (json.errors) {
+        if (typeof json.errors === 'string') errMsg = json.errors;
+        else if (typeof json.errors === 'object') {
+          const firstErr = Object.values(json.errors)[0];
+          errMsg = Array.isArray(firstErr) ? String(firstErr[0]) : String(firstErr);
+        }
+      }
+      throw new Error(errMsg);
+    }
+    return json;
+  }
+
+  /**
+   * 19. View Dispatch Materials
+   * GET /api/karnataka/swp/view-dispatch-materials-details
+   */
+  async getDispatchMaterials(): Promise<ViewDispatchMaterialsResponse> {
+    const res = await this.fetchWithFallback(KARNATAKA_SWP_API.VIEW_DISPATCH_MATERIALS, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok || json.success === false || json.status === false) {
+      throw new Error(json.message || `Failed to load dispatched materials (${res.status})`);
+    }
+    const data = json.data || json;
+    return {
+      username: data.username,
+      parent_id: data.parent_id,
+      loginId: data.loginId ?? data.login_id,
+      state: data.state || 'karnataka',
+      company_id: data.company_id,
+      dispatchmaterials: Array.isArray(data.dispatchmaterials) ? data.dispatchmaterials : [],
+    };
+  }
+
+  /**
+   * 20. Mark Dispatched Material as Received
+   * GET /api/karnataka/swp/received-dispatch-materials?id=5
+   */
+  async receiveDispatchMaterial(id: number | string): Promise<ApiResponse> {
+    const res = await this.fetchWithFallback(KARNATAKA_SWP_API.RECEIVE_DISPATCH_MATERIAL(id), {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok || json.status === false || json.success === false) {
+      let errMsg = json.message || `Failed to mark material as received (${res.status})`;
+      if (json.errors && typeof json.errors === 'object') {
+        const firstErr = Object.values(json.errors)[0];
+        errMsg = Array.isArray(firstErr) ? String(firstErr[0]) : String(firstErr);
       }
       throw new Error(errMsg);
     }

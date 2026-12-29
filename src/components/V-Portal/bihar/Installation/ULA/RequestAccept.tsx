@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../../V_Portal_APIS/vPortalEnv';
 import { useState, useMemo, useEffect, useCallback, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -23,7 +23,7 @@ import {
 const DASH = '—';
 
 /* ── Base URLs for media assets ── */
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
