@@ -1,14 +1,13 @@
-import { V_PORTAL_API_BASE_URL } from './vPortalEnv';
+import { V_PORTAL_API_BASE_URL, V_PORTAL_ROOT_URL } from './vPortalEnv';
 
 /**
  * Base URLs for Karnataka SWP API Endpoints
  * VendorKarnatakaSwpInstallationController routes are grouped under /karnataka/swp/...
- * API routes must ALWAYS be prefixed with /api (e.g. https://klkerp.com/api/karnataka/swp/...)
+ * Uses VITE_V_PORTAL_API from .env (supports arbitrary prefix after /api, e.g. /api/vendor)
  */
-const RAW_BASE = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
-export const API_PREFIX = RAW_BASE.endsWith('/api') ? RAW_BASE : `${RAW_BASE}/api`;
-export const BASE_URL = API_PREFIX;
-export const ROOT_URL = API_PREFIX.replace(/\/api\/?$/, '');
+export const API_PREFIX = V_PORTAL_API_BASE_URL;
+export const BASE_URL = V_PORTAL_API_BASE_URL;
+export const ROOT_URL = V_PORTAL_ROOT_URL;
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════

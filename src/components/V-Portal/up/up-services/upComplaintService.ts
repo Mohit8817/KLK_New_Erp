@@ -70,7 +70,7 @@ export const getCompanyId = (): string => {
 };
 
 const RAW_BACKEND_BASE = V_PORTAL_API_BASE_URL
-  .replace(/\/api\/?$/, '')
+  .replace(/\/api(\/.*)?$/i, '')
   .replace(/\/+$/, '');
 const BACKEND_BASE = RAW_BACKEND_BASE;
 

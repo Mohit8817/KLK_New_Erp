@@ -23,7 +23,7 @@ import {
 
 /* ── Base URLs for media assets ── */
 const BACKEND_BASE = V_PORTAL_API_BASE_URL
-  .replace(/\/api\/?$/, '')
+  .replace(/\/api(\/.*)?$/i, '')
   .replace(/\/+$/, '');
 
 const mediaUrl = (path?: string | null): string => {

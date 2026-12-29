@@ -499,7 +499,7 @@ function ImagePreviewModal({ url, title, onClose }: { url: string; title: string
 
 /* ───────── Image URL resolution ───────── */
 const BACKEND_BASE = V_PORTAL_API_BASE_URL
-  .replace(/\/api\/?$/, '')
+  .replace(/\/api(\/.*)?$/i, '')
   .replace(/\/+$/, '');
 
 const R2_BASE = ((import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');

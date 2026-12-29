@@ -69,7 +69,7 @@ export const getCompanyId = (): string => {
 };
 
 const BACKEND_BASE = V_PORTAL_API_BASE_URL
-  .replace(/\/api\/?$/, '')
+  .replace(/\/api(\/.*)?$/i, '')
   .replace(/\/+$/, '');
 
 const R2_BASE = ((import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ?? '').replace(/\/+$/, '');
@@ -462,53 +462,12 @@ class PunjabSslInstallationService {
    */
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
     const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
-    const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
+    const targetUrl =
+      urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')
+        ? urlOrEndpoint
+        : `${baseClean}${urlOrEndpoint.startsWith('/') ? '' : '/'}${urlOrEndpoint.replace(/^\/api(?=\/|$)/i, '')}`;
 
-    let cleanPath = urlOrEndpoint;
-    if (urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')) {
-      try {
-        const u = new URL(urlOrEndpoint);
-        cleanPath = (u.pathname + u.search).replace(/^\/api/, '');
-      } catch {}
-    }
-    if (!cleanPath.startsWith('/')) cleanPath = `/${cleanPath}`;
-
-    // Candidate paths:
-    // 1. /api/vendor/punjab/ssl/... (Canonical Laravel route group for Vendor Punjab SSL)
-    // 2. Original URL
-    // 3. /api/punjab/ssl/...
-    // 4. /api/v/punjab/ssl/...
-    const pathWithVendor = cleanPath.startsWith('/vendor/') ? cleanPath : `/vendor${cleanPath.replace(/^\/v\//, '/')}`;
-    const pathWithoutVendor = cleanPath.replace(/^\/vendor/, '').replace(/^\/v\//, '/');
-
-    const urls: string[] = [
-      `${baseClean}${pathWithVendor}`,
-      urlOrEndpoint,
-      `${baseClean}${pathWithoutVendor}`,
-      `${baseClean}/v${pathWithoutVendor}`,
-      `${altBase}${pathWithVendor}`,
-      `${altBase}${pathWithoutVendor}`,
-    ];
-
-    const uniqueUrls = Array.from(new Set(urls));
-    let lastError: Error | null = null;
-    let lastRes: Response | null = null;
-
-    for (const u of uniqueUrls) {
-      try {
-        const res = await fetch(u, options);
-        if (res.status === 404) {
-          lastRes = res;
-          continue;
-        }
-        return res;
-      } catch (err: any) {
-        lastError = err;
-      }
-    }
-
-    if (lastRes) return lastRes;
-    throw lastError || new Error(`Network error requesting ${urlOrEndpoint}`);
+    return fetch(targetUrl, options);
   }
 
   /* ─────────────────────────────────────────────────────────────────────────

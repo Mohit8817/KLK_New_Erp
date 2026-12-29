@@ -4,7 +4,7 @@ import { BIHAR_COMPLAINT_API } from '../../V_Portal_APIS/Bihar_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
 const RAW_BACKEND_BASE = V_PORTAL_API_BASE_URL
-  .replace(/\/api\/?$/, '')
+  .replace(/\/api(\/.*)?$/i, '')
   .replace(/\/+$/, '');
 const BACKEND_BASE = RAW_BACKEND_BASE;
 const R2_BASE = (
