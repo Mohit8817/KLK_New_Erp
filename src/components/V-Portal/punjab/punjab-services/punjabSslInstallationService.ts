@@ -1,4 +1,5 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { PUNJAB_API } from '../../V_Portal_APIS/Punjab_API';
 
 /**
@@ -67,7 +68,7 @@ export const getCompanyId = (): string => {
   return String(candidate).trim();
 };
 
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -460,7 +461,7 @@ class PunjabSslInstallationService {
    * Resilient request executor with automatic route prefix fallback (/api/vendor/... and /api/...)
    */
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
-    const baseClean = API_BASE_URL.replace(/\/+$/, '');
+    const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     let cleanPath = urlOrEndpoint;

@@ -1,4 +1,5 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { UP_COMPLAINT_API } from '../../V_Portal_APIS/UP_Complaint_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
@@ -68,7 +69,7 @@ export const getCompanyId = (): string => {
   return String(candidate).trim();
 };
 
-const RAW_BACKEND_BASE = API_BASE_URL
+const RAW_BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 const BACKEND_BASE = RAW_BACKEND_BASE;

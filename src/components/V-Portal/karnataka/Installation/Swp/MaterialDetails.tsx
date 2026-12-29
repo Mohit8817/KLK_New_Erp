@@ -16,6 +16,7 @@ import {
   resolveKarnatakaMediaUrl,
   type InstalledSiteItem,
   type ViewInstallSiteResponse,
+  type DispatchMaterialRecord,
 } from '../../karnataka-services';
 
 /* ───────── Responsive page CSS (Exact Solar ERP / ULA reference, all columns scrollable) ───────── */
@@ -407,6 +408,16 @@ function KpiCard({
 }
 
 export function KarnatakaMaterialDetails() {
+  const [activeTab, setActiveTab] = useState<'dispatched' | 'equipment'>('dispatched');
+
+  // Dispatched Materials state (GET /api/karnataka/swp/view-dispatch-materials-details)
+  const [dispatchList, setDispatchList] = useState<DispatchMaterialRecord[]>([]);
+  const [dispatchLoading, setDispatchLoading] = useState(true);
+  const [dispatchError, setDispatchError] = useState<string | null>(null);
+  const [dispatchSearch, setDispatchSearch] = useState('');
+  const [dispatchStatusFilter, setDispatchStatusFilter] = useState<'all' | '0' | '1'>('all');
+  const [receivingId, setReceivingId] = useState<number | null>(null);
+  const [receiveNotice, setReceiveNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
   const [response, setResponse] = useState<ViewInstallSiteResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -419,6 +430,21 @@ export function KarnatakaMaterialDetails() {
 
   // Active Site for Modal
   const [modalSite, setModalSite] = useState<InstalledSiteItem | null>(null);
+
+  // Load Dispatched Materials (API: view-dispatch-materials-details)
+  const loadDispatchMaterials = useCallback(async () => {
+    setDispatchLoading(true);
+    setDispatchError(null);
+    try {
+      const res = await karnatakaSwpService.getDispatchMaterials();
+      setDispatchList(Array.isArray(res.dispatchmaterials) ? res.dispatchmaterials : []);
+    } catch (err: any) {
+      console.error('Failed to load dispatched materials:', err);
+      setDispatchError(err?.message || 'Failed to load dispatched materials from server');
+    } finally {
+      setDispatchLoading(false);
+    }
+  }, []);
 
   // Load Real Data from Server (API 7: View Install Site)
   const loadData = useCallback(async () => {
@@ -436,8 +462,72 @@ export function KarnatakaMaterialDetails() {
   }, []);
 
   useEffect(() => {
+    loadDispatchMaterials();
     loadData();
-  }, [loadData]);
+  }, [loadDispatchMaterials, loadData]);
+
+  const handleReceiveMaterial = async (id: number) => {
+    setReceivingId(id);
+    setReceiveNotice(null);
+    try {
+      const res = await karnatakaSwpService.receiveDispatchMaterial(id);
+      setReceiveNotice({
+        tone: 'success',
+        text: res.message || `Material dispatch #${id} marked as received.`,
+      });
+      await loadDispatchMaterials();
+    } catch (err: any) {
+      setReceiveNotice({
+        tone: 'danger',
+        text: err?.message || 'Failed to mark material as received.',
+      });
+    } finally {
+      setReceivingId(null);
+    }
+  };
+
+  const getVendorName = (r: DispatchMaterialRecord): string => {
+    if (!r.vendors) return r.vendor_id ? `Vendor ${r.vendor_id}` : DASH;
+    if (Array.isArray(r.vendors)) return r.vendors[0]?.name || DASH;
+    return r.vendors.name || DASH;
+  };
+
+  const getMaterialNames = (r: DispatchMaterialRecord): string[] => {
+    const mats = Array.isArray(r.material) ? r.material : r.material ? [r.material] : [];
+    return mats
+      .map((m) => {
+        const name = m?.product_details?.name || m?.product_name || m?.name || '';
+        const qty = m?.quantity !== undefined && m?.quantity !== null ? ` (${m.quantity}${m.unit ? ` ${m.unit}` : ''})` : '';
+        return name ? `${name}${qty}` : '';
+      })
+      .filter(Boolean);
+  };
+
+  const filteredDispatch = useMemo(() => {
+    let list = [...dispatchList];
+    if (dispatchStatusFilter !== 'all') {
+      list = list.filter((d) => String(Number(d.status ?? 0)) === dispatchStatusFilter);
+    }
+    if (dispatchSearch.trim()) {
+      const q = dispatchSearch.trim().toLowerCase();
+      list = list.filter((d) => {
+        const idMatch = String(d.id).includes(q);
+        const vendorMatch = getVendorName(d).toLowerCase().includes(q);
+        const matMatch = getMaterialNames(d).join(', ').toLowerCase().includes(q);
+        const recMatch = String(d.received_date || '').toLowerCase().includes(q);
+        return idMatch || vendorMatch || matMatch || recMatch;
+      });
+    }
+    return list;
+  }, [dispatchList, dispatchStatusFilter, dispatchSearch]);
+
+  const dispatchPagination = usePagination({ data: filteredDispatch, initialPageSize: 100 });
+  const receivedCount = dispatchList.filter((d) => Number(d.status) === 1).length;
+  const pendingReceiptCount = dispatchList.filter((d) => Number(d.status ?? 0) !== 1).length;
+  const totalDispatchItemsCount = dispatchList.reduce(
+    (sum, d) => sum + (Array.isArray(d.material) ? d.material.length : d.material ? 1 : 0),
+    0
+  );
 
   const rawSites = response?.sites || [];
 
@@ -646,13 +736,259 @@ export function KarnatakaMaterialDetails() {
         }
       />
 
-      {/* Error notification */}
-      {error && (
+      {/* Error / Status notifications */}
+      {receiveNotice && (
+        <div
+          className={`ax-alert ${receiveNotice.tone === 'success' ? 'ax-alert--success' : 'ax-alert--danger'}`}
+          style={{ marginBottom: 'var(--ax-space-4)' }}
+          role="status"
+        >
+          <div className="ax-alert__text">{receiveNotice.text}</div>
+        </div>
+      )}
+
+      {activeTab === 'dispatched' && dispatchError && (
+        <div className="ax-alert ax-alert--danger" style={{ marginBottom: 'var(--ax-space-4)' }} role="alert">
+          <div className="ax-alert__title">Error Loading Dispatched Materials</div>
+          <div className="ax-alert__text">{dispatchError}</div>
+        </div>
+      )}
+
+      {activeTab === 'equipment' && error && (
         <div className="ax-alert ax-alert--danger" style={{ marginBottom: 'var(--ax-space-4)' }} role="alert">
           <div className="ax-alert__title">Error Loading Material Records</div>
           <div className="ax-alert__text">{error}</div>
         </div>
       )}
+
+      {/* ── Section Switcher Tabs ── */}
+      <div className="ax-tabs" style={{ marginBottom: 'var(--ax-space-4)' }}>
+        <div className="ax-tabs__list" role="tablist" aria-label="Material sections">
+          <button
+            type="button"
+            className="ax-tabs__tab"
+            role="tab"
+            aria-selected={activeTab === 'dispatched'}
+            onClick={() => setActiveTab('dispatched')}
+          >
+            Dispatched Materials
+            <span className="ax-tabs__badge ax-badge ax-badge--soft ax-badge--accent ax-num">
+              {dispatchList.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="ax-tabs__tab"
+            role="tab"
+            aria-selected={activeTab === 'equipment'}
+            onClick={() => setActiveTab('equipment')}
+          >
+            Site Equipment &amp; Serials
+            <span className="ax-tabs__badge ax-badge ax-badge--soft ax-badge--neutral ax-num">
+              {rawSites.length}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {activeTab === 'dispatched' ? (
+        <>
+          <div className="asw-cards-row">
+            <KpiCard
+              tone="accent"
+              label="Total Dispatches"
+              value={dispatchList.length.toLocaleString('en-IN')}
+              sub="All material dispatch batches"
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M3 9h18M9 21V9" />
+                </svg>
+              }
+            />
+            <KpiCard
+              tone="emerald"
+              label="Received"
+              value={receivedCount.toLocaleString('en-IN')}
+              sub="Confirmed material receipts"
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12l5 5l10 -10" />
+                </svg>
+              }
+            />
+            <KpiCard
+              tone="amber"
+              label="Pending Receipt"
+              value={pendingReceiptCount.toLocaleString('en-IN')}
+              sub="Awaiting vendor confirmation"
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              }
+            />
+            <KpiCard
+              tone="cyan"
+              label="Material Items"
+              value={totalDispatchItemsCount.toLocaleString('en-IN')}
+              sub="Dispatched line items"
+              icon={
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                </svg>
+              }
+            />
+          </div>
+
+          <section className="ax-card ax-col--12" role="region" aria-label="Dispatched Materials Register">
+            <div className="ax-card__header">
+              <div className="ax-card__titles">
+                <h2 className="ax-card__title">Dispatched Materials Register</h2>
+                <p className="ax-card__subtitle">
+                  Showing <span className="ax-num">{filteredDispatch.length}</span> of <span className="ax-num">{dispatchList.length}</span> dispatches
+                  {' '}· Received <b className="ax-num">{receivedCount}</b> · Pending <b className="ax-num">{pendingReceiptCount}</b>
+                </p>
+              </div>
+              <div className="ax-card__actions">
+                <div className="ax-cluster" style={actionsRowStyle}>
+                  <select
+                    className="ax-input ax-input--sm"
+                    style={{ width: 145, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                    value={dispatchStatusFilter}
+                    onChange={(e) => {
+                      setDispatchStatusFilter(e.target.value as 'all' | '0' | '1');
+                      dispatchPagination.setPage(1);
+                    }}
+                    aria-label="Filter by receipt status"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="0">Pending Receipt</option>
+                    <option value="1">Received</option>
+                  </select>
+                  <SearchInput
+                    value={dispatchSearch}
+                    onChange={(val) => {
+                      setDispatchSearch(val);
+                      dispatchPagination.setPage(1);
+                    }}
+                    placeholder="Search vendor or product…"
+                    size="sm"
+                    ariaLabel="Search dispatched materials"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 960 }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th" scope="col" style={{ textAlign: 'center', width: 70 }}>Sr. No.</th>
+                    <th className="ax-table__th" scope="col">Vendor</th>
+                    <th className="ax-table__th" scope="col">Dispatched Materials</th>
+                    <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>Status</th>
+                    <th className="ax-table__th" scope="col">Received Date</th>
+                    <th className="ax-table__th" scope="col" style={{ textAlign: 'right' }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody aria-busy={dispatchLoading}>
+                  {dispatchLoading && (
+                    <tr>
+                      <td className="ax-table__td" colSpan={6} style={centerCell}>
+                        <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading dispatched materials…
+                      </td>
+                    </tr>
+                  )}
+                  {!dispatchLoading && filteredDispatch.length === 0 && (
+                    <tr>
+                      <td className="ax-table__td" colSpan={6} style={{ padding: 0 }}>
+                        <TableEmptyState
+                          title="No dispatched materials found"
+                          message={dispatchSearch || dispatchStatusFilter !== 'all' ? 'No dispatches match your current filters.' : 'No material dispatches have been assigned yet.'}
+                          onClear={dispatchSearch || dispatchStatusFilter !== 'all' ? () => { setDispatchSearch(''); setDispatchStatusFilter('all'); } : undefined}
+                          clearLabel="Reset filters"
+                        />
+                      </td>
+                    </tr>
+                  )}
+                  {!dispatchLoading &&
+                    dispatchPagination.paginatedData.map((row, idx) => {
+                      const isReceived = Number(row.status) === 1;
+                      const matNames = getMaterialNames(row);
+                      return (
+                        <tr key={row.id} className="ax-table__row">
+                          <td className="ax-table__td ax-num" style={{ textAlign: 'center', color: 'var(--ax-text-muted)' }}>
+                            {(dispatchPagination.currentPage - 1) * dispatchPagination.pageSize + idx + 1}
+                          </td>
+                          <td className="ax-table__td">
+                            <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{getVendorName(row)}</div>
+                            <div style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>{row.state ? String(row.state).toUpperCase() : 'KARNATAKA'}</div>
+                          </td>
+                          <td className="ax-table__td" style={{ whiteSpace: 'normal', minWidth: 260 }}>
+                            {matNames.length === 0 ? (
+                              <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>
+                            ) : (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                {matNames.map((name, mIdx) => (
+                                  <span key={mIdx} className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontSize: 11.5 }}>
+                                    {name}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            {isReceived ? (
+                              <span className="ax-badge ax-badge--soft ax-badge--success">Received</span>
+                            ) : (
+                              <span className="ax-badge ax-badge--soft ax-badge--warning">Pending Receipt</span>
+                            )}
+                          </td>
+                          <td className="ax-table__td" style={{ fontSize: 12.5 }}>
+                            {row.received_date ? String(row.received_date) : DASH}
+                          </td>
+                          <td className="ax-table__td" style={{ textAlign: 'right' }}>
+                            {isReceived ? (
+                              <span className="ax-badge ax-badge--soft ax-badge--neutral" style={{ fontSize: 11 }}>
+                                Confirmed
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="ax-btn ax-btn--primary ax-btn--sm"
+                                disabled={receivingId === row.id}
+                                onClick={() => void handleReceiveMaterial(row.id)}
+                              >
+                                {receivingId === row.id ? 'Receiving…' : 'Receive Material'}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination
+                  currentPage={dispatchPagination.currentPage}
+                  totalItems={dispatchPagination.totalItems}
+                  pageSize={dispatchPagination.pageSize}
+                  onPageChange={dispatchPagination.setPage}
+                  setPage={dispatchPagination.setPage}
+                  onPageSizeChange={dispatchPagination.setPageSize}
+                  pageSizeOptions={[25, 50, 100, 200]}
+                />
+              </div>
+            </div>
+          </section>
+        </>
+      ) : (
+        <>
 
       {/* ── Top Metric KPI Cards (4 cards in 1 row) ── */}
       <div className="asw-cards-row">
@@ -956,6 +1292,8 @@ export function KarnatakaMaterialDetails() {
           </div>
         </div>
       </section>
+        </>
+      )}
 
       {/* ── Equipment Specification & Audit Details Modal ── */}
       <Modal

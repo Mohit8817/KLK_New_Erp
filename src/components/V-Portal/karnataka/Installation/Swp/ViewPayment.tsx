@@ -518,6 +518,33 @@ const renderPayStatusBadge = (status?: number) => {
   return <Badge tone="neutral">Disbursement Pending</Badge>;
 };
 
+const parseClaimScalarAmount = (c: any): number => {
+  if (c?.grand_total !== undefined && c?.grand_total !== null && c?.grand_total !== '') {
+    const gt = Number(c.grand_total);
+    if (!isNaN(gt)) return gt;
+  }
+  const raw = c?.amount ?? c?.total_amount ?? 0;
+  if (Array.isArray(raw)) {
+    return raw.reduce((s, v) => s + (Number(v) || 0), 0);
+  }
+  if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+    try {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr.reduce((s, v) => s + (Number(v) || 0), 0);
+    } catch {}
+  }
+  const n = Number(raw);
+  return isNaN(n) ? 0 : n;
+};
+
+const formatPaymentTypeLabel = (pt?: string | null): string => {
+  if (!pt) return '';
+  const match = KARNATAKA_PAYMENT_MILESTONES.find(
+    (m) => m.id === pt || m.label.toLowerCase() === pt.toLowerCase()
+  );
+  return match ? match.label : pt;
+};
+
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const parseSiteIds = (val?: any): (number | string)[] => {
@@ -622,11 +649,16 @@ export function KarnatakaViewPayment() {
     setLoading(true);
     setError(null);
     try {
-      const [claimRes, eligibleList, installRes] = await Promise.all([
+      const [claimRes, addPayRes, eligibleList, installRes] = await Promise.all([
         karnatakaSwpService.getViewClaims().catch((err) => {
           console.error('Failed to load installation claims:', err);
           return { payments: [], sites: [] };
         }),
+        karnatakaSwpService.getAddPaymentClaimData().catch(() => ({
+          payments: [],
+          pay_mode: [],
+          sites: [],
+        })),
         karnatakaSwpService.getClaimEligibleSites().catch((err) => {
           console.error('Failed to load eligible completed sites:', err);
           return [];
@@ -637,23 +669,34 @@ export function KarnatakaViewPayment() {
         }),
       ]);
 
-      const claimList = claimRes.payments || [];
-      // Normalize claim_status and pay_status
-      const normalizedClaims: ClaimItem[] = claimList.map((c) => ({
+      const rawPayments =
+        Array.isArray(claimRes.payments) && claimRes.payments.length > 0
+          ? claimRes.payments
+          : Array.isArray(addPayRes.payments)
+          ? addPayRes.payments
+          : [];
+      // Normalize claim_status, pay_status, and scalar amount (grand_total / array-safe)
+      const normalizedClaims: ClaimItem[] = rawPayments.map((c: any) => ({
         ...c,
         id: Number(c.id),
-        amount: Number(c.amount ?? c.total_amount ?? 0),
+        amount: parseClaimScalarAmount(c),
         claim_status: Number(c.claim_status ?? c.status ?? 1),
         pay_status: Number(c.pay_status ?? c.payment_status ?? 0),
       }));
       setClaims(normalizedClaims);
 
-      // Build complete sites dictionary from API 10 (data.sites), API 5 (sites), and eligible sites
+      // Build complete sites dictionary from API 10 (data.sites), add-payment-claim, API 5 (sites), and eligible sites
       const lookup: Record<string, any> = {};
       if (Array.isArray(installRes.sites)) {
         installRes.sites.forEach((s) => {
           if (s.id) lookup[String(s.id)] = s;
           if (s.uid) lookup[String(s.uid)] = s;
+        });
+      }
+      if (Array.isArray(addPayRes.sites)) {
+        addPayRes.sites.forEach((s: any) => {
+          if (s.id) lookup[String(s.id)] = { ...(lookup[String(s.id)] || {}), ...s };
+          if (s.uid) lookup[String(s.uid)] = { ...(lookup[String(s.uid)] || {}), ...s };
         });
       }
       if (Array.isArray(claimRes.sites)) {
@@ -1068,7 +1111,11 @@ export function KarnatakaViewPayment() {
           { label: 'SWP' },
           { label: 'Claims & Payments' },
         ]}
- 
+        actions={
+          <Link to="/v/karnataka/installation/swp/add-payment" className="ax-btn ax-btn--primary ax-btn--sm">
+            + Add Payment Claim
+          </Link>
+        }
       />
 
       {error && (
@@ -1352,7 +1399,7 @@ export function KarnatakaViewPayment() {
                           {c.payment_type && (
                             <div style={{ marginTop: 3 }}>
                               <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontSize: 10, fontWeight: 600 }}>
-                                {c.payment_type}
+                                {formatPaymentTypeLabel(c.payment_type)}
                               </span>
                             </div>
                           )}

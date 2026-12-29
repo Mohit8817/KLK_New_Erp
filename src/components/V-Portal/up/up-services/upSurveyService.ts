@@ -1,10 +1,11 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { UP_SURVEY_API } from '../../V_Portal_APIS/UP_Survey_API';
 import { extractStringList } from './upComplaintService';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
 /* ── Base URLs for Media Resolution ── */
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

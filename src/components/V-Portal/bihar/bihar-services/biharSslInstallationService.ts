@@ -1,4 +1,5 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { BIHAR_API } from '../../V_Portal_APIS/Bihar_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
@@ -63,7 +64,7 @@ export const getMediaUrl = (path?: string | null): string => {
   ) {
     return trimmed;
   }
-  const root = API_BASE_URL
+  const root = V_PORTAL_API_BASE_URL
     .replace(/\/api\/?$/, '')
     .replace(/\/+$/, '');
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
@@ -86,7 +87,7 @@ export const getBiharSslMediaCandidates = (path?: string | null): string[] => {
     return [trimmed];
   }
 
-  const root = API_BASE_URL
+  const root = V_PORTAL_API_BASE_URL
     .replace(/\/api\/?$/, '')
     .replace(/\/+$/, '');
   const normalized = trimmed.replace(/\\/g, '/').replace(/^\/+/, '');
@@ -403,7 +404,7 @@ class BiharSslInstallationService {
 
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
     let urls: string[] = [];
-    const baseClean = API_BASE_URL.replace(/\/+$/, '');
+    const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     let cleanEndpoint = urlOrEndpoint;

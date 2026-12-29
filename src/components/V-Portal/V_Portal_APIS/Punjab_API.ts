@@ -1,10 +1,10 @@
-import { API_BASE_URL } from '../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from './vPortalEnv';
 
 /**
  * Base URLs for Punjab API Endpoints
  * VendorPunjabSslInstallationController routes are grouped under /vendor/punjab/ssl/installation/...
  */
-const BASE_URL = API_BASE_URL.replace(/\/+$/, '');
+const BASE_URL = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
 
 export const PUNJAB_API = {
   INSTALLATION: {

@@ -1,4 +1,5 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { BIHAR_API } from '../../V_Portal_APIS/Bihar_API';
 import { extractBackendError } from '../../common-services/vPortalFormUtils';
 
@@ -100,11 +101,11 @@ class BiharSrt200mwService {
   async getSurveyPendingSites(): Promise<{ sites: BiharSrtSiteItem[]; message?: string }> {
     const urlsToTry = [
       BIHAR_API.SURVEY.SRT_200MW.PENDING_SITES,
-      API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw-survey',
-      `${API_BASE_URL}/v/bihar/srt200mw-survey`,
-      `${API_BASE_URL}/bihar/srt200mw/survey/fetch-site`,
-      API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw/survey/fetch-site',
-      `${API_BASE_URL}/admin/bihar/srt200mw/survey/fetch-site`,
+      V_PORTAL_API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw-survey',
+      `${V_PORTAL_API_BASE_URL}/v/bihar/srt200mw-survey`,
+      `${V_PORTAL_API_BASE_URL}/bihar/srt200mw/survey/fetch-site`,
+      V_PORTAL_API_BASE_URL.replace(/\/api$/, '') + '/bihar/srt200mw/survey/fetch-site',
+      `${V_PORTAL_API_BASE_URL}/admin/bihar/srt200mw/survey/fetch-site`,
     ];
 
     for (const url of urlsToTry) {
@@ -250,7 +251,7 @@ class BiharSrt200mwService {
       },
     };
 
-    const cleanBase = API_BASE_URL.replace(/\/+$/, '');
+    const cleanBase = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const apiRoot = cleanBase.endsWith('/api') ? cleanBase : `${cleanBase}/api`;
     const rootUrl = cleanBase.replace(/\/api\/?$/, '');
 

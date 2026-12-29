@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../../V_Portal_APIS/vPortalEnv';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import { useState, useMemo, useEffect, useCallback, useRef, type CSSProperties, type FormEvent, type ReactNode } from 'react';
@@ -22,7 +22,7 @@ import {
 } from '../../../../../common';
 
 /* ── Base URLs for media assets ── */
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 

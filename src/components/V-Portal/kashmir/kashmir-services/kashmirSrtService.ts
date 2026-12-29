@@ -1,8 +1,9 @@
-import { API_BASE_URL, authService } from '../../../../services/authService';
+import { authService } from '../../../../services/authService';
+import { V_PORTAL_API_BASE_URL } from '../../V_Portal_APIS/vPortalEnv';
 import { KASHMIR_API } from '../../V_Portal_APIS/Kashmir_API';
 
 /* ── Base URLs for media assets ── */
-const BACKEND_BASE = API_BASE_URL
+const BACKEND_BASE = V_PORTAL_API_BASE_URL
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
@@ -368,7 +369,7 @@ class KashmirSrtService {
 
   private async fetchWithFallback(urlOrEndpoint: string, options: RequestInit = {}): Promise<Response> {
     let urls: string[] = [];
-    const baseClean = API_BASE_URL.replace(/\/+$/, '');
+    const baseClean = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
     const altBase = baseClean.endsWith('/api') ? baseClean.slice(0, -4) : `${baseClean}/api`;
 
     if (urlOrEndpoint.startsWith('http://') || urlOrEndpoint.startsWith('https://')) {
