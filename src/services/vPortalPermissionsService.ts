@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { API_BASE_URL } from './authService';
+import { V_PORTAL_API_BASE_URL } from './authService';
 import { normState } from './stateAccess';
 
 export interface ModuleActionPermissions {
@@ -20,7 +20,7 @@ export interface PermissionsApiResponse {
 }
 
 const STORAGE_KEY = 'klk_vportal_permissions';
-const RAW_BASE = API_BASE_URL.replace(/\/+$/, '');
+const RAW_BASE = V_PORTAL_API_BASE_URL.replace(/\/+$/, '');
 export const PERMISSIONS_API_URL = `${RAW_BASE}/permissions`;
 
 /**
