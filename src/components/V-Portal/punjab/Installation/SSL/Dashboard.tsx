@@ -128,6 +128,11 @@ const PAGE_CSS = `
 
   .solar-erp-page .ssl-filter-item { display: flex; align-items: center; gap: 6px; }
   .solar-erp-page .ssl-filter-item select { width: 170px; }
+  .solar-erp-page .kpi-seg {
+    cursor: pointer; border-radius: 4px; padding: 0 2px; transition: background 120ms ease, color 120ms ease;
+  }
+  .solar-erp-page .kpi-seg:hover { background: rgba(var(--ax-accent-rgb), 0.12); color: var(--ax-accent); text-decoration: underline; }
+  .solar-erp-page .kpi-seg:focus-visible { outline: 2px solid var(--ax-accent); outline-offset: 1px; }
 
   @media (min-width: 641px) {
     .solar-erp-page .ax-card__actions .ax-export-toolbar { width: auto; }
@@ -200,13 +205,14 @@ interface KpiProps {
   icon: React.ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
   label: string;
-  value: string;
+  value?: string;
   unit?: string;
   sub: string;
   badge?: string;
   spark?: number[];
   sparkType?: 'line' | 'bar' | 'area';
   onClick?: () => void;
+  pills?: { label: string; count: number | string; onClick?: () => void }[];
 }
 const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> = {
   accent: { bg: 'rgba(var(--ax-accent-rgb), 0.12)', fg: 'var(--ax-accent)', apex: '--ax-accent' },
@@ -218,7 +224,7 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red) 14%, transparent)', fg: 'var(--ax-viz-red)', apex: '--ax-viz-red' },
 };
 
-function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
+function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick, pills }: KpiProps) {
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1;
   const allZeros = hasSpark && spark!.every((v) => v === 0);
@@ -250,7 +256,24 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
-              {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
+              {pills && pills.length > 0
+                ? pills.map((seg, i) => (
+                    <span key={seg.label}>
+                      {i > 0 && <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500, margin: '0 4px' }}>/</span>}
+                      <span
+                        className={seg.onClick ? 'kpi-seg' : undefined}
+                        role={seg.onClick ? 'button' : undefined}
+                        tabIndex={seg.onClick ? 0 : undefined}
+                        title={seg.onClick ? `View ${seg.label}` : undefined}
+                        onClick={seg.onClick ? (e) => { e.stopPropagation(); seg.onClick!(); } : undefined}
+                        onKeyDown={seg.onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick!(); } } : undefined}
+                      >
+                        {seg.count}
+                      </span>
+                    </span>
+                  ))
+                : value}{' '}
+              {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</div>
           </div>
@@ -785,23 +808,33 @@ export function Punjab_Installation_SSL_Dashboard() {
         />
         <KpiCard
           icon={I_PIN} tone="violet" label="Site Allocation"
-          value={loading && !data ? '…' : `${ssl.site_assigned} / ${ssl.site_not_assigned}`}
           sub="Assigned / Not Assigned"
           onClick={() => navigateToStatusView('assign-light', filtersActive ? selectedDistrict : '')}
+          pills={[
+            { label: 'Assigned Lights', count: loading && !data ? '…' : num(ssl.site_assigned), onClick: () => navigateToStatusView('assign-light', filtersActive ? selectedDistrict : '') },
+            { label: 'Not Assigned Lights', count: loading && !data ? '…' : num(ssl.site_not_assigned), onClick: () => navigateToStatusView('not-assign-light', filtersActive ? selectedDistrict : '') },
+          ]}
         />
         <KpiCard
           icon={I_BOLT} tone="cyan" label="Installation Status"
-          value={loading && !data ? '…' : `${ssl.complete} / ${ssl.pending}`}
           sub="Installed / Pending" badge={`${instPct}% Done`}
           spark={spk((d) => n(d.complete))}
           onClick={() => navigateToStatusView('installed-light', filtersActive ? selectedDistrict : '')}
+          pills={[
+            { label: 'Installed Lights', count: loading && !data ? '…' : num(ssl.complete), onClick: () => navigateToStatusView('installed-light', filtersActive ? selectedDistrict : '') },
+            { label: 'Pending Lights', count: loading && !data ? '…' : num(ssl.pending), onClick: () => navigateToStatusView('not-installed-light', filtersActive ? selectedDistrict : '') },
+          ]}
         />
         <KpiCard
           icon={I_DONE} tone="emerald" label="Verification Status"
-          value={loading && !data ? '…' : `${ssl.verify_approved} / ${ssl.verify_pending} / ${ssl.verify_reject}`}
           sub="Approved / Pending / Rejected" badge={`${approvedPct}% Approved`}
           spark={spk((d) => n(d.verify_approved))}
           onClick={() => navigateToStatusView('verify-light', filtersActive ? selectedDistrict : '')}
+          pills={[
+            { label: 'Verify Approved', count: loading && !data ? '…' : num(ssl.verify_approved), onClick: () => navigateToStatusView('verify-light', filtersActive ? selectedDistrict : '') },
+            { label: 'Verify Pending', count: loading && !data ? '…' : num(ssl.verify_pending), onClick: () => navigateToStatusView('verify-pending-light', filtersActive ? selectedDistrict : '') },
+            { label: 'Verify Rejected', count: loading && !data ? '…' : num(ssl.verify_reject), onClick: () => navigateToStatusView('verify-reject-light', filtersActive ? selectedDistrict : '') },
+          ]}
         />
         <KpiCard
           icon={I_DOC} tone="red" label="Verification Rejected"
@@ -815,17 +848,24 @@ export function Punjab_Installation_SSL_Dashboard() {
         />
         <KpiCard
           icon={I_LIST} tone="amber" label="Claim Status"
-          value={loading && !data ? '…' : `${ssl.claim_raised} / ${ssl.claim_pending}`}
           sub="Raised / Pending" badge={ssl.claim_raised > 0 ? `${claimPct}% Claimed` : undefined}
           spark={spk((d) => n(d.claim_raised))}
           onClick={() => navigateToStatusView('claim-raised', filtersActive ? selectedDistrict : '')}
+          pills={[
+            { label: 'Claims Raised', count: loading && !data ? '…' : num(ssl.claim_raised), onClick: () => navigateToStatusView('claim-raised', filtersActive ? selectedDistrict : '') },
+            { label: 'Claims Pending', count: loading && !data ? '…' : num(ssl.claim_pending), onClick: () => navigateToStatusView('claim-pending', filtersActive ? selectedDistrict : '') },
+          ]}
         />
         <KpiCard
           icon={I_DONE} tone="emerald" label="Claim Approval"
-          value={loading && !data ? '…' : `${ssl.claim_approved} / ${ssl.claim_pending} / ${ssl.claim_reject}`}
           sub="Approved / Pending / Rejected"
           badge={ssl.claim_approved > 0 ? 'Approved' : undefined}
           onClick={() => navigateToStatusView('claim-approved', filtersActive ? selectedDistrict : '')}
+          pills={[
+            { label: 'Claims Approved', count: loading && !data ? '…' : num(ssl.claim_approved), onClick: () => navigateToStatusView('claim-approved', filtersActive ? selectedDistrict : '') },
+            { label: 'Claims Pending', count: loading && !data ? '…' : num(ssl.claim_pending), onClick: () => navigateToStatusView('claim-pending', filtersActive ? selectedDistrict : '') },
+            { label: 'Claims Rejected', count: loading && !data ? '…' : num(ssl.claim_reject), onClick: () => navigateToStatusView('claim-reject', filtersActive ? selectedDistrict : '') },
+          ]}
         />
         <KpiCard
           icon={I_COIN} tone="emerald" label="Payment Done"

@@ -26,6 +26,17 @@ const cv = (n: string) =>
 const num = (x: number) => x.toLocaleString('en-IN');
 const pctOf = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 
+const useChartHeight = (desktop: number, mobile: number) => {
+  const pick = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? mobile : desktop);
+  const [h, setH] = useState(pick);
+  useEffect(() => {
+    const onResize = () => setH(pick());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [desktop, mobile]);
+  return h;
+};
+
 const PAGE_CSS = `
   .cd-page .ax-page-head { margin-block-end: 12px; }
   .cd-page .ax-page-head .ax-breadcrumb { margin-block-end: 4px; }
@@ -58,6 +69,9 @@ const PAGE_CSS = `
     max-width: 100%;
     justify-content: flex-end;
   }
+  .cd-page .cd-dir-select--state { width: 145px; height: 32px; font-size: var(--ax-text-xs); }
+  .cd-page .cd-dir-select--cat { width: 155px; height: 32px; font-size: var(--ax-text-xs); }
+  .cd-page .cd-dir-search { width: 210px; min-width: 0; }
   .cd-page .ax-card__footer { width: 100%; box-sizing: border-box; }
   .cd-page .ula-pagination-left {
     width: 100%;
@@ -133,14 +147,124 @@ const PAGE_CSS = `
     .cd-page .ax-col--3 { grid-column: span 6; }
   }
   @media (max-width: 760px) {
-    .cd-page .ax-welcome__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .cd-page .ax-card__header { flex-direction: column; align-items: stretch; gap: 10px; }
+    .cd-page {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      box-sizing: border-box;
+      padding: 10px 12px 18px !important;
+    }
+    .cd-page .ax-page-head { margin-block-end: 8px !important; }
+    .cd-page .ax-page-head__row {
+      gap: 8px !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+    }
+    .cd-page .ax-page-head__title { font-size: 1.2rem !important; line-height: 1.22 !important; }
+    .cd-page .ax-page-head__subtitle span { font-size: 12px !important; line-height: 1.35 !important; }
+    .cd-page .ax-page-head__actions { width: auto !important; margin-left: auto !important; }
+    .cd-page .ax-dash-grid { gap: 12px !important; }
+    .cd-page .ax-card { border-radius: var(--ax-radius-lg, 12px) !important; }
+    .cd-page .ax-welcome { padding: 0 !important; }
+    .cd-page .ax-welcome__body {
+      padding: 14px !important;
+      gap: 12px !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+    }
+    .cd-page .ax-welcome__text { flex: 0 0 auto !important; gap: 5px !important; }
+    .cd-page .ax-welcome__eyebrow { font-size: 10.5px !important; margin: 0 !important; }
+    .cd-page .ax-welcome__title { font-size: 1.25rem !important; line-height: 1.2 !important; margin: 0 !important; }
+    .cd-page .ax-welcome__lede { font-size: 12px !important; line-height: 1.45 !important; margin: 0 !important; }
+    .cd-page .ax-welcome__stats {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      width: 100% !important;
+      margin: 0 !important;
+    }
+    .cd-page .ax-welcome__stat {
+      background: var(--ax-surface-subtle, #f8fafc) !important;
+      border: 1px solid var(--ax-border-subtle, #e2e8f0) !important;
+      border-radius: 10px !important;
+      padding: 10px 12px !important;
+      min-width: 0 !important;
+      gap: 2px !important;
+    }
+    .cd-page .ax-welcome__stat dt {
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      color: var(--ax-text-muted) !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .cd-page .ax-welcome__stat dd {
+      font-size: 1.25rem !important;
+      line-height: 1.15 !important;
+      margin: 2px 0 0 !important;
+    }
+    .cd-page .ax-welcome__stat small { font-size: 10.5px !important; }
+    .cd-page .ax-col--3 { grid-column: span 6 !important; }
+    .cd-page .cd-kpi-body { padding: 11px 12px !important; gap: 6px !important; }
+    .cd-page .cd-kpi-num { font-size: 1.22rem !important; }
+    .cd-page .cd-kpi-sub { font-size: 10.5px !important; line-height: 1.3 !important; }
+    .cd-page .ax-card__header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 12px 14px 8px !important;
+    }
+    .cd-page .ax-card__body { padding: 0 14px 14px !important; }
+    .cd-page .ax-card__title { font-size: var(--ax-text-md); line-height: var(--ax-leading-md); }
     .cd-page .ax-card__actions,
-    .cd-page .ax-card__actions .ax-cluster { width: 100%; justify-content: flex-start; }
+    .cd-page .ax-card__actions .ax-cluster {
+      flex: 0 0 auto !important;
+      width: 100%;
+      margin-left: 0;
+      justify-content: flex-start;
+      gap: 8px;
+    }
+    .cd-page .cd-dir-filters {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .cd-page .cd-dir-select--state,
+    .cd-page .cd-dir-select--cat {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      height: 34px !important;
+    }
+    .cd-page .cd-dir-search {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    .cd-page .cd-dir-filters .ax-export-toolbar,
+    .cd-page .cd-dir-filters [class*="export-toolbar"] {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+      justify-content: flex-start !important;
+    }
+    .cd-page .ax-table th,
+    .cd-page .ax-table td {
+      font-size: 12px !important;
+      padding: 8px 10px !important;
+    }
+    .cd-page .ax-export-toolbar__button {
+      font-size: 11.5px;
+      height: 30px;
+      padding: 0 8px !important;
+    }
   }
-  @media (max-width: 490px) {
+  @media (max-width: 350px) {
     .cd-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
-    .cd-page .ax-col--3 { grid-column: span 12; }
+    .cd-page .ax-col--3 { grid-column: span 12 !important; }
   }
 `;
 
@@ -247,18 +371,18 @@ function KpiCard({
         height: '100%',
       }}
     >
-      <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px', height: '100%' }}>
+      <div className="cd-kpi-body" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px', height: '100%' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ax-text-muted)' }}>{label}</span>
-          <span style={{ width: 32, height: 32, borderRadius: 'var(--ax-radius-md)', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ax-text-muted)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+          <span style={{ width: 30, height: 30, borderRadius: 'var(--ax-radius-md)', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <span style={{ width: 16, height: 16, display: 'inline-flex' }}>{icon}</span>
           </span>
         </div>
         <div>
-          <div className="ax-num" style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--ax-text-strong)' }}>
+          <div className="ax-num cd-kpi-num" style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--ax-text-strong)' }}>
             {value} {unit && <small style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)' }}>{unit}</small>}
           </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--ax-text-muted)', marginTop: '4px', fontWeight: 500 }}>{sub}</div>
+          <div className="cd-kpi-sub" style={{ fontSize: '11.5px', color: 'var(--ax-text-muted)', marginTop: '4px', fontWeight: 500 }}>{sub}</div>
         </div>
         {typeof pct === 'number' && (
           <div className="cd-progress-track">
@@ -271,6 +395,7 @@ function KpiCard({
 }
 
 export function ComplaintsDashboard() {
+  const chartH = useChartHeight(290, 235);
   const [selectedState, setSelectedState] = useState('All');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'resolved'>('all');
@@ -573,11 +698,11 @@ export function ComplaintsDashboard() {
             </span>
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0 }}>
-            <Suspense fallback={<div className="ax-skeleton" style={{ height: 290 }} />}>
+            <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
               <ApexChart
-                key={`state-${byState.map((s) => `${s.state}:${s.open}:${s.closed}`).join('|')}`}
+                key={`state-${chartH}-${byState.map((s) => `${s.state}:${s.open}:${s.closed}`).join('|')}`}
                 type="bar"
-                height={290}
+                height={chartH}
                 legend="bottom"
                 ariaLabel="Complaints by state"
                 series={[
@@ -612,7 +737,7 @@ export function ComplaintsDashboard() {
                 return (
                   <div
                     style={{
-                      height: 290,
+                      height: chartH,
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
@@ -628,11 +753,11 @@ export function ComplaintsDashboard() {
                 );
               }
               return (
-                <Suspense fallback={<div className="ax-skeleton" style={{ height: 290 }} />}>
+                <Suspense fallback={<div className="ax-skeleton" style={{ height: chartH }} />}>
                   <ApexChart
-                    key={`cat-${positiveCategories.map(([k, v]) => `${k}:${v.total}`).join('|')}`}
+                    key={`cat-${chartH}-${positiveCategories.map(([k, v]) => `${k}:${v.total}`).join('|')}`}
                     type="donut"
-                    height={290}
+                    height={chartH}
                     legend="bottom"
                     ariaLabel="Complaints by Category"
                     series={positiveCategories.map(([, v]) => v.total)}
@@ -808,10 +933,9 @@ export function ComplaintsDashboard() {
               </p>
             </div>
             <div className="ax-card__actions">
-              <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
+              <div className="ax-cluster cd-dir-filters" style={{ gap: 'var(--ax-space-2)' }}>
                 <select
-                  className="ax-input ax-input--sm"
-                  style={{ width: 145, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                  className="ax-input ax-input--sm cd-dir-select--state"
                   value={selectedState}
                   onChange={(e) => setSelectedState(e.target.value)}
                   aria-label="Filter by state"
@@ -822,8 +946,7 @@ export function ComplaintsDashboard() {
                   ))}
                 </select>
                 <select
-                  className="ax-input ax-input--sm"
-                  style={{ width: 155, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                  className="ax-input ax-input--sm cd-dir-select--cat"
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
                   aria-label="Filter by category"
@@ -838,7 +961,7 @@ export function ComplaintsDashboard() {
                     Reset
                   </button>
                 )}
-                <div style={{ width: 210 }}>
+                <div className="cd-dir-search">
                   <SearchInput value={query} onChange={setQuery} placeholder="Search state or program…" size="sm" />
                 </div>
                 <TableExportToolbar

@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import { biharUlaSurveyService } from '../../bihar-services';
-
 import { DropzonePreviewButton } from '../../../../../common';
 
 // CSS for Unified Single-Card Layout with Floating Labels & Section Dividers (same as Jammu form)
@@ -242,28 +241,25 @@ export function Bihar_Survey_ULA_AddData() {
     panchayat: '',
     village: '',
     address: '',
+    latitude: '',
+    longitude: '',
     consumer_name: '',
-    gender: 'Male',
+    gender: '',
     contact_no: '',
     aadhar_no: '',
     ca_number: '',
-    feasible_status: '1', // '1' = Feasible, '0' = Not Feasible
-    smart_meter: '0', // '1' = Yes, '0' = No
+    feasible_status: '', // '1' = Yes, '0' = No
+    smart_meter: '', // '1' = Yes, '0' = No
     smart_meter_no: '',
-    smart_meter_functional: '1', // '1' = Yes, '0' = No
-    latitude: '',
-    longitude: '',
-    remarks: '',
+    smart_meter_functional: '', // '1' = Yes, '0' = No
   });
 
-  // Photo files
   const [files, setFiles] = useState<Record<FileKey, File | null>>({
     electricity_bill_photo: null,
     consent_form_photo: null,
     aadhar_card_photo: null,
   });
 
-  // Existing photo URLs for edit mode
   const [existingPhotos, setExistingPhotos] = useState<{
     electricity_bill_photo?: string | null;
     consent_form_photo?: string | null;
@@ -290,18 +286,20 @@ export function Bihar_Survey_ULA_AddData() {
               panchayat: survey.panchayat || '',
               village: survey.village || '',
               address: survey.address || '',
+              latitude: survey.latitude ? String(survey.latitude) : '',
+              longitude: survey.longitude ? String(survey.longitude) : '',
               consumer_name: survey.consumer_name || '',
-              gender: survey.gender || 'Male',
+              gender: survey.gender || '',
               contact_no: survey.contact_no || '',
               aadhar_no: survey.aadhar_no || '',
               ca_number: survey.ca_number || '',
-              feasible_status: String(survey.feasible_status ?? 1),
-              smart_meter: String(survey.smart_meter ?? 0),
+              feasible_status: survey.feasible_status !== undefined && survey.feasible_status !== null ? String(survey.feasible_status) : '',
+              smart_meter: survey.smart_meter !== undefined && survey.smart_meter !== null ? String(survey.smart_meter) : '',
               smart_meter_no: survey.smart_meter_no || '',
-              smart_meter_functional: String(survey.smart_meter_functional ?? 1),
-              latitude: survey.latitude ? String(survey.latitude) : '',
-              longitude: survey.longitude ? String(survey.longitude) : '',
-              remarks: survey.remarks || '',
+              smart_meter_functional:
+                survey.smart_meter_functional !== undefined && survey.smart_meter_functional !== null
+                  ? String(survey.smart_meter_functional)
+                  : '',
             });
 
             setExistingPhotos({
@@ -389,27 +387,32 @@ export function Bihar_Survey_ULA_AddData() {
         return str ? '' : 'Address is required.';
       case 'consumer_name':
         return str ? '' : 'Consumer name is required.';
+      case 'gender':
+        return str ? '' : 'Please select Gender.';
       case 'contact_no':
         return /^\d{10}$/.test(str) ? '' : 'Contact number must be exactly 10 digits.';
       case 'aadhar_no':
         return !str || /^\d{12}$/.test(str) ? '' : 'Aadhaar number must be exactly 12 digits.';
       case 'ca_number':
         return str ? '' : 'CA Number is required.';
+      case 'feasible_status':
+        return str === '1' || str === '0' ? '' : 'Please select Feasibility Status.';
+      case 'smart_meter':
+        return ctx.feasible && str !== '1' && str !== '0' ? 'Please select whether Smart Meter is available.' : '';
       case 'smart_meter_no':
-        return ctx.feasible && ctx.smartMeter === '1' && !str ? 'Smart Meter Number is required when Smart Meter is Yes.' : '';
-      case 'remarks':
-        return !ctx.feasible && !str ? 'Remarks are required when Feasible Status is Not Feasible.' : '';
+        return ctx.feasible && ctx.smartMeter === '1' && !str ? 'Smart Meter No. is required.' : '';
+      case 'smart_meter_functional':
+        return ctx.feasible && ctx.smartMeter === '1' && str !== '1' && str !== '0'
+          ? 'Please select whether Smart Meter is functional.'
+          : '';
       default:
         return '';
     }
   };
 
   const validateFile = (name: FileKey, file: File | null, feasible: boolean): string => {
-    if (!feasible || editId) return '';
-    if (file) return '';
-    const label =
-      name === 'electricity_bill_photo' ? 'Electricity Bill Photo' : name === 'consent_form_photo' ? 'Consent Form Photo' : 'Aadhaar Card Photo';
-    return `${label} is required when Feasible Status is Yes.`;
+    if (!feasible || name !== 'consent_form_photo' || editId || existingPhotos.consent_form_photo) return '';
+    return file ? '' : 'Consent Form (Photo) is required.';
   };
 
   const handleChange = (name: FormKey, value: string) => {
@@ -420,13 +423,15 @@ export function Bihar_Survey_ULA_AddData() {
     };
     setErrors((prev) => {
       const next = { ...prev, [name]: validateField(name, value, nextCtx) };
-      // Re-validate dependent fields when toggles change
       if (name === 'feasible_status' || name === 'smart_meter') {
-        next.remarks = '';
-        next.smart_meter_no = '';
-        (['electricity_bill_photo', 'consent_form_photo', 'aadhar_card_photo'] as FileKey[]).forEach((k) => {
-          next[k] = '';
-        });
+        if (!nextCtx.feasible) {
+          next.smart_meter = '';
+          next.consent_form_photo = '';
+        }
+        if (!nextCtx.feasible || nextCtx.smartMeter !== '1') {
+          next.smart_meter_no = '';
+          next.smart_meter_functional = '';
+        }
       }
       return next;
     });
@@ -504,11 +509,18 @@ export function Bihar_Survey_ULA_AddData() {
     'village',
     'address',
     'consumer_name',
+    'gender',
     'contact_no',
     'ca_number',
-    ...(isFeasible ? (formData.smart_meter === '1' ? (['smart_meter_no'] as FormKey[]) : []) : (['remarks'] as FormKey[])),
+    'feasible_status',
+    ...(isFeasible
+      ? ([
+          'smart_meter',
+          ...(formData.smart_meter === '1' ? ['smart_meter_no', 'smart_meter_functional'] : []),
+        ] as FormKey[])
+      : []),
   ];
-  const requiredFileKeys: FileKey[] = isFeasible && !editId ? ['electricity_bill_photo', 'consent_form_photo', 'aadhar_card_photo'] : [];
+  const requiredFileKeys: FileKey[] = isFeasible && !editId && !existingPhotos.consent_form_photo ? ['consent_form_photo'] : [];
 
   const totalRequired = requiredKeys.length + requiredFileKeys.length;
   const completedRequired =
@@ -564,6 +576,8 @@ export function Bihar_Survey_ULA_AddData() {
     payload.append('panchayat', formData.panchayat);
     payload.append('village', formData.village);
     payload.append('address', formData.address);
+    if (formData.latitude) payload.append('latitude', formData.latitude);
+    if (formData.longitude) payload.append('longitude', formData.longitude);
     payload.append('consumer_name', formData.consumer_name);
     payload.append('gender', formData.gender);
     payload.append('contact_no', formData.contact_no);
@@ -572,9 +586,6 @@ export function Bihar_Survey_ULA_AddData() {
     }
     payload.append('ca_number', formData.ca_number);
     payload.append('feasible_status', formData.feasible_status);
-
-    if (formData.latitude) payload.append('latitude', formData.latitude);
-    if (formData.longitude) payload.append('longitude', formData.longitude);
 
     if (isFeasible) {
       payload.append('smart_meter', formData.smart_meter);
@@ -591,11 +602,6 @@ export function Bihar_Survey_ULA_AddData() {
       if (files.aadhar_card_photo) {
         payload.append('aadhar_card_photo', files.aadhar_card_photo);
       }
-      if (formData.remarks.trim()) {
-        payload.append('remarks', formData.remarks);
-      }
-    } else {
-      payload.append('remarks', formData.remarks);
     }
 
     setSaving(true);
@@ -697,19 +703,24 @@ export function Bihar_Survey_ULA_AddData() {
                 <div>
                
                   <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
-                    {editId ? 'Edit Bihar ULA Survey' : 'Add Bihar ULA Survey'}
+                    {editId ? 'Edit ULA Survey Details' : 'ULA Survey Details'}
                   </h2>
                   <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
-                    Location, customer and feasibility details organized in one main card.
+                    Fields marked with <span style={{ color: 'var(--ax-danger-500)', fontWeight: 600 }}>*</span> are required.
                   </p>
                 </div>
               </div>
 
-              <div className="ula-section-pills" role="navigation" aria-label="ump to section">
+              <div className="ula-section-pills" role="navigation" aria-label="Jump to section">
                 {[
                   { id: 'ula-sec-1', num: '1', title: 'Location Details' },
                   { id: 'ula-sec-2', num: '2', title: 'Customer Details' },
-                  { id: 'ula-sec-3', num: '3', title: isFeasible ? 'Meter & Documents' : 'Non-Feasibility' },
+                  ...(isFeasible
+                    ? [
+                        { id: 'ula-sec-3', num: '3', title: 'Electricity Details' },
+                        { id: 'ula-sec-4', num: '4', title: 'Documents' },
+                      ]
+                    : []),
                 ].map((s) => (
                   <button key={s.id} type="button" onClick={() => scrollToSection(s.id)} className="ula-section-pill-btn">
                     <span className="pill-num">{s.num}</span>
@@ -724,7 +735,7 @@ export function Bihar_Survey_ULA_AddData() {
               <div id="ula-sec-1" className="ula-section-block">
                 <SectionHeader
                   num="1"
-                  total="3"
+                  total={isFeasible ? '4' : '2'}
                   title="Location Details"
                   subtitle="Select district, block, panchayat, and geographic position."
                 />
@@ -747,7 +758,7 @@ export function Bihar_Survey_ULA_AddData() {
                     id="ula-block"
                     label={loadingBlocks ? 'Block (Loading…)' : 'Block'}
                     required
-                    placeholder={formData.district ? 'Select Block' : 'Select District First'}
+                    placeholder="Select Block"
                     value={formData.block}
                     options={blocks}
                     disabled={!formData.district || loadingBlocks}
@@ -761,7 +772,7 @@ export function Bihar_Survey_ULA_AddData() {
                     id="ula-panchayat"
                     label={loadingPanchayats ? 'Panchayat (Loading…)' : 'Panchayat'}
                     required
-                    placeholder={formData.block ? 'Select Panchayat' : 'Select Block First'}
+                    placeholder="Select Panchayat"
                     value={formData.panchayat}
                     options={panchayats}
                     disabled={!formData.block || loadingPanchayats}
@@ -841,6 +852,12 @@ export function Bihar_Survey_ULA_AddData() {
                   </div>
                 </div>
 
+                {formData.latitude && formData.longitude && !geoError && (
+                  <p style={{ marginTop: 'var(--ax-space-2)', marginBottom: 0, fontSize: 'var(--ax-text-xs)', color: 'var(--ax-success-500, #16a34a)', fontWeight: 500 }}>
+                    Location captured successfully.
+                  </p>
+                )}
+
                 {geoError && (
                   <div
                     className="ax-alert ax-alert--warning"
@@ -860,7 +877,7 @@ export function Bihar_Survey_ULA_AddData() {
               <div id="ula-sec-2" className="ula-section-block">
                 <SectionHeader
                   num="2"
-                  total="3"
+                  total={isFeasible ? '4' : '2'}
                   title="Customer Details"
                   subtitle="Consumer information, identifier numbers, and feasibility."
                 />
@@ -882,17 +899,18 @@ export function Bihar_Survey_ULA_AddData() {
                     id="ula-gender"
                     label="Gender"
                     required
-                    placeholder="-- Select --"
+                    placeholder="Select Gender"
                     value={formData.gender}
                     options={GENDERS}
                     onChange={(val) => handleChange('gender', val)}
                     onBlur={() => handleBlur('gender')}
                     status={fieldStatus('gender')}
+                    error={errors.gender}
                   />
 
                   <FloatingInput
                     id="ula-contact-no"
-                    label="Contact No. (Registered Mobile No.)"
+                    label="Contact No. (Registered Mobile No. Electricity Connection)"
                     type="tel"
                     required
                     placeholder="Enter 10-digit mobile number"
@@ -933,158 +951,126 @@ export function Bihar_Survey_ULA_AddData() {
                     id="ula-feasible"
                     label="Feasibility Status"
                     required
-                    placeholder="-- Select --"
+                    placeholder="Select Feasibility"
                     value={formData.feasible_status}
                     options={['1', '0']}
-                    optionLabel={(v) => (v === '1' ? 'Feasible' : 'Not Feasible')}
+                    optionLabel={(v) => (v === '1' ? 'Yes' : 'No')}
                     onChange={(val) => handleChange('feasible_status', val)}
                     onBlur={() => handleBlur('feasible_status')}
                     status={fieldStatus('feasible_status')}
+                    error={errors.feasible_status}
                   />
                 </div>
               </div>
 
-              <hr className="ula-section-divider" />
+              {isFeasible && (
+                <>
+                  <hr className="ula-section-divider" />
 
-              {/* ========== Section 3: Feasible / Not Feasible ========== */}
-              {isFeasible ? (
-                <div id="ula-sec-3" className="ula-section-block">
-                  <SectionHeader
-                    num="3"
-                    total="3"
-                    title="Meter & Mandatory Documents"
-                    subtitle="Smart meter specs and mandatory survey photographs (Feasible Site)."
-                  />
-
-                  <div className="ula-form-grid ula-form-grid--3col">
-                    <FloatingSelect
-                      id="ula-smart-meter"
-                      label="Smart Meter"
-                      required
-                      placeholder="-- Select --"
-                      value={formData.smart_meter}
-                      options={['0', '1']}
-                      optionLabel={(v) => (v === '1' ? 'Yes' : 'No')}
-                      onChange={(val) => handleChange('smart_meter', val)}
-                      onBlur={() => handleBlur('smart_meter')}
-                      status={fieldStatus('smart_meter')}
+                  {/* ========== Section 3: Electricity Details ========== */}
+                  <div id="ula-sec-3" className="ula-section-block">
+                    <SectionHeader
+                      num="3"
+                      total="4"
+                      title="Electricity Details"
+                      subtitle="Smart meter availability and status details."
                     />
 
-                    {formData.smart_meter === '1' && (
-                      <>
-                        <FloatingInput
-                          id="ula-smart-meter-no"
-                          label="Smart Meter No."
-                          required
-                          placeholder="Enter Smart Meter Number"
-                          value={formData.smart_meter_no}
-                          onChange={(val) => handleChange('smart_meter_no', val)}
-                          onBlur={() => handleBlur('smart_meter_no')}
-                          status={fieldStatus('smart_meter_no')}
-                          error={errors.smart_meter_no}
-                        />
-
-                        <FloatingSelect
-                          id="ula-smart-meter-functional"
-                          label="Smart Meter Functional"
-                          required
-                          placeholder="-- Select --"
-                          value={formData.smart_meter_functional}
-                          options={['1', '0']}
-                          optionLabel={(v) => (v === '1' ? 'Yes' : 'No')}
-                          onChange={(val) => handleChange('smart_meter_functional', val)}
-                          onBlur={() => handleBlur('smart_meter_functional')}
-                          status={fieldStatus('smart_meter_functional')}
-                        />
-                      </>
-                    )}
-
-                    <div className="ula-form-col-span-full">
-                      <FloatingTextarea
-                        id="ula-remarks"
-                        label="Survey Remarks (Optional)"
-                        rows={2}
-                        placeholder="Enter any additional observations…"
-                        value={formData.remarks}
-                        onChange={(val) => handleChange('remarks', val)}
-                        onBlur={() => handleBlur('remarks')}
-                        status={fieldStatus('remarks')}
-                      />
-                    </div>
-
-                    {/* Photos */}
-                    <div className="ula-form-col-span-full">
-                      <h4 style={{ margin: '0', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)', fontWeight: 600 }}>
-                        Mandatory Photographs
-                      </h4>
-                      <p style={{ margin: '2px 0 0', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-                        Max 2MB each: JPG, JPEG, PNG
-                      </p>
-                    </div>
-
-                    <FloatingFileInput
-                      id="ula-electricity-bill"
-                      label="Electricity Bill Photo"
-                      required={!editId}
-                      accept="image/jpeg,image/png,image/jpg"
-                      file={files.electricity_bill_photo}
-                      existing={existingPhotos.electricity_bill_photo}
-                      onChange={(file) => handleFileChange('electricity_bill_photo', file)}
-                      status={fileStatus('electricity_bill_photo')}
-                      error={errors.electricity_bill_photo}
-                    />
-
-                    <FloatingFileInput
-                      id="ula-consent-form"
-                      label="Consent Form Photo"
-                      required={!editId}
-                      accept="image/jpeg,image/png,image/jpg"
-                      file={files.consent_form_photo}
-                      existing={existingPhotos.consent_form_photo}
-                      onChange={(file) => handleFileChange('consent_form_photo', file)}
-                      status={fileStatus('consent_form_photo')}
-                      error={errors.consent_form_photo}
-                    />
-
-                    <FloatingFileInput
-                      id="ula-aadhar-card"
-                      label="Aadhaar Card Photo"
-                      required={!editId}
-                      accept="image/jpeg,image/png,image/jpg"
-                      file={files.aadhar_card_photo}
-                      existing={existingPhotos.aadhar_card_photo}
-                      onChange={(file) => handleFileChange('aadhar_card_photo', file)}
-                      status={fileStatus('aadhar_card_photo')}
-                      error={errors.aadhar_card_photo}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div id="ula-sec-3" className="ula-section-block">
-                  <SectionHeader
-                    num="3"
-                    total="3"
-                    title="Non-Feasibility Reason"
-                    subtitle="Please explain why this site is not feasible."
-                  />
-
-                  <div className="ula-form-grid">
-                    <div className="ula-form-col-span-full">
-                      <FloatingTextarea
-                        id="ula-remarks-nf"
-                        label="Remarks / Reason for Non-Feasibility"
+                    <div className="ula-form-grid ula-form-grid--3col">
+                      <FloatingSelect
+                        id="ula-smart-meter"
+                        label="Smart Meter Available?"
                         required
-                        rows={4}
-                        placeholder="State clear reasons why the site is not feasible (e.g. shadow issues, damaged roof, dispute, etc.)"
-                        value={formData.remarks}
-                        onChange={(val) => handleChange('remarks', val)}
-                        onBlur={() => handleBlur('remarks')}
-                        status={fieldStatus('remarks')}
-                        error={errors.remarks}
+                        placeholder="Select"
+                        value={formData.smart_meter}
+                        options={['1', '0']}
+                        optionLabel={(v) => (v === '1' ? 'Yes' : 'No')}
+                        onChange={(val) => handleChange('smart_meter', val)}
+                        onBlur={() => handleBlur('smart_meter')}
+                        status={fieldStatus('smart_meter')}
+                        error={errors.smart_meter}
+                      />
+
+                      {formData.smart_meter === '1' && (
+                        <>
+                          <FloatingInput
+                            id="ula-smart-meter-no"
+                            label="Smart Meter No."
+                            required
+                            placeholder="Enter smart meter number"
+                            value={formData.smart_meter_no}
+                            onChange={(val) => handleChange('smart_meter_no', val)}
+                            onBlur={() => handleBlur('smart_meter_no')}
+                            status={fieldStatus('smart_meter_no')}
+                            error={errors.smart_meter_no}
+                          />
+
+                          <FloatingSelect
+                            id="ula-smart-meter-functional"
+                            label="Smart Meter Functional?"
+                            required
+                            placeholder="Select"
+                            value={formData.smart_meter_functional}
+                            options={['1', '0']}
+                            optionLabel={(v) => (v === '1' ? 'Yes' : 'No')}
+                            onChange={(val) => handleChange('smart_meter_functional', val)}
+                            onBlur={() => handleBlur('smart_meter_functional')}
+                            status={fieldStatus('smart_meter_functional')}
+                            error={errors.smart_meter_functional}
+                          />
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <hr className="ula-section-divider" />
+
+                  {/* ========== Section 4: Documents ========== */}
+                  <div id="ula-sec-4" className="ula-section-block">
+                    <SectionHeader
+                      num="4"
+                      total="4"
+                      title="Documents"
+                      subtitle="Upload survey photographs (JPG, JPEG, PNG — max 2MB each)."
+                    />
+
+                    <div className="ula-form-grid ula-form-grid--3col">
+                      <FloatingFileInput
+                        id="ula-electricity-bill"
+                        label="Electricity Bill (Photo)"
+                        accept="image/jpeg,image/png,image/jpg"
+                        file={files.electricity_bill_photo}
+                        existing={existingPhotos.electricity_bill_photo}
+                        onChange={(file) => handleFileChange('electricity_bill_photo', file)}
+                        status={fileStatus('electricity_bill_photo')}
+                        error={errors.electricity_bill_photo}
+                      />
+
+                      <FloatingFileInput
+                        id="ula-consent-form"
+                        label="Consent Form (Photo)"
+                        required={!editId && !existingPhotos.consent_form_photo}
+                        accept="image/jpeg,image/png,image/jpg"
+                        file={files.consent_form_photo}
+                        existing={existingPhotos.consent_form_photo}
+                        onChange={(file) => handleFileChange('consent_form_photo', file)}
+                        status={fileStatus('consent_form_photo')}
+                        error={errors.consent_form_photo}
+                      />
+
+                      <FloatingFileInput
+                        id="ula-aadhar-card"
+                        label="Aadhaar Card (Photo)"
+                        accept="image/jpeg,image/png,image/jpg"
+                        file={files.aadhar_card_photo}
+                        existing={existingPhotos.aadhar_card_photo}
+                        onChange={(file) => handleFileChange('aadhar_card_photo', file)}
+                        status={fileStatus('aadhar_card_photo')}
+                        error={errors.aadhar_card_photo}
                       />
                     </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
           </div>
@@ -1427,14 +1413,14 @@ function FloatingFileInput({ id, label, required, accept, file, existing, onChan
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
               <DropzonePreviewButton file={file} />
               <button
-              type="button"
-              className="ax-btn ax-btn--ghost ax-btn--sm"
-              onClick={handleClear}
-              style={{ color: '#ef4444', flexShrink: 0 }}
-              title="Remove file"
-            >
-              Remove
-            </button>
+                type="button"
+                className="ax-btn ax-btn--ghost ax-btn--sm"
+                onClick={handleClear}
+                style={{ color: '#ef4444', flexShrink: 0 }}
+                title="Remove file"
+              >
+                Remove
+              </button>
             </div>
           </div>
         ) : existingName ? (
@@ -1493,10 +1479,10 @@ function FloatingFileInput({ id, label, required, accept, file, existing, onChan
               </svg>
             </div>
             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ax-text-strong, #1e293b)' }}>
-              Click to upload or drag & drop
+              Click to upload or drag &amp; drop
             </div>
             <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #64748b)', marginTop: 3 }}>
-              PDF, JPG or PNG — single file
+              JPG, JPEG or PNG — max 2MB
             </div>
           </>
         )}
@@ -1512,6 +1498,7 @@ function FloatingFileInput({ id, label, required, accept, file, existing, onChan
     </div>
   );
 }
+
 function FieldFeedback({ error, isValid }: { error?: string; isValid?: boolean }) {
   if (error) {
     return (
