@@ -1,5 +1,5 @@
 ﻿import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { PageHead } from '../shell/PageHead';
 import { Pagination, usePagination, TableExportToolbar, type ExportColumn } from '../../common';
 import { SearchInput } from '../../common/search/SearchInput';
@@ -215,17 +215,166 @@ const PAGE_CSS = `
       max-width: 100%;
       overflow-x: hidden;
       box-sizing: border-box;
+      padding: 10px 12px 18px !important;
+    }
+    .solar-erp-page .ax-page-head {
+      margin-block-end: 8px !important;
+    }
+    .solar-erp-page .ax-page-head__actions .vm-hide-mobile {
+      display: none !important;
+    }
+    .solar-erp-page .ax-page-head__row {
+      gap: 8px !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+    }
+    .solar-erp-page .ax-page-head__actions {
+      width: auto !important;
+      margin-left: auto !important;
+    }
+    .solar-erp-page .ax-page-head__title {
+      font-size: 1.2rem !important;
+      line-height: 1.22 !important;
+    }
+    .solar-erp-page .ax-dash-grid {
+      gap: 12px !important;
+    }
+    .solar-erp-page .ax-card {
+      border-radius: var(--ax-radius-lg, 12px) !important;
+    }
+    .solar-erp-page .ax-welcome {
+      padding: 0 !important;
+    }
+    .solar-erp-page .ax-welcome__body {
+      padding: 14px !important;
+      gap: 12px !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+    }
+    .solar-erp-page .ax-welcome__text {
+      flex: 0 0 auto !important;
+      gap: 6px !important;
+    }
+    .solar-erp-page .ax-welcome__eyebrow {
+      font-size: 10.5px !important;
+      margin: 0 !important;
+    }
+    .solar-erp-page .ax-welcome__title {
+      font-size: 1.25rem !important;
+      line-height: 1.2 !important;
+      margin: 0 !important;
+    }
+    .solar-erp-page .ax-welcome__lede {
+      font-size: 12px !important;
+      line-height: 1.45 !important;
+      margin: 0 !important;
+    }
+    .solar-erp-page .ax-welcome__actions {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      padding-top: 8px !important;
+      width: 100% !important;
+    }
+    .solar-erp-page .ax-welcome__actions > .ax-btn {
+      width: 100% !important;
+      justify-content: center !important;
+      height: 34px !important;
+      min-height: 34px !important;
+      padding-inline: 8px !important;
+      font-size: 12px !important;
+      white-space: nowrap !important;
     }
     .solar-erp-page .ax-welcome__stats {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      width: 100% !important;
+      margin: 0 !important;
     }
-    .solar-erp-page .dle-filter-item { width: 100%; justify-content: space-between; }
-    .solar-erp-page .dle-filter-item select { flex: 1; width: auto; max-width: 100%; }
+    .solar-erp-page .ax-welcome__stat {
+      background: var(--ax-surface-subtle, #f8fafc) !important;
+      border: 1px solid var(--ax-border-subtle, #e2e8f0) !important;
+      border-radius: 10px !important;
+      padding: 10px 12px !important;
+      min-width: 0 !important;
+      gap: 2px !important;
+    }
+    .solar-erp-page .ax-welcome__stat dt {
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      color: var(--ax-text-muted) !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .solar-erp-page .ax-welcome__stat dd {
+      font-size: 1.25rem !important;
+      line-height: 1.15 !important;
+      margin: 2px 0 0 !important;
+    }
+    .solar-erp-page .ax-welcome__stat small {
+      font-size: 10.5px !important;
+    }
+    .solar-erp-page .ax-col--3 {
+      grid-column: span 6 !important;
+    }
+    .solar-erp-page .ax-col--3 > div {
+      padding: 10px 12px !important;
+      gap: 6px !important;
+    }
+    .solar-erp-page .vm-filter-bar {
+      padding: 10px 12px !important;
+    }
+    .solar-erp-page .vm-filter-bar > .ax-cluster {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+    }
+    .solar-erp-page .vm-filter-controls {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .solar-erp-page .vm-filter-pill {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      font-size: 11px !important;
+      padding: 5px 10px !important;
+    }
+    .solar-erp-page .vm-filter-controls .dle-filter-item {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      flex: 1 1 0% !important;
+      width: auto !important;
+      min-width: 0 !important;
+    }
+    .solar-erp-page .vm-filter-controls .dle-filter-item label {
+      display: none !important;
+    }
+    .solar-erp-page .vm-filter-controls .dle-filter-item select {
+      width: 100% !important;
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
+      height: 34px !important;
+      font-size: 13px !important;
+    }
     .solar-erp-page .ax-card__header {
       flex-direction: column;
       flex-wrap: nowrap;
       align-items: stretch;
-      gap: 10px;
+      gap: 8px;
+      padding: 12px 14px 8px !important;
+    }
+    .solar-erp-page .ax-card__body {
+      padding: 0 14px 14px !important;
     }
     .solar-erp-page .ax-card__titles {
       flex: 0 0 auto;
@@ -239,7 +388,7 @@ const PAGE_CSS = `
       line-height: var(--ax-leading-md);
     }
     .solar-erp-page .ax-card__actions {
-      flex: 0 0 auto;
+      flex: 0 0 auto !important;
       width: 100%;
       margin-left: 0;
       flex-wrap: wrap;
@@ -251,12 +400,14 @@ const PAGE_CSS = `
       justify-content: flex-start;
       gap: 8px;
     }
+    .solar-erp-page .ax-card__actions .ax-search-input,
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] {
-      flex: 1 1 100%;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
+      flex: 1 1 100% !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      margin-left: 0 !important;
     }
     .solar-erp-page .ax-card__actions .ax-export-toolbar,
     .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
@@ -271,23 +422,39 @@ const PAGE_CSS = `
       height: 30px;
       padding: 0 8px !important;
     }
+    .solar-erp-page .ax-quicktiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .solar-erp-page .ax-quicktiles__tile {
+      padding: 10px 8px !important;
+    }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td {
+      font-size: 12px !important;
+      padding: 8px 10px !important;
+    }
   }
 
   @media (max-width: 490px) {
-    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
-    .solar-erp-page .ax-col--3 { grid-column: span 12; }
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 11px;
       height: 28px;
       padding: 0 6px !important;
     }
+    .solar-erp-page .ax-col--3 div[style*="width: 68"] {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 350px) {
+    .solar-erp-page .ax-col--3 { grid-column: span 12 !important; }
+    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
+    .solar-erp-page .ax-welcome__actions { grid-template-columns: 1fr !important; }
   }
 `;
 
 /* ───────── Icons ───────── */
-const ICON_REFRESH = (
-  <svg className="ax-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
-);
 const ICON_FILTER = (
   <svg style={{ width: 14, height: 14 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.828 4.828v7.586l-4 -2v-5.586l-4.828 -4.828a2 2 0 0 1 -.586 -1.414v-2.172z" /></svg>
 );
@@ -794,22 +961,6 @@ export function VendorManagementDashboard() {
             {updatedAt ? ` · last updated ${fmtTime(updatedAt)}` : ''}
           </span>
         }
-        actions={
-          <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
-              <span className="ax-badge__dot" /> States: {dash(totalStatesCount)}
-            </span>
-            <Link to="/vendor-management/vendor/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-              + Add Vendor
-            </Link>
-            <Link to="/vendor-management/workorder/add" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
-              + Work Order
-            </Link>
-            <button type="button" className="ax-btn ax-btn--ghost ax-btn--icon" aria-label="Refresh dashboard" onClick={load} disabled={loading}>
-              {ICON_REFRESH}
-            </button>
-          </div>
-        }
       />
 
       <div className="ax-dash-grid mt-0 pt-0">
@@ -822,15 +973,15 @@ export function VendorManagementDashboard() {
 
         {/* 2. Filter Bar */}
         <section
-          className="ax-card ax-card--flat ax-col--12"
+          className="ax-card ax-card--flat ax-col--12 vm-filter-bar"
           role="region"
           aria-label="Vendor Dashboard Filters"
-          style={{ padding: '8px 16px', borderRadius: 'var(--ax-radius-lg)', border: '1px solid var(--ax-border-subtle)', background: 'var(--ax-bg-surface)' }}
+          style={{ padding: '10px 14px', borderRadius: 'var(--ax-radius-lg)', border: '1px solid var(--ax-border-subtle)', background: 'var(--ax-bg-surface)' }}
         >
-          <div className="ax-cluster" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--ax-space-3)', alignItems: 'center' }}>
-            <div className="ax-cluster" style={{ gap: 'var(--ax-space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="ax-cluster" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <div className="ax-cluster vm-filter-controls" style={{ gap: 'var(--ax-space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
               <span
-                className="ax-cluster"
+                className="ax-cluster vm-filter-pill"
                 style={{
                   gap: '6px', color: 'var(--ax-text-strong)', fontSize: 'var(--ax-text-xs)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.04em', padding: '4px 10px',
@@ -894,20 +1045,6 @@ export function VendorManagementDashboard() {
                 <b>{dash(totalWorkOrdersCount)} Work Orders</b>, <b>{dash(projectRows.length)} Project Modules</b>, and{' '}
                 <b>{dash(validUserEmails.length)} Registered Portal Users</b>.
               </p>
-              <div className="ax-welcome__actions">
-                <Link to="/vendor-management/vendor/view" className="ax-btn ax-btn--primary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                  View Vendors
-                </Link>
-                <Link to="/vendor-management/vendor/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                  Add Vendor
-                </Link>
-                <Link to="/vendor-management/workorder/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                  Add Work Order
-                </Link>
-                <Link to="/vendor-management/workorder-assign/add" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ textDecoration: 'none' }}>
-                  Assign Work Order
-                </Link>
-              </div>
             </div>
 
             <dl className="ax-welcome__stats">

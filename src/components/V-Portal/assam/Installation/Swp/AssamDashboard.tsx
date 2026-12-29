@@ -152,6 +152,11 @@ const PAGE_CSS = `
     box-shadow: var(--ax-shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
+  .solar-erp-page .kpi-seg {
+    cursor: pointer; border-radius: 4px; padding: 0 2px; transition: background 120ms ease, color 120ms ease;
+  }
+  .solar-erp-page .kpi-seg:hover { background: rgba(var(--asw-primary-rgb), 0.12); color: var(--asw-primary); text-decoration: underline; }
+  .solar-erp-page .kpi-seg:focus-visible { outline: 2px solid var(--asw-primary); outline-offset: 1px; }
 
   /* ───── Tablet (<=1100px) ───── */
   @media (max-width: 1100px) {
@@ -280,13 +285,14 @@ interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
   label: string;
-  value: string;
+  value?: string;
   unit?: string;
   sub: string;
   badge?: string;
   spark?: number[];
   sparkType?: 'line' | 'bar' | 'area';
   onClick?: () => void;
+  pills?: { label: string; count: number | string; onClick?: () => void }[];
 }
 const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> = {
   accent: { bg: 'rgba(37, 99, 235, 0.12)', fg: '#2563eb', apex: '#2563eb' },
@@ -298,7 +304,7 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red, #ef4444) 14%, transparent)', fg: '#dc2626', apex: '#dc2626' },
 };
 
-function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
+function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick, pills }: KpiProps) {
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1;
 
@@ -333,7 +339,24 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
-              {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
+              {pills && pills.length > 0
+                ? pills.map((seg, i) => (
+                    <span key={seg.label}>
+                      {i > 0 && <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500, margin: '0 4px' }}>/</span>}
+                      <span
+                        className={seg.onClick ? 'kpi-seg' : undefined}
+                        role={seg.onClick ? 'button' : undefined}
+                        tabIndex={seg.onClick ? 0 : undefined}
+                        title={seg.onClick ? `View ${seg.label}` : undefined}
+                        onClick={seg.onClick ? (e) => { e.stopPropagation(); seg.onClick!(); } : undefined}
+                        onKeyDown={seg.onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick!(); } } : undefined}
+                      >
+                        {seg.count}
+                      </span>
+                    </span>
+                  ))
+                : value}{' '}
+              {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
           </div>
@@ -910,51 +933,70 @@ export function AssamDashboard() {
           icon={I_DONE}
           tone="emerald"
           label="Installation Status"
-          value={`${num(swp.complete)} / ${num(swp.pending)}`}
           sub="Installed / Pending"
           badge={`${pctComplete}%`}
           spark={completeSpark}
           onClick={() => openDrillDown('complete', 'Completed Installations')}
+          pills={[
+            { label: 'Installed Sites', count: num(swp.complete), onClick: () => openDrillDown('complete', 'Completed Installations') },
+            { label: 'Pending Installation', count: num(swp.pending), onClick: () => openDrillDown('pending', 'Pending Installation') },
+          ]}
         />
 
         <KpiCard
           icon={I_SHIELD}
           tone="cyan"
           label="Verification Status"
-          value={`${num(swp.verify_approved)} / ${num(swp.verify_pending)} / ${num(swp.verify_reject)}`}
           sub="Approved / Pending / Rejected"
           badge={`${pctVerified}%`}
           spark={verifySpark}
           onClick={() => openDrillDown('verify-approved', 'Verified Approved Sites')}
+          pills={[
+            { label: 'Verify Approved', count: num(swp.verify_approved), onClick: () => openDrillDown('verify-approved', 'Verified Approved Sites') },
+            { label: 'Verification Pending', count: num(swp.verify_pending), onClick: () => openDrillDown('verify-pending', 'Verification Pending Sites') },
+            { label: 'Verification Rejected', count: num(swp.verify_reject), onClick: () => openDrillDown('verify-reject', 'Verification Rejected Sites') },
+          ]}
         />
 
         <KpiCard
           icon={I_DOC}
           tone="violet"
           label="Documents Status"
-          value={`${num(swp.doc_approved)} / ${num(swp.doc_pending)} / ${num(swp.doc_reject)}`}
           sub="Approved / Pending / Reject"
           badge={`${pctDocApproved}%`}
           onClick={() => openDrillDown('doc-approved', 'Document Approved Sites')}
+          pills={[
+            { label: 'Document Approved', count: num(swp.doc_approved), onClick: () => openDrillDown('doc-approved', 'Document Approved Sites') },
+            { label: 'Document Pending', count: num(swp.doc_pending), onClick: () => openDrillDown('doc-pending', 'Document Pending Sites') },
+            { label: 'Document Rejected', count: num(swp.doc_reject), onClick: () => openDrillDown('doc-reject', 'Document Rejected Sites') },
+          ]}
         />
 
         <KpiCard
           icon={I_BOLT}
           tone="amber"
           label="Claim Status"
-          value={`${num(swp.inst_claim_raised)} / ${num(swp.inst_claim_approved)} / ${num(swp.inst_claim_reject)}`}
           sub="Raised / Approved / Reject"
           onClick={() => openDrillDown('claim-raised', 'Claim Raised Sites')}
+          pills={[
+            { label: 'Claim Raised', count: num(swp.inst_claim_raised), onClick: () => openDrillDown('claim-raised', 'Claim Raised Sites') },
+            { label: 'Claim Approved', count: num(swp.inst_claim_approved), onClick: () => openDrillDown('claim-approved', 'Claim Approved Sites') },
+            { label: 'Claim Rejected', count: num(swp.inst_claim_reject), onClick: () => openDrillDown('claim-reject', 'Claim Rejected Sites') },
+          ]}
         />
 
         <KpiCard
           icon={I_CREDIT}
           tone="emerald"
           label="Payment Status"
-          value={`${num(swp.inst_pay_complete)} / ${num(swp.inst_pay_partially)} / ${num(swp.inst_pay_pending)}`}
           sub="Complete / Partially / Pending"
           badge={`${pctPaid}%`}
           onClick={() => openDrillDown('pay-complete', 'Payment Settled Sites')}
+          pills={[
+            { label: 'Payment Complete', count: num(swp.inst_pay_complete), onClick: () => openDrillDown('pay-complete', 'Payment Settled Sites') },
+            { label: 'Payment Partial', count: num(swp.inst_pay_partially), onClick: () => openDrillDown('pay-partial', 'Payment Partial Sites') },
+            { label: 'Payment Pending', count: num(swp.inst_pay_pending), onClick: () => openDrillDown('pay-pending', 'Payment Pending Sites') },
+          ]}
         />
 
         {/* 5. Operational Highlights & Execution Tracker (matching section 5 in DLE Dashboard) */}

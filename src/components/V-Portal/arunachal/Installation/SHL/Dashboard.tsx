@@ -146,6 +146,11 @@ const PAGE_CSS = `
     box-shadow: var(--ax-shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
     border-color: rgba(var(--asw-primary-rgb), 0.35) !important;
   }
+  .solar-erp-page .kpi-seg {
+    cursor: pointer; border-radius: 4px; padding: 0 2px; transition: background 120ms ease, color 120ms ease;
+  }
+  .solar-erp-page .kpi-seg:hover { background: rgba(var(--asw-primary-rgb), 0.12); color: var(--asw-primary); text-decoration: underline; }
+  .solar-erp-page .kpi-seg:focus-visible { outline: 2px solid var(--asw-primary); outline-offset: 1px; }
 
   /* ───── Tablet (<=1100px) ───── */
   @media (max-width: 1100px) {
@@ -254,13 +259,14 @@ interface KpiProps {
   icon: ReactNode;
   tone: 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet' | 'pink' | 'red';
   label: string;
-  value: string;
+  value?: string;
   unit?: string;
   sub: string;
   badge?: string;
   spark?: number[];
   sparkType?: 'line' | 'bar' | 'area';
   onClick?: () => void;
+  pills?: { label: string; count: number | string; onClick?: () => void }[];
 }
 const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> = {
   accent: { bg: 'rgba(37, 99, 235, 0.12)', fg: '#2563eb', apex: '#2563eb' },
@@ -272,7 +278,7 @@ const TONE: Record<KpiProps['tone'], { bg: string; fg: string; apex: string }> =
   red: { bg: 'color-mix(in oklab, var(--ax-viz-red, #ef4444) 14%, transparent)', fg: '#dc2626', apex: '#dc2626' },
 };
 
-function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick }: KpiProps) {
+function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType = 'line', onClick, pills }: KpiProps) {
   const t = TONE[tone];
   const hasSpark = Array.isArray(spark) && spark.length > 1;
   const safeSpark = spark;
@@ -308,7 +314,24 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
-              {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
+              {pills && pills.length > 0
+                ? pills.map((seg, i) => (
+                    <span key={seg.label}>
+                      {i > 0 && <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500, margin: '0 4px' }}>/</span>}
+                      <span
+                        className={seg.onClick ? 'kpi-seg' : undefined}
+                        role={seg.onClick ? 'button' : undefined}
+                        tabIndex={seg.onClick ? 0 : undefined}
+                        title={seg.onClick ? `View ${seg.label}` : undefined}
+                        onClick={seg.onClick ? (e) => { e.stopPropagation(); seg.onClick!(); } : undefined}
+                        onKeyDown={seg.onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); seg.onClick!(); } } : undefined}
+                      >
+                        {seg.count}
+                      </span>
+                    </span>
+                  ))
+                : value}{' '}
+              {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
           </div>
@@ -785,61 +808,80 @@ export function Arunachal_Installation_SHL_Dashboard() {
           icon={I_BOLT}
           tone="cyan"
           label="Lights Assigned"
-          value={`${num(shl.site_assigned)} / ${num(shl.site_not_assigned)}`}
           sub="Assigned / Pending"
           badge={`${pctOf(shl.site_assigned, shl.site_count)}%`}
           onClick={() => openDrillDown('site-assigned', 'Assigned Lights')}
+          pills={[
+            { label: 'Assigned', count: num(shl.site_assigned), onClick: () => openDrillDown('site-assigned', 'Assigned Lights') },
+            { label: 'Not Assigned', count: num(shl.site_not_assigned), onClick: () => openDrillDown('site-not-assigned', 'Not Assigned Lights') },
+          ]}
         />
 
         <KpiCard
           icon={I_DONE}
           tone="emerald"
           label="Installation Status"
-          value={`${num(shl.complete)} / ${num(shl.pending)}`}
           sub="Done / Pending"
           badge={`${pctComplete}%`}
           spark={completeSpark}
           onClick={() => openDrillDown('inst-complete', 'Installation Status')}
+          pills={[
+            { label: 'Installed', count: num(shl.complete), onClick: () => openDrillDown('inst-complete', 'Installed Lights') },
+            { label: 'Install Pending', count: num(shl.pending), onClick: () => openDrillDown('inst-pending', 'Pending Installation') },
+          ]}
         />
 
         <KpiCard
           icon={I_SHIELD}
           tone="cyan"
           label="Verification Status"
-          value={`${num(shl.verify_approved)} / ${num(shl.verify_pending)} / ${num(shl.verify_reject)}`}
           sub="Approved / Pending / Rejected"
           badge={`${pctVerified}%`}
           spark={verifySpark}
           onClick={() => openDrillDown('verify-approve', 'Verification Status')}
+          pills={[
+            { label: 'Verify Approved', count: num(shl.verify_approved), onClick: () => openDrillDown('verify-approve', 'Verify Approved') },
+            { label: 'Verify Pending', count: num(shl.verify_pending), onClick: () => openDrillDown('verify-pending', 'Verification Pending') },
+            { label: 'Verify Rejected', count: num(shl.verify_reject), onClick: () => openDrillDown('verify-reject', 'Verification Rejected') },
+          ]}
         />
 
         <KpiCard
           icon={I_DOC}
           tone="violet"
           label="Claim Status"
-          value={`${num(shl.claim_applicable)} / ${num(shl.claim_raised)}`}
           sub="Applicable / Raised"
           badge={`${pctClaimApplicable}%`}
           onClick={() => openDrillDown('claim-applicable', 'Claim Status')}
+          pills={[
+            { label: 'Claim Applicable', count: num(shl.claim_applicable), onClick: () => openDrillDown('claim-applicable', 'Claim Applicable') },
+            { label: 'Claims Raised', count: num(shl.claim_raised), onClick: () => openDrillDown('claim-raised', 'Claims Raised') },
+          ]}
         />
 
         <KpiCard
           icon={I_CLOCK}
           tone="amber"
           label="Claim Verify Status"
-          value={`${num(shl.claim_verify_approved ?? shl.claim_approved ?? 0)} / ${num(shl.claim_verify_pending ?? shl.claim_pending ?? 0)}`}
           sub="Approved / Pending"
           onClick={() => openDrillDown('claim-approved', 'Claim Verify Status')}
+          pills={[
+            { label: 'Claims Approved', count: num(shl.claim_verify_approved ?? shl.claim_approved ?? 0), onClick: () => openDrillDown('claim-approved', 'Claims Approved') },
+            { label: 'Claims Pending', count: num(shl.claim_verify_pending ?? shl.claim_pending ?? 0), onClick: () => openDrillDown('claim-pending', 'Claims Pending') },
+          ]}
         />
 
         <KpiCard
           icon={I_CREDIT}
           tone="emerald"
           label="Payment Status"
-          value={`${num(shl.inst_pay_done)} / ${num(shl.inst_pay_pending)}`}
-          sub="Payment / Complete"
+          sub="Done / Pending"
           badge={`${pctPaid}%`}
           onClick={() => openDrillDown('pay-done', 'Payment Status')}
+          pills={[
+            { label: 'Payment Done', count: num(shl.inst_pay_done), onClick: () => openDrillDown('pay-done', 'Payment Done') },
+            { label: 'Payment Pending', count: num(shl.inst_pay_pending), onClick: () => openDrillDown('pay-pending', 'Payment Pending') },
+          ]}
         />
 
         <KpiCard

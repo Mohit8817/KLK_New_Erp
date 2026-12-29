@@ -205,11 +205,92 @@ const HERO_SUB: React.CSSProperties = { fontSize: '10px', color: 'var(--ax-text-
    Seamless adaptation across: Mobile (<640px) · Tablet (640-1024px) · Desktop (>1024px)
    ═══════════════════════════════════════════════════════════════ */
 const DASHBOARD_RESPONSIVE_CSS = `
+  /* Tighter spacing between PageHead and Executive Command Banner on Desktop & Mobile */
+  .ax-erp-central-page .ax-page-head {
+    margin-block-end: 12px !important;
+  }
+
   /* Responsive grid container margin & gap */
   @media (max-width: 768px) {
+    .ax-erp-central-page {
+      padding: 10px 12px 18px !important;
+      max-width: 100% !important;
+      overflow-x: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .ax-erp-central-page .ax-page-head {
+      margin-block-end: 8px !important;
+    }
+    .ax-erp-central-page .ax-page-head .ax-breadcrumb {
+      margin-block-end: 2px !important;
+    }
+    .ax-erp-central-page .ax-page-head__row {
+      gap: 6px !important;
+    }
+    .ax-erp-central-page .ax-page-head__title {
+      font-size: 1.2rem !important;
+      line-height: 1.2 !important;
+    }
+    .ax-erp-central-page .ax-page-head__subtitle {
+      font-size: 12px !important;
+      line-height: 1.35 !important;
+      margin-top: 2px !important;
+    }
     .ax-erp-main-grid {
-      margin-top: -12px !important;
-      gap: var(--ax-space-4) !important;
+      margin-top: 0 !important;
+      gap: 12px !important;
+    }
+    .ax-erp-main-grid > .ax-card {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      border-radius: var(--ax-radius-lg, 12px) !important;
+    }
+    .ax-erp-main-grid > .ax-card .ax-card__header {
+      padding: 12px 14px 8px !important;
+      gap: 8px !important;
+    }
+    .ax-erp-main-grid > .ax-card .ax-card__actions {
+      flex: 0 0 auto !important;
+    }
+    .ax-erp-main-grid > .ax-card .ax-card__body {
+      padding: 0 14px 14px !important;
+      gap: 8px !important;
+    }
+    .ax-erp-region-scroll,
+    .ax-erp-recent-scroll {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      padding-bottom: 2px;
+    }
+    .ax-erp-region-scroll::-webkit-scrollbar,
+    .ax-erp-recent-scroll::-webkit-scrollbar,
+    .ax-erp-access-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .ax-erp-region-scroll > .ax-btn,
+    .ax-erp-recent-scroll > *,
+    .ax-erp-access-scroll > .ax-btn {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+    .ax-erp-access-scroll {
+      width: 100% !important;
+      max-width: 100% !important;
+      display: flex !important;
+      overflow-x: auto !important;
+      scrollbar-width: none !important;
+    }
+    .ax-erp-access-scroll > .ax-btn {
+      flex: 1 0 auto !important;
+      justify-content: center !important;
+    }
+    .ax-erp-module-tile {
+      grid-column: span 6 !important;
     }
   }
 
@@ -235,24 +316,36 @@ const DASHBOARD_RESPONSIVE_CSS = `
 
   @media (max-width: 640px) {
     .ax-erp-hero-banner {
-      padding: var(--ax-space-4) var(--ax-space-4) !important;
+      padding: 14px !important;
+    }
+    .ax-erp-hero-grid {
+      gap: 12px !important;
+    }
+    .ax-erp-hero-banner h1 {
+      font-size: 1.22rem !important;
+      line-height: 1.22 !important;
+      margin-bottom: 4px !important;
+    }
+    .ax-erp-hero-banner p {
+      font-size: 12px !important;
+      line-height: 1.45 !important;
     }
     .ax-erp-hero-stats {
-      grid-template-columns: repeat(2, 1fr);
-      gap: var(--ax-space-2);
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
     }
     .ax-erp-hero-stat-card {
-      padding: var(--ax-space-3) var(--ax-space-3) !important;
+      padding: 10px 12px !important;
     }
     .ax-erp-hero-stat-num {
-      font-size: 1.35rem !important;
+      font-size: 1.2rem !important;
     }
   }
 
   @media (max-width: 400px) {
     .ax-erp-hero-stats {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
     }
   }
 
@@ -262,8 +355,28 @@ const DASHBOARD_RESPONSIVE_CSS = `
   }
   @media (max-width: 768px) {
     .ax-erp-module-tile {
-      min-height: auto;
-      padding: var(--ax-space-4) !important;
+      min-height: 0 !important;
+      padding: 14px !important;
+    }
+    .ax-erp-module-tile > div:first-child > div:first-child {
+      margin-bottom: 10px !important;
+    }
+    .ax-erp-module-tile span[style*="width: 48"] {
+      width: 38px !important;
+      height: 38px !important;
+    }
+    .ax-erp-module-tile h3 {
+      font-size: 15px !important;
+      margin-bottom: 3px !important;
+    }
+    .ax-erp-module-tile > div:last-child {
+      margin-top: 10px !important;
+      padding-top: 10px !important;
+    }
+  }
+  @media (max-width: 480px) {
+    .ax-erp-module-tile {
+      grid-column: span 12 !important;
     }
   }
 
@@ -306,20 +419,100 @@ const DASHBOARD_RESPONSIVE_CSS = `
 
   @media (max-width: 640px) {
     .ax-erp-leaflet-container {
-      height: 380px;
+      height: 280px !important;
     }
     .ax-erp-state-scroll {
-      max-height: 440px;
+      max-height: 360px !important;
     }
+    .ax-erp-state-cards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .ax-erp-state-card {
+      padding: 10px 11px !important;
+      min-height: 0 !important;
+      border-radius: var(--ax-radius-lg, 12px) !important;
+    }
+    .ax-erp-state-card__top {
+      margin-bottom: 6px !important;
+    }
+    .ax-erp-state-card__code {
+      width: 28px !important;
+      height: 28px !important;
+      font-size: 10px !important;
+      border-radius: 8px !important;
+    }
+    .ax-erp-state-card .ax-badge {
+      font-size: 10px !important;
+      padding: 1px 7px !important;
+    }
+    .ax-erp-state-card__title {
+      font-size: 13.5px !important;
+      line-height: 1.25 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .ax-erp-state-card__sub {
+      font-size: 10.5px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .ax-erp-state-card__foot {
+      margin-top: 8px !important;
+      padding-top: 7px !important;
+      gap: 4px !important;
+    }
+    .ax-erp-state-card__stats {
+      gap: 4px !important;
+      flex-wrap: nowrap !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+    }
+    .ax-erp-state-card__stat {
+      font-size: 11px !important;
+      white-space: nowrap !important;
+    }
+    .ax-erp-state-card__stat small {
+      font-size: 9.5px !important;
+    }
+    .ax-erp-state-card__open-text {
+      display: none !important;
+    }
+  }
+
+  /* Video responsive 16:9 embed box */
+  .ax-erp-video-box {
+    position: relative;
+    width: 100%;
+    height: 0;
+    padding-bottom: 56.25%;
+    border-radius: var(--ax-radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--ax-border);
+    background: #000;
+  }
+  .ax-erp-video-box iframe {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    display: block !important;
   }
 
   @media (max-width: 460px) {
     .ax-erp-leaflet-container {
-      height: 320px;
+      height: 250px !important;
     }
+  }
+
+  @media (max-width: 360px) {
     .ax-erp-state-cards-grid {
-      grid-template-columns: 1fr;
-      gap: var(--ax-space-2);
+      grid-template-columns: 1fr !important;
     }
   }
 
@@ -500,27 +693,85 @@ const DASHBOARD_RESPONSIVE_CSS = `
     }
   }
 
-  @media (max-width: 640px) {
-    .ax-erp-card-header-responsive {
+  @media (max-width: 900px) {
+    .ax-erp-central-page .ax-erp-card-header-responsive {
+      display: flex !important;
       flex-direction: column !important;
       align-items: stretch !important;
-      gap: var(--ax-space-3) !important;
+      justify-content: flex-start !important;
+      gap: 8px !important;
+      padding: 12px 14px 8px !important;
     }
-    .ax-erp-header-actions-wrap {
+    .ax-erp-central-page .ax-erp-card-header-responsive .ax-card__titles {
+      flex: 0 0 auto !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }
+    .ax-erp-central-page .ax-erp-card-header-responsive .ax-erp-header-actions-wrap {
+      flex: 0 0 auto !important;
       flex-wrap: nowrap !important;
       gap: 8px !important;
       width: 100% !important;
+      max-width: 100% !important;
+      margin-left: 0 !important;
       justify-content: space-between !important;
     }
-    .ax-erp-header-actions-wrap .ax-search,
-    .ax-erp-header-actions-wrap [class*="search"] {
-      flex: 1 1 auto !important;
+    .ax-erp-central-page .ax-erp-card-header-responsive .ax-erp-header-actions-wrap .ax-search-input,
+    .ax-erp-central-page .ax-erp-card-header-responsive .ax-erp-header-actions-wrap .ax-search,
+    .ax-erp-central-page .ax-erp-card-header-responsive .ax-erp-header-actions-wrap [class*="search"] {
+      flex: 1 1 0% !important;
       min-width: 0 !important;
       width: auto !important;
-      max-width: none !important;
+      max-width: 100% !important;
+      margin-left: 0 !important;
     }
-    .ax-erp-header-actions-wrap > * {
+    .ax-erp-central-page .ax-erp-card-header-responsive .ax-erp-header-actions-wrap > * {
       max-width: 100%;
+    }
+  }
+
+  /* Desktop (>768px): hide mobile below-map search/toggle bar */
+  .ax-erp-mobile-state-controls {
+    display: none !important;
+  }
+
+  /* Mobile (<=768px): move Search + Grid/List below the Map, hide header actions bar */
+  @media (max-width: 768px) {
+    .ax-erp-central-page .ax-erp-card-header-responsive .ax-erp-header-actions-wrap {
+      display: none !important;
+    }
+    .ax-erp-mobile-state-controls {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      width: 100% !important;
+      margin-top: 2px !important;
+    }
+    .ax-erp-mobile-state-controls .ax-search-input,
+    .ax-erp-mobile-state-controls .ax-search,
+    .ax-erp-mobile-state-controls [class*="search"] {
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
+      width: auto !important;
+      max-width: 100% !important;
+      margin-left: 0 !important;
+    }
+    .ax-erp-mobile-state-controls .ax-btn-group--segmented {
+      display: inline-flex !important;
+      flex-wrap: nowrap !important;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+    .ax-erp-mobile-state-controls .ax-btn-group--segmented .ax-btn {
+      flex-shrink: 0 !important;
+      height: 36px !important;
+      min-height: 36px !important;
+      min-width: 36px !important;
+      padding-inline: 9px !important;
     }
   }
 `;
@@ -871,7 +1122,7 @@ const kpis = useMemo(() => ({
 const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sortedChartStates]);
 
   return (
-    <>
+    <div className="ax-page ax-erp-central-page">
       <PageHead
         title="KLK ERP Central Dashboard"
         subtitle="National Clean Energy Operations, Field Partner Network & Supply Chain Hub"
@@ -1170,7 +1421,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
 
             {/* Filter Ribbons */}
             <div className="ax-cluster" style={{ justifyContent: 'space-between', gap: 'var(--ax-space-3)', flexWrap: 'wrap' }}>
-              <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap' }} role="radiogroup" aria-label="Filter by region">
+              <div className="ax-cluster ax-erp-region-scroll" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap' }} role="radiogroup" aria-label="Filter by region">
                 {REGIONS.map((r) => (
                   <button
                     key={r}
@@ -1185,7 +1436,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                 ))}
               </div>
 
-              <div className="ax-btn-group ax-btn-group--segmented" role="radiogroup" aria-label="Filter by access permission">
+              <div className="ax-btn-group ax-btn-group--segmented ax-erp-access-scroll" role="radiogroup" aria-label="Filter by access permission">
                 {ACCESS_FILTERS.map((f) => {
                   const count = f.key === 'all' ? statesList.length : f.key === 'granted' ? access.grantedCount : access.restrictedCount;
                   return (
@@ -1207,7 +1458,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
 
             {/* Recent Jump Bar */}
             {recentStates.length > 0 && !query && region === 'All' && accessFilter !== 'restricted' && (
-              <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', background: 'var(--ax-surface-subtle)', padding: 'var(--ax-space-2) var(--ax-space-3)', borderRadius: 'var(--ax-radius-md)' }}>
+              <div className="ax-cluster ax-erp-recent-scroll" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', background: 'var(--ax-surface-subtle)', padding: 'var(--ax-space-2) var(--ax-space-3)', borderRadius: 'var(--ax-radius-md)' }}>
                 <span className="ax-cluster" style={{ gap: 6, fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)', fontWeight: 600, flexWrap: 'nowrap' }}>
                   <Icon size={14}>{I_CLOCK}</Icon> Quick Jump (Recently Visited):
                 </span>
@@ -1338,6 +1589,15 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                 )}
               </div>
 
+              {/* Mobile-only Search + Grid/List Toggle right below Map */}
+              <div className="ax-erp-mobile-state-controls">
+                <SearchInput value={query} onChange={setQuery} placeholder="Search state name or code..." ariaLabel="Search states" />
+                <div className="ax-btn-group ax-btn-group--segmented" role="radiogroup" aria-label="View switch">
+                  <button type="button" className={`ax-btn ax-btn--sm ax-btn--icon${view === 'grid' ? ' is-selected' : ''}`} role="radio" aria-checked={view === 'grid'} aria-label="Cards Grid" onClick={() => setView('grid')}>{I_GRID}</button>
+                  <button type="button" className={`ax-btn ax-btn--sm ax-btn--icon${view === 'list' ? ' is-selected' : ''}`} role="radio" aria-checked={view === 'list'} aria-label="Table List" onClick={() => setView('list')}>{I_LIST}</button>
+                </div>
+              </div>
+
               {/* Right: State Directory Cards or Table */}
               <div className="ax-erp-state-scroll">
                 {filtered.length === 0 ? (
@@ -1356,7 +1616,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                       return (
                         <div
                           key={s.id}
-                          className="ax-card"
+                          className="ax-card ax-erp-state-card"
                           role="button"
                           tabIndex={0}
                           onClick={() => openState(s)}
@@ -1381,8 +1641,9 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                           }}
                         >
                           <div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--ax-space-3)' }}>
+                            <div className="ax-erp-state-card__top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--ax-space-3)' }}>
                               <span
+                                className="ax-erp-state-card__code"
                                 style={{
                                   width: 36,
                                   height: 36,
@@ -1411,27 +1672,27 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                               )}
                             </div>
 
-                            <h4 style={{ fontSize: 'var(--ax-text-md)', fontWeight: 700, color: 'var(--ax-text-strong)', margin: '0 0 2px' }}>
+                            <h4 className="ax-erp-state-card__title" style={{ fontSize: 'var(--ax-text-md)', fontWeight: 700, color: 'var(--ax-text-strong)', margin: '0 0 2px' }}>
                               {s.name}
                             </h4>
-                            <p style={{ fontSize: '11px', color: 'var(--ax-text-muted)', margin: 0 }}>
+                            <p className="ax-erp-state-card__sub" style={{ fontSize: '11px', color: 'var(--ax-text-muted)', margin: 0 }}>
                               National operations & field grid
                             </p>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border)', marginTop: 'var(--ax-space-3)' }}>
-                            <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
-                              <span className="ax-num" style={{ fontWeight: 800, fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)' }}>
+                          <div className="ax-erp-state-card__foot" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border)', marginTop: 'var(--ax-space-3)' }}>
+                            <div className="ax-cluster ax-erp-state-card__stats" style={{ gap: 'var(--ax-space-2)' }}>
+                              <span className="ax-num ax-erp-state-card__stat" style={{ fontWeight: 800, fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)' }}>
                                 {num(s.dles)} <small style={{ fontWeight: 500, color: 'var(--ax-text-muted)', fontSize: '10.5px' }}>DLEs</small>
                               </span>
                               <span style={{ color: 'var(--ax-border)' }}>·</span>
-                              <span className="ax-num" style={{ fontWeight: 800, fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)' }}>
+                              <span className="ax-num ax-erp-state-card__stat" style={{ fontWeight: 800, fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)' }}>
                                 {num(s.vendors)} <small style={{ fontWeight: 500, color: 'var(--ax-text-muted)', fontSize: '10.5px' }}>Ven</small>
                               </span>
                             </div>
 
-                            <span style={{ color: locked ? 'var(--ax-text-subtle)' : c, display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 700, fontSize: 'var(--ax-text-xs)' }}>
-                              {locked ? 'Locked' : <>Open <Icon size={12}>{I_ARROW_UP_RIGHT}</Icon></>}
+                            <span style={{ color: locked ? 'var(--ax-text-subtle)' : c, display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 700, fontSize: 'var(--ax-text-xs)', flexShrink: 0 }}>
+                              {locked ? 'Locked' : <><span className="ax-erp-state-card__open-text">Open</span> <Icon size={12}>{I_ARROW_UP_RIGHT}</Icon></>}
                             </span>
                           </div>
                         </div>
@@ -1721,24 +1982,15 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
           </div>
 
           <div className="ax-card__body" style={{ padding: 'var(--ax-space-4)' }}>
-            <div
-              style={{
-                position: 'relative',
-                width: '100%',
-                aspectRatio: '16/9',
-                borderRadius: 'var(--ax-radius-lg)',
-                overflow: 'hidden',
-                border: '1px solid var(--ax-border)',
-                background: '#000',
-              }}
-            >
+            <div className="ax-erp-video-box">
               <iframe
+                width="100%"
+                height="100%"
                 src="https://www.youtube.com/embed/HxSPgWlFAHg?autoplay=1&mute=1&loop=1&playlist=HxSPgWlFAHg&controls=1&rel=0"
                 title="KLK Ventures Infrastructure"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
               />
             </div>
           </div>
@@ -1919,7 +2171,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
