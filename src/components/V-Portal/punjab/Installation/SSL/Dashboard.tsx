@@ -148,13 +148,16 @@ const PAGE_CSS = `
   }
   @media (max-width: 760px) {
     .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
-    .solar-erp-page .ax-welcome__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .solar-erp-page .ax-welcome__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .solar-erp-page .ax-grid--2 { grid-template-columns: 1fr !important; }
     .solar-erp-page .ssl-filter-item { width: 100%; justify-content: space-between; }
     .solar-erp-page .ssl-filter-item select { flex: 1; width: auto; max-width: 100%; }
     .solar-erp-page .ssl-filter-scope { width: 100%; }
-    .solar-erp-page .ax-card__header { gap: 10px; }
+    .solar-erp-page .ax-card__header { flex-direction: column; align-items: stretch; gap: 10px; }
     .solar-erp-page .ax-card__actions .ax-search,
-    .solar-erp-page .ax-card__actions [class*="search"] { max-width: 130px; }
+    .solar-erp-page .ax-card__actions [class*="search"] { width: 100%; max-width: 100%; }
+    .solar-erp-page .ax-card__actions .ax-export-toolbar .ax-btn span:not([class*="icon"]),
+    .solar-erp-page .ax-card__actions [class*="export"] .ax-btn span:not([class*="icon"]) { display: inline; }
     .solar-erp-page .ssl-sticky-first th:first-child,
     .solar-erp-page .ssl-sticky-first td:first-child {
       position: sticky; left: 0; z-index: 1; background: var(--ax-bg-surface);
@@ -169,6 +172,10 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__title {
       font-family: var(--ax-font-display); font-size: var(--ax-text-md); line-height: var(--ax-leading-md);
     }
+    .solar-erp-page .ax-col--3 { grid-column: span 6; }
+  }
+  @media (max-width: 350px) {
+    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
     .solar-erp-page .ax-col--3 { grid-column: span 12; }
   }
 `;

@@ -38,6 +38,11 @@ const PAGE_CSS = `
   }
   @media (max-width: 520px) {
     .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 350px) {
+    .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
   }
@@ -131,6 +136,10 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 760px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
     .solar-erp-page .ax-card__header {
       flex-direction: column;
       flex-wrap: nowrap;
@@ -308,6 +317,16 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
+const normalizeYmd = (raw?: string | null): string => {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  const d = new Date(s);
+  return !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+};
+
 /* ── In-Row Media File Thumbnail Component (small box preview) ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (file: string) => void }) {
   const [broken, setBroken] = useState(false);
@@ -419,13 +438,30 @@ function StatusBadge({ map, value }: { map: Record<number, StatusMeta>; value: n
   return <span className={`ax-badge ax-badge--soft ax-badge--${m.tone}`}>{m.label}</span>;
 }
 
-export type PaymentMilestoneTab = '70' | '15_1' | '15_2';
+export type PaymentMilestoneTab = '70' | '15_1' | '15_2' | 'transactions';
 
-const MILESTONES: { key: PaymentMilestoneTab; label: string; modalTitle: string }[] = [
-  { key: '70', label: '1st Payment 70%', modalTitle: 'Payment 70%' },
-  { key: '15_1', label: '2nd Payment 15%', modalTitle: '2nd Payment 15%' },
-  { key: '15_2', label: '3rd Payment 15%', modalTitle: '3rd Payment 15%' },
+const MILESTONES: { key: Exclude<PaymentMilestoneTab, 'transactions'>; label: string; modalTitle: string; ratio: number }[] = [
+  { key: '70', label: '1st Payment 70%', modalTitle: 'Payment 70%', ratio: 0.7 },
+  { key: '15_1', label: '2nd Payment 15%', modalTitle: '2nd Payment 15%', ratio: 0.15 },
+  { key: '15_2', label: '3rd Payment 15%', modalTitle: '3rd Payment 15%', ratio: 0.15 },
 ];
+
+export interface BiharSRTPaymentTransaction {
+  id: string | number;
+  site_row_id: number;
+  milestone: Exclude<PaymentMilestoneTab, 'transactions'>;
+  milestone_label: string;
+  vendor_id: string;
+  vendor_name: string;
+  district: string;
+  site_name: string;
+  date: string;
+  amount: number;
+  balance: number;
+  remarks: string;
+  status: number;
+  payment_by?: string;
+}
 
 export interface BiharSRTPaymentItem {
   id: number;
@@ -441,9 +477,11 @@ export interface BiharSRTPaymentItem {
   claim_approved_by: string;
   pay_date: string;
   pay_amount: number;
+  balance_amount: number;
   remarks: string;
   pay_status: number;
-  milestone: PaymentMilestoneTab;
+  milestone: Exclude<PaymentMilestoneTab, 'transactions'>;
+  transactions: BiharSRTPaymentTransaction[];
 }
 
 export function BiharSRTInstallationViewPayment() {
@@ -469,6 +507,8 @@ export function BiharSRTInstallationViewPayment() {
   // Search & Lightbox
   const [searchQuery, setSearchQuery] = useState('');
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [historyRow, setHistoryRow] = useState<BiharSRTPaymentItem | null>(null);
+  const [serverSummary, setServerSummary] = useState<Record<string, any> | null>(null);
 
   // Payment Update Modal State
   const [paymentTarget, setPaymentTarget] = useState<BiharSRTPaymentItem | null>(null);
@@ -478,16 +518,21 @@ export function BiharSRTInstallationViewPayment() {
   const [modalError, setModalError] = useState('');
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const modalDialogRef = useRef<HTMLDivElement>(null);
+  const historyDialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(modalDialogRef, Boolean(paymentTarget));
+  useFocusTrap(historyDialogRef, Boolean(historyRow));
 
   useEffect(() => {
-    if (!paymentTarget) return;
+    if (!paymentTarget && !historyRow) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submittingPayment) setPaymentTarget(null);
+      if (e.key === 'Escape' && !submittingPayment) {
+        if (historyRow) setHistoryRow(null);
+        else setPaymentTarget(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [paymentTarget, submittingPayment]);
+  }, [paymentTarget, historyRow, submittingPayment]);
 
   // Load payments from API
   const loadPayments = useCallback(async () => {
@@ -502,48 +547,169 @@ export function BiharSRTInstallationViewPayment() {
       });
 
       const d = res?.data || res || {};
+      setServerSummary(d && typeof d === 'object' ? d : null);
 
       // vendor id -> name
       const vMap = new Map<string, string>();
-      (Array.isArray(d.vendor) ? d.vendor : []).forEach((v: any) => {
+      const rawVendors = Array.isArray(d.vendor) ? d.vendor : Array.isArray(d.vendors) ? d.vendors : [];
+      rawVendors.forEach((v: any) => {
         if (v?.id !== undefined && v?.id !== null) vMap.set(String(v.id), v.name || String(v.id));
       });
       setVendorOptions(Array.from(vMap, ([id, name]) => ({ id, name })));
 
       const loginId = str(d.loginId);
+      const topAllPayments: any[] =
+        (Array.isArray(d.allpayment) && d.allpayment) ||
+        (Array.isArray(d.transactions) && d.transactions) ||
+        (Array.isArray(d.payment_transactions) && d.payment_transactions) ||
+        (Array.isArray(d.all_payments) && d.all_payments) ||
+        [];
 
       // payments1 = 70%, payments2 = 15% (1st), payments3 = 15% (2nd)
-      const build = (list: any, m: PaymentMilestoneTab): BiharSRTPaymentItem[] => {
+      const build = (list: any, m: Exclude<PaymentMilestoneTab, 'transactions'>): BiharSRTPaymentItem[] => {
         const k = m === '70' ? '1' : m === '15_1' ? '2' : '3';
+        const milestoneMeta = MILESTONES.find((ms) => ms.key === m)!;
         return (Array.isArray(list) ? list : []).map((item: any, idx: number) => {
-          const vId = str(item.inst_vendor ?? item.vendor);
+          const rowId = Number(item.id ?? idx + 1);
+          const vId = str(item.inst_vendor ?? item.vendor_id ?? item.vendors?.id ?? item.vendor);
+          const vName = item.vendors?.name || item.vendor_name || vMap.get(vId) || vId || '-';
           const apprBy = str(item.inst_claim_update_by);
+          const claimAmt = num(item.inst_claim_amount ?? item.claim_amount ?? item.amount);
+          const milestoneTarget = claimAmt > 0 ? Math.round(claimAmt * milestoneMeta.ratio * 100) / 100 : 0;
+
+          const directList: any[] =
+            (Array.isArray(item.allpayment) && item.allpayment) ||
+            (Array.isArray(item.all_payment) && item.all_payment) ||
+            (Array.isArray(item[`pay${k}_transactions`]) && item[`pay${k}_transactions`]) ||
+            (Array.isArray(item.transactions) && item.transactions) ||
+            (Array.isArray(item.payment_history) && item.payment_history) ||
+            topAllPayments.filter((p: any) => {
+              const refId = p.srt_id ?? p.claim_id ?? p.site_id ?? p.installation_id ?? p.parent_id;
+              const matchesRow = String(refId ?? '') === String(rowId);
+              if (!matchesRow) return false;
+              const pStep = str(p.pay_type ?? p.milestone ?? p.step ?? p.type).toLowerCase();
+              if (!pStep) return true;
+              if (k === '1') return ['1', '70', 'pay1', 'inst_pay1'].includes(pStep);
+              if (k === '2') return ['2', '15_1', 'pay2', 'inst_pay2'].includes(pStep);
+              return ['3', '15_2', 'pay3', 'inst_pay3'].includes(pStep);
+            });
+
+          const directPayAmt = num(item[`inst_pay${k}`] ?? item[`inst_pay${k}_amount`] ?? item.pay_amount);
+          const directPayDate = item[`inst_pay${k}_date`] || item.pay_date || '';
+          const directRemark = item[`inst_pay${k}_remark`] || item.pay_remarks || item.remarks || '';
+          const directStatus = num(item[`inst_pay${k}_status`] ?? item.pay_status);
+
+          let txns: BiharSRTPaymentTransaction[] = [];
+          if (directList.length > 0) {
+            let runningPaid = 0;
+            const sorted = directList.slice().sort((a: any, b: any) =>
+              String(a.date || a.pay_date || a.created_at || '').localeCompare(
+                String(b.date || b.pay_date || b.created_at || '')
+              )
+            );
+            txns = sorted.map((t: any, ti: number) => {
+              const amt = num(t.amount ?? t.pay_amount);
+              runningPaid += amt;
+              const explicitBal =
+                t.balance !== undefined && t.balance !== null
+                  ? num(t.balance)
+                  : milestoneTarget > 0
+                  ? Math.max(0, milestoneTarget - runningPaid)
+                  : 0;
+              return {
+                id: t.id ?? `${rowId}-${k}-${ti + 1}`,
+                site_row_id: rowId,
+                milestone: m,
+                milestone_label: milestoneMeta.label,
+                vendor_id: vId,
+                vendor_name: vName,
+                district: item.district || '-',
+                site_name: item.site_name || '-',
+                date: t.date || t.pay_date || t.created_at || directPayDate || '',
+                amount: amt,
+                balance: explicitBal,
+                remarks: t.pay_remarks || t.remarks || t.remark || directRemark || '',
+                status: Number(t.status ?? (amt > 0 ? 1 : directStatus)),
+                payment_by: t.payment_by ? str(t.payment_by) : undefined,
+              };
+            });
+          } else if (directPayAmt > 0 || directPayDate || directStatus === 1 || directStatus === 2) {
+            const synthBal =
+              directStatus === 1
+                ? 0
+                : milestoneTarget > 0
+                ? Math.max(0, milestoneTarget - directPayAmt)
+                : 0;
+            txns = [
+              {
+                id: `${rowId}-${k}`,
+                site_row_id: rowId,
+                milestone: m,
+                milestone_label: milestoneMeta.label,
+                vendor_id: vId,
+                vendor_name: vName,
+                district: item.district || '-',
+                site_name: item.site_name || '-',
+                date: directPayDate,
+                amount: directPayAmt,
+                balance: synthBal,
+                remarks: directRemark,
+                status: directStatus || (directPayAmt > 0 ? 1 : 0),
+              },
+            ];
+          }
+
+          const paidFromTxns = txns.reduce((s, t) => s + t.amount, 0);
+          const effPayAmt = paidFromTxns > 0 ? paidFromTxns : directPayAmt;
+          const lastTxn = txns[txns.length - 1];
+          const effPayDate = directPayDate || lastTxn?.date || '';
+          const effRemarks =
+            directRemark ||
+            txns
+              .map((t) => String(t.remarks || '').trim())
+              .filter(Boolean)
+              .join(' | ');
+          const effBalance =
+            directStatus === 1
+              ? 0
+              : lastTxn && lastTxn.balance !== undefined
+              ? lastTxn.balance
+              : milestoneTarget > 0
+              ? Math.max(0, milestoneTarget - effPayAmt)
+              : 0;
+
           return {
-            id: item.id ?? idx + 1,
+            id: rowId,
             vendor_id: vId,
-            vendor_name: vMap.get(vId) || vId || '-',
+            vendor_name: vName,
             state: item.state || '-',
             district: item.district || '-',
             site_name: item.site_name || '-',
-            claim_raised_date: item.inst_claim_date || '',
-            claim_invoice: item.inst_claim_invoice || '',
-            claim_amount: num(item.inst_claim_amount),
+            claim_raised_date: item.inst_claim_date || item.claim_date || '',
+            claim_invoice: item.inst_claim_invoice || item.claim_invoice || '',
+            claim_amount: claimAmt,
             claim_approved_date: item.inst_claim_update_date || '',
             // API only returns ID; display logged-in user name when ID matches
             claim_approved_by: apprBy ? (apprBy === loginId ? d.loginName || apprBy : apprBy) : '',
-            pay_date: item[`inst_pay${k}_date`] || '',
-            pay_amount: num(item[`inst_pay${k}`]),
-            remarks: item[`inst_pay${k}_remark`] || '',
-            pay_status: num(item[`inst_pay${k}_status`]),
+            pay_date: effPayDate,
+            pay_amount: effPayAmt,
+            balance_amount: effBalance,
+            remarks: effRemarks,
+            pay_status: directStatus,
             milestone: m,
+            transactions: txns,
           };
         });
       };
 
+      const p1List = d.payments1 ?? d.payment1 ?? d.payments;
+      const p2List = d.payments2 ?? d.payment2;
+      const p3List = d.payments3 ?? d.payment3;
+
       const mapped: BiharSRTPaymentItem[] = [
-        ...build(d.payments1, '70'),
-        ...build(d.payments2, '15_1'),
-        ...build(d.payments3, '15_2'),
+        ...build(p1List, '70'),
+        ...build(p2List, '15_1'),
+        ...build(p3List, '15_2'),
       ];
 
       setPayments(mapped);
@@ -580,25 +746,75 @@ export function BiharSRTInstallationViewPayment() {
     pagination.setPage(1);
   };
 
-  const tabLabel = MILESTONES.find((m) => m.key === activeMilestone)?.label ?? '';
+  const tabLabel =
+    activeMilestone === 'transactions'
+      ? 'Transactions History'
+      : MILESTONES.find((m) => m.key === activeMilestone)?.label ?? '';
+
+  const allTransactions: BiharSRTPaymentTransaction[] = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const selectedVendorObj = vendorOptions.find((v) => String(v.id) === String(appliedFilters.vendor));
+    const list: BiharSRTPaymentTransaction[] = [];
+    payments.forEach((p) => {
+      const day = normalizeYmd(p.pay_date || p.claim_raised_date);
+      if (appliedFilters.fromDate && (!day || day < appliedFilters.fromDate)) return;
+      if (appliedFilters.toDate && (!day || day > appliedFilters.toDate)) return;
+      if (appliedFilters.vendor) {
+        const matchId = String(p.vendor_id ?? '') === String(appliedFilters.vendor);
+        const matchName =
+          selectedVendorObj &&
+          p.vendor_name.trim().toLowerCase() === selectedVendorObj.name.trim().toLowerCase();
+        if (!matchId && !matchName) return;
+      }
+      if (appliedFilters.payStatus !== 'All' && Number(p.pay_status ?? 0) !== Number(appliedFilters.payStatus)) {
+        return;
+      }
+      p.transactions.forEach((t) => {
+        if (q) {
+          const hit =
+            t.vendor_name.toLowerCase().includes(q) ||
+            t.site_name.toLowerCase().includes(q) ||
+            t.district.toLowerCase().includes(q) ||
+            t.milestone_label.toLowerCase().includes(q) ||
+            t.remarks.toLowerCase().includes(q) ||
+            String(t.id).toLowerCase().includes(q) ||
+            String(t.amount).includes(q);
+          if (!hit) return;
+        }
+        list.push(t);
+      });
+    });
+    return list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }, [payments, appliedFilters, searchQuery, vendorOptions]);
+
   const milestoneCounts = useMemo(
     () => ({
       '70': payments.filter((p) => p.milestone === '70').length,
       '15_1': payments.filter((p) => p.milestone === '15_1').length,
       '15_2': payments.filter((p) => p.milestone === '15_2').length,
+      transactions: payments.reduce((s, p) => s + p.transactions.length, 0),
     }),
     [payments]
   );
 
-  const normalizeYmd = (raw?: string | null): string => {
-    if (!raw) return '';
-    const s = String(raw).trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-    const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
-    if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
-    const d = new Date(s);
-    return !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
-  };
+  // KPI Card stats matching Payment Request + 70% + 15% (2nd) + 15% (3rd)
+  const kpiCards = useMemo(() => {
+    const p1 = payments.filter((p) => p.milestone === '70');
+    const p2 = payments.filter((p) => p.milestone === '15_1');
+    const p3 = payments.filter((p) => p.milestone === '15_2');
+
+    const c1 = serverSummary?.bihar_srt_pay_done1 !== undefined ? num(serverSummary.bihar_srt_pay_done1) : p1.filter((r) => r.pay_status === 1).length;
+    const pen1 = serverSummary?.bihar_srt_pay_pending1 !== undefined ? num(serverSummary.bihar_srt_pay_pending1) : p1.filter((r) => r.pay_status !== 1).length;
+    const c2 = serverSummary?.bihar_srt_pay_done2 !== undefined ? num(serverSummary.bihar_srt_pay_done2) : p2.filter((r) => r.pay_status === 1).length;
+    const pen2 = serverSummary?.bihar_srt_pay_pending2 !== undefined ? num(serverSummary.bihar_srt_pay_pending2) : p2.filter((r) => r.pay_status !== 1).length;
+    const c3 = serverSummary?.bihar_srt_pay_done3 !== undefined ? num(serverSummary.bihar_srt_pay_done3) : p3.filter((r) => r.pay_status === 1).length;
+    const pen3 = serverSummary?.bihar_srt_pay_pending3 !== undefined ? num(serverSummary.bihar_srt_pay_pending3) : p3.filter((r) => r.pay_status !== 1).length;
+
+    const totalComplete = serverSummary?.total_payment_done !== undefined ? num(serverSummary.total_payment_done) : c1 + c2 + c3;
+    const totalPending = serverSummary?.total_payment_pending !== undefined ? num(serverSummary.total_payment_pending) : pen1 + pen2 + pen3;
+
+    return { totalComplete, totalPending, c1, pen1, c2, pen2, c3, pen3 };
+  }, [payments, serverSummary]);
 
   // Filtered list
   const filteredPayments = useMemo(() => {
@@ -635,18 +851,9 @@ export function BiharSRTInstallationViewPayment() {
     });
   }, [payments, appliedFilters, searchQuery, activeMilestone]);
 
+  const activeTableList = activeMilestone === 'transactions' ? allTransactions : filteredPayments;
   const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
-
-  // KPI summary
-  const kpi = useMemo(
-    () => ({
-      total: filteredPayments.length,
-      complete: filteredPayments.filter((p) => p.pay_status === 1).length,
-      pending: filteredPayments.filter((p) => p.pay_status !== 1).length,
-      paidAmount: filteredPayments.reduce((s, p) => s + (p.pay_status === 1 ? p.pay_amount : 0), 0),
-    }),
-    [filteredPayments]
-  );
+  const txnPagination = usePagination(allTransactions, { initialPageSize: 100 });
 
   // Export columns
   const exportCols: ExportColumn<BiharSRTPaymentItem>[] = useMemo(
@@ -663,10 +870,28 @@ export function BiharSRTInstallationViewPayment() {
       { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by || '-' },
       { header: `${tabLabel} Date`, accessor: (r) => fmtDate(r.pay_date) },
       { header: `${tabLabel} Amount (₹)`, accessor: (r) => r.pay_amount },
+      { header: 'Balance Amount (₹)', accessor: (r) => r.balance_amount },
       { header: 'Remarks', accessor: (r) => r.remarks || '-' },
       { header: `${tabLabel} Status`, accessor: (r) => (PAY_STATUS[r.pay_status] ?? PAY_STATUS[0]).label },
     ],
     [tabLabel]
+  );
+
+  const txnExportCols: ExportColumn<BiharSRTPaymentTransaction>[] = useMemo(
+    () => [
+      { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
+      { header: 'Txn ID', accessor: (r) => `#${r.id}` },
+      { header: 'Milestone', accessor: (r) => r.milestone_label },
+      { header: 'Vendor', accessor: (r) => r.vendor_name },
+      { header: 'District', accessor: (r) => r.district },
+      { header: 'Site Name', accessor: (r) => r.site_name },
+      { header: 'Payment Date', accessor: (r) => fmtDate(r.date) },
+      { header: 'Paid Amount (₹)', accessor: (r) => r.amount },
+      { header: 'Balance Amount (₹)', accessor: (r) => r.balance },
+      { header: 'Payment Remark', accessor: (r) => r.remarks || '-' },
+      { header: 'Status', accessor: (r) => (PAY_STATUS[r.status] ?? PAY_STATUS[0]).label },
+    ],
+    []
   );
 
   const getExportValue = <T,>(row: T, col: ExportColumn<T>, index: number): unknown => {
@@ -913,7 +1138,7 @@ export function BiharSRTInstallationViewPayment() {
         </div>
       )}
 
-      {/* ── KPI Cards ── */}
+      {/* ── KPI Cards (Payment Request + 70% / 15% / 15%) ── */}
       <div className="asw-cards-row">
         <KpiCard
           icon={
@@ -923,9 +1148,41 @@ export function BiharSRTInstallationViewPayment() {
             </svg>
           }
           tone="accent"
-          label="Total Requests"
-          value={loading ? '-' : kpi.total}
-          sub={`${tabLabel} claims`}
+          label="Payment Request"
+          value={
+            loading ? (
+              '-'
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPayStatus('1');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '1' }));
+                    setActiveMilestone('transactions');
+                  }}
+                  title="View completed transactions"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#16a34a', cursor: 'pointer' }}
+                >
+                  {kpiCards.totalComplete}
+                </button>
+                <span style={{ color: '#94a3b8', fontWeight: 600 }}>/</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPayStatus('0');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '0' }));
+                    setActiveMilestone('70');
+                  }}
+                  title="View pending payment requests"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#d97706', cursor: 'pointer' }}
+                >
+                  {kpiCards.totalPending}
+                </button>
+              </span>
+            )
+          }
+          sub="Complete / Pending"
         />
         <KpiCard
           icon={
@@ -935,9 +1192,41 @@ export function BiharSRTInstallationViewPayment() {
             </svg>
           }
           tone="emerald"
-          label="Payment Complete"
-          value={loading ? '-' : kpi.complete}
-          sub={`${tabLabel} released`}
+          label="Payment 70%"
+          value={
+            loading ? (
+              '-'
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMilestone('70');
+                    setSelectedPayStatus('1');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '1' }));
+                  }}
+                  title="Filter 70% Complete"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#16a34a', cursor: 'pointer' }}
+                >
+                  {kpiCards.c1}
+                </button>
+                <span style={{ color: '#94a3b8', fontWeight: 600 }}>/</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMilestone('70');
+                    setSelectedPayStatus('0');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '0' }));
+                  }}
+                  title="Filter 70% Pending"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#d97706', cursor: 'pointer' }}
+                >
+                  {kpiCards.pen1}
+                </button>
+              </span>
+            )
+          }
+          sub="Complete / Pending"
         />
         <KpiCard
           icon={
@@ -946,10 +1235,42 @@ export function BiharSRTInstallationViewPayment() {
               <polyline points="12 6 12 12 16 14" />
             </svg>
           }
-          tone="amber"
-          label="Payment Pending"
-          value={loading ? '-' : kpi.pending}
-          sub="Awaiting release"
+          tone="cyan"
+          label="Payment 15% (2nd)"
+          value={
+            loading ? (
+              '-'
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMilestone('15_1');
+                    setSelectedPayStatus('1');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '1' }));
+                  }}
+                  title="Filter 2nd 15% Complete"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#16a34a', cursor: 'pointer' }}
+                >
+                  {kpiCards.c2}
+                </button>
+                <span style={{ color: '#94a3b8', fontWeight: 600 }}>/</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMilestone('15_1');
+                    setSelectedPayStatus('0');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '0' }));
+                  }}
+                  title="Filter 2nd 15% Pending"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#d97706', cursor: 'pointer' }}
+                >
+                  {kpiCards.pen2}
+                </button>
+              </span>
+            )
+          }
+          sub="Complete / Pending"
         />
         <KpiCard
           icon={
@@ -958,10 +1279,42 @@ export function BiharSRTInstallationViewPayment() {
               <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
             </svg>
           }
-          tone="cyan"
-          label="Amount Paid"
-          value={loading ? '-' : rupee(kpi.paidAmount)}
-          sub={`Total ${tabLabel} released`}
+          tone="amber"
+          label="Payment 15% (3rd)"
+          value={
+            loading ? (
+              '-'
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMilestone('15_2');
+                    setSelectedPayStatus('1');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '1' }));
+                  }}
+                  title="Filter 3rd 15% Complete"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#16a34a', cursor: 'pointer' }}
+                >
+                  {kpiCards.c3}
+                </button>
+                <span style={{ color: '#94a3b8', fontWeight: 600 }}>/</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMilestone('15_2');
+                    setSelectedPayStatus('0');
+                    setAppliedFilters((p) => ({ ...p, payStatus: '0' }));
+                  }}
+                  title="Filter 3rd 15% Pending"
+                  style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 800, color: '#d97706', cursor: 'pointer' }}
+                >
+                  {kpiCards.pen3}
+                </button>
+              </span>
+            )
+          }
+          sub="Complete / Pending"
         />
       </div>
 
@@ -1041,10 +1394,13 @@ export function BiharSRTInstallationViewPayment() {
         </form>
       </div>
 
-      {/* ── Milestone Tabs ── */}
+      {/* ── Milestone & Transactions Tabs ── */}
       <div style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid var(--ax-border, #e2e8f0)', paddingBottom: 8 }}>
-          {MILESTONES.map((tab) => {
+          {[
+            ...MILESTONES.map((m) => ({ key: m.key as PaymentMilestoneTab, label: m.label })),
+            { key: 'transactions' as PaymentMilestoneTab, label: 'Transactions' },
+          ].map((tab) => {
             const active = activeMilestone === tab.key;
             return (
               <button
@@ -1066,6 +1422,7 @@ export function BiharSRTInstallationViewPayment() {
                   setActiveMilestone(tab.key);
                   setSearchQuery('');
                   pagination.setPage(1);
+                  txnPagination.setPage(1);
                 }}
               >
                 <span>{tab.label}</span>
@@ -1098,7 +1455,7 @@ export function BiharSRTInstallationViewPayment() {
               {tabLabel}
             </h2>
             <p className="ax-card__subtitle" style={{ fontSize: '12.5px', color: '#64748b', margin: '4px 0 0' }}>
-              Showing {filteredPayments.length} record{filteredPayments.length === 1 ? '' : 's'}
+              Showing {activeTableList.length} record{activeTableList.length === 1 ? '' : 's'}
             </p>
           </div>
 
@@ -1112,15 +1469,118 @@ export function BiharSRTInstallationViewPayment() {
                 ariaLabel="Search payment requests"
               />
               <TableExportToolbar
-                onCopy={() => copyToClipboard(filteredPayments, exportCols)}
-                onExportCSV={() => exportToCSV(filteredPayments, exportCols, fileBase)}
-                onExportExcel={() => exportToExcel(filteredPayments, exportCols, fileBase)}
-                onExportPDF={() => exportToPDF(filteredPayments, exportCols, fileTitle)}
+                onCopy={() =>
+                  activeMilestone === 'transactions'
+                    ? copyToClipboard(allTransactions, txnExportCols)
+                    : copyToClipboard(filteredPayments, exportCols)
+                }
+                onExportCSV={() =>
+                  activeMilestone === 'transactions'
+                    ? exportToCSV(allTransactions, txnExportCols, fileBase)
+                    : exportToCSV(filteredPayments, exportCols, fileBase)
+                }
+                onExportExcel={() =>
+                  activeMilestone === 'transactions'
+                    ? exportToExcel(allTransactions, txnExportCols, fileBase)
+                    : exportToExcel(filteredPayments, exportCols, fileBase)
+                }
+                onExportPDF={() =>
+                  activeMilestone === 'transactions'
+                    ? exportToPDF(allTransactions, txnExportCols, fileTitle)
+                    : exportToPDF(filteredPayments, exportCols, fileTitle)
+                }
               />
             </div>
           </div>
         </div>
 
+        {activeMilestone === 'transactions' ? (
+          <>
+            <div className="ax-table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', width: '100%' }}>
+              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', width: '100%', fontSize: 12.5 }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th">Sr. No.</th>
+                    <th className="ax-table__th">Txn ID</th>
+                    <th className="ax-table__th">Milestone</th>
+                    <th className="ax-table__th">Vendor</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th">Site Name</th>
+                    <th className="ax-table__th">Payment Date</th>
+                    <th className="ax-table__th">Paid Amount</th>
+                    <th className="ax-table__th">Balance Amount</th>
+                    <th className="ax-table__th">Payment Remark</th>
+                    <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={11} style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <div className="ax-spinner" style={{ width: 18, height: 18 }} />
+                          <span>Loading transactions from API...</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : allTransactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={11} style={{ padding: 0 }}>
+                        <TableEmptyState
+                          title="No payment transactions found"
+                          message={searchQuery ? 'No transactions match your search criteria.' : 'No disbursed or partial payment transactions recorded yet.'}
+                          onClear={searchQuery ? () => setSearchQuery('') : undefined}
+                          clearLabel="Clear search"
+                        />
+                      </td>
+                    </tr>
+                  ) : (
+                    (txnPagination.paged ?? []).map((t, idx) => {
+                      const globalIdx = (txnPagination.page - 1) * txnPagination.pageSize + idx + 1;
+                      return (
+                        <tr key={`${t.site_row_id}-${t.milestone}-${t.id}-${idx}`} className="ax-table__row">
+                          <td className="ax-table__td ax-num">{globalIdx}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id}</td>
+                          <td className="ax-table__td">
+                            <span className="ax-badge ax-badge--soft ax-badge--info">{t.milestone_label}</span>
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 600 }}>{t.vendor_name}</td>
+                          <td className="ax-table__td">{t.district}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 600, color: '#1e293b' }}>{t.site_name}</td>
+                          <td className="ax-table__td ax-num">{fmtDate(t.date)}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            {t.amount ? rupee(t.amount) : '-'}
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: t.balance > 0 ? '#d97706' : '#16a34a' }}>
+                            {rupee(t.balance)}
+                          </td>
+                          <td className="ax-table__td" style={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.remarks}>
+                            {t.remarks || '-'}
+                          </td>
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <StatusBadge map={PAY_STATUS} value={t.status} />
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="ax-card__footer ula-pagination-left" style={{ padding: '12px 16px', borderTop: '1px solid #e2e8f0' }}>
+              <Pagination
+                currentPage={txnPagination.page}
+                totalPages={txnPagination.totalPages}
+                pageSize={txnPagination.pageSize}
+                totalItems={allTransactions.length}
+                onPageChange={txnPagination.setPage}
+                onPageSizeChange={txnPagination.setPageSize}
+              />
+            </div>
+          </>
+        ) : (
+        <>
         <div className="ax-table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', width: '100%' }}>
           <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', width: '100%', fontSize: 12.5 }}>
             <thead className="ax-table__head">
@@ -1137,6 +1597,7 @@ export function BiharSRTInstallationViewPayment() {
                 <th className="ax-table__th">Claim Approved by</th>
                 <th className="ax-table__th">{tabLabel} Date</th>
                 <th className="ax-table__th">{tabLabel} Amount</th>
+                <th className="ax-table__th">Balance Amount</th>
                 <th className="ax-table__th">Remarks</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>{tabLabel} Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
@@ -1145,7 +1606,7 @@ export function BiharSRTInstallationViewPayment() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={15} style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b' }}>
+                  <td colSpan={16} style={{ textAlign: 'center', padding: '40px 16px', color: '#64748b' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       <div className="ax-spinner" style={{ width: 18, height: 18 }} />
                       <span>Loading payments data from API...</span>
@@ -1154,7 +1615,7 @@ export function BiharSRTInstallationViewPayment() {
                 </tr>
               ) : filteredPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={15} style={{ padding: 0 }}>
+                  <td colSpan={16} style={{ padding: 0 }}>
                     <TableEmptyState
                       title="No payment requests found"
                       message={searchQuery ? 'No records match your search criteria.' : 'No payment requests available.'}
@@ -1185,6 +1646,27 @@ export function BiharSRTInstallationViewPayment() {
                       <td className="ax-table__td ax-num">{fmtDate(r.pay_date)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#2563eb' }}>
                         {r.pay_amount ? rupee(r.pay_amount) : '-'}
+                      </td>
+                      <td className="ax-table__td" style={{ fontWeight: 700, color: r.balance_amount > 0 ? '#d97706' : '#16a34a' }}>
+                        <span>{rupee(r.balance_amount)}</span>
+                        {r.transactions.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setHistoryRow(r)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              marginLeft: 5,
+                              color: '#2563eb',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ...more
+                          </button>
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.remarks}>
                         {r.remarks || '-'}
@@ -1242,7 +1724,111 @@ export function BiharSRTInstallationViewPayment() {
             onPageSizeChange={pagination.setPageSize}
           />
         </div>
+        </>
+        )}
       </section>
+
+      {/* ── Payment Transactions History Modal (More) ── */}
+      {historyRow &&
+        createPortal(
+          <div className="srt-pay-modal" role="dialog" aria-modal="true" aria-labelledby="srt-history-modal-title">
+            <div className="srt-pay-modal__backdrop" onClick={() => setHistoryRow(null)} />
+            <div ref={historyDialogRef} className="srt-pay-modal__dialog" style={{ maxWidth: 760 }}>
+              <div className="srt-pay-modal__header">
+                <div>
+                  <h3 id="srt-history-modal-title" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)' }}>
+                    Payment Transactions — {historyRow.site_name} (#{historyRow.id})
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>
+                    {historyRow.vendor_name} • {historyRow.district} • {MILESTONES.find((m) => m.key === historyRow.milestone)?.label}
+                  </p>
+                </div>
+                <button type="button" className="srt-pay-modal__close" onClick={() => setHistoryRow(null)} aria-label="Close modal">
+                  ×
+                </button>
+              </div>
+              <div className="srt-pay-modal__body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                    gap: 10,
+                    padding: 12,
+                    background: '#f8fafc',
+                    borderRadius: 10,
+                    border: '1px solid #e2e8f0',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{rupee(historyRow.claim_amount)}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Paid</div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: '#16a34a' }}>{rupee(historyRow.pay_amount)}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Balance Amount</div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: historyRow.balance_amount > 0 ? '#d97706' : '#16a34a' }}>
+                      {rupee(historyRow.balance_amount)}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Transactions</div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{historyRow.transactions.length}</div>
+                  </div>
+                </div>
+
+                <div className="ax-table-wrap">
+                  <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12.5 }}>
+                    <thead className="ax-table__head">
+                      <tr>
+                        <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                        <th className="ax-table__th">Txn ID</th>
+                        <th className="ax-table__th">Payment Date</th>
+                        <th className="ax-table__th">Paid Amount</th>
+                        <th className="ax-table__th">Balance Amount</th>
+                        <th className="ax-table__th">Payment Remark</th>
+                        <th className="ax-table__th">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {historyRow.transactions.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: 20, color: '#64748b' }}>
+                            No payment transactions recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        historyRow.transactions.map((t, i) => (
+                          <tr key={t.id ?? i}>
+                            <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
+                            <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id}</td>
+                            <td className="ax-table__td ax-num">{fmtDate(t.date)}</td>
+                            <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>{rupee(t.amount)}</td>
+                            <td className="ax-table__td" style={{ fontWeight: 700, color: t.balance > 0 ? '#d97706' : '#16a34a' }}>
+                              {rupee(t.balance)}
+                            </td>
+                            <td className="ax-table__td">{t.remarks || '-'}</td>
+                            <td className="ax-table__td">
+                              <StatusBadge map={PAY_STATUS} value={t.status} />
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="srt-pay-modal__footer">
+                <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => setHistoryRow(null)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* ── Payment Update Modal ── */}
       {paymentTarget &&

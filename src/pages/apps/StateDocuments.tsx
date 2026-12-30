@@ -46,6 +46,7 @@ const STATE_OPTIONS = [
   { value: 'maharashtra', label: 'Maharashtra' },
   { value: 'assam', label: 'Assam' },
   { value: 'arunachal', label: 'Arunachal Pradesh' },
+  { value: 'delhi', label: 'Delhi' },
 ];
 
 const PROJECT_OPTIONS = [

@@ -8,6 +8,7 @@ export const normState = (s: any): string => {
   if (v === 'arunachal pradesh' || v === 'arunachal' || v === 'ar') return 'arunachal';
   if (v === 'madhya pradesh' || v === 'm.p.' || v === 'mp') return 'mp';
   if (v === 'himachal pradesh' || v === 'h.p.' || v === 'hp') return 'hp';
+  if (v === 'new delhi' || v === 'nct of delhi' || v === 'dl' || v === 'delhi') return 'delhi';
   if (v === 'jk' || v === 'j&k' || v === 'jammu & kashmir' || v === 'jammu and kashmir') return 'jammu';
   return v;
 };
@@ -108,7 +109,7 @@ export const canAccessState = (state: string): boolean => {
   return false;
 };
 
-const KNOWN_STATES = ['bihar', 'up', 'assam', 'jammu', 'jharkhand', 'kashmir', 'uttar pradesh', 'punjab', 'arunachal', 'goa', 'karnataka', 'tripura', 'himachal', 'maharashtra'];
+const KNOWN_STATES = ['bihar', 'up', 'assam', 'jammu', 'jharkhand', 'kashmir', 'uttar pradesh', 'punjab', 'arunachal', 'goa', 'karnataka', 'tripura', 'himachal', 'maharashtra', 'delhi'];
 
 /** 'dle/bihar/ssl/...' → 'bihar'; 'dle/up/...' → 'up'; 'up/survey/...' → 'up'; 'jammu/...' → 'jammu'; 'assam/...' → 'assam'; 'goa/...' → 'goa'; 'karnataka/...' → 'karnataka' */
 export const stateOfSlug = (slug: string): string | null => {
@@ -122,7 +123,7 @@ export const stateOfSlug = (slug: string): string | null => {
     if (KNOWN_STATES.includes(candidate)) return candidate;
     return null;
   }
-  const mV = clean.match(/^(up|bihar|assam|jammu|jharkhand|kashmir|punjab|arunachal|goa|karnataka|tripura|himachal|maharashtra)\//);
+  const mV = clean.match(/^(up|bihar|assam|jammu|jharkhand|kashmir|punjab|arunachal|goa|karnataka|tripura|himachal|maharashtra|delhi)\//);
   if (mV) return normState(mV[1]);
   if (clean.startsWith('up-') || clean.includes('/up/') || clean.includes('upssl') || clean === 'edit-ssl') return 'up';
   if (clean.startsWith('bihar-') || clean.includes('bihar') || clean.startsWith('ssl/') || clean.startsWith('srt/')) return 'bihar';
@@ -137,6 +138,7 @@ export const stateOfSlug = (slug: string): string | null => {
   if (clean.startsWith('tripura-') || clean.includes('tripura')) return 'tripura';
   if (clean.startsWith('himachal-') || clean.includes('himachal')) return 'himachal';
   if (clean.startsWith('maharashtra-') || clean.includes('maharashtra')) return 'maharashtra';
+  if (clean.startsWith('delhi-') || clean.includes('delhi')) return 'delhi';
   return null;
 };
 

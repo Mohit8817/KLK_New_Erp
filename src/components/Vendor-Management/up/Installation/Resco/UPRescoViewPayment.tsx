@@ -499,6 +499,9 @@ export function UPRescoViewPayment() {
   // Search input
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Transaction History Modal
+  const [txnModalRow, setTxnModalRow] = useState<UpRescoPaymentRecord | null>(null);
+
   // Action Disbursement Modal
   const [disbursePayment, setDisbursePayment] = useState<UpRescoPaymentRecord | null>(null);
   const [disburseAmount, setDisburseAmount] = useState<string>('');
@@ -638,16 +641,51 @@ export function UPRescoViewPayment() {
     }
   };
 
+  // Transaction & balance helpers from allpayment array
+  const getAllTxns = (row: UpRescoPaymentRecord) =>
+    Array.isArray(row.allpayment) ? row.allpayment : [];
+
+  const getPaidAmount = (row: UpRescoPaymentRecord) => {
+    const txns = getAllTxns(row);
+    if (txns.length > 0) {
+      return txns.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+    }
+    return Number(row.pay_amount || 0);
+  };
+
+  const getBalanceAmount = (row: UpRescoPaymentRecord) => {
+    const txns = getAllTxns(row);
+    if (txns.length > 0) {
+      const last = txns[txns.length - 1];
+      if (last?.balance !== undefined && last?.balance !== null) {
+        return Math.max(0, Number(last.balance));
+      }
+    }
+    return Math.max(0, Number(row.amount || 0) - getPaidAmount(row));
+  };
+
+  const getSiteLabel = (row: UpRescoPaymentRecord) => {
+    if (Array.isArray(row.site_details) && row.site_details.length > 0) {
+      const names = row.site_details.map((s) => s.site_name).filter(Boolean);
+      if (names.length > 0) return names.join(', ');
+    }
+    return row.site_name || row.sites || row.farmer_name || row.farmer || row.dept_name || '—';
+  };
+
   // Filtered payments
   const filteredPayments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return payments;
     return payments.filter((item) => {
       const vName = getVendorName(item.vendor_id, item.vendors, item.vendor_name).toLowerCase();
-      const sName = (item.site_name || item.site_details?.[0]?.site_name || item.farmer_name || item.farmer || item.dept_name || '').toLowerCase();
+      const sName = getSiteLabel(item).toLowerCase();
       const amtStr = String(item.amount || '');
-      const payAmtStr = String(item.pay_amount || '');
+      const payAmtStr = String(getPaidAmount(item));
       const remarks = (item.remarks || '').toLowerCase();
+      const txnText = getAllTxns(item)
+        .map((t) => `${t.date || ''} ${t.amount || ''} ${t.pay_remarks || ''} ${t.payment_by || ''}`)
+        .join(' ')
+        .toLowerCase();
       const payRemarks = (item.pay_remarks || '').toLowerCase();
       const idStr = String(item.id);
       return (
@@ -657,6 +695,7 @@ export function UPRescoViewPayment() {
         payAmtStr.includes(q) ||
         remarks.includes(q) ||
         payRemarks.includes(q) ||
+        txnText.includes(q) ||
         idStr.includes(q)
       );
     });
@@ -670,25 +709,32 @@ export function UPRescoViewPayment() {
       { header: 'S.No.', accessor: (_r: UpRescoPaymentRecord, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'Date', accessor: (r: UpRescoPaymentRecord) => fmtDate(r.date || r.created_at) },
       { header: 'Vendor', accessor: (r: UpRescoPaymentRecord) => getVendorName(r.vendor_id, r.vendors, r.vendor_name) },
-      { header: 'Sites', accessor: (r: UpRescoPaymentRecord) => r.site_name || r.site_details?.[0]?.site_name || r.farmer_name || r.farmer || r.dept_name || '—' },
+      { header: 'Sites', accessor: (r: UpRescoPaymentRecord) => getSiteLabel(r) },
       { header: 'Invoice', accessor: (r: UpRescoPaymentRecord) => r.file || r.invoice || '—' },
       { header: 'Amount', accessor: (r: UpRescoPaymentRecord) => `₹ ${Number(r.amount || 0).toLocaleString('en-IN')}` },
       { header: 'Remarks', accessor: (r: UpRescoPaymentRecord) => r.remarks || '—' },
-      { header: 'Pay Amount', accessor: (r: UpRescoPaymentRecord) => `₹ ${Number(r.pay_amount || 0).toLocaleString('en-IN')}` },
+      { header: 'Pay Amount', accessor: (r: UpRescoPaymentRecord) => `₹ ${getPaidAmount(r).toLocaleString('en-IN')}` },
+      { header: 'Balance Amount', accessor: (r: UpRescoPaymentRecord) => `₹ ${getBalanceAmount(r).toLocaleString('en-IN')}` },
       {
-        header: 'Balance Amount',
+        header: 'Pay Date',
         accessor: (r: UpRescoPaymentRecord) => {
-          const tot = Number(r.amount || 0);
-          const pd = Number(r.pay_amount || 0);
-          return `₹ ${Math.max(0, tot - pd).toLocaleString('en-IN')}`;
+          const txns = getAllTxns(r);
+          if (txns.length > 0) return txns.map((t) => fmtDate(t.date)).join(', ');
+          return fmtDate(r.pay_date);
         },
       },
-      { header: 'Pay Date', accessor: (r: UpRescoPaymentRecord) => fmtDate(r.pay_date) },
-      { header: 'Pay Remarks', accessor: (r: UpRescoPaymentRecord) => r.pay_remarks || '—' },
+      {
+        header: 'Pay Remarks',
+        accessor: (r: UpRescoPaymentRecord) => {
+          const txns = getAllTxns(r);
+          if (txns.length > 0) return txns.map((t) => t.pay_remarks || '—').join(', ');
+          return r.pay_remarks || '—';
+        },
+      },
       {
         header: 'Pay Status',
         accessor: (r: UpRescoPaymentRecord) =>
-          Number(r.pay_status) === 2 ? 'Complete' : Number(r.pay_status) === 1 ? 'Partially' : 'Pending',
+          Number(r.pay_status) === 1 ? 'Paid' : Number(r.pay_status) === 2 ? 'Partially Paid' : 'Pending',
       },
     ],
     [getVendorName]
@@ -957,8 +1003,8 @@ export function UPRescoViewPayment() {
             >
               <option value="All">-- Select Status --</option>
               <option value="0">Pending</option>
-              <option value="2">Paid</option>
-              <option value="1">Partially</option>
+              <option value="1">Paid</option>
+              <option value="2">Partially Paid</option>
             </select>
           </div>
 
@@ -1065,10 +1111,11 @@ export function UPRescoViewPayment() {
                 pagination.paged.map((row: UpRescoPaymentRecord, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   const totalAmt = Number(row.amount || 0);
-                  const paidAmt = Number(row.pay_amount || 0);
-                  const balAmt = Math.max(0, totalAmt - paidAmt);
+                  const txns = getAllTxns(row);
+                  const paidAmt = getPaidAmount(row);
+                  const balAmt = getBalanceAmount(row);
                   const pStatus = Number(row.pay_status ?? 0);
-                  const siteLabel = row.site_name || row.sites || row.site_details?.[0]?.site_name || row.farmer_name || row.farmer || row.dept_name || '—';
+                  const siteLabel = getSiteLabel(row);
 
                   return (
                     <tr key={row.id}>
@@ -1088,23 +1135,62 @@ export function UPRescoViewPayment() {
                         {row.remarks || '—'}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
-                        ₹ {paidAmt.toLocaleString('en-IN')}
+                        <div>₹ {paidAmt.toLocaleString('en-IN')}</div>
+                        {txns.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setTxnModalRow(row)}
+                            className="ax-badge ax-badge--soft ax-badge--primary"
+                            style={{
+                              marginTop: 4,
+                              padding: '2px 7px',
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              border: 'none',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {txns.length} {txns.length === 1 ? 'Transaction' : 'Transactions'} ↗
+                          </button>
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>
                         ₹ {balAmt.toLocaleString('en-IN')}
                       </td>
-                      <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
-                      <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.pay_remarks || '—'}
+                      <td className="ax-table__td">
+                        {txns.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            {txns.map((t, ti) => (
+                              <div key={t.id || ti} style={{ fontSize: 12 }}>
+                                {fmtDate(t.date)} <span style={{ color: '#16a34a', fontWeight: 600 }}>(₹ {Number(t.amount || 0).toLocaleString('en-IN')})</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          fmtDate(row.pay_date)
+                        )}
+                      </td>
+                      <td className="ax-table__td" style={{ maxWidth: 200 }}>
+                        {txns.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, whiteSpace: 'normal' }}>
+                            {txns.map((t, ti) => (
+                              <div key={t.id || ti} style={{ fontSize: 12 }}>
+                                {t.pay_remarks || '—'}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          row.pay_remarks || '—'
+                        )}
                       </td>
                       <td className="ax-table__td">
-                        {pStatus === 2 ? (
+                        {pStatus === 1 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Complete
+                            Paid
                           </span>
-                        ) : pStatus === 1 ? (
+                        ) : pStatus === 2 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Partially
+                            Partially Paid
                           </span>
                         ) : (
                           <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
@@ -1113,51 +1199,64 @@ export function UPRescoViewPayment() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        {pStatus === 2 || balAmt <= 0 ? (
-                          <button
-                            type="button"
-                            disabled
-                            title="Payment has been fully settled (Locked)"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '4px',
-                              padding: '4px 10px',
-                              borderRadius: '6px',
-                              background: '#f1f5f9',
-                              color: '#94a3b8',
-                              border: '1px solid #cbd5e1',
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              cursor: 'not-allowed',
-                            }}
-                          >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            Locked
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDisbursePayment(row);
-                              setDisburseAmount(balAmt > 0 ? String(balAmt) : String(totalAmt));
-                              setDisburseRemarks('');
-                            }}
-                            className="ax-btn ax-btn--primary ax-btn--sm"
-                            style={{
-                              padding: '4px 12px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Disburse
-                          </button>
-                        )}
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {txns.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setTxnModalRow(row)}
+                              className="ax-btn ax-btn--secondary ax-btn--sm"
+                              style={{ padding: '4px 10px', fontSize: 11, fontWeight: 600 }}
+                              title="View all payment transactions"
+                            >
+                              Transactions ({txns.length})
+                            </button>
+                          )}
+                          {pStatus === 1 || balAmt <= 0 ? (
+                            <button
+                              type="button"
+                              disabled
+                              title="Payment has been fully settled (Locked)"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '4px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                background: '#f1f5f9',
+                                color: '#94a3b8',
+                                border: '1px solid #cbd5e1',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                cursor: 'not-allowed',
+                              }}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              Locked
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDisbursePayment(row);
+                                setDisburseAmount(balAmt > 0 ? String(balAmt) : String(totalAmt));
+                                setDisburseRemarks('');
+                              }}
+                              className="ax-btn ax-btn--primary ax-btn--sm"
+                              style={{
+                                padding: '4px 12px',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Disburse
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1191,7 +1290,7 @@ export function UPRescoViewPayment() {
         title="Disburse Vendor Payment"
         subtitle={
           disbursePayment
-            ? `Claim ID #${disbursePayment.id} • Total Amount: ₹ ${Number(disbursePayment.amount || 0).toLocaleString('en-IN')}`
+            ? `Vendor: ${getVendorName(disbursePayment.vendor_id, disbursePayment.vendors, disbursePayment.vendor_name)} • Total Amount: ₹ ${Number(disbursePayment.amount || 0).toLocaleString('en-IN')}`
             : ''
         }
         maxWidth={500}
@@ -1272,6 +1371,80 @@ export function UPRescoViewPayment() {
             />
           </div>
         </form>
+      </Modal>
+
+      {/* ── Payment Transactions History Modal ── */}
+      <Modal
+        open={Boolean(txnModalRow)}
+        onClose={() => setTxnModalRow(null)}
+        title="Payment Transactions"
+        subtitle={
+          txnModalRow
+            ? `${getVendorName(txnModalRow.vendor_id, txnModalRow.vendors, txnModalRow.vendor_name)} • Claim Amount: ₹ ${Number(txnModalRow.amount || 0).toLocaleString('en-IN')} • Paid: ₹ ${getPaidAmount(txnModalRow).toLocaleString('en-IN')} • Balance: ₹ ${getBalanceAmount(txnModalRow).toLocaleString('en-IN')}`
+            : ''
+        }
+        maxWidth={760}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--secondary"
+            onClick={() => setTxnModalRow(null)}
+          >
+            Close
+          </button>
+        }
+      >
+        {txnModalRow && (
+          <div className="ax-table-wrap">
+            <table className="ax-table ax-table--hover" style={{ width: '100%' }}>
+              <thead className="ax-table__head">
+                <tr>
+                  <th className="ax-table__th">S.No.</th>
+                  <th className="ax-table__th">Date</th>
+                  <th className="ax-table__th">Paid Amount</th>
+                  <th className="ax-table__th">Balance</th>
+                  <th className="ax-table__th">Status</th>
+                  <th className="ax-table__th">Remarks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {getAllTxns(txnModalRow).length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 24, color: 'var(--ax-text-muted)' }}>
+                      No transactions recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  getAllTxns(txnModalRow).map((t, tIdx) => {
+                    const st = Number(t.status ?? 0);
+                    return (
+                      <tr key={t.id || tIdx}>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{tIdx + 1}</td>
+                        <td className="ax-table__td">{fmtDate(t.date || t.created_at)}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
+                          ₹ {Number(t.amount || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="ax-table__td" style={{ fontWeight: 700, color: Number(t.balance || 0) > 0 ? '#d97706' : '#16a34a' }}>
+                          ₹ {Number(t.balance || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="ax-table__td">
+                          {st === 1 ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--success">Paid</span>
+                          ) : st === 2 ? (
+                            <span className="ax-badge ax-badge--soft ax-badge--info">Partially Paid</span>
+                          ) : (
+                            <span className="ax-badge ax-badge--soft ax-badge--warning">Pending</span>
+                          )}
+                        </td>
+                        <td className="ax-table__td">{t.pay_remarks || '—'}</td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Modal>
 
       {/* ── Document / Invoice Lightbox Preview Modal ── */}

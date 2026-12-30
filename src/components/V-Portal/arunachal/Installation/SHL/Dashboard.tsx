@@ -182,17 +182,38 @@ const PAGE_CSS = `
       overflow-x: hidden;
       box-sizing: border-box;
     }
-    .solar-erp-page .ax-card__header {
+    .solar-erp-page .ax-welcome__stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .solar-erp-page .ax-grid--2 {
+      grid-template-columns: 1fr !important;
+    }
+    .solar-erp-page .asw-filter-item {
+      width: 100%;
       flex-direction: column;
       align-items: stretch;
-      gap: 12px;
+      gap: 4px;
+    }
+    .solar-erp-page .asw-filter-item select {
+      width: 100%;
+      max-width: 100%;
+    }
+    .solar-erp-page .ax-card__header {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 10px;
     }
     .solar-erp-page .ax-card__titles {
+      flex: 0 0 auto;
       max-width: 100%;
       width: 100%;
       min-width: 0;
     }
     .solar-erp-page .ax-card__actions {
+      flex: 0 0 auto;
       width: 100%;
       justify-content: flex-start;
       margin-left: 0;
@@ -206,6 +227,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] {
       flex: 1 1 100%;
+      width: 100%;
       max-width: 100%;
       min-width: 0;
     }
@@ -224,17 +246,26 @@ const PAGE_CSS = `
     }
   }
 
-  /* ───── Small phones (<=490px) ───── */
+  /* ───── Small phones (<=490px): Keep compact 2x2 welcome tiles & 2-col KPI cards ───── */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
-      grid-template-columns: 1fr !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
-    .solar-erp-page .ax-col--3 { grid-column: span 12; }
+    .solar-erp-page .ax-col--3 { grid-column: span 6; }
+    .solar-erp-page .shl-kpi-spark { display: none !important; }
+    .solar-erp-page .shl-kpi-val { font-size: 1.15rem !important; }
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 11px;
       height: 28px;
       padding: 0 6px !important;
     }
+  }
+
+  @media (max-width: 350px) {
+    .solar-erp-page .ax-welcome__stats {
+      grid-template-columns: 1fr !important;
+    }
+    .solar-erp-page .ax-col--3 { grid-column: span 12; }
   }
 `;
 
@@ -313,7 +344,7 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
+            <div className="shl-kpi-val" style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
               {pills && pills.length > 0
                 ? pills.map((seg, i) => (
                     <span key={seg.label}>
@@ -336,7 +367,7 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
             <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
           </div>
           {hasSpark && (
-            <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
+            <div className="shl-kpi-spark" style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
               <Suspense fallback={<div style={{ width: 68, height: 26 }} />}>
                 <ApexChart
                   key={`${label}-${safeSpark!.join(',')}-${sparkType}`}

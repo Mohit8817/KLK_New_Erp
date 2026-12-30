@@ -3,48 +3,121 @@
   inset: 0;
   z-index: 999999;
   overflow: hidden;
-  background: #02040d;
+  background: #02040a;
   color: #f8fafc;
-  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   user-select: none;
   cursor: crosshair;
 }
 
-.ny-lux-webgl,
+.ny-lux-webgl-hidden {
+  display: none;
+}
+
+/* Photorealistic Solar Farm Backdrop (Zero Cartoons!) */
+.ny-lux-photo-wrap {
+  position: absolute;
+  inset: -24px;
+  z-index: 0;
+  overflow: hidden;
+  transform: scale(1.06);
+  transition: transform 0.28s ease-out;
+  will-change: transform;
+}
+
+.ny-lux-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  animation: ny-lux-kenburns 24s ease-out forwards;
+}
+
+/* Grade daylight solar panels into realistic blue-hour twilight night */
+.ny-lux-photo-night {
+  filter: brightness(0.42) contrast(1.18) saturate(0.82) hue-rotate(8deg);
+  opacity: 1;
+  transition: opacity 2.2s ease;
+}
+
+/* Smooth golden sunrise solar field for Team KLK / Vision / Finale acts */
+.ny-lux-photo-dawn {
+  filter: brightness(0.54) contrast(1.12) saturate(1.15);
+  opacity: 0;
+  transition: opacity 2.4s ease;
+}
+
+.ny-lux-photo-wrap.is-dawn .ny-lux-photo-dawn {
+  opacity: 0.92;
+}
+
+/* Smooth night sky gradient so upper 56% is deep starry midnight for fireworks & 2027 */
+.ny-lux-sky-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(4, 8, 20, 0.96) 0%,
+    rgba(6, 12, 28, 0.88) 42%,
+    rgba(8, 16, 36, 0.48) 70%,
+    rgba(4, 8, 18, 0.62) 100%
+  );
+  transition: opacity 1.8s ease;
+}
+
+.ny-lux-photo-wrap.is-dawn .ny-lux-sky-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 10, 24, 0.9) 0%,
+    rgba(10, 18, 38, 0.72) 44%,
+    rgba(18, 22, 34, 0.36) 72%,
+    rgba(4, 8, 18, 0.56) 100%
+  );
+}
+
+/* Firework light reflection across real solar panels */
+.ny-lux-photo-flash {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    ellipse 75% 55% at 50% 68%,
+    rgba(253, 230, 138, calc(var(--ny-flash, 0) * 0.42)),
+    rgba(34, 211, 238, calc(var(--ny-flash, 0) * 0.16)) 55%,
+    transparent 85%
+  );
+  pointer-events: none;
+}
+
 .ny-lux-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.ny-lux-webgl {
-  z-index: 0;
-}
-
-.ny-lux-canvas {
   z-index: 1;
 }
 
-/* Sweeping theatrical volumetric spotlights */
+/* Sweeping theatrical golden & sapphire volumetric spotlights */
 .ny-lux-spotlights {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   overflow: hidden;
-  transition: opacity 1s ease;
+  transition: opacity 1.1s ease;
 }
 
 .ny-lux-beam {
   position: absolute;
-  top: -15%;
-  width: 46vw;
+  top: -16%;
+  width: 44vw;
   height: 135vh;
   transform-origin: top center;
   mix-blend-mode: screen;
-  filter: blur(8px);
+  filter: blur(10px);
 }
 
 .ny-lux-beam-left {
@@ -52,119 +125,41 @@
   background: conic-gradient(
     from 142deg at 30% 0%,
     rgba(245, 196, 81, 0) 0deg,
-    rgba(245, 196, 81, 0.14) 14deg,
-    rgba(56, 189, 248, 0.1) 24deg,
+    rgba(245, 196, 81, 0.14) 15deg,
+    rgba(253, 230, 138, 0.08) 25deg,
     rgba(245, 196, 81, 0) 36deg
   );
-  animation: ny-lux-sweep-l 9s ease-in-out infinite alternate;
+  animation: ny-lux-sweep-l 9.5s ease-in-out infinite alternate;
 }
 
 .ny-lux-beam-right {
   right: -8vw;
   background: conic-gradient(
     from 182deg at 70% 0%,
-    rgba(56, 189, 248, 0) 0deg,
-    rgba(56, 189, 248, 0.13) 14deg,
-    rgba(245, 196, 81, 0.11) 24deg,
-    rgba(56, 189, 248, 0) 36deg
+    rgba(125, 211, 252, 0) 0deg,
+    rgba(125, 211, 252, 0.1) 14deg,
+    rgba(245, 196, 81, 0.12) 24deg,
+    rgba(125, 211, 252, 0) 36deg
   );
-  animation: ny-lux-sweep-r 10.5s ease-in-out infinite alternate;
+  animation: ny-lux-sweep-r 11s ease-in-out infinite alternate;
 }
 
-/* 3D Obsidian-Gold Vault Gates (frame Act 1-2 & swing wide open at 10.2s!) */
-.ny-lux-vault {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  perspective: 1600px;
-  pointer-events: none;
-  display: flex;
-  justify-content: space-between;
-}
-
-.ny-lux-gate {
-  position: relative;
-  width: 24vw;
-  height: 100%;
-  background:
-    linear-gradient(135deg, rgba(245, 196, 81, 0.12) 0%, transparent 45%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.02) 0px,
-      rgba(255, 255, 255, 0.02) 1px,
-      transparent 1px,
-      transparent 28px
-    ),
-    linear-gradient(180deg, rgba(3, 7, 18, 0.94) 0%, rgba(10, 20, 48, 0.92) 50%, rgba(2, 6, 20, 0.96) 100%);
-  border-color: rgba(245, 196, 81, 0.55);
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.85), inset 0 0 40px rgba(245, 196, 81, 0.08);
-  transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.1s ease;
-  backface-visibility: hidden;
-}
-
-.ny-lux-gate::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(245, 196, 81, 0.85) 35%,
-    #fffbeb 50%,
-    rgba(56, 189, 248, 0.85) 65%,
-    transparent 100%
-  );
-  box-shadow: 0 0 24px rgba(245, 196, 81, 0.85);
-}
-
-.ny-lux-gate-left {
-  transform-origin: left center;
-  border-right: 1px solid rgba(245, 196, 81, 0.45);
-  transform: translateX(0) rotateY(10deg);
-}
-
-.ny-lux-gate-left::after {
-  right: 0;
-}
-
-.ny-lux-gate-right {
-  transform-origin: right center;
-  border-left: 1px solid rgba(245, 196, 81, 0.45);
-  transform: translateX(0) rotateY(-10deg);
-}
-
-.ny-lux-gate-right::after {
-  left: 0;
-}
-
-.ny-lux-vault.is-open .ny-lux-gate-left {
-  transform: translateX(-115%) rotateY(72deg);
-  opacity: 0;
-}
-
-.ny-lux-vault.is-open .ny-lux-gate-right {
-  transform: translateX(115%) rotateY(-72deg);
-  opacity: 0;
-}
-
-/* Dramatic suspense blackout beat before Finale */
+/* Totality Suspense Blackout */
 .ny-lux-blackout {
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: #000005;
+  background: radial-gradient(circle at center, rgba(2, 4, 10, 0.45) 0%, #000003 58%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.16s ease;
+  transition: opacity 0.25s ease;
 }
 
 .ny-lux-blackout.is-active {
-  opacity: 0.92;
+  opacity: 0.94;
 }
 
-/* Soft filmic vignette */
+/* Filmic Vignette */
 .ny-lux-vignette {
   position: absolute;
   inset: 0;
@@ -172,29 +167,9 @@
   pointer-events: none;
   background: radial-gradient(
     ellipse at center,
-    rgba(2, 4, 13, 0) 46%,
-    rgba(2, 4, 13, 0.56) 100%
+    rgba(2, 4, 10, 0) 44%,
+    rgba(2, 4, 10, 0.68) 100%
   );
-}
-
-/* Horizontal scanning laser line for Act 1 mystery */
-.ny-lux-scanline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 6;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(56, 189, 248, 0.65) 25%,
-    #fffbeb 50%,
-    rgba(245, 196, 81, 0.85) 75%,
-    transparent 100%
-  );
-  box-shadow: 0 0 24px rgba(245, 196, 81, 0.8);
-  animation: ny-lux-scan 2.8s ease-in-out infinite;
 }
 
 /* ── Main 3D Stage ── */
@@ -206,83 +181,57 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  perspective: 1300px;
+  perspective: 1350px;
   pointer-events: none;
   padding: 64px 28px 96px;
 }
 
-/* ── Act 1: Mystery Signal ── */
-.ny-lux-signal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-
-.ny-lux-signal-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 20px;
-  border-radius: 999px;
-  border: 1px solid rgba(245, 196, 81, 0.5);
-  background: rgba(2, 6, 23, 0.68);
-  backdrop-filter: blur(12px);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: #fde68a;
-  box-shadow: 0 0 32px rgba(245, 196, 81, 0.2);
-  animation: ny-lux-fade-down 0.9s both;
-}
-
-.ny-lux-signal-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #f5c451;
-  box-shadow: 0 0 14px #f5c451;
-  animation: ny-lux-pulse 0.9s ease-in-out infinite;
-}
-
-.ny-lux-decode-title {
-  font-size: clamp(28px, 5vw, 66px);
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  background: linear-gradient(90deg, #e2e8f0, #fde68a, #38bdf8, #e2e8f0);
-  background-size: 240% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.4));
-  animation: ny-lux-shimmer 4s linear infinite, ny-lux-scale-in 1s both;
-}
-
-.ny-lux-decode-sub {
-  font-size: clamp(11px, 1.3vw, 14px);
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: rgba(125, 211, 252, 0.85);
-  animation: ny-lux-fade-up 1s 0.45s both;
-}
-
-/* ── Act 2: Precision Ignition Countdown ── */
-.ny-lux-count-wrap {
+/* ── Clean, Feel-Good 3-2-1 Countdown (no astronaut HUD rings!) ── */
+.ny-lux-clean-count {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 20px;
+  margin-bottom: 8vh;
+}
+
+.ny-lux-card-3d {
+  animation: ny-lux-card-in 0.72s cubic-bezier(0.18, 1.18, 0.32, 1) both;
+}
+
+.ny-lux-signal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 196, 81, 0.36);
+  background: rgba(2, 6, 18, 0.72);
+  backdrop-filter: blur(12px);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  color: #fde68a;
+  box-shadow: 0 0 28px rgba(245, 196, 81, 0.14);
+  animation: ny-lux-fade-down 0.8s both;
+}
+
+.ny-lux-signal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f5c451;
+  box-shadow: 0 0 12px #f5c451;
+  animation: ny-lux-pulse 1.05s ease-in-out infinite;
 }
 
 .ny-lux-orbit {
   position: relative;
-  width: min(56vh, 360px);
-  height: min(56vh, 360px);
+  width: min(46vh, 300px);
+  height: min(46vh, 300px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -294,70 +243,104 @@
   width: calc(100% + 28px);
   height: calc(100% + 28px);
   transform: rotate(-90deg);
-  filter: drop-shadow(0 0 18px rgba(245, 196, 81, 0.55));
+  filter: drop-shadow(0 0 16px rgba(245, 196, 81, 0.45));
 }
 
 .ny-lux-orbit-ring {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(245, 196, 81, 0.36);
-  box-shadow: 0 0 42px rgba(245, 196, 81, 0.16), inset 0 0 42px rgba(56, 189, 248, 0.14);
-  animation: ny-lux-spin 9s linear infinite;
-}
-
-.ny-lux-orbit-ring::before,
-.ny-lux-orbit-ring::after {
-  content: '';
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  border: 1px solid rgba(245, 196, 81, 0.28);
+  box-shadow: 0 0 42px rgba(245, 196, 81, 0.12), inset 0 0 36px rgba(0, 0, 0, 0.75);
+  animation: ny-lux-spin 11s linear infinite;
 }
 
 .ny-lux-orbit-ring::before {
-  top: -5px;
+  content: '';
+  position: absolute;
+  top: -4px;
   left: 50%;
   transform: translateX(-50%);
-  background: #fde68a;
-  box-shadow: 0 0 18px #f5c451;
-}
-
-.ny-lux-orbit-ring::after {
-  bottom: -5px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #38bdf8;
-  box-shadow: 0 0 18px #38bdf8;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fffbeb;
+  box-shadow: 0 0 16px #f5c451;
 }
 
 .ny-lux-orbit-inner {
   position: absolute;
   inset: 22px;
   border-radius: 50%;
-  border: 1px dashed rgba(56, 189, 248, 0.48);
-  animation: ny-lux-spin-rev 12s linear infinite;
+  border: 1px dashed rgba(253, 230, 138, 0.28);
+  animation: ny-lux-spin-rev 16s linear infinite;
 }
 
 .ny-lux-count-num {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: min(28vh, 210px);
-  font-weight: 900;
-  line-height: 1;
-  background: linear-gradient(180deg, #fffbeb 0%, #f5c451 52%, #b45309 100%);
+  font-weight: 800;
+  line-height: 0.95;
+  background: linear-gradient(180deg, #fffdf5 0%, #fde68a 44%, #f59e0b 78%, #b45309 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 12px 32px rgba(245, 196, 81, 0.55));
-  animation: ny-lux-count-pop 0.85s cubic-bezier(0.18, 1.4, 0.32, 1) both;
+  filter: drop-shadow(0 12px 34px rgba(245, 196, 81, 0.45)) drop-shadow(0 0 18px rgba(34, 211, 238, 0.25));
+  animation: ny-lux-count-pop 0.42s cubic-bezier(0.18, 1.35, 0.32, 1) both;
 }
 
-.ny-lux-count-sub {
+.ny-lux-anar-caption {
+  position: absolute;
+  bottom: clamp(68px, 12vh, 118px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: rgba(253, 230, 138, 0.9);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+  color: #fde68a;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+  animation: ny-lux-fade-up 0.35s both;
+}
+
+.ny-lux-whisper {
+  margin: 0;
+  max-width: 620px;
+  min-height: 44px;
+  font-size: clamp(14px, 1.8vw, 19px);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  color: rgba(241, 245, 249, 0.9);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+  animation: ny-lux-fade-up 0.9s both;
+}
+
+/* ── Act 1: First Light Sculpture Caption ── */
+.ny-lux-sculpture-caption {
+  position: absolute;
+  bottom: clamp(68px, 12vh, 118px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: clamp(11px, 1.25vw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(253, 230, 138, 0.94);
+  white-space: nowrap;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+  animation: ny-lux-fade-up 1.1s 0.9s both;
+}
+
+.ny-lux-caption-line {
+  width: clamp(24px, 5vw, 64px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 196, 81, 0.75), transparent);
 }
 
 /* ── Shared Scene Container ── */
@@ -365,85 +348,73 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(10px, 2vh, 22px);
-  max-width: 1080px;
+  gap: clamp(10px, 1.9vh, 20px);
+  max-width: 980px;
   width: 100%;
   transform-style: preserve-3d;
 }
 
-.ny-lux-sculpture-caption {
-  position: absolute;
-  bottom: clamp(58px, 11vh, 108px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: rgba(253, 230, 138, 0.92);
-  white-space: nowrap;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
-  animation: ny-lux-fade-up 1s 0.7s both;
-}
-
-/* ── Dramatic 2026 -> 2027 Morph Badge (Act 4) ── */
+/* ── 2026 -> 2027 Transition Pill ── */
 .ny-lux-morph {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   padding: 6px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 196, 81, 0.42);
-  background: rgba(2, 6, 23, 0.62);
+  border: 1px solid rgba(245, 196, 81, 0.36);
+  background: rgba(2, 6, 18, 0.65);
   backdrop-filter: blur(12px);
-  font-size: 13px;
-  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  font-weight: 600;
   letter-spacing: 0.16em;
   animation: ny-lux-fade-down 0.8s both;
 }
 
 .ny-lux-morph-old {
-  color: rgba(148, 163, 184, 0.85);
+  color: rgba(148, 163, 184, 0.78);
   text-decoration: line-through;
-  text-decoration-color: rgba(244, 114, 182, 0.8);
+  text-decoration-color: rgba(245, 196, 81, 0.6);
 }
 
-.ny-lux-morph-arrow {
-  color: #f5c451;
-}
+.ny-lux-morph-arrow { color: #f5c451; }
 
 .ny-lux-morph-new {
-  color: #fef08a;
-  text-shadow: 0 0 12px rgba(245, 196, 81, 0.7);
+  color: #fffbeb;
+  text-shadow: 0 0 12px rgba(245, 196, 81, 0.75);
 }
 
-/* ── Solar Emblem Crest ── */
+/* ── KLK Crest ── */
 .ny-lux-crest {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   padding: 8px 22px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 196, 81, 0.45);
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(30, 41, 59, 0.45));
+  border: 1px solid rgba(245, 196, 81, 0.42);
+  background: linear-gradient(135deg, rgba(10, 16, 32, 0.78), rgba(20, 28, 48, 0.55));
   backdrop-filter: blur(14px);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   animation: ny-lux-fade-down 0.85s 0.1s cubic-bezier(0.2, 1.15, 0.35, 1) both;
 }
 
+.ny-lux-crest-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(245, 196, 81, 0.55));
+}
+
 .ny-lux-crest-icon {
-  width: 28px;
-  height: 28px;
-  animation: ny-lux-spin 20s linear infinite;
+  width: 26px;
+  height: 26px;
+  animation: ny-lux-spin 22s linear infinite;
 }
 
 .ny-lux-brand-text {
-  font-size: clamp(14px, 1.7vw, 20px);
-  font-weight: 800;
-  letter-spacing: 0.13em;
+  font-size: clamp(13px, 1.55vw, 18px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   background: linear-gradient(90deg, #fffbeb, #f5c451, #fde68a);
   -webkit-background-clip: text;
@@ -452,12 +423,12 @@
 }
 
 .ny-lux-tagline {
-  font-size: clamp(11px, 1.3vw, 14px);
-  font-weight: 700;
-  letter-spacing: 0.28em;
+  font-size: clamp(11px, 1.25vw, 13.5px);
+  font-weight: 600;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: rgba(125, 211, 252, 0.94);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+  color: rgba(253, 230, 138, 0.88);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
   animation: ny-lux-fade-up 0.85s 0.2s both;
 }
 
@@ -472,80 +443,81 @@
 
 .ny-lux-letter {
   display: inline-block;
-  font-size: clamp(32px, 6.2vw, 88px);
-  font-weight: 900;
-  line-height: 1.08;
-  letter-spacing: 0.04em;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(30px, 5.8vw, 82px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: 0.05em;
   color: #fffef7;
   text-shadow:
     0 1px 0 #fde68a,
-    0 3px 0 #f59e0b,
-    0 5px 0 #b45309,
-    0 8px 0 #78350f,
-    0 16px 32px rgba(0, 0, 0, 0.78),
-    0 0 28px rgba(245, 196, 81, 0.45);
-  animation: ny-lux-letter-in 0.85s cubic-bezier(0.2, 1.4, 0.35, 1) both;
+    0 3px 0 #d97706,
+    0 6px 0 #78350f,
+    0 16px 32px rgba(0, 0, 0, 0.8),
+    0 0 28px rgba(245, 196, 81, 0.38);
+  animation: ny-lux-letter-in 0.85s cubic-bezier(0.2, 1.35, 0.35, 1) both;
 }
 
 .ny-lux-year-hero {
-  font-size: clamp(58px, 11vw, 148px);
-  font-weight: 900;
-  line-height: 0.96;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(58px, 10.5vw, 136px);
+  font-weight: 700;
+  line-height: 0.94;
   letter-spacing: 0.08em;
   background: linear-gradient(
     110deg,
-    #fffbeb 0%,
-    #f5c451 24%,
-    #38bdf8 48%,
-    #f472b6 72%,
-    #f5c451 88%,
-    #fffbeb 100%
+    #fffdf5 0%,
+    #f5c451 28%,
+    #fffbeb 48%,
+    #d97706 72%,
+    #fde68a 90%,
+    #fffdf5 100%
   );
-  background-size: 280% 100%;
+  background-size: 260% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 36px rgba(245, 196, 81, 0.38));
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 32px rgba(245, 196, 81, 0.35));
   animation:
-    ny-lux-shimmer 4s linear infinite,
-    ny-lux-scale-in 0.95s 0.65s cubic-bezier(0.18, 1.28, 0.35, 1) both;
+    ny-lux-shimmer 4.5s linear infinite,
+    ny-lux-scale-in 0.95s 0.55s cubic-bezier(0.18, 1.25, 0.35, 1) both;
 }
 
 .ny-lux-divider {
-  width: min(340px, 62vw);
-  height: 1.5px;
-  background: linear-gradient(90deg, transparent, rgba(245, 196, 81, 0.88), rgba(56, 189, 248, 0.88), transparent);
-  animation: ny-lux-expand 0.9s 0.85s both;
+  width: min(320px, 58vw);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 196, 81, 0.85), rgba(255, 251, 235, 0.9), rgba(245, 196, 81, 0.85), transparent);
+  animation: ny-lux-expand 0.9s 0.8s both;
 }
 
 .ny-lux-wish {
   margin: 0;
-  max-width: 740px;
-  font-size: clamp(15px, 2vw, 24px);
+  max-width: 720px;
+  font-size: clamp(15px, 1.95vw, 22px);
   font-weight: 400;
-  line-height: 1.5;
-  color: rgba(241, 245, 249, 0.95);
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
-  animation: ny-lux-fade-up 0.95s 0.95s both;
+  line-height: 1.58;
+  color: rgba(241, 245, 249, 0.94);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+  animation: ny-lux-fade-up 0.95s 0.9s both;
 }
 
-/* ── Act 5: Laser-Drawn Interactive 3D Glass Monument ── */
+/* ── Act 3: Interactive 3D Obsidian Glass Monolith ── */
 .ny-lux-glass-card {
   position: relative;
-  max-width: 860px;
-  padding: clamp(28px, 4.8vh, 52px) clamp(24px, 4.5vw, 56px);
-  border-radius: 28px;
-  border: 1px solid rgba(245, 196, 81, 0.38);
+  max-width: 840px;
+  padding: clamp(28px, 4.6vh, 48px) clamp(24px, 4.5vw, 54px);
+  border-radius: 26px;
+  border: 1px solid rgba(245, 196, 81, 0.34);
   background: linear-gradient(
     145deg,
-    rgba(11, 20, 48, 0.78) 0%,
-    rgba(5, 10, 28, 0.84) 100%
+    rgba(9, 14, 28, 0.82) 0%,
+    rgba(4, 7, 16, 0.88) 100%
   );
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(22px);
   box-shadow:
-    0 32px 96px rgba(0, 0, 0, 0.6),
-    0 0 70px rgba(56, 189, 248, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    0 34px 96px rgba(0, 0, 0, 0.7),
+    0 0 60px rgba(245, 196, 81, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   overflow: hidden;
   pointer-events: auto;
   cursor: default;
@@ -553,36 +525,34 @@
   animation: ny-lux-card-in 1.05s cubic-bezier(0.18, 1.18, 0.32, 1) both;
 }
 
-/* Live glare following cursor */
 .ny-lux-glass-glare {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
     420px circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(255, 255, 255, 0.14),
+    rgba(253, 230, 138, 0.13),
     transparent 60%
   );
 }
 
-/* Animated laser border trace */
 .ny-lux-laser-border {
   position: absolute;
   inset: 0;
-  border-radius: 28px;
+  border-radius: 26px;
   pointer-events: none;
   padding: 1.5px;
   background: conic-gradient(
     from var(--ang, 0deg),
     transparent 0deg,
-    #f5c451 45deg,
-    #38bdf8 90deg,
-    transparent 150deg
+    #f5c451 50deg,
+    #fffbeb 80deg,
+    transparent 140deg
   );
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: ny-lux-border-spin 4.5s linear infinite;
+  animation: ny-lux-border-spin 5s linear infinite;
 }
 
 @property --ang {
@@ -591,18 +561,41 @@
   inherits: false;
 }
 
-.ny-lux-eyebrow {
+.ny-lux-timeline {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: rgba(203, 213, 225, 0.72);
+  margin-bottom: 4px;
+}
+
+.ny-lux-timeline i {
+  display: block;
+  width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(245, 196, 81, 0.25), rgba(245, 196, 81, 0.85));
+}
+
+.ny-lux-timeline .is-highlight {
+  color: #fde68a;
+  text-shadow: 0 0 12px rgba(245, 196, 81, 0.7);
+}
+
+.ny-lux-eyebrow {
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: #fde68a;
-  margin-bottom: 6px;
 }
 
 .ny-lux-quote {
   margin: 0;
-  font-size: clamp(17px, 2.25vw, 27px);
+  font-size: clamp(17px, 2.2vw, 25px);
   font-weight: 400;
   line-height: 1.62;
   color: #f8fafc;
@@ -620,47 +613,58 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 18px;
+  padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  background: rgba(6, 78, 59, 0.38);
-  color: #a7f3d0;
-  font-size: clamp(12px, 1.3vw, 14px);
-  font-weight: 600;
+  border: 1px solid rgba(245, 196, 81, 0.32);
+  background: rgba(245, 196, 81, 0.08);
+  color: #fef3c7;
+  font-size: clamp(11.5px, 1.25vw, 13.5px);
+  font-weight: 500;
   backdrop-filter: blur(8px);
   animation: ny-lux-fade-up 0.7s both;
 }
 
-/* ── Act 6: Grand Finale ── */
+/* ── Act 5: Horizon Finale ── */
 .ny-lux-finale {
-  margin-top: clamp(136px, 25vh, 215px);
+  margin-top: clamp(120px, 22vh, 195px);
 }
 
 .ny-lux-finale .ny-lux-letter {
-  font-size: clamp(24px, 4.4vw, 60px);
+  font-size: clamp(24px, 4.2vw, 56px);
 }
 
-.ny-lux-goals {
+.ny-lux-finale-foot {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
+  margin-top: 6px;
+  pointer-events: auto;
 }
 
-.ny-lux-goal {
+.ny-lux-cta {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
+  gap: 10px;
+  padding: 11px 24px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 196, 81, 0.45);
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.74), rgba(6, 78, 59, 0.44));
-  color: #fef9c3;
-  font-size: clamp(12px, 1.4vw, 15px);
-  font-weight: 600;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  animation: ny-lux-scale-in 0.75s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+  border: 1px solid rgba(253, 230, 138, 0.8);
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #0b0f19;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.38);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  animation: ny-lux-fade-up 0.9s 0.45s both;
+}
+
+.ny-lux-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(245, 158, 11, 0.56);
 }
 
 /* ── Top-Left Hint ── */
@@ -674,14 +678,14 @@
   gap: 8px;
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(2, 6, 23, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(2, 6, 18, 0.6);
   backdrop-filter: blur(12px);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(226, 232, 240, 0.88);
+  color: rgba(226, 232, 240, 0.86);
   pointer-events: none;
 }
 
@@ -694,15 +698,18 @@
   animation: ny-lux-pulse 1.8s ease-in-out infinite;
 }
 
-/* ── Top-Right Sleek Glass Toolbar ── */
+/* ── Top-Right Toolbar ── */
 .ny-lux-actions {
   position: absolute;
   top: 16px;
   right: 18px;
   z-index: 35;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  max-width: calc(100vw - 36px);
   cursor: default;
 }
 
@@ -711,43 +718,40 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 15px;
+  height: 34px;
+  padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(2, 6, 23, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(2, 6, 18, 0.68);
   color: #f8fafc;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   cursor: pointer;
   backdrop-filter: blur(12px);
   transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
 }
 
 .ny-lux-btn:hover {
-  background: rgba(245, 196, 81, 0.2);
-  border-color: rgba(245, 196, 81, 0.7);
+  background: rgba(245, 196, 81, 0.18);
+  border-color: rgba(245, 196, 81, 0.68);
   transform: translateY(-1px);
 }
 
-.ny-lux-btn-icon {
-  width: 36px;
-  padding: 0;
-}
+.ny-lux-btn-icon { width: 34px; padding: 0; }
 
 .ny-lux-btn-sound.is-on {
-  border-color: rgba(52, 211, 153, 0.65);
-  color: #a7f3d0;
-  background: rgba(6, 78, 59, 0.45);
+  border-color: rgba(245, 196, 81, 0.65);
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.35);
 }
 
 .ny-lux-btn-primary {
-  border-color: rgba(245, 196, 81, 0.62);
+  border-color: rgba(245, 196, 81, 0.72);
+  background: rgba(245, 196, 81, 0.16);
   color: #fef08a;
 }
 
-/* Tiny animated sound equalizer bars */
 .ny-lux-eq {
   display: inline-flex;
   align-items: flex-end;
@@ -780,7 +784,7 @@
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(2, 6, 23, 0.56);
+  background: rgba(2, 6, 18, 0.6);
   backdrop-filter: blur(12px);
   cursor: default;
 }
@@ -789,7 +793,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -804,7 +808,7 @@
 
 .ny-lux-chapter:hover { color: #f8fafc; }
 .ny-lux-chapter.is-active {
-  background: rgba(245, 196, 81, 0.22);
+  background: rgba(245, 196, 81, 0.2);
   color: #fde68a;
 }
 
@@ -815,64 +819,91 @@
   background: currentColor;
 }
 
-/* ── Glowing Progress Bar ── */
+.ny-lux-chapter-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.8);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.ny-lux-chapter-nav:hover:not(:disabled) {
+  background: rgba(245, 196, 81, 0.18);
+  color: #fde68a;
+}
+
+.ny-lux-chapter-nav:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+/* ── Progress Bar ── */
 .ny-lux-bar-track {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  height: 3.5px;
+  background: rgba(255, 255, 255, 0.07);
   z-index: 35;
 }
 
 .ny-lux-bar-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #f5c451, #f472b6, #38bdf8, #34d399);
+  background: linear-gradient(90deg, #b45309, #f5c451, #fffbeb);
   box-shadow: 0 0 14px rgba(245, 196, 81, 0.7);
   transition: width 0.08s linear;
 }
 
 /* ── Keyframes ── */
+@keyframes ny-lux-kenburns {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.09); }
+}
+
 @keyframes ny-lux-spin { to { transform: rotate(360deg); } }
 @keyframes ny-lux-spin-rev { to { transform: rotate(-360deg); } }
 @keyframes ny-lux-border-spin { to { --ang: 360deg; } }
-@keyframes ny-lux-pulse { 50% { opacity: 0.35; transform: scale(0.78); } }
+@keyframes ny-lux-pulse { 50% { opacity: 0.35; transform: scale(0.76); } }
 @keyframes ny-lux-eq-bar {
   from { height: 28%; }
   to { height: 100%; }
 }
-@keyframes ny-lux-scan {
-  0%, 100% { top: 18%; opacity: 0.45; }
-  50% { top: 82%; opacity: 0.95; }
-}
 @keyframes ny-lux-sweep-l {
-  from { transform: rotate(-16deg); opacity: 0.65; }
-  to { transform: rotate(22deg); opacity: 1; }
+  from { transform: rotate(-14deg); opacity: 0.55; }
+  to { transform: rotate(20deg); opacity: 0.95; }
 }
 @keyframes ny-lux-sweep-r {
-  from { transform: rotate(16deg); opacity: 0.65; }
-  to { transform: rotate(-22deg); opacity: 1; }
+  from { transform: rotate(14deg); opacity: 0.55; }
+  to { transform: rotate(-20deg); opacity: 0.95; }
 }
 @keyframes ny-lux-count-pop {
-  from { opacity: 0; transform: scale(0.28) translateZ(-280px); }
+  from { opacity: 0; transform: scale(0.32) translateZ(-240px); }
   to { opacity: 1; transform: scale(1) translateZ(0); }
 }
 @keyframes ny-lux-letter-in {
-  from { opacity: 0; transform: rotateY(-135deg) translateY(42px) scale(0.45); }
+  from { opacity: 0; transform: rotateY(-125deg) translateY(38px) scale(0.5); }
   to { opacity: 1; transform: rotateY(0) translateY(0) scale(1); }
 }
 @keyframes ny-lux-scale-in {
-  from { opacity: 0; transform: scale(0.42) translateZ(-200px); }
+  from { opacity: 0; transform: scale(0.45) translateZ(-180px); }
   to { opacity: 1; transform: scale(1) translateZ(0); }
 }
 @keyframes ny-lux-fade-up {
-  from { opacity: 0; transform: translateY(22px); }
+  from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes ny-lux-fade-down {
-  from { opacity: 0; transform: translateY(-20px); }
+  from { opacity: 0; transform: translateY(-18px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes ny-lux-expand {
@@ -880,17 +911,17 @@
   to { opacity: 1; transform: scaleX(1); }
 }
 @keyframes ny-lux-card-in {
-  from { opacity: 0; transform: rotateX(22deg) rotateY(-24deg) scale(0.82) translateZ(-160px); }
+  from { opacity: 0; transform: rotateX(20deg) rotateY(-22deg) scale(0.84) translateZ(-150px); }
   to { opacity: 1; transform: rotateX(0) rotateY(0) scale(1) translateZ(0); }
 }
 @keyframes ny-lux-shimmer {
-  to { background-position: 280% 0; }
+  to { background-position: 260% 0; }
 }
 
 @media (max-width: 780px) {
   .ny-lux-hint { display: none; }
-  .ny-lux-gate { width: 16vw; }
-  .ny-lux-chapters { gap: 2px; padding: 4px 6px; }
+  .ny-lux-btn-label { display: none; }
+  .ny-lux-chapters { max-width: calc(100vw - 20px); overflow-x: auto; gap: 2px; padding: 4px 6px; }
   .ny-lux-chapter { padding: 4px 6px; font-size: 9.5px; }
 }
 
@@ -900,7 +931,6 @@
   .ny-lux-crest-icon,
   .ny-lux-year-hero,
   .ny-lux-beam,
-  .ny-lux-scanline,
   .ny-lux-laser-border,
   .ny-lux-eq i {
     animation: none !important;

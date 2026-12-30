@@ -39,7 +39,7 @@ type BillingTab = 'apeda' | 'vendor';
 export interface ApedaInvoiceRow {
   id?: string | number;
   district?: string;
-  allotted?: number;
+  allotted?: number | null;
   bill_date?: string;
   invoice_no?: string;
   qty_billed?: number;
@@ -84,6 +84,19 @@ function getFieldNum(obj: Record<string, any> | null | undefined, keys: string[]
   return 0;
 }
 
+function firstNonEmptyArray(...candidates: unknown[]): any[] {
+  for (const c of candidates) {
+    if (Array.isArray(c) && c.length > 0) return c;
+  }
+  return [];
+}
+
+function asPlainObject(value: unknown): Record<string, any> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, any>)
+    : {};
+}
+
 export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -102,8 +115,6 @@ export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [dashboardPayload, setDashboardPayload] = useState<Record<string, any>>({});
-  const [apedaPayload, setApedaPayload] = useState<Record<string, any>>({});
-  const [vendorPayload, setVendorPayload] = useState<Record<string, any>>({});
   const [invoiceSearch, setInvoiceSearch] = useState('');
   const [vendorSearch, setVendorSearch] = useState('');
 
@@ -111,23 +122,13 @@ export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
     setLoading(true);
     setErrorMsg('');
 
-    const dashPromise = mainPortalService.fetchDashboard(ARUNACHAL_MAIN_APIS.DASHBOARDS.SHL.dashboard);
-    const apedaEp = ARUNACHAL_MAIN_APIS.DASHBOARDS.SHL.actions?.apedaBilling;
-    const vendorEp = ARUNACHAL_MAIN_APIS.DASHBOARDS.SHL.actions?.vendorPayment;
+    const dashRes = await mainPortalService.fetchDashboard(ARUNACHAL_MAIN_APIS.DASHBOARDS.SHL.dashboard);
 
-    const [dashRes, apedaRes, vendorRes] = await Promise.all([
-      dashPromise,
-      apedaEp ? mainPortalService.fetchDashboard(apedaEp).catch(() => null) : Promise.resolve(null),
-      vendorEp ? mainPortalService.fetchDashboard(vendorEp).catch(() => null) : Promise.resolve(null),
-    ]);
-
-    if (!dashRes.apiConnected && !apedaRes?.apiConnected && !vendorRes?.apiConnected) {
+    if (!dashRes.apiConnected) {
       setErrorMsg(dashRes.notice || 'Unable to load Arunachal SHL billing & payment data.');
     }
 
     setDashboardPayload(dashRes.summary || {});
-    setApedaPayload(apedaRes?.apiConnected ? apedaRes.summary || {} : {});
-    setVendorPayload(vendorRes?.apiConnected ? vendorRes.summary || {} : {});
     setLoading(false);
   }, []);
 
@@ -137,32 +138,26 @@ export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
 
   const mergedApeda = useMemo<Record<string, any>>(() => {
     const d = dashboardPayload || {};
-    const a = apedaPayload || {};
     return {
-      ...(typeof d.apeda === 'object' && d.apeda ? d.apeda : {}),
-      ...(typeof d.apeda_billing === 'object' && d.apeda_billing ? d.apeda_billing : {}),
-      ...(typeof d.billing === 'object' && d.billing ? d.billing : {}),
-      ...(typeof d.shl === 'object' && d.shl ? d.shl : {}),
+      ...asPlainObject(d.apeda),
+      ...asPlainObject(d.apeda_billing),
+      ...asPlainObject(d.billing),
+      ...asPlainObject(d.shl),
       ...d,
-      ...(typeof a.apeda === 'object' && a.apeda ? a.apeda : {}),
-      ...(typeof a.summary === 'object' && a.summary ? a.summary : {}),
-      ...a,
+      ...asPlainObject(d.billingTotals),
     };
-  }, [apedaPayload, dashboardPayload]);
+  }, [dashboardPayload]);
 
   const mergedVendor = useMemo<Record<string, any>>(() => {
     const d = dashboardPayload || {};
-    const v = vendorPayload || {};
     return {
-      ...(typeof d.vendor_payment === 'object' && d.vendor_payment ? d.vendor_payment : {}),
-      ...(typeof d.vendor_billing === 'object' && d.vendor_billing ? d.vendor_billing : {}),
-      ...(typeof d.shl === 'object' && d.shl ? d.shl : {}),
+      ...asPlainObject(d.vendor_payment),
+      ...asPlainObject(d.vendor_billing),
+      ...asPlainObject(d.shl),
       ...d,
-      ...(typeof v.vendor_payment === 'object' && v.vendor_payment ? v.vendor_payment : {}),
-      ...(typeof v.summary === 'object' && v.summary ? v.summary : {}),
-      ...v,
+      ...asPlainObject(d.vendorTotals),
     };
-  }, [dashboardPayload, vendorPayload]);
+  }, [dashboardPayload]);
 
   const financialYear = String(
     mergedApeda.financial_year || mergedVendor.financial_year || '2026-27'
@@ -170,104 +165,143 @@ export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
 
   // ── APEDA Invoice & Payment Arrays (Strictly from API - Zero dummy rows) ──
   const invoiceRows = useMemo<ApedaInvoiceRow[]>(() => {
-    const rawList =
-      apedaPayload.invoices ||
-      apedaPayload.invoice_list ||
-      apedaPayload.billing_invoices ||
-      dashboardPayload.apeda_invoices_list ||
-      dashboardPayload.invoices ||
-      [];
-    if (!Array.isArray(rawList)) return [];
-    return rawList.map((r: any, idx: number) => ({
-      id: r.id ?? idx + 1,
-      district: r.district || r.district_name || DASH,
-      allotted: Number(r.allotted ?? r.total_allotted ?? r.light_count ?? 0),
-      bill_date: r.bill_date || r.invoice_date || '',
-      invoice_no: r.invoice_no || r.bill_no || DASH,
-      qty_billed: Number(r.qty_billed ?? r.sets ?? r.lights ?? 0),
-      bill_amount: Number(r.bill_amount ?? r.amount ?? 0),
-      gross_60: Number(r.gross_60 ?? r.gross_amount ?? 0),
-      tds_2: Number(r.tds_2 ?? r.tds ?? 0),
-      net_payable: Number(r.net_payable ?? 0),
-      status: r.status || 'Pending',
-      paid_on: r.paid_on || r.payment_date || '',
-    }));
-  }, [apedaPayload, dashboardPayload]);
+    const rawList = firstNonEmptyArray(
+      dashboardPayload.billing,
+      dashboardPayload.apeda_invoices_list,
+      dashboardPayload.invoices
+    );
+    return rawList.map((r: any, idx: number) => {
+      const billAmount = Number(r.bill_amount ?? r.amount ?? 0);
+      const gross60 = Number(r.gross_60 ?? r.gross_amount ?? r.payment_60_percent_after_tds ?? 0);
+      const tds2 =
+        r.tds_2 !== undefined && r.tds_2 !== null && r.tds_2 !== ''
+          ? Number(r.tds_2)
+          : r.tds !== undefined && r.tds !== null && r.tds !== ''
+          ? Number(r.tds)
+          : r.payment_60_percent_after_tds !== undefined && r.payment_60_percent_after_tds !== null && r.payment_60_percent_after_tds !== ''
+          ? Math.round(gross60 * 0.02 * 100) / 100
+          : 0;
+      const netPayableRaw =
+        r.net_payable !== undefined && r.net_payable !== null && r.net_payable !== ''
+          ? r.net_payable
+          : r.approx_payment_received !== undefined && r.approx_payment_received !== null && r.approx_payment_received !== ''
+          ? r.approx_payment_received
+          : null;
+      const netPayable = netPayableRaw !== null && Number.isFinite(Number(netPayableRaw))
+        ? Number(netPayableRaw)
+        : Math.max(0, gross60 - tds2);
+      const allotted =
+        r.shl_allotted_by_apeda !== undefined
+          ? r.shl_allotted_by_apeda === null
+            ? null
+            : Number(r.shl_allotted_by_apeda)
+          : Number(r.allotted ?? r.total_allotted ?? r.light_count ?? 0);
+      const invoiceNo =
+        r.invoice_nos !== undefined && r.invoice_nos !== null && String(r.invoice_nos) !== ''
+          ? String(r.invoice_nos)
+          : r.invoice_no || r.bill_no || DASH;
+      return {
+        id: r.id ?? idx + 1,
+        district: r.district || r.district_name || DASH,
+        allotted,
+        bill_date: r.bill_date || r.invoice_date || '',
+        invoice_no: invoiceNo,
+        qty_billed: Number(r.total_qty_of_bills_raised ?? r.qty_billed ?? r.sets ?? r.lights ?? 0),
+        bill_amount: billAmount,
+        gross_60: gross60,
+        tds_2: tds2,
+        net_payable: netPayable,
+        status: r.payment_status || r.status || 'Pending',
+        paid_on: r.paid_on || r.payment_date || r.payment_transaction?.payment_date || '',
+      };
+    });
+  }, [dashboardPayload]);
 
   const apedaPaymentRows = useMemo<ApedaPaymentRow[]>(() => {
-    const rawList =
-      apedaPayload.payment_history ||
-      apedaPayload.payments ||
-      apedaPayload.apeda_payments ||
-      dashboardPayload.apeda_payments ||
-      [];
-    if (!Array.isArray(rawList)) return [];
-    return rawList.map((r: any, idx: number) => ({
-      id: r.id ?? idx + 1,
-      payment_date: r.payment_date || r.paid_on || r.date || '',
-      payment_reference: r.payment_reference || r.reference_no || r.utr_no || DASH,
-      districts: r.districts || r.district || DASH,
-      sets: Number(r.sets ?? r.qty ?? r.lights ?? 0),
-      amount_received: Number(r.amount_received ?? r.amount ?? 0),
-    }));
-  }, [apedaPayload, dashboardPayload]);
+    const rawList = firstNonEmptyArray(
+      dashboardPayload.paymentTransactions,
+      dashboardPayload.payment_transactions,
+      dashboardPayload.apeda_payments
+    );
+    return rawList.map((r: any, idx: number) => {
+      const bills = Array.isArray(r.bills) ? r.bills : [];
+      const derivedDistricts =
+        bills.length > 0
+          ? Array.from(new Set(bills.map((b: any) => String(b.district || '').trim()).filter(Boolean))).join(', ')
+          : '';
+      const derivedSets =
+        bills.length > 0
+          ? bills.reduce(
+              (acc: number, b: any) => acc + Number(b.total_qty_of_bills_raised ?? b.qty_billed ?? b.sets ?? b.lights ?? 0),
+              0
+            )
+          : 0;
+      return {
+        id: r.id ?? idx + 1,
+        payment_date: r.payment_date || r.paid_on || r.date || '',
+        payment_reference: r.payment_reference || r.reference_no || r.utr_no || r.remarks || DASH,
+        districts: r.districts || r.district || derivedDistricts || DASH,
+        sets: Number(r.sets ?? r.qty ?? r.lights ?? derivedSets ?? 0),
+        amount_received: Number(r.amount_received ?? r.payment_amount ?? r.amount ?? 0),
+      };
+    });
+  }, [dashboardPayload]);
 
   // ── APEDA Metrics ──
-  const totalBilled = getFieldNum(mergedApeda, ['apeda_billed', 'total_billed', 'bill_amount']);
-  const totalBilledSets = getFieldNum(mergedApeda, ['apeda_lights', 'billed_sets', 'billed_lights', 'qty_billed']);
-  const totalBilledInvoices = getFieldNum(mergedApeda, ['apeda_invoices', 'total_invoices']) || invoiceRows.length;
-  const gross60 = getFieldNum(mergedApeda, ['gross_60', 'supply_gross_60', 'gross_payment']);
-  const tds2 = getFieldNum(mergedApeda, ['tds_2', 'apeda_tds', 'tds_deduction']);
+  const totalBilled = getFieldNum(mergedApeda, ['apeda_billed', 'total_billed', 'billed', 'total_cost', 'bill_amount']);
+  const totalBilledSets = getFieldNum(mergedApeda, ['apeda_lights', 'billed_sets', 'billed_lights', 'qty_billed', 'qty', 'allotted']);
+  const totalBilledInvoices = getFieldNum(mergedApeda, ['apeda_invoices', 'total_invoices', 'bills']) || invoiceRows.length;
+  const gross60 = getFieldNum(mergedApeda, ['gross_60', 'supply_gross_60', 'gross_payment', 'expected_60']);
+  const tds2 = getFieldNum(mergedApeda, ['tds_2', 'apeda_tds', 'tds_deduction', 'tds']);
   const netPayable = getFieldNum(mergedApeda, ['apeda_net_payable', 'net_payable']) || Math.max(0, gross60 - tds2);
-  const actualReceived = getFieldNum(mergedApeda, ['apeda_received', 'actual_received', 'payment_received']);
-  const paymentTxCount = getFieldNum(mergedApeda, ['payment_transactions', 'transactions_count']) || apedaPaymentRows.length;
-  const shortPayment = getFieldNum(mergedApeda, ['apeda_short', 'short_payment']);
-  const paidInvoicesCount = getFieldNum(mergedApeda, ['paid_invoices_count']);
-  const paidSetsCount = getFieldNum(mergedApeda, ['paid_sets_count']);
-  const netPayablePaid = getFieldNum(mergedApeda, ['net_payable_paid_invoices']);
-  const pendingInvoicesCount = getFieldNum(mergedApeda, ['pending_invoices_count']);
-  const pendingSetsCount = getFieldNum(mergedApeda, ['pending_sets_count']);
-  const pendingInvoicesAmount = getFieldNum(mergedApeda, ['pending_invoices_amount']);
+  const actualReceived = getFieldNum(mergedApeda, ['apeda_received', 'actual_received', 'payment_received', 'received']);
+  const paymentTxCount = getFieldNum(mergedApeda, ['payment_transactions', 'transactions_count', 'payment_count']) || apedaPaymentRows.length;
+  const shortPayment = getFieldNum(mergedApeda, ['apeda_short', 'short_payment', 'shortage']);
+  const paidInvoicesCount = getFieldNum(mergedApeda, ['paid_invoices_count', 'paid_bills']);
+  const paidSetsCount = getFieldNum(mergedApeda, ['paid_sets_count', 'paid_qty']);
+  const netPayablePaid = getFieldNum(mergedApeda, ['net_payable_paid_invoices', 'paid_net']);
+  const pendingInvoicesCount = getFieldNum(mergedApeda, ['pending_invoices_count', 'pending_bills']);
+  const pendingSetsCount = getFieldNum(mergedApeda, ['pending_sets_count', 'pending_qty']);
+  const pendingInvoicesAmount = getFieldNum(mergedApeda, ['pending_invoices_amount', 'pending_expected']);
   const totalOutstanding =
-    getFieldNum(mergedApeda, ['total_outstanding_balance', 'outstanding_balance']) ||
+    getFieldNum(mergedApeda, ['total_outstanding_balance', 'outstanding_balance', 'balance']) ||
     Math.max(0, netPayable - actualReceived);
   const collectionPct = netPayable > 0 ? Math.min(100, (actualReceived / netPayable) * 100) : 0;
 
   // ── Vendor Payment Metrics & Rows ──
-  const vendorGrossPayable = getFieldNum(mergedVendor, ['vendor_gross_payable', 'vendor_billed', 'gross_payable']);
+  const vendorGrossPayable = getFieldNum(mergedVendor, ['vendor_gross_payable', 'vendor_billed', 'gross_payable', 'total']);
   const vendorTds = getFieldNum(mergedVendor, ['vendor_tds', 'tds_amount', 'tds']);
-  const vendorNetPayable = getFieldNum(mergedVendor, ['vendor_net_payable', 'net_payable']);
-  const vendorPaid = getFieldNum(mergedVendor, ['vendor_paid', 'paid_amount', 'total_vendor_paid']);
+  const vendorNetPayable = getFieldNum(mergedVendor, ['vendor_net_payable', 'net_payable', 'net']);
+  const vendorPaid = getFieldNum(mergedVendor, ['vendor_paid', 'paid_amount', 'total_vendor_paid', 'paid']);
   const vendorDue =
-    getFieldNum(mergedVendor, ['vendor_due', 'vendor_balance', 'due_amount']) ||
+    getFieldNum(mergedVendor, ['vendor_due', 'vendor_balance', 'due_amount', 'due']) ||
     Math.max(0, vendorNetPayable - vendorPaid);
 
   const vendorRows = useMemo<VendorPaymentRow[]>(() => {
-    const rawList =
-      vendorPayload.vendor_payments ||
-      vendorPayload.vendors ||
-      vendorPayload.vendorswise ||
-      dashboardPayload.vendor_payments ||
-      [];
-    if (!Array.isArray(rawList)) return [];
+    const rawList = firstNonEmptyArray(
+      dashboardPayload.vendorPayments,
+      dashboardPayload.vendor_payments
+    );
     return rawList.map((r: any, idx: number) => {
-      const net = Number(r.net_payable ?? r.vendor_net_payable ?? 0);
+      const gross = Number(r.gross_amount ?? r.gross_payable ?? r.total_amount ?? 0);
+      const tds = Number(r.tds ?? r.vendor_tds ?? r.tds_amount ?? 0);
+      const net = Number(r.net_payable ?? r.vendor_net_payable ?? r.amount_after_tds ?? Math.max(0, gross - tds));
       const paid = Number(r.paid_amount ?? r.vendor_paid ?? r.paid ?? 0);
-      const due = Number(r.due_amount ?? r.vendor_due ?? Math.max(0, net - paid));
+      const due = Number(r.due_amount ?? r.vendor_due ?? r.due ?? r.payment_due ?? Math.max(0, net - paid));
       return {
         id: r.id ?? r.inst_vendor ?? idx + 1,
         vendor_name: r.vendor_name || r.vendors?.name || r.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH),
-        district: r.district || DASH,
-        lights: Number(r.lights ?? r.light_count ?? r.site_count ?? r.qty ?? 0),
-        gross_amount: Number(r.gross_amount ?? r.gross_payable ?? 0),
-        tds: Number(r.tds ?? r.vendor_tds ?? 0),
+        district: r.district_group || r.district || DASH,
+        lights: Number(r.total_no_of_sets ?? r.lights ?? r.light_count ?? r.site_count ?? r.qty ?? 0),
+        gross_amount: gross,
+        tds,
         net_payable: net,
         paid_amount: paid,
         due_amount: due,
-        status: r.status || (due === 0 && paid > 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Pending'),
+        status: r.status || (due <= 0 && paid > 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Pending'),
       };
     });
-  }, [dashboardPayload, vendorPayload]);
+  }, [dashboardPayload]);
 
   const filteredInvoices = useMemo(() => {
     const q = invoiceSearch.trim().toLowerCase();
@@ -292,7 +326,7 @@ export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
     () => [
       { header: 'Sr.', accessor: ((_r: ApedaInvoiceRow, i?: number) => (i !== undefined ? i + 1 : '')) as any },
       { header: 'District', accessor: (r) => r.district || DASH },
-      { header: 'Allotted', accessor: (r) => num(r.allotted) },
+      { header: 'Allotted', accessor: (r) => (r.allotted === null || r.allotted === undefined ? DASH : num(r.allotted)) },
       { header: 'Bill Date', accessor: (r) => fmtDate(r.bill_date) },
       { header: 'Invoice No.', accessor: (r) => r.invoice_no || DASH },
       { header: 'Qty Billed', accessor: (r) => num(r.qty_billed) },
@@ -526,7 +560,9 @@ export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
                       <tr key={inv.id ?? idx}>
                         <td className="ax-table__td">{(invoicePagination.curPage - 1) * invoicePagination.pageSize + idx + 1}</td>
                         <td className="ax-table__td" style={{ fontWeight: 600 }}>{inv.district}</td>
-                        <td className="ax-table__td ax-table__td--num ax-num">{num(inv.allotted)}</td>
+                        <td className="ax-table__td ax-table__td--num ax-num">
+                          {inv.allotted === null || inv.allotted === undefined ? DASH : num(inv.allotted)}
+                        </td>
                         <td className="ax-table__td">{fmtDate(inv.bill_date)}</td>
                         <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{inv.invoice_no}</td>
                         <td className="ax-table__td ax-table__td--num ax-num">{num(inv.qty_billed)}</td>
@@ -714,6 +750,18 @@ export function ApedaBillingPage({ defaultTab }: { defaultTab?: BillingTab }) {
                         </td>
                       </tr>
                     ))
+                  )}
+                  {filteredVendors.length > 0 && (
+                    <tr style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 700 }}>
+                      <td className="ax-table__td" colSpan={3}>GRAND TOTAL</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{num(filteredVendors.reduce((a, r) => a + Number(r.lights || 0), 0))}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{inr(filteredVendors.reduce((a, r) => a + Number(r.gross_amount || 0), 0))}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{inr(filteredVendors.reduce((a, r) => a + Number(r.tds || 0), 0))}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num">{inr(filteredVendors.reduce((a, r) => a + Number(r.net_payable || 0), 0))}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#059669' }}>{inr(filteredVendors.reduce((a, r) => a + Number(r.paid_amount || 0), 0))}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ color: '#d97706' }}>{inr(filteredVendors.reduce((a, r) => a + Number(r.due_amount || 0), 0))}</td>
+                      <td className="ax-table__td" />
+                    </tr>
                   )}
                 </tbody>
               </table>

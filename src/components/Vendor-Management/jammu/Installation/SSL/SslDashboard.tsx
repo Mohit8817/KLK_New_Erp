@@ -255,14 +255,18 @@ const PAGE_CSS = `
   /* ----- Small phones (<=490px) ----- */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
-      grid-template-columns: 1fr !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
-    .solar-erp-page .ax-col--3 { grid-column: span 12; }
+    .solar-erp-page .ax-col--3 { grid-column: span 6; }
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 11px;
       height: 28px;
       padding: 0 6px !important;
     }
+  }
+  @media (max-width: 350px) {
+    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
+    .solar-erp-page .ax-col--3 { grid-column: span 12; }
   }
 `;
 

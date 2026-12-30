@@ -26,6 +26,7 @@
 
 /* ── Unified Portal Mobile & Tablet Responsive Engine ── */
 @import './portal-responsive.css';
+@import './vportal-dashboards.css';
 
 /*
  * Tailwind v4 @theme bridge — exposes --ax-* role/scale tokens as Tailwind

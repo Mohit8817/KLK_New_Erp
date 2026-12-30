@@ -37,45 +37,45 @@ const useChartHeight = (desktop: number, mobile: number) => {
   return h;
 };
 
-/* ───────── Responsive page CSS (Exact Assam SWP Dashboard reference) ───────── */
+/* ───────── Responsive page CSS (Matched across ERP Mobile Dashboards) ───────── */
 const PAGE_CSS = `
-  .solar-erp-page {
+  .vp-portal-dash {
     --asw-primary: #2563eb;
     --asw-primary-rgb: 37, 99, 235;
   }
-  .solar-erp-page .ax-page-head { margin-block-end: 10px; }
-  .solar-erp-page .ax-page-head .ax-breadcrumb { margin-block-end: 4px; }
-  .solar-erp-page .ax-dash-grid { margin-top: 0; }
-  .solar-erp-page .ax-card { min-width: 0; }
-  .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
-  .solar-erp-page .ula-pagination-left {
+  .vp-portal-dash .ax-page-head { margin-block-end: 10px; }
+  .vp-portal-dash .ax-page-head .ax-breadcrumb { margin-block-end: 4px; }
+  .vp-portal-dash .ax-dash-grid { margin-top: 0; }
+  .vp-portal-dash .ax-card { min-width: 0; }
+  .vp-portal-dash .ax-card__footer { width: 100%; box-sizing: border-box; }
+  .vp-portal-dash .ula-pagination-left {
     width: 100%; display: flex; justify-content: flex-start; align-items: center; margin: 0; overflow-x: auto;
   }
-  .solar-erp-page .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
+  .vp-portal-dash .ula-pagination-left > * { margin-left: 0 !important; margin-right: 0 !important; }
 
-  .solar-erp-page .ax-card__header {
+  .vp-portal-dash .ax-card__header {
     display: flex;
     flex-wrap: nowrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
   }
-  .solar-erp-page .ax-card__titles {
+  .vp-portal-dash .ax-card__titles {
     flex: 1 1 220px;
     min-width: 220px;
     max-width: 100%;
   }
-  .solar-erp-page .ax-card__title,
-  .solar-erp-page .ax-card__eyebrow,
-  .solar-erp-page .ax-card__subtitle {
+  .vp-portal-dash .ax-card__title,
+  .vp-portal-dash .ax-card__eyebrow,
+  .vp-portal-dash .ax-card__subtitle {
     max-width: none;
     word-break: normal;
     overflow-wrap: normal;
     hyphens: none;
   }
-  .solar-erp-page .ax-card__subtitle { line-height: 1.45; }
+  .vp-portal-dash .ax-card__subtitle { line-height: 1.45; }
 
-  .solar-erp-page .ax-card__actions {
+  .vp-portal-dash .ax-card__actions {
     flex: 0 1 auto;
     min-width: 0;
     margin-left: auto;
@@ -85,44 +85,69 @@ const PAGE_CSS = `
     flex-wrap: nowrap;
     gap: 8px;
   }
-  .solar-erp-page .ax-card__actions .ax-cluster {
+  .vp-portal-dash .ax-card__actions .ax-cluster {
     flex-wrap: nowrap !important;
     min-width: 0;
     justify-content: flex-end;
   }
 
-  .solar-erp-page .ax-card__actions .ax-search,
-  .solar-erp-page .ax-card__actions [class*="search"] {
+  .vp-portal-dash .ax-card__actions .ax-search,
+  .vp-portal-dash .ax-card__actions [class*="search"] {
     flex: 1 1 140px;
     min-width: 90px;
     max-width: 260px;
   }
-  .solar-erp-page .ax-card__actions input { min-width: 0; width: 100%; }
+  .vp-portal-dash .ax-card__actions input { min-width: 0; width: 100%; }
 
-  .solar-erp-page .ax-card__actions .ax-export-toolbar,
-  .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
+  .vp-portal-dash .ax-card__actions .ax-export-toolbar,
+  .vp-portal-dash .ax-card__actions [class*="export-toolbar"] {
     flex: 0 1 auto;
     min-width: 0;
     flex-wrap: nowrap;
     gap: 4px;
   }
-  .solar-erp-page .ax-export-toolbar__button {
+  .vp-portal-dash .ax-export-toolbar__button {
     padding-inline: 8px !important;
     min-width: 0;
   }
 
-  .solar-erp-page .ax-table-wrap,
-  .solar-erp-page .ax-table-wrapper {
+  .vp-portal-dash .ax-table-wrap,
+  .vp-portal-dash .ax-table-wrapper {
     width: 100%;
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .solar-erp-page .ax-table { min-width: 720px; }
-  .solar-erp-page .ax-welcome__lede { max-width: 820px; }
+  .vp-portal-dash .ax-table { min-width: 680px; }
+  .vp-portal-dash .ax-welcome__lede { max-width: 820px; }
 
-  .solar-erp-page .asw-filter-item { display: flex; align-items: center; gap: 6px; }
-  .solar-erp-page .asw-filter-item select { width: 165px; }
+  .vp-portal-dash .asw-filter-item { display: flex; align-items: center; gap: 6px; }
+  .vp-portal-dash .asw-filter-item select { width: 165px; }
+
+  .vp-portal-dash .vp-quick-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--ax-radius-md);
+    border: 1px solid var(--ax-border);
+    background: var(--ax-surface-subtle);
+  }
+  .vp-portal-dash .vp-quick-action-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .vp-portal-dash .vp-quick-action-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
 
   .asw-interactive-kpi {
     cursor: pointer;
@@ -135,88 +160,225 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 1100px) {
-    .solar-erp-page .ax-col--8,
-    .solar-erp-page .ax-col--6,
-    .solar-erp-page .ax-col--4 { grid-column: span 12; }
-    .solar-erp-page .ax-col--3 { grid-column: span 6; }
-    .solar-erp-page .ax-export-toolbar__button {
+    .vp-portal-dash .ax-col--8,
+    .vp-portal-dash .ax-col--6,
+    .vp-portal-dash .ax-col--4 { grid-column: span 12; }
+    .vp-portal-dash .ax-col--3 { grid-column: span 6; }
+    .vp-portal-dash .ax-export-toolbar__button {
       font-size: 0; gap: 0; padding: 0 8px !important; justify-content: center;
     }
-    .solar-erp-page .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
-    .solar-erp-page .ax-card__actions .ax-search,
-    .solar-erp-page .ax-card__actions [class*="search"] { max-width: 200px; }
+    .vp-portal-dash .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .vp-portal-dash .ax-card__actions .ax-search,
+    .vp-portal-dash .ax-card__actions [class*="search"] { max-width: 200px; }
   }
 
   @media (max-width: 760px) {
-    .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
-    .solar-erp-page .ax-page-head__row,
-    .solar-erp-page .ax-page-head__main { flex-direction: column; align-items: flex-start !important; gap: 10px; max-width: 100%; }
-    .solar-erp-page .ax-page-head__actions,
-    .solar-erp-page .vp-head-actions { display: none !important; }
-    .solar-erp-page .vp-filter-top { flex-direction: column; align-items: stretch !important; gap: 10px !important; }
-    .solar-erp-page .vp-filter-controls { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; width: 100%; }
-    .solar-erp-page .vp-filter-badge-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .solar-erp-page .asw-filter-item { width: 100%; flex-direction: column; align-items: stretch !important; gap: 4px !important; }
-    .solar-erp-page .asw-filter-item select { width: 100% !important; max-width: 100% !important; min-width: 0; }
-    .solar-erp-page .vp-filter-summary { width: 100%; justify-content: flex-start; }
-    .solar-erp-page .ax-quick-filter-strip { flex-wrap: wrap !important; gap: 6px !important; }
-    .solar-erp-page .ax-welcome__stats {
+    .vp-portal-dash {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      box-sizing: border-box;
+      padding: 10px 12px 18px !important;
+    }
+    .vp-portal-dash .ax-page-head { margin-block-end: 8px !important; }
+    .vp-portal-dash .ax-page-head__row,
+    .vp-portal-dash .ax-page-head__main {
+      flex-direction: column;
+      align-items: flex-start !important;
+      gap: 6px !important;
+      max-width: 100%;
+    }
+    .vp-portal-dash .ax-page-head__title { font-size: 1.2rem !important; line-height: 1.22 !important; }
+    .vp-portal-dash .ax-page-head__subtitle span { font-size: 12px !important; line-height: 1.35 !important; }
+    .vp-portal-dash .ax-page-head__actions,
+    .vp-portal-dash .vp-head-actions { display: none !important; }
+
+    .vp-portal-dash .ax-dash-grid { gap: 12px !important; }
+    .vp-portal-dash .ax-card { border-radius: var(--ax-radius-lg, 12px) !important; }
+
+    /* Filter Card: Pill row on top, 2-column State + Project grid, sleek touch-scroll pills */
+    .vp-portal-dash .vp-filter-card { padding: 12px !important; }
+    .vp-portal-dash .vp-filter-top {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+    }
+    .vp-portal-dash .vp-filter-controls {
       display: grid !important;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 8px !important;
       width: 100% !important;
     }
-    .solar-erp-page .ax-welcome__stat {
+    .vp-portal-dash .vp-filter-badge-row {
+      grid-column: 1 / -1 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .vp-portal-dash .asw-filter-item {
+      flex: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      justify-content: flex-start !important;
+      gap: 4px !important;
+    }
+    .vp-portal-dash .asw-filter-item label {
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      color: var(--ax-text-muted, #64748b) !important;
+    }
+    .vp-portal-dash .asw-filter-item select {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      height: 34px !important;
+      min-height: 34px !important;
+      font-size: 12.5px !important;
+    }
+    .vp-portal-dash .vp-filter-summary {
+      width: 100% !important;
+      justify-content: flex-start !important;
+      padding-top: 2px;
+    }
+    .vp-portal-dash .ax-quick-filter-strip {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+      gap: 6px !important;
+      margin-top: 8px !important;
+      padding-top: 8px !important;
+      padding-bottom: 4px !important;
+    }
+    .vp-portal-dash .ax-quick-filter-strip::-webkit-scrollbar { display: none !important; }
+    .vp-portal-dash .ax-quick-filter-strip > * { flex: 0 0 auto !important; white-space: nowrap !important; }
+
+    /* Executive Welcome Banner: Compact single padding + 2x2 stat tiles */
+    .vp-portal-dash .ax-welcome { padding: 0 !important; }
+    .vp-portal-dash .ax-welcome__body {
+      padding: 14px !important;
+      gap: 12px !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+    }
+    .vp-portal-dash .ax-welcome__text { flex: 0 0 auto !important; gap: 5px !important; }
+    .vp-portal-dash .ax-welcome__eyebrow { font-size: 10.5px !important; margin: 0 !important; }
+    .vp-portal-dash .ax-welcome .ax-card__title { font-size: 1.25rem !important; line-height: 1.22 !important; margin: 0 !important; }
+    .vp-portal-dash .ax-welcome__lede { font-size: 12px !important; line-height: 1.45 !important; margin: 0 !important; }
+    .vp-portal-dash .ax-welcome__stats {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      width: 100% !important;
+      margin: 0 !important;
+    }
+    .vp-portal-dash .ax-welcome__stat {
       background: var(--ax-surface-subtle, #f8fafc) !important;
       border: 1px solid var(--ax-border-subtle, #e2e8f0) !important;
       border-radius: 10px !important;
       padding: 10px 12px !important;
       min-width: 0 !important;
+      gap: 2px !important;
     }
-    .solar-erp-page .ax-welcome__actions {
-      display: grid !important;
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    .vp-portal-dash .ax-welcome__stat dt {
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      color: var(--ax-text-muted) !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .vp-portal-dash .ax-welcome__stat dd {
+      font-size: 1.22rem !important;
+      line-height: 1.15 !important;
+      margin: 2px 0 0 !important;
+    }
+    .vp-portal-dash .ax-welcome__stat small { font-size: 10.5px !important; line-height: 1.3 !important; }
+
+    /* KPI Cards: 2x4 Grid with tight balanced typography */
+    .vp-portal-dash .ax-col--3 { grid-column: span 6 !important; }
+    .vp-portal-dash .vp-kpi-body { padding: 11px 12px !important; gap: 6px !important; }
+    .vp-portal-dash .vp-kpi-icon { width: 24px !important; height: 24px !important; }
+    .vp-portal-dash .vp-kpi-label { font-size: 11px !important; }
+    .vp-portal-dash .vp-kpi-val { font-size: 1.18rem !important; line-height: 1.15 !important; }
+    .vp-portal-dash .vp-kpi-val small { font-size: 10px !important; }
+    .vp-portal-dash .vp-kpi-sub { font-size: 10.5px !important; line-height: 1.3 !important; }
+    .vp-portal-dash .vp-kpi-spark { width: 46px !important; height: 22px !important; }
+
+    /* Section Cards, Charts, Matrix Toolbar & Quick Actions */
+    .vp-portal-dash .ax-grid--2 { grid-template-columns: 1fr !important; }
+    .vp-portal-dash .ax-card__header {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 8px;
+      padding: 12px 14px 8px !important;
+    }
+    .vp-portal-dash .ax-card__body { padding: 0 14px 14px !important; }
+    .vp-portal-dash .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
+    .vp-portal-dash .ax-card__title { font-size: var(--ax-text-md); line-height: var(--ax-leading-md); }
+    .vp-portal-dash .ax-card__actions {
+      flex: 0 0 auto !important;
+      width: 100%;
+      margin-left: 0;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+    .vp-portal-dash .ax-card__actions .ax-cluster {
+      flex-wrap: wrap !important;
+      width: 100%;
+      justify-content: flex-start !important;
       gap: 8px !important;
+    }
+    .vp-portal-dash .ax-card__actions .ax-search,
+    .vp-portal-dash .ax-card__actions [class*="search"] {
+      flex: 1 1 100% !important;
       width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
     }
-    .solar-erp-page .ax-welcome__actions > .ax-btn {
-      width: 100% !important;
-      justify-content: center !important;
+    .vp-portal-dash .ax-card__actions .ax-export-toolbar,
+    .vp-portal-dash .ax-card__actions [class*="export-toolbar"] {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      justify-content: flex-start !important;
+      margin-left: 0 !important;
+      gap: 6px;
     }
-    .solar-erp-page .ax-col--3 { grid-column: span 6 !important; }
-    .solar-erp-page .ax-grid--2 { grid-template-columns: 1fr !important; }
-    .solar-erp-page .asw-filter-item { width: 100%; justify-content: space-between; }
-    .solar-erp-page .asw-filter-item select { flex: 1; width: auto; max-width: 100%; }
-    .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
-    .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
-    .solar-erp-page .ax-card__title {
-      font-family: var(--ax-font-display); font-size: var(--ax-text-md); line-height: var(--ax-leading-md);
+    .vp-portal-dash .ax-export-toolbar__button {
+      font-size: 11.5px;
+      gap: 4px;
+      height: 30px;
+      min-height: 30px !important;
+      padding: 0 8px !important;
     }
-    .solar-erp-page .ax-card__actions {
-      flex: 0 0 auto !important; width: 100%; margin-left: 0; flex-wrap: wrap; justify-content: flex-start;
+    .vp-portal-dash .ax-table th,
+    .vp-portal-dash .ax-table td {
+      font-size: 12px !important;
+      padding: 8px 10px !important;
     }
-    .solar-erp-page .ax-card__actions .ax-cluster {
-      flex-wrap: wrap !important; width: 100%; justify-content: flex-start; gap: 8px;
-    }
-    .solar-erp-page .ax-card__actions .ax-search,
-    .solar-erp-page .ax-card__actions [class*="search"] {
-      flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0;
-    }
-    .solar-erp-page .ax-card__actions .ax-export-toolbar,
-    .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
-      flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px;
-    }
-    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+    .vp-portal-dash .vp-quick-action-row { padding: 9px 10px; gap: 8px; }
+    .vp-portal-dash .vp-quick-action-btns .ax-btn { padding: 4px 8px !important; font-size: 11px !important; }
+    .vp-portal-dash .vp-proj-badges { min-width: 190px; white-space: normal; gap: 4px !important; }
+    .vp-portal-dash .vp-proj-badges .ax-badge { padding: 2px 6px !important; font-size: 10.5px !important; }
   }
 
   @media (max-width: 490px) {
-    .solar-erp-page .ax-export-toolbar__button { font-size: 11px; height: 28px; padding: 0 6px !important; }
-    .solar-erp-page .ax-export-toolbar { gap: 4px; }
+    .vp-portal-dash .ax-export-toolbar__button { font-size: 11px; height: 28px; min-height: 28px !important; padding: 0 6px !important; }
+    .vp-portal-dash .ax-export-toolbar { gap: 4px; }
+    .vp-portal-dash .vp-kpi-spark { display: none; }
   }
 
   @media (max-width: 350px) {
-    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
-    .solar-erp-page .ax-col--3 { grid-column: span 12 !important; }
+    .vp-portal-dash .ax-welcome__stats { grid-template-columns: 1fr !important; }
+    .vp-portal-dash .ax-col--3 { grid-column: span 12 !important; }
+    .vp-portal-dash .vp-filter-controls { grid-template-columns: 1fr !important; }
   }
 `;
 
@@ -271,13 +433,13 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
       style={{ borderRadius: 'var(--ax-radius-lg, 12px)', background: 'var(--ax-bg-surface, #ffffff)', border: '1px solid var(--ax-border, #e2e8f0)' }}
     >
-      <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <div className="vp-kpi-body" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <span style={{ width: 28, height: 28, borderRadius: 'var(--ax-radius-md, 8px)', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <span className="vp-kpi-icon" style={{ width: 28, height: 28, borderRadius: 'var(--ax-radius-md, 8px)', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <span style={{ width: 16, height: 16, display: 'inline-flex' }}>{icon}</span>
             </span>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ax-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+            <span className="vp-kpi-label" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ax-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
           </div>
           {badge && (
             <span className="ax-kpi__delta ax-kpi__delta--up" style={{ fontSize: '11px', padding: '1px 6px', flexShrink: 0 }}>{badge}</span>
@@ -285,13 +447,13 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
+            <div className="vp-kpi-val" style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
               {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+            <div className="vp-kpi-sub" style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
           </div>
           {hasSpark && (
-            <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
+            <div className="vp-kpi-spark" style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
               <Suspense fallback={<div style={{ width: 68, height: 26 }} />}>
                 <ApexChart
                   key={`${label}-${spark!.join(',')}-${sparkType}`}
@@ -377,8 +539,8 @@ export function VPortalDashboard() {
   const [selectedProject, setSelectedProject] = useState<string>('All');
   const [tableQuery, setTableQuery] = useState<string>('');
 
-  const chartH = useChartHeight(320, 260);
-  const donutH = useChartHeight(230, 210);
+  const chartH = useChartHeight(320, 240);
+  const donutH = useChartHeight(230, 200);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -592,7 +754,7 @@ export function VPortalDashboard() {
   ];
 
   return (
-    <div className="solar-erp-page">
+    <div className="solar-erp-page vp-portal-dash">
       <style>{PAGE_CSS}</style>
 
       {/* 1. Page Header */}
@@ -635,7 +797,7 @@ export function VPortalDashboard() {
 
         {/* 2. Operations Filter Bar */}
         <section
-          className="ax-card ax-card--flat ax-col--12"
+          className="ax-card ax-card--flat ax-col--12 vp-filter-card"
           role="region"
           aria-label="Vendor Portal Dashboard Filters"
           style={{ padding: '12px 14px', borderRadius: 'var(--ax-radius-lg, 12px)', border: '1px solid var(--ax-border-subtle, #f1f5f9)', background: 'var(--ax-bg-surface, #ffffff)' }}
@@ -702,7 +864,7 @@ export function VPortalDashboard() {
           </div>
 
           {/* Quick Filter Project Pills */}
-          <div className="ax-quick-filter-strip" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--ax-border, #e2e8f0)' }}>
+          <div className="ax-quick-filter-strip" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', width: '100%', marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--ax-border, #e2e8f0)', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Filter:</span>
             {['All', ...projectOptions].map((key) => {
               const isActive = selectedProject === key;
@@ -1014,7 +1176,7 @@ export function VPortalDashboard() {
                       {num(row.projectCount)}
                     </td>
                     <td className="ax-table__td">
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      <div className="vp-proj-badges" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                         {row.projects.length > 0 ? row.projects.map((proj) => {
                           const route = STATE_ROUTE_MAP[`${row.state}:${proj}`];
                           return route ? (
@@ -1152,28 +1314,11 @@ export function VPortalDashboard() {
               ].map((group) => (
                 <div
                   key={group.title}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    padding: '10px 12px',
-                    borderRadius: 'var(--ax-radius-md)',
-                    border: '1px solid var(--ax-border)',
-                    background: 'var(--ax-surface-subtle)',
-                    flexWrap: 'wrap',
-                  }}
+                  className="vp-quick-action-row"
                 >
                   <Link
                     to={group.mainTo}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      textDecoration: 'none',
-                      minWidth: 0,
-                      flex: '1 1 140px',
-                    }}
+                    className="vp-quick-action-main"
                   >
                     <span
                       style={{
@@ -1202,7 +1347,7 @@ export function VPortalDashboard() {
                     </span>
                   </Link>
 
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  <div className="vp-quick-action-btns">
                     <Link
                       to={group.addTo}
                       className="ax-btn ax-btn--primary ax-btn--xs"

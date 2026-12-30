@@ -247,14 +247,23 @@ const PAGE_CSS = `
   /* ───── Small phones (<=490px) ───── */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
-      grid-template-columns: 1fr !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
-    .solar-erp-page .ax-col--3 { grid-column: span 12; }
+    .solar-erp-page .ax-col--3 { grid-column: span 6; }
+    .solar-erp-page .shl-kpi-spark { display: none !important; }
+    .solar-erp-page .shl-kpi-val { font-size: 1.15rem !important; }
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 11px;
       height: 28px;
       padding: 0 6px !important;
     }
+  }
+
+  @media (max-width: 350px) {
+    .solar-erp-page .ax-welcome__stats {
+      grid-template-columns: 1fr !important;
+    }
+    .solar-erp-page .ax-col--3 { grid-column: span 12; }
   }
 `;
 
@@ -331,13 +340,13 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
+            <div className="shl-kpi-val" style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
               {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
           </div>
           {hasSpark && (
-            <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
+            <div className="shl-kpi-spark" style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
               <Suspense fallback={<div style={{ width: 68, height: 26 }} />}>
                 <ApexChart
                   key={`${label}-${spark!.join(',')}-${sparkType}`}
@@ -786,20 +795,20 @@ export function ArunachalShlDashboard() {
           { label: 'Dashboard' },
         ]}
         actions={
-          <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
+          <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', flexWrap: 'nowrap', alignItems: 'center', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', maxWidth: '100%', paddingBottom: 2 }}>
+            <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)', flexShrink: 0, whiteSpace: 'nowrap' }}>
               <span className="ax-badge__dot" /> State: Arunachal Pradesh
             </span>
-            <Link to="/vendor-management/arunachal/shl/status-view?status=complete" className="ax-btn ax-btn--secondary ax-btn--sm">
+            <Link to="/vendor-management/arunachal/shl/status-view?status=complete" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
               Status Register
             </Link>
-            <Link to="/vendor-management/arunachal/shl/assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm">
+            <Link to="/vendor-management/arunachal/shl/assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
               Assign Home Lights
             </Link>
-            <Link to="/vendor-management/arunachal/shl/view-assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm">
+            <Link to="/vendor-management/arunachal/shl/view-assign-installation" className="ax-btn ax-btn--secondary ax-btn--sm" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
               View Assign Home Lights
             </Link>
-            <Link to="/vendor-management/arunachal/shl/verify-installation" className="ax-btn ax-btn--primary ax-btn--sm">
+            <Link to="/vendor-management/arunachal/shl/verify-installation" className="ax-btn ax-btn--primary ax-btn--sm" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
               <span className="ax-btn__label">Verify Home Lights</span>
             </Link>
           </div>
@@ -904,8 +913,8 @@ export function ArunachalShlDashboard() {
           </div>
 
           {/* Quick Filter Status Tabs */}
-          <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)' }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Filter:</span>
+          <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'nowrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', flexShrink: 0, whiteSpace: 'nowrap' }}>Quick Filter:</span>
             {[
               { key: 'All', label: 'All Operations' },
               { key: 'Complete', label: 'Installed' },
@@ -923,11 +932,14 @@ export function ArunachalShlDashboard() {
                   onClick={() => setSelectedStatus(p.key)}
                   className={`ax-btn ax-btn--xs ${isActive ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
                   style={{
-                    height: 24,
-                    fontSize: '11px',
-                    padding: '0 8px',
-                    borderRadius: 12,
+                    height: 28,
+                    fontSize: '11.5px',
+                    padding: '0 11px',
+                    borderRadius: 9999,
                     fontWeight: isActive ? 700 : 500,
+                    flexShrink: 0,
+                    width: 'auto',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {p.label}

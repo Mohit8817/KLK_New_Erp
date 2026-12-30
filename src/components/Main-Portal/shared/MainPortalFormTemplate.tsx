@@ -190,6 +190,7 @@ export function MainPortalFormTemplate({ config }: { config: MainPortalModuleCon
           const record =
             initData.record ||
             initData.item ||
+            initData.survey ||
             initData.srt70mw ||
             initData.kashmir ||
             initData.jammu ||

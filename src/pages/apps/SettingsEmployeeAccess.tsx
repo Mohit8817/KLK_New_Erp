@@ -69,6 +69,7 @@ const FALLBACK_STATES: StateMeta[] = [
   { state_code: 'MH', state: 'maharashtra' },
   { state_code: 'JH', state: 'jharkhand' },
   { state_code: 'HR', state: 'haryana' },
+  { state_code: 'DL', state: 'delhi' },
 ];
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];

@@ -1265,6 +1265,7 @@ vendor:
                 ) : (
                   <button
                     type="button"
+                    className="ax-btn ax-btn--primary"
                     onClick={() => {
                       const site = selectedSiteForDetails;
                       setSelectedSiteForDetails(null);
@@ -1273,17 +1274,18 @@ vendor:
                       setActionRemarks(site.remarks || '');
                     }}
                     style={{
-                      padding: '6px 14px',
-                      borderRadius: 6,
+                      padding: '8px 18px',
+                      borderRadius: 10,
                       background: '#2563eb',
                       color: '#ffffff',
-                      border: 'none',
+                      border: '1px solid #2563eb',
                       fontSize: 13,
                       fontWeight: 700,
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 6,
+                      boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
                     }}
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -1297,9 +1299,18 @@ vendor:
             </div>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setSelectedSiteForDetails(null)}
-              style={{ padding: '6px 16px', fontSize: 13 }}
+              style={{
+                padding: '8px 18px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 10,
+                background: '#ffffff',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+                cursor: 'pointer',
+              }}
             >
               Close
             </button>
@@ -1555,7 +1566,7 @@ vendor:
         title="Verify Structure Installation"
         subtitle={
           selectedSiteForAction
-            ? `Site: ${selectedSiteForAction.unique_id} • Beneficiary: ${selectedSiteForAction.beneficiary_name} • District: ${selectedSiteForAction.district}`
+            ? `Beneficiary: ${selectedSiteForAction.beneficiary_name} • District: ${selectedSiteForAction.district} • Site ID: #${selectedSiteForAction.unique_id}`
             : ''
         }
         maxWidth={520}
@@ -1563,30 +1574,56 @@ vendor:
           <>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setSelectedSiteForAction(null)}
               disabled={submittingAction}
-              style={{ padding: '6px 14px', fontSize: 13 }}
+              style={{
+                padding: '8px 18px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 10,
+                background: '#ffffff',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+                cursor: submittingAction ? 'not-allowed' : 'pointer',
+              }}
             >
               Cancel
             </button>
             <button
               type="button"
-              className="ax-button ax-button--primary"
+              className="ax-btn ax-btn--primary"
               onClick={handleActionSubmit}
               disabled={submittingAction}
               style={{
-                padding: '6px 18px',
+                padding: '8px 20px',
                 fontSize: 13,
+                fontWeight: 700,
+                borderRadius: 10,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
                 background: actionStatus === '1' ? '#10b981' : actionStatus === '2' ? '#ef4444' : '#2563eb',
-                borderColor: actionStatus === '1' ? '#10b981' : actionStatus === '2' ? '#ef4444' : '#2563eb',
+                border: `1px solid ${actionStatus === '1' ? '#10b981' : actionStatus === '2' ? '#ef4444' : '#2563eb'}`,
+                color: '#ffffff',
+                cursor: submittingAction ? 'not-allowed' : 'pointer',
+                opacity: submittingAction ? 0.75 : 1,
+                boxShadow:
+                  actionStatus === '1'
+                    ? '0 2px 6px rgba(16, 185, 129, 0.25)'
+                    : actionStatus === '2'
+                    ? '0 2px 6px rgba(239, 68, 68, 0.25)'
+                    : '0 2px 6px rgba(37, 99, 235, 0.25)',
               }}
             >
               {submittingAction && <span className="ax-spinner" style={{ width: 12, height: 12 }} />}
-              {actionStatus === '1' ? 'Approve Structure' : actionStatus === '2' ? 'Reject Structure' : 'Submit Status'}
+              {submittingAction
+                ? 'Saving...'
+                : actionStatus === '1'
+                ? 'Approve Structure'
+                : actionStatus === '2'
+                ? 'Reject Structure'
+                : 'Submit Status'}
             </button>
           </>
         }
@@ -1601,7 +1638,16 @@ vendor:
               onChange={(e) => setActionStatus(e.target.value)}
               required
               className="ax-select"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '8px 12px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                fontSize: 13,
+                background: '#ffffff',
+                color: '#0f172a',
+              }}
             >
               <option value="">-- Select Status --</option>
               <option value="1">Approve Structure</option>
@@ -1620,7 +1666,16 @@ vendor:
               onChange={(e) => setActionRemarks(e.target.value)}
               placeholder="Enter audit remarks, civil observations, or rejection reason..."
               className="ax-textarea"
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '8px 12px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                fontSize: 13,
+                background: '#ffffff',
+                color: '#0f172a',
+              }}
             />
           </div>
         </form>
@@ -1646,9 +1701,18 @@ vendor:
             )}
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setLightboxData(null)}
-              style={{ padding: '6px 16px', fontSize: 13 }}
+              style={{
+                padding: '8px 18px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 10,
+                background: '#ffffff',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+                cursor: 'pointer',
+              }}
             >
               Close
             </button>

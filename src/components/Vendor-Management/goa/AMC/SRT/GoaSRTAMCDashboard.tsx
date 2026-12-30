@@ -234,14 +234,18 @@ const PAGE_CSS = `
   /* ───── Small phones (<=490px) ───── */
   @media (max-width: 490px) {
     .solar-erp-page .ax-welcome__stats {
-      grid-template-columns: 1fr !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
-    .solar-erp-page .ax-col--3 { grid-column: span 12; }
+    .solar-erp-page .ax-col--3 { grid-column: span 6; }
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 11px;
       height: 28px;
       padding: 0 6px !important;
     }
+  }
+  @media (max-width: 350px) {
+    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
+    .solar-erp-page .ax-col--3 { grid-column: span 12; }
   }
 `;
 
@@ -793,7 +797,7 @@ export function GoaSRTAMCDashboard() {
           </div>
 
           {/* Quick Filter Status Tabs */}
-          <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)' }}>
+          <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'nowrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Filter:</span>
             {[
               { key: 'All', label: 'All Operations' },
