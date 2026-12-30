@@ -370,6 +370,16 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
+const normalizeYmd = (raw?: string | null): string => {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  const d = new Date(s);
+  return !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+};
+
 /* ── In-Row Media File Thumbnail Component (small 44x44 box preview) ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (file: string) => void }) {
   const [broken, setBroken] = useState(false);
@@ -467,6 +477,19 @@ const footerStyle = {
 const centerCell = { textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' } as const;
 
 /* ───────── Bihar ULA Payment Item Interface ───────── */
+export interface BiharULAPaymentTransaction {
+  id?: number | string;
+  claim_id?: number | string;
+  vendor_name: string;
+  beneficiary_name: string;
+  district: string;
+  amount: number;
+  balance: number;
+  date: string;
+  pay_remarks: string;
+  status: number;
+}
+
 export interface BiharULAPaymentItem {
   id: number;
   date?: string;
@@ -500,6 +523,7 @@ export interface BiharULAPaymentItem {
   payment_remarks?: string;
   status?: string;
   pay_status?: number | string;
+  transactions: BiharULAPaymentTransaction[];
 }
 
 export function BiharULAInstallationViewPayment() {
@@ -521,9 +545,11 @@ export function BiharULAInstallationViewPayment() {
     payStatus: string;
   }>({ fromDate: '', toDate: '', vendor: '', payStatus: 'All' });
 
-  // Search & Lightbox
+  // Search, Tab & Lightbox
+  const [activeTab, setActiveTab] = useState<'payments' | 'transactions'>('payments');
   const [searchQuery, setSearchQuery] = useState('');
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [historyRow, setHistoryRow] = useState<BiharULAPaymentItem | null>(null);
 
   // Disburse Modal State
   const [disbursePayment, setDisbursePayment] = useState<BiharULAPaymentItem | null>(null);
@@ -588,29 +614,6 @@ export function BiharULAInstallationViewPayment() {
       const mapped: BiharULAPaymentItem[] = rawList.map((item: any, idx: number) => {
         const total = Number(item.amount ?? item.claim_amount ?? 0);
 
-        // ── Payments done against this claim (allpayment) ──
-        const itemPayments: any[] = (
-          Array.isArray(item.allpayment)
-            ? item.allpayment
-            : topAllPayments.filter((p: any) => String(p.claim_id) === String(item.id))
-        )
-          .slice()
-          .sort((a: any, b: any) =>
-            String(a.date || a.created_at || '').localeCompare(String(b.date || b.created_at || ''))
-          );
-        const lastPay = itemPayments[itemPayments.length - 1];
-        const paidFromList = itemPayments.reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
-        const allRemarks = itemPayments
-          .map((p: any) => String(p.pay_remarks || '').trim())
-          .filter(Boolean)
-          .join(' | ');
-
-        const paid = paidFromList || Number(item.pay_amount ?? item.payment_amount ?? 0);
-        const bal = Math.max(0, total - paid);
-
-        // Status is derived from actual paid amount vs claim amount: 0 = Pending, 1 = Paid, 2 = Partially
-        const pStatus = total > 0 && paid >= total ? 1 : paid > 0 ? 2 : 0;
-
         // ── Sites / beneficiaries ──
         const siteList: any[] = Array.isArray(item.sites) ? item.sites : [];
         const benNames = siteList
@@ -638,6 +641,73 @@ export function BiharULAInstallationViewPayment() {
           (typeof item.vendor === 'string' ? item.vendor : '') ||
           '';
         const vendorId = vendorObj?.id ?? item.vendor_id ?? '';
+        const displayBen = benNames || item.beneficiary_name || item.site_name || item.farmer_name || item.farmer || '-';
+        const displayDist = firstSite.district || item.district || '-';
+
+        // ── Payments done against this claim (allpayment / all_payment / transactions) ──
+        const rawItemTxns: any[] = Array.isArray(item.allpayment)
+          ? item.allpayment
+          : Array.isArray(item.all_payment)
+          ? item.all_payment
+          : Array.isArray(item.transactions)
+          ? item.transactions
+          : Array.isArray(item.payment_history)
+          ? item.payment_history
+          : topAllPayments.filter((p: any) => String(p.claim_id) === String(item.id));
+
+        const itemPayments: any[] = rawItemTxns
+          .slice()
+          .sort((a: any, b: any) =>
+            String(a.date || a.pay_date || a.payment_date || a.created_at || '').localeCompare(
+              String(b.date || b.pay_date || b.payment_date || b.created_at || '')
+            )
+          );
+        const lastPay = itemPayments[itemPayments.length - 1];
+        const paidFromList = itemPayments.reduce((s: number, p: any) => s + Number(p.amount ?? p.pay_amount ?? p.payment_amount ?? 0), 0);
+        const allRemarks = itemPayments
+          .map((p: any) => String(p.pay_remarks || p.payment_remarks || p.remarks || '').trim())
+          .filter(Boolean)
+          .join(' | ');
+
+        const paid = paidFromList || Number(item.pay_amount ?? item.payment_amount ?? 0);
+        const bal = Math.max(0, total - paid);
+
+        let runningPaid = 0;
+        const mappedTxns: BiharULAPaymentTransaction[] = itemPayments.map((p: any, tIdx: number) => {
+          const tAmt = Number(p.amount ?? p.pay_amount ?? p.payment_amount ?? 0);
+          runningPaid += tAmt;
+          const explicitBal = p.balance ?? p.balance_amount;
+          return {
+            id: p.id ?? tIdx + 1,
+            claim_id: p.claim_id ?? item.id,
+            vendor_name: vendorName || '-',
+            beneficiary_name: displayBen,
+            district: displayDist,
+            amount: tAmt,
+            balance: explicitBal !== undefined && explicitBal !== null && explicitBal !== '' ? Number(explicitBal) : Math.max(0, total - runningPaid),
+            date: p.date || p.pay_date || p.payment_date || p.created_at || '',
+            pay_remarks: String(p.pay_remarks || p.payment_remarks || p.remarks || '').trim(),
+            status: Number(p.status ?? p.pay_status ?? 1),
+          };
+        });
+
+        if (mappedTxns.length === 0 && paid > 0) {
+          mappedTxns.push({
+            id: item.id,
+            claim_id: item.id,
+            vendor_name: vendorName || '-',
+            beneficiary_name: displayBen,
+            district: displayDist,
+            amount: paid,
+            balance: bal,
+            date: item.pay_date || item.payment_date || item.updated_at || item.date || '',
+            pay_remarks: String(item.pay_remarks || item.payment_remarks || item.remarks || '').trim(),
+            status: total > 0 && paid >= total ? 1 : 2,
+          });
+        }
+
+        // Status is derived from actual paid amount vs claim amount: 0 = Pending, 1 = Paid, 2 = Partially
+        const pStatus = total > 0 && paid >= total ? 1 : paid > 0 ? 2 : 0;
 
         return {
           id: item.id || idx + 1,
@@ -663,10 +733,11 @@ export function BiharULAInstallationViewPayment() {
           remarks: item.remarks || item.claim_remarks || '',
           pay_amount: paid,
           balance_amount: bal,
-          pay_date: item.pay_date || item.payment_date || lastPay?.date || lastPay?.created_at || '',
+          pay_date: item.pay_date || item.payment_date || lastPay?.date || lastPay?.pay_date || lastPay?.created_at || '',
           pay_remarks: item.pay_remarks || item.payment_remarks || allRemarks,
           status: pStatus === 1 ? 'Paid' : pStatus === 2 ? 'Partially' : 'Pending',
           pay_status: pStatus,
+          transactions: mappedTxns,
         };
       });
 
@@ -718,6 +789,8 @@ export function BiharULAInstallationViewPayment() {
       vendor: selectedVendor,
       payStatus: selectedPayStatus,
     });
+    pagination.setPage(1);
+    txnPagination.setPage(1);
   };
 
   const handleResetFilters = () => {
@@ -731,17 +804,51 @@ export function BiharULAInstallationViewPayment() {
       vendor: '',
       payStatus: 'All',
     });
+    pagination.setPage(1);
+    txnPagination.setPage(1);
   };
 
-  const normalizeYmd = (raw?: string | null): string => {
-    if (!raw) return '';
-    const s = String(raw).trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-    const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
-    if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
-    const d = new Date(s);
-    return !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
-  };
+  // Flattened transactions across all claims
+  const allTransactions: BiharULAPaymentTransaction[] = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const selectedVendorObj = vendorList.find((v) => String(v.id) === String(appliedFilters.vendor));
+    const list: BiharULAPaymentTransaction[] = [];
+    payments.forEach((item) => {
+      if (appliedFilters.payStatus !== 'All' && Number(item.pay_status ?? 0) !== Number(appliedFilters.payStatus)) {
+        return;
+      }
+      if (appliedFilters.vendor) {
+        const matchId = String(item.vendor_id ?? '') === String(appliedFilters.vendor);
+        const matchName =
+          selectedVendorObj &&
+          String(item.vendor || '').trim().toLowerCase() === selectedVendorObj.name.trim().toLowerCase();
+        if (!matchId && !matchName) return;
+      }
+      item.transactions.forEach((t) => {
+        const tDate = normalizeYmd(t.date || item.pay_date || item.date);
+        if (appliedFilters.fromDate && (!tDate || tDate < appliedFilters.fromDate)) return;
+        if (appliedFilters.toDate && (!tDate || tDate > appliedFilters.toDate)) return;
+        if (q) {
+          const hit =
+            String(t.id ?? '').toLowerCase().includes(q) ||
+            String(t.claim_id ?? '').toLowerCase().includes(q) ||
+            t.vendor_name.toLowerCase().includes(q) ||
+            t.beneficiary_name.toLowerCase().includes(q) ||
+            t.district.toLowerCase().includes(q) ||
+            t.pay_remarks.toLowerCase().includes(q) ||
+            String(t.amount).includes(q);
+          if (!hit) return;
+        }
+        list.push(t);
+      });
+    });
+    return list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }, [payments, appliedFilters, searchQuery, vendorList]);
+
+  const totalTransactionCount = useMemo(
+    () => payments.reduce((sum, p) => sum + p.transactions.length, 0),
+    [payments]
+  );
 
   // Filter Payments by Search & Applied Filters
   const filteredPayments = useMemo(() => {
@@ -785,8 +892,11 @@ export function BiharULAInstallationViewPayment() {
     });
   }, [payments, appliedFilters, searchQuery, vendorList]);
 
-  // Pagination hook
+  // Pagination hooks
   const pagination = usePagination(filteredPayments, {
+    initialPageSize: 100,
+  });
+  const txnPagination = usePagination(allTransactions, {
     initialPageSize: 100,
   });
 
@@ -834,8 +944,25 @@ export function BiharULAInstallationViewPayment() {
     []
   );
 
+  const txnExportCols: ExportColumn<BiharULAPaymentTransaction>[] = useMemo(
+    () => [
+      { header: 'Sr. No.', accessor: (_r, idx) => String((idx ?? 0) + 1) },
+      { header: 'Claim #', accessor: (r) => `#${r.claim_id ?? '-'}` },
+      { header: 'Txn ID', accessor: (r) => `#${r.id ?? '-'}` },
+      { header: 'Vendor', accessor: (r) => r.vendor_name },
+      { header: 'District', accessor: (r) => r.district },
+      { header: 'Site / Beneficiary', accessor: (r) => r.beneficiary_name },
+      { header: 'Payment Date', accessor: (r) => fmtDate(r.date) },
+      { header: 'Paid Amount (₹)', accessor: (r) => String(r.amount || 0) },
+      { header: 'Balance Amount (₹)', accessor: (r) => String(r.balance || 0) },
+      { header: 'Payment Remark', accessor: (r) => r.pay_remarks || '-' },
+      { header: 'Status', accessor: (r) => (Number(r.status) === 1 ? 'Paid' : Number(r.status) === 2 ? 'Partially' : 'Pending') },
+    ],
+    []
+  );
+
   // Clipboard & file export helpers
-  const copyToClipboard = async (list: BiharULAPaymentItem[], cols: ExportColumn<BiharULAPaymentItem>[]) => {
+  const copyToClipboard = async <T,>(list: T[], cols: ExportColumn<T>[]) => {
     if (!list.length) return;
     const header = cols.map((c) => c.header ?? c.label ?? '').join('\t');
     const rows = list.map((row, idx) =>
@@ -851,7 +978,7 @@ export function BiharULAInstallationViewPayment() {
     }
   };
 
-  const exportToCSV = (list: BiharULAPaymentItem[], cols: ExportColumn<BiharULAPaymentItem>[], filename: string) => {
+  const exportToCSV = <T,>(list: T[], cols: ExportColumn<T>[], filename: string) => {
     if (!list.length) return;
     const header = cols.map((c) => `"${(c.header ?? c.label ?? '').replace(/"/g, '""')}"`).join(',');
     const rows = list.map((row, idx) =>
@@ -870,7 +997,7 @@ export function BiharULAInstallationViewPayment() {
     URL.revokeObjectURL(link.href);
   };
 
-  const exportToExcel = (list: BiharULAPaymentItem[], cols: ExportColumn<BiharULAPaymentItem>[], filename: string) => {
+  const exportToExcel = <T,>(list: T[], cols: ExportColumn<T>[], filename: string) => {
     if (!list.length) return;
     const tableHtml = `<table border="1"><thead><tr>${cols
       .map((c) => `<th>${escapeHtml(c.header ?? c.label ?? '')}</th>`)
@@ -891,7 +1018,7 @@ export function BiharULAInstallationViewPayment() {
     URL.revokeObjectURL(link.href);
   };
 
-  const exportToPDF = (list: BiharULAPaymentItem[], cols: ExportColumn<BiharULAPaymentItem>[], title: string) => {
+  const exportToPDF = <T,>(list: T[], cols: ExportColumn<T>[], title: string) => {
     if (!list.length) return;
     const rows = list.map((row, idx) =>
       cols.map((c) => escapeHtml(String(typeof c.accessor === 'function' ? c.accessor(row, idx) : c.accessor ? ((row as any)[c.accessor] ?? '') : '')))
@@ -1173,13 +1300,89 @@ export function BiharULAInstallationViewPayment() {
         </form>
       </div>
 
+      {/* ── View Switcher: Payment Vouchers vs Transactions ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('payments');
+            pagination.setPage(1);
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '7px 16px',
+            borderRadius: 9999,
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+            border: `1px solid ${activeTab === 'payments' ? '#2563eb' : '#cbd5e1'}`,
+            background: activeTab === 'payments' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'payments' ? '#ffffff' : '#64748b',
+          }}
+        >
+          Payment Vouchers
+          <span
+            style={{
+              padding: '1px 7px',
+              borderRadius: 10,
+              fontSize: 11,
+              background: activeTab === 'payments' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
+              color: activeTab === 'payments' ? '#ffffff' : '#334155',
+            }}
+          >
+            {payments.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('transactions');
+            txnPagination.setPage(1);
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '7px 16px',
+            borderRadius: 9999,
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+            border: `1px solid ${activeTab === 'transactions' ? '#2563eb' : '#cbd5e1'}`,
+            background: activeTab === 'transactions' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'transactions' ? '#ffffff' : '#64748b',
+          }}
+        >
+          Transactions
+          <span
+            style={{
+              padding: '1px 7px',
+              borderRadius: 10,
+              fontSize: 11,
+              background: activeTab === 'transactions' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
+              color: activeTab === 'transactions' ? '#ffffff' : '#334155',
+            }}
+          >
+            {totalTransactionCount}
+          </span>
+        </button>
+      </div>
+
       {/* ── Main Data Card (Exact Karnataka SWP Design) ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
-            <h2 className="ax-card__title">View Bihar ULA Installation Payment Data</h2>
+            <h2 className="ax-card__title">
+              {activeTab === 'transactions'
+                ? 'Bihar ULA Installation Payment Transactions'
+                : 'View Bihar ULA Installation Payment Data'}
+            </h2>
             <p className="ax-card__subtitle">
-              Showing {filteredPayments.length} claim payment voucher{filteredPayments.length === 1 ? '' : 's'}
+              {activeTab === 'transactions'
+                ? `Showing ${allTransactions.length} disbursement transaction${allTransactions.length === 1 ? '' : 's'}`
+                : `Showing ${filteredPayments.length} claim payment voucher${filteredPayments.length === 1 ? '' : 's'}`}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -1191,6 +1394,7 @@ export function BiharULAInstallationViewPayment() {
                   onClick={() => {
                     setSearchQuery('');
                     pagination.setPage(1);
+                    txnPagination.setPage(1);
                   }}
                   style={{ height: 30, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
                 >
@@ -1204,16 +1408,118 @@ export function BiharULAInstallationViewPayment() {
                 size="sm"
               />
               <TableExportToolbar
-                onCopy={() => copyToClipboard(filteredPayments, exportCols)}
-                onExportCSV={() => exportToCSV(filteredPayments, exportCols, `${fileBase}_${stamp}`)}
-                onExportExcel={() => exportToExcel(filteredPayments, exportCols, `${fileBase}_${stamp}`)}
-                onExportPDF={() => exportToPDF(filteredPayments, exportCols, fileTitle)}
+                onCopy={() =>
+                  activeTab === 'transactions'
+                    ? copyToClipboard(allTransactions, txnExportCols)
+                    : copyToClipboard(filteredPayments, exportCols)
+                }
+                onExportCSV={() =>
+                  activeTab === 'transactions'
+                    ? exportToCSV(allTransactions, txnExportCols, `${fileBase}_Transactions_${stamp}`)
+                    : exportToCSV(filteredPayments, exportCols, `${fileBase}_${stamp}`)
+                }
+                onExportExcel={() =>
+                  activeTab === 'transactions'
+                    ? exportToExcel(allTransactions, txnExportCols, `${fileBase}_Transactions_${stamp}`)
+                    : exportToExcel(filteredPayments, exportCols, `${fileBase}_${stamp}`)
+                }
+                onExportPDF={() =>
+                  activeTab === 'transactions'
+                    ? exportToPDF(allTransactions, txnExportCols, `${fileTitle} - Transactions`)
+                    : exportToPDF(filteredPayments, exportCols, fileTitle)
+                }
               />
             </div>
           </div>
         </div>
 
         {/* ── Responsive Horizontal Scroll Table ── */}
+        {activeTab === 'transactions' ? (
+          <>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1150 }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                    <th className="ax-table__th">Claim #</th>
+                    <th className="ax-table__th">Txn ID</th>
+                    <th className="ax-table__th">Vendor</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th">Site / Beneficiary</th>
+                    <th className="ax-table__th">Payment Date</th>
+                    <th className="ax-table__th">Paid Amount</th>
+                    <th className="ax-table__th">Balance Amount</th>
+                    <th className="ax-table__th">Payment Remark</th>
+                    <th className="ax-table__th">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={11} style={centerCell}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                          <span className="ax-spinner" aria-hidden="true" />
+                          <span>Loading transactions...</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : txnPagination.paged.length === 0 ? (
+                    <tr>
+                      <td colSpan={11} style={centerCell}>
+                        <TableEmptyState
+                          title="No payment transactions found"
+                          description={searchQuery || fromDate || toDate ? 'Try adjusting your search filters' : 'No disbursement transactions recorded yet'}
+                        />
+                      </td>
+                    </tr>
+                  ) : (
+                    txnPagination.paged.map((t, idx) => {
+                      const globalIdx = (txnPagination.curPage - 1) * txnPagination.pageSize + idx + 1;
+                      return (
+                        <tr key={`${t.claim_id}-${t.id}-${idx}`}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{globalIdx}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>#{t.claim_id ?? '-'}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id ?? '-'}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 600 }}>{t.vendor_name}</td>
+                          <td className="ax-table__td">{t.district || '-'}</td>
+                          <td className="ax-table__td">{t.beneficiary_name || '-'}</td>
+                          <td className="ax-table__td">{fmtDate(t.date)}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            ₹ {Number(t.amount || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: Number(t.balance || 0) > 0 ? '#d97706' : '#16a34a' }}>
+                            ₹ {Number(t.balance ?? 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.pay_remarks}>
+                            {t.pay_remarks || '—'}
+                          </td>
+                          <td className="ax-table__td">
+                            <span className={`ax-badge ax-badge--soft ${Number(t.status) === 1 ? 'ax-badge--success' : Number(t.status) === 2 ? 'ax-badge--info' : 'ax-badge--warning'}`}>
+                              {Number(t.status) === 1 ? 'Paid' : Number(t.status) === 2 ? 'Partially' : 'Pending'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination
+                  currentPage={txnPagination.curPage}
+                  totalItems={txnPagination.totalItems}
+                  pageSize={txnPagination.pageSize}
+                  onPageChange={txnPagination.setPage}
+                  onPageSizeChange={txnPagination.setPageSize}
+                  pageSizeOptions={[10, 25, 50, 100, 200]}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1400 }}>
             <thead className="ax-table__head">
@@ -1291,7 +1597,25 @@ export function BiharULAInstallationViewPayment() {
                         ₹ {paidAmt.toLocaleString('en-IN')}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>
-                        ₹ {balAmt.toLocaleString('en-IN')}
+                        <span>₹ {balAmt.toLocaleString('en-IN')}</span>
+                        {row.transactions.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setHistoryRow(row)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              marginLeft: 5,
+                              color: '#2563eb',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ...more
+                          </button>
+                        )}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
                       <td className="ax-table__td" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.pay_remarks}>
@@ -1384,7 +1708,123 @@ export function BiharULAInstallationViewPayment() {
             />
           </div>
         </div>
+        </>
+        )}
       </section>
+
+      {/* ── Payment Transactions History Modal (More) ── */}
+      <Modal
+        open={Boolean(historyRow)}
+        onClose={() => setHistoryRow(null)}
+        title={`Payment Transactions — Claim #${historyRow?.id ?? ''}`}
+        subtitle={
+          historyRow
+            ? `${historyRow.vendor_name || historyRow.vendor || '-'} · ${historyRow.beneficiary_name || historyRow.site_name || historyRow.farmer || '-'}`
+            : ''
+        }
+        maxWidth={760}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--secondary"
+            onClick={() => setHistoryRow(null)}
+            style={{
+              padding: '8px 18px',
+              fontSize: 13,
+              fontWeight: 600,
+              borderRadius: 10,
+              background: '#ffffff',
+              color: '#334155',
+              border: '1px solid #cbd5e1',
+              cursor: 'pointer',
+            }}
+          >
+            Close
+          </button>
+        }
+      >
+        {historyRow && (() => {
+          const history = historyRow.transactions || [];
+          const totalAmt = Number(historyRow.amount || 0);
+          const paidAmt = Number(historyRow.pay_amount || 0);
+          const balAmt = historyRow.balance_amount != null ? Number(historyRow.balance_amount) : Math.max(0, totalAmt - paidAmt);
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: 10,
+                  padding: 12,
+                  background: '#f8fafc',
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>₹ {totalAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Paid</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#16a34a' }}>₹ {paidAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Balance Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>₹ {balAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Transactions</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{history.length}</div>
+                </div>
+              </div>
+
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 13 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                      <th className="ax-table__th">Txn ID</th>
+                      <th className="ax-table__th">Payment Date</th>
+                      <th className="ax-table__th">Paid Amount</th>
+                      <th className="ax-table__th">Balance Amount</th>
+                      <th className="ax-table__th">Payment Remark</th>
+                      <th className="ax-table__th">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={centerCell}>No payment transactions recorded yet.</td>
+                      </tr>
+                    ) : (
+                      history.map((t, i) => (
+                        <tr key={t.id ?? i}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id ?? '—'}</td>
+                          <td className="ax-table__td">{fmtDate(t.date)}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            ₹ {Number(t.amount || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: Number(t.balance || 0) > 0 ? '#d97706' : '#16a34a' }}>
+                            ₹ {Number(t.balance ?? 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td">{t.pay_remarks || '—'}</td>
+                          <td className="ax-table__td">
+                            <span className={`ax-badge ax-badge--soft ${Number(t.status) === 1 ? 'ax-badge--success' : Number(t.status) === 2 ? 'ax-badge--info' : 'ax-badge--warning'}`}>
+                              {Number(t.status) === 1 ? 'Paid' : Number(t.status) === 2 ? 'Partially' : 'Pending'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       {/* ── Action Disbursement Modal ── */}
       <Modal

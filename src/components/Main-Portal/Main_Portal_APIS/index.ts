@@ -12,6 +12,7 @@ export { GOA_MAIN_APIS } from './Goa_Main_API';
 export { TRIPURA_MAIN_APIS } from './Tripura_Main_API';
 export { MAHARASHTRA_MAIN_APIS } from './Maharashtra_Main_API';
 export { JHARKHAND_MAIN_APIS } from './Jharkhand_Main_API';
+export { DELHI_MAIN_APIS } from './Delhi_Main_API';
 
 import { KASHMIR_MAIN_APIS } from './Kashmir_Main_API';
 import { JAMMU_MAIN_APIS } from './Jammu_Main_API';
@@ -26,6 +27,7 @@ import { GOA_MAIN_APIS } from './Goa_Main_API';
 import { TRIPURA_MAIN_APIS } from './Tripura_Main_API';
 import { MAHARASHTRA_MAIN_APIS } from './Maharashtra_Main_API';
 import { JHARKHAND_MAIN_APIS } from './Jharkhand_Main_API';
+import { DELHI_MAIN_APIS } from './Delhi_Main_API';
 
 export const MAIN_PORTAL_APIS = {
   KASHMIR: KASHMIR_MAIN_APIS,
@@ -41,4 +43,5 @@ export const MAIN_PORTAL_APIS = {
   TRIPURA: TRIPURA_MAIN_APIS,
   MAHARASHTRA: MAHARASHTRA_MAIN_APIS,
   JHARKHAND: JHARKHAND_MAIN_APIS,
+  DELHI: DELHI_MAIN_APIS,
 } as const;

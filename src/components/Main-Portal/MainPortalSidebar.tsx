@@ -1551,6 +1551,37 @@ const MAIN_PORTAL_NAVIGATION: NavSection[] = [
       },
     ],
   },
+  /* ═══════════════════ DELHI ═══════════════════ */
+  {
+    section: 'Delhi',
+    state: 'delhi',
+    groups: [
+      {
+        id: 'dl.dashboards',
+        title: 'Dashboards',
+        icon: 'dashboard',
+        children: [
+          { id: 'dl.db.srt_survey', title: 'Delhi SRT Survey', to: '/main-portal/delhi/dashboard/srt-survey' },
+        ],
+      },
+      {
+        id: 'dl.srt',
+        title: 'SRT',
+        icon: 'srt',
+        children: [
+          {
+            id: 'dl.srt.survey',
+            title: 'Survey',
+            children: [
+              { id: 'dl.srt.survey.add', title: 'Add Survey', to: '/main-portal/delhi/srt/survey/add' },
+              { id: 'dl.srt.survey.view', title: 'View Surveys', to: '/main-portal/delhi/srt/survey/view' },
+              { id: 'dl.srt.survey.upload', title: 'Import Excel/CSV', to: '/main-portal/delhi/srt/survey/upload' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 export const MAIN_PORTAL_ROUTE_PATHS: string[] = [
@@ -1567,6 +1598,7 @@ export const MAIN_PORTAL_ROUTE_PATHS: string[] = [
   '/main-portal/tripura',
   '/main-portal/maharashtra',
   '/main-portal/jharkhand',
+  '/main-portal/delhi',
   ...MAIN_PORTAL_NAVIGATION.flatMap((sec) =>
     sec.groups.flatMap((grp) =>
       grp.children.flatMap((c) => ('to' in c ? [c.to] : c.children.map((sc) => sc.to)))

@@ -472,14 +472,36 @@ ul.ax-pagination__pages,
     max-width: 100% !important;
   }
 
-  /* Quick Filter Pills: Clean wrapping on mobile so nothing is clipped */
+  /* Quick Filter Pills: Single-row horizontal touch scroll across mobile */
   .ax-quick-filter-strip,
   .solar-erp-page .ax-quick-filter-strip,
   div.ax-quick-filter-strip {
-    flex-wrap: wrap !important;
-    overflow-x: visible !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
     gap: 6px !important;
-    padding-bottom: 2px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: 4px !important;
+  }
+
+  .ax-quick-filter-strip > *,
+  .solar-erp-page .ax-quick-filter-strip > *,
+  div.ax-quick-filter-strip > *,
+  .ax-quick-filter-strip .ax-btn,
+  .solar-erp-page .ax-quick-filter-strip .ax-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
   }
 
   .ax-card__body {

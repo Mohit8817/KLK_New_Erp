@@ -500,6 +500,12 @@ const JhTaskAdd = lazy(() => import('../components/Main-Portal/jharkhand/Other/T
 const JhTaskView = lazy(() => import('../components/Main-Portal/jharkhand/Other/TaskAssign/ViewTaskAssign'));
 const JhTaskByMe = lazy(() => import('../components/Main-Portal/jharkhand/Other/TaskAssign/TaskAssignByMe'));
 
+/* ── Delhi ── */
+const DlSrtSurveyDb = lazy(() => import('../components/Main-Portal/delhi/Dashboards/DelhiSrtSurveyDashboard'));
+const DlSrtSurveyAdd = lazy(() => import('../components/Main-Portal/delhi/SRT/Survey/AddData'));
+const DlSrtSurveyView = lazy(() => import('../components/Main-Portal/delhi/SRT/Survey/ViewData'));
+const DlSrtSurveyUpload = lazy(() => import('../components/Main-Portal/delhi/SRT/Survey/UploadData'));
+
 const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   // ── Kashmir ──
   'main-portal/kashmir/dashboard/srt': KmSrtDb,
@@ -925,6 +931,12 @@ const mainPortalStateRoutesMap: Record<string, PageComponent> = {
   'main-portal/jharkhand/other/task-assign/add': JhTaskAdd,
   'main-portal/jharkhand/other/task-assign/view': JhTaskView,
   'main-portal/jharkhand/other/task-assign/by-me': JhTaskByMe,
+
+  /* ── Delhi (4 pages) ── */
+  'main-portal/delhi/dashboard/srt-survey': DlSrtSurveyDb,
+  'main-portal/delhi/srt/survey/add': DlSrtSurveyAdd,
+  'main-portal/delhi/srt/survey/view': DlSrtSurveyView,
+  'main-portal/delhi/srt/survey/upload': DlSrtSurveyUpload,
 };
 
 export const mainPortalStateRoutes: ReactElement[] = [
@@ -943,6 +955,7 @@ export const mainPortalStateRoutes: ReactElement[] = [
   <Route key="mp.tripura.index" path="main-portal/tripura" element={<Navigate to="/main-portal/tripura/dashboard/shl" replace />} />,
   <Route key="mp.maharashtra.index" path="main-portal/maharashtra" element={<Navigate to="/main-portal/maharashtra/dashboard/swp" replace />} />,
   <Route key="mp.jharkhand.index" path="main-portal/jharkhand" element={<Navigate to="/main-portal/jharkhand/dashboard/shl" replace />} />,
+  <Route key="mp.delhi.index" path="main-portal/delhi" element={<Navigate to="/main-portal/delhi/dashboard/srt-survey" replace />} />,
   <Route key="mp.jharkhand.status-view" path="main-portal/jharkhand/dashboard/:scheme/status-view" element={wrap(JhStatusView)} />,
   <Route key="mp.status-view" path="main-portal/:state/dashboard/:scheme/status-view" element={wrap(MpStatusView)} />,
   ...Object.entries(mainPortalStateRoutesMap).map(([slug, C]) => (

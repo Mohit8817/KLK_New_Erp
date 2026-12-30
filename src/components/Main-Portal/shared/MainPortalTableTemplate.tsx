@@ -539,10 +539,17 @@ export function MainPortalTableTemplate({
   const deferredSearch = useDeferredValue(search);
 
   const tabs = config.table?.tabs?.length ? config.table.tabs : DEFAULT_TABS;
-  const [activeTab, setActiveTab] = useState<string>(tabs[0]?.key || 'all');
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    const requestedTab = searchParams.get('tab');
+    return requestedTab && tabs.some((t) => t.key === requestedTab) ? requestedTab : tabs[0]?.key || 'all';
+  });
   const [filters, setFilters] = useState<Record<string, string>>((): Record<string, string> => {
+    const init: Record<string, string> = {};
     const dist = searchParams.get('district');
-    return dist ? { district: dist } : {};
+    const div = searchParams.get('division');
+    if (dist) init.district = dist;
+    if (div) init.division = div;
+    return init;
   });
 
   const [viewRow, setViewRow] = useState<MainPortalRecord | null>(null);
@@ -572,6 +579,8 @@ export function MainPortalTableTemplate({
                 }
               : full.ula && typeof full.ula === 'object'
               ? full.ula
+              : full.survey && typeof full.survey === 'object'
+              ? full.survey
               : full.ssl && typeof full.ssl === 'object'
               ? full.ssl
               : full.product && typeof full.product === 'object'

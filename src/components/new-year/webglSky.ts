@@ -1,6 +1,6 @@
 /**
- * GPU WebGL GLSL volumetric cosmic nebula, solar aurora horizon, and suspense flash shader.
- * Zero dependencies; returns null gracefully if WebGL is unavailable so the 2D engine takes over.
+ * GPU WebGL GLSL Starry Midnight Sky & Dynamic Firework Glow Shader.
+ * Clean, feel-good festive night atmosphere (no harsh eclipse glare).
  */
 export interface WebGLSky {
   render: (
@@ -8,6 +8,8 @@ export interface WebGLSky {
     tension: number,
     flash: number,
     solarPower: number,
+    blackout: number,
+    pulse: number,
     px: number,
     py: number,
   ) => void;
@@ -26,7 +28,6 @@ const FRAG_SRC = `
 precision highp float;
 uniform vec2 u_res;
 uniform float u_time;
-uniform float u_tension;
 uniform float u_flash;
 uniform float u_solar;
 uniform vec2 u_pointer;
@@ -54,69 +55,42 @@ float fbm(vec2 p) {
   mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
   for (int i = 0; i < 4; i++) {
     v += a * noise(p);
-    p = rot * p * 2.03 + vec2(1.7, 9.2);
+    p = rot * p * 2.02 + vec2(1.7, 9.2);
     a *= 0.5;
   }
   return v;
 }
 
 void main() {
-  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
-  uv -= u_pointer * 0.12;
   vec2 normUv = gl_FragCoord.xy / u_res;
+  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+  uv -= u_pointer * 0.06;
 
-  // Deep obsidian-midnight cosmic base
-  vec3 col = mix(vec3(0.008, 0.016, 0.048), vec3(0.025, 0.062, 0.17), smoothstep(0.0, 1.15, length(uv)));
-  col = mix(vec3(0.04, 0.09, 0.24), col, smoothstep(0.0, 0.95, length(uv - vec2(0.0, -0.08))));
+  // Clean, rich midnight sky gradient (top deep navy-charcoal -> warm horizon above city)
+  vec3 topSky = vec3(0.024, 0.035, 0.072);
+  vec3 midSky = vec3(0.045, 0.072, 0.145);
+  vec3 horizonSky = mix(vec3(0.06, 0.095, 0.18), vec3(0.14, 0.11, 0.08), u_solar * 0.65);
 
-  // Flowing volumetric nebula clouds (sapphire + emerald + champagne gold)
-  vec2 flow = uv * 1.45 + vec2(u_time * 0.035, -u_time * 0.022);
-  float n1 = fbm(flow);
-  float n2 = fbm(flow * 1.65 - vec2(u_time * 0.04, u_time * 0.018) + n1 * 0.7);
-  float nebula = smoothstep(0.28, 0.88, n2);
+  vec3 col = mix(horizonSky, midSky, smoothstep(0.12, 0.55, normUv.y));
+  col = mix(col, topSky, smoothstep(0.5, 0.96, normUv.y));
 
-  vec3 sapphire = vec3(0.09, 0.36, 0.88);
-  vec3 gold = vec3(0.96, 0.74, 0.24);
-  vec3 emerald = vec3(0.06, 0.68, 0.48);
-  vec3 rose = vec3(0.88, 0.28, 0.55);
+  // Subtle drifting night mist / nebula veil
+  float mist = fbm(uv * 1.5 + vec2(u_time * 0.02, -u_time * 0.01));
+  col += smoothstep(0.35, 0.92, mist) * vec3(0.03, 0.07, 0.15) * (0.45 + 0.55 * u_solar);
 
-  col += nebula * sapphire * (0.20 + 0.14 * u_solar);
-  col += smoothstep(0.45, 0.92, n1) * rose * (0.08 * u_solar);
+  // Soft city horizon ambient glow around y = 0.20 (above waterfront)
+  float cityGlow = exp(-abs(normUv.y - 0.22) * 8.5);
+  col += cityGlow * vec3(0.24, 0.17, 0.08) * (0.28 + 0.52 * u_solar);
 
-  // Sweeping aurora ribbon across upper sky
-  float waveY = 0.24 + sin(normUv.x * 5.2 + u_time * 0.45) * 0.065 + (n1 - 0.5) * 0.16;
-  float aurora = exp(-abs(uv.y - waveY) * 8.5) * (0.35 + 0.65 * u_solar);
-  vec3 auroraCol = mix(emerald, vec3(0.22, 0.74, 0.98), smoothstep(0.15, 0.85, normUv.x));
-  auroraCol = mix(auroraCol, gold, smoothstep(0.55, 1.0, sin(normUv.x * 3.14 + u_time * 0.3) * 0.5 + 0.5));
-  col += aurora * auroraCol * 0.32;
+  // Gentle cyan-gold firework sky illumination on bursts
+  float centerDist = length(uv - vec2(0.0, 0.08));
+  col += vec3(0.95, 0.82, 0.52) * u_flash * 0.34 * exp(-centerDist * 1.35);
 
-  // Pulsing central core / solar corona (builds during suspense tension!)
-  float d = length(uv - vec2(0.0, 0.02));
-  float corona = exp(-d * (3.2 - 1.2 * u_tension)) * (0.18 + 0.38 * u_tension + 0.22 * u_solar);
-  col += corona * mix(vec3(0.18, 0.55, 1.0), gold, 0.45 + 0.45 * u_solar);
+  // Soft edge vignette
+  float vig = smoothstep(0.48, 1.3, length(uv * vec2(0.78, 1.0)));
+  col *= mix(1.0, 0.55, vig);
 
-  // Subtle rotating solar crepuscular rays
-  float ang = atan(uv.y - 0.02, uv.x);
-  float ray = pow(max(0.0, sin(ang * 10.0 + u_time * 0.22)), 6.0);
-  float ray2 = pow(max(0.0, sin(ang * 16.0 - u_time * 0.15)), 8.0);
-  col += (ray * 0.05 + ray2 * 0.03) * exp(-d * 1.45) * mix(gold, vec3(0.45, 0.8, 1.0), 0.35) * (0.4 + 0.8 * u_solar);
-
-  // Warm solar horizon glow at bottom
-  float horizon = exp(-abs(normUv.y - 0.05) * 9.0);
-  col += horizon * mix(gold, emerald, 0.42) * (0.12 + 0.18 * u_solar);
-
-  // Suspense tension chromatic vignette + golden surge
-  float vig = smoothstep(0.32, 1.18, length(uv * vec2(0.85, 1.05)));
-  col *= mix(1.0, 0.28 + 0.12 * (1.0 - u_tension), vig);
-
-  // Dramatic reveal flash bloom
-  vec3 flashCol = mix(vec3(1.0, 0.92, 0.72), vec3(1.0), 0.55);
-  col += flashCol * u_flash * (0.42 + 0.58 * exp(-d * 1.8));
-
-  // Subtle filmic tone-mapping + dithering
-  col = col / (1.0 + col * 0.35);
-  col += (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * 0.008;
-
+  col += (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * 0.007;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
@@ -178,13 +152,11 @@ export function createWebGLSky(canvas: HTMLCanvasElement): WebGLSky | null {
 
   const uRes = gl.getUniformLocation(prog, 'u_res');
   const uTime = gl.getUniformLocation(prog, 'u_time');
-  const uTension = gl.getUniformLocation(prog, 'u_tension');
   const uFlash = gl.getUniformLocation(prog, 'u_flash');
   const uSolar = gl.getUniformLocation(prog, 'u_solar');
   const uPointer = gl.getUniformLocation(prog, 'u_pointer');
 
   const resize = () => {
-    // Render shader at balanced resolution (0.75x DPR capped at 1.25) for ultra-smooth 60fps
     const scale = Math.min(window.devicePixelRatio || 1, 1.25) * 0.85;
     const width = Math.max(1, Math.floor(window.innerWidth * scale));
     const height = Math.max(1, Math.floor(window.innerHeight * scale));
@@ -197,10 +169,9 @@ export function createWebGLSky(canvas: HTMLCanvasElement): WebGLSky | null {
   resize();
 
   return {
-    render: (time, tension, flash, solarPower, px, py) => {
+    render: (time, _tension, flash, solarPower, _blackout, _pulse, px, py) => {
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uTime, time);
-      gl.uniform1f(uTension, tension);
       gl.uniform1f(uFlash, flash);
       gl.uniform1f(uSolar, solarPower);
       gl.uniform2f(uPointer, px, py);

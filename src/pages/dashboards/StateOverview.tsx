@@ -3,12 +3,15 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PageHead } from '../../components/shell/PageHead';
 import { ApexChart } from '../../components/charts/ApexChart';
 import {
+  StatusFeedbackBanners,
   fetchStateContext,
   fetchStateSolartype,
   getStateContextEndpoint,
   hasStateContextAccess,
+  mainPortalService,
   type StateContextData,
 } from '../../components/Main-Portal/shared';
+import { DELHI_MAIN_APIS } from '../../components/Main-Portal/Main_Portal_APIS';
 import { normState } from '../../services/stateAccess';
 
 const cv = (n: string) =>
@@ -282,6 +285,18 @@ const STATE_CONFIGS: Record<string, StateConfig> = {
     ],
     complaints: [],
   },
+  delhi: {
+    id: 'delhi',
+    name: 'Delhi',
+    code: 'DL',
+    region: 'North',
+    dles: 0,
+    vendors: 0,
+    projects: [
+      P('srt_survey', 'SRT Survey', 'Delhi SRT Site Survey', 0, 'c3', '/main-portal/delhi/dashboard/srt-survey'),
+    ],
+    complaints: [],
+  },
 };
 
 const EXTRA_STATE_META: Record<string, { name: string; code: string; region: string; dles: number; vendors: number }> = {
@@ -453,6 +468,22 @@ function parseSolartypePayload(stateKey: string, d: Record<string, any>): Parsed
     case 'maharashtra':
       return {
         counts: { swp: num(d.swp) },
+        complaints: [],
+      };
+
+    case 'delhi':
+      return {
+        counts: {
+          srt_survey: num(
+            d.srt_survey ??
+              d.srtsurvey ??
+              d.srt_survey_count ??
+              d.survey_count ??
+              d.delhi_survey ??
+              d.total_survey ??
+              d.srtcount
+          ),
+        },
         complaints: [],
       };
 
@@ -753,11 +784,30 @@ export function StateOverview() {
 
       if (res.data) {
         const parsed = parseSolartypePayload(key, res.data);
+        if (key === 'delhi' && !parsed.counts.srt_survey) {
+          const surveyRes = await mainPortalService.fetchDashboard(DELHI_MAIN_APIS.DASHBOARDS.SRT_SURVEY.dashboard);
+          if (!active) return;
+          if (surveyRes.apiConnected) {
+            parsed.counts.srt_survey = num(surveyRes.summary?.total_survey);
+          }
+        }
         setLiveSolartype({
           stateKey: key,
           counts: parsed.counts,
           complaints: parsed.complaints,
         });
+      } else if (key === 'delhi') {
+        const surveyRes = await mainPortalService.fetchDashboard(DELHI_MAIN_APIS.DASHBOARDS.SRT_SURVEY.dashboard);
+        if (!active) return;
+        if (surveyRes.apiConnected) {
+          setLiveSolartype({
+            stateKey: 'delhi',
+            counts: { srt_survey: num(surveyRes.summary?.total_survey) },
+            complaints: [],
+          });
+        } else if (res.error) {
+          setApiError(res.error);
+        }
       } else if (res.error) {
         setApiError(res.error);
       }
@@ -928,8 +978,8 @@ export function StateOverview() {
 
       <div className="ax-dash-grid">
         {apiError && (
-          <div className="ax-col--12 ax-card" style={{ borderLeft: '3px solid var(--ax-viz-amber)', padding: '10px 16px', fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-strong)' }}>
-            {apiError}
+          <div className="ax-col--12">
+            <StatusFeedbackBanners errorMsg={apiError} onClearError={() => setApiError('')} />
           </div>
         )}
 
@@ -938,7 +988,10 @@ export function StateOverview() {
           className="ax-so-hero ax-col--12"
           role="region"
           aria-label="State overview"
-          style={{ padding: 'var(--ax-space-5) var(--ax-space-6)' }}
+          style={{
+            padding: 'var(--ax-space-5) var(--ax-space-6)',
+            ...(apiError ? { marginTop: 0 } : {}),
+          }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--ax-space-6)' }}>
             <div style={{ flex: '1 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>

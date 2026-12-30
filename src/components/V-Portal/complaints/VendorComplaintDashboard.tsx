@@ -27,6 +27,12 @@ const PAGE_CSS = `
   }
   @media (max-width: 520px) {
     .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+  }
+  @media (max-width: 350px) {
+    .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
   }

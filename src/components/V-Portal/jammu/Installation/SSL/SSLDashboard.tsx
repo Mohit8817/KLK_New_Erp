@@ -182,6 +182,7 @@ const PAGE_CSS = `
     .solar-erp-page .ax-welcome__stats {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
     }
+    .solar-erp-page .ax-grid--2 { grid-template-columns: 1fr !important; }
     .solar-erp-page .ula-filter-item { width: 100%; justify-content: space-between; }
     .solar-erp-page .ula-filter-item select { flex: 1; width: auto; max-width: 100%; }
     .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
@@ -196,6 +197,10 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 480px) {
+    .solar-erp-page .ax-col--3 { grid-column: span 6; }
+  }
+  @media (max-width: 350px) {
+    .solar-erp-page .ax-welcome__stats { grid-template-columns: 1fr !important; }
     .solar-erp-page .ax-col--3 { grid-column: span 12; }
   }
 `;

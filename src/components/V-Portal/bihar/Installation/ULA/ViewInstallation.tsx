@@ -631,6 +631,9 @@ function RowActionDropdown({
   const isStructureApproved = isApprovedVal(site.structure_verify_status);
   const isInstallationApproved = isApprovedVal(site.inst_verify_status ?? site.verify_status);
   const isOverallApproved = isApprovedVal(site.status);
+  const isInstallationDone =
+    Number(site.inst_status) === 1 ||
+    String(site.inst_status || '').trim().toLowerCase() === 'installed';
 
   // Structure can only be edited if structure is NOT approved AND installation is NOT approved AND overall site is NOT approved
   const canEditStructure = !isStructureApproved && !isInstallationApproved && !isOverallApproved;
@@ -639,17 +642,17 @@ function RowActionDropdown({
   const canEditInstallation = !isInstallationApproved && !isOverallApproved;
 
   const hasAnyEdit = canEditStructure || canEditInstallation;
-  const isDocSubmitted =
-    Number((site as any).inst_doc_submit) === 1 ||
-    Boolean((site as any).inst_doc && String((site as any).inst_doc).trim() !== '');
-  const canUploadDoc = !isDocSubmitted;
+  const rawDoc = String((site as any).inst_doc ?? '').trim();
+  const hasDocFile = Boolean(rawDoc && rawDoc !== 'null' && rawDoc !== 'undefined' && rawDoc !== '—');
+  const isDocSubmitted = Number((site as any).inst_doc_submit) === 1 || hasDocFile;
+  const canUploadDoc = isInstallationDone && (!isDocSubmitted || canEditInstallation);
   const isLocked = !hasAnyEdit && !canUploadDoc;
 
   const totalItems =
     (canEditStructure ? 1 : 0) +
     (canEditInstallation ? 1 : 0) +
     (canUploadDoc ? 1 : 0) +
-    (!hasAnyEdit || !canEditStructure || !canUploadDoc ? 1 : 0);
+    (!canEditStructure || !canEditInstallation ? 1 : 0);
   const estimatedH = totalItems * 36 + 12;
 
   const toggle = () => {
@@ -799,7 +802,7 @@ function RowActionDropdown({
                   onOpenDoc();
                 }}
               >
-                Document
+                {isDocSubmitted ? 'Document (Update)' : 'Document'}
               </button>
             )}
 

@@ -1,0 +1,598 @@
+/*
+ * Unified Responsive Stylesheet for All V-Portal, Vendor-Management & ERP Dashboards
+ * Covers tablet (<=1100px), mobile (<=760px), compact phones (<=490px),
+ * and ultra-narrow screens (<=350px).
+ */
+
+/* Prevent ApexCharts / tables / flex children from expanding grid tracks */
+.solar-erp-page .ax-dash-grid > *,
+.vp-portal-dash .ax-dash-grid > *,
+.solar-erp-page .ax-card,
+.vp-portal-dash .ax-card,
+.solar-erp-page .ax-card__body,
+.vp-portal-dash .ax-card__body,
+.solar-erp-page .apexcharts-canvas,
+.vp-portal-dash .apexcharts-canvas {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.solar-erp-page .ax-card--chart .ax-card__body,
+.vp-portal-dash .ax-card--chart .ax-card__body {
+  overflow: hidden;
+}
+
+.solar-erp-page .ax-table-wrap,
+.vp-portal-dash .ax-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1100px) {
+  .solar-erp-page .ax-dash-grid .ax-col--8,
+  .solar-erp-page .ax-dash-grid .ax-col--6,
+  .solar-erp-page .ax-dash-grid .ax-col--4 {
+    grid-column: span 12;
+  }
+
+  .solar-erp-page .ax-dash-grid .ax-col--3 {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  /* Page Header: compact title/subtitle + horizontal touch-scrollable action pill strip */
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head {
+    margin-block-end: 10px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__row,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 2px 0 4px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions::-webkit-scrollbar,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions > .ax-cluster,
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions > div,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions > .ax-cluster,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions > div {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    gap: 8px !important;
+    justify-content: flex-start !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions .ax-badge,
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions .ax-btn,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions .ax-badge,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions .ax-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    border-radius: 9999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Quick Filter Pill Strip: Always single-row horizontal swipeable scroll across phones & tablets */
+  .solar-erp-page .ax-quick-filter-strip,
+  .solar-erp-page .shl-kpi-strip,
+  .ax-quick-filter-strip {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-top: 10px !important;
+    padding-bottom: 4px !important;
+  }
+
+  .solar-erp-page .ax-quick-filter-strip::-webkit-scrollbar,
+  .solar-erp-page .shl-kpi-strip::-webkit-scrollbar,
+  .ax-quick-filter-strip::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .solar-erp-page .ax-quick-filter-strip > *,
+  .solar-erp-page .shl-kpi-strip > *,
+  .ax-quick-filter-strip > *,
+  .solar-erp-page .ax-quick-filter-strip button,
+  .solar-erp-page .ax-quick-filter-strip .ax-btn,
+  .ax-quick-filter-strip .ax-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+  }
+
+  .solar-erp-page .ax-quick-filter-strip .ax-btn,
+  .ax-quick-filter-strip .ax-btn {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 12px !important;
+    font-size: 11.5px !important;
+    border-radius: 9999px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .solar-erp-page:has(.ax-dash-grid),
+  .solar-erp-page:has(.asw-cards-row),
+  .solar-erp-page.vp-portal-dash {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    padding: 10px 12px 20px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-dash-grid {
+    gap: 12px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card,
+  .solar-erp-page:has(.asw-cards-row) .ax-card {
+    border-radius: var(--ax-radius-lg, 12px);
+  }
+
+  /* Page Header: compact title/subtitle + horizontal touch-scrollable action pill strip */
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head {
+    margin-block-end: 10px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__row,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__title,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__title {
+    font-size: 1.24rem !important;
+    line-height: 1.22 !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__subtitle,
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__subtitle span,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__subtitle,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__subtitle span {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 2px 0 4px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions::-webkit-scrollbar,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions > .ax-cluster,
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions > div,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions > .ax-cluster,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions > div {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    gap: 8px !important;
+    justify-content: flex-start !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions .ax-badge,
+  .solar-erp-page:has(.ax-dash-grid):not(:has(.vm-filter-bar)) .ax-page-head__actions .ax-btn,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions .ax-badge,
+  .solar-erp-page:has(.asw-cards-row) .ax-page-head__actions .ax-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    border-radius: 9999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Filter Operations Card: compact badge on top, structured 2-column dropdowns */
+  .solar-erp-page .ax-card.ax-col--12:has(.asw-filter-item, .ula-filter-item, .ssl-filter-item, .srt-filter-item) {
+    padding: 12px !important;
+  }
+
+  .solar-erp-page .ax-card.ax-col--12:has(.asw-filter-item, .ula-filter-item, .ssl-filter-item, .srt-filter-item) > .ax-cluster:first-child {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .solar-erp-page .ax-card.ax-col--12:has(.asw-filter-item, .ula-filter-item, .ssl-filter-item, .srt-filter-item) > .ax-cluster:first-child > .ax-cluster:first-child {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 10px !important;
+    width: 100% !important;
+    align-items: end !important;
+  }
+
+  .solar-erp-page .ax-card.ax-col--12:has(.asw-filter-item, .ula-filter-item, .ssl-filter-item, .srt-filter-item) > .ax-cluster:first-child > .ax-cluster:first-child > span.ax-cluster {
+    grid-column: 1 / -1 !important;
+    justify-self: start !important;
+    width: fit-content !important;
+    height: auto !important;
+    padding: 4px 10px !important;
+    font-size: 10.5px !important;
+    border-radius: 9999px !important;
+  }
+
+  .solar-erp-page .ax-card.ax-col--12:has(.asw-filter-item, .ula-filter-item, .ssl-filter-item, .srt-filter-item) > .ax-cluster:first-child > .ax-cluster:first-child > button.ax-btn {
+    grid-column: 1 / -1 !important;
+    justify-self: start !important;
+    width: auto !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+  }
+
+  .solar-erp-page .asw-filter-item,
+  .solar-erp-page .ula-filter-item,
+  .solar-erp-page .ssl-filter-item,
+  .solar-erp-page .srt-filter-item {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+  }
+
+  .solar-erp-page .asw-filter-item:nth-of-type(3):last-of-type,
+  .solar-erp-page .ula-filter-item:nth-of-type(3):last-of-type,
+  .solar-erp-page .ssl-filter-item:nth-of-type(3):last-of-type,
+  .solar-erp-page .srt-filter-item:nth-of-type(3):last-of-type {
+    grid-column: 1 / -1 !important;
+  }
+
+  .solar-erp-page .asw-filter-item label,
+  .solar-erp-page .ula-filter-item label,
+  .solar-erp-page .ssl-filter-item label,
+  .solar-erp-page .srt-filter-item label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--ax-text-muted, #64748b) !important;
+  }
+
+  .solar-erp-page .asw-filter-item select,
+  .solar-erp-page .ula-filter-item select,
+  .solar-erp-page .ssl-filter-item select,
+  .solar-erp-page .srt-filter-item select {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    font-size: 12.5px !important;
+    border-radius: 8px !important;
+  }
+
+  .solar-erp-page .ula-filter-scope,
+  .solar-erp-page .ssl-filter-scope {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  /* Quick Filter Pill Strip: Single-row horizontal swipeable scroll (never vertical stack) */
+  .solar-erp-page .ax-quick-filter-strip,
+  .solar-erp-page .shl-kpi-strip {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-top: 10px !important;
+    padding-bottom: 4px !important;
+  }
+
+  .solar-erp-page .ax-quick-filter-strip::-webkit-scrollbar,
+  .solar-erp-page .shl-kpi-strip::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .solar-erp-page .ax-quick-filter-strip > *,
+  .solar-erp-page .shl-kpi-strip > * {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+  }
+
+  .solar-erp-page .ax-quick-filter-strip .ax-btn {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 12px !important;
+    font-size: 11.5px !important;
+    border-radius: 9999px !important;
+    width: auto !important;
+  }
+
+  /* Executive Welcome Banner: Compact padding + 2x2 stat cards */
+  .solar-erp-page .ax-welcome {
+    padding: 0 !important;
+  }
+
+  .solar-erp-page .ax-welcome__body {
+    padding: 14px !important;
+    gap: 12px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .solar-erp-page .ax-welcome__text {
+    flex: 0 0 auto !important;
+    gap: 5px !important;
+    min-width: 0;
+  }
+
+  .solar-erp-page .ax-welcome__eyebrow {
+    font-size: 10.5px !important;
+    margin: 0 !important;
+  }
+
+  .solar-erp-page .ax-welcome .ax-card__title {
+    font-size: 1.22rem !important;
+    line-height: 1.22 !important;
+    margin: 0 !important;
+  }
+
+  .solar-erp-page .ax-welcome__lede {
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    margin: 0 !important;
+  }
+
+  .solar-erp-page .ax-welcome__stats {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .solar-erp-page .ax-welcome__stat {
+    background: var(--ax-surface-subtle, #f8fafc) !important;
+    border: 1px solid var(--ax-border-subtle, #e2e8f0) !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    min-width: 0 !important;
+    gap: 2px !important;
+  }
+
+  .solar-erp-page .ax-welcome__stat dt {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--ax-text-muted) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .solar-erp-page .ax-welcome__stat dd {
+    font-size: 1.18rem !important;
+    line-height: 1.15 !important;
+    margin: 2px 0 0 !important;
+  }
+
+  .solar-erp-page .ax-welcome__stat small {
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
+  }
+
+  /* 2-Column KPI Cards & Inner 2-Col Grids */
+  .solar-erp-page .ax-dash-grid .ax-col--3 {
+    grid-column: span 6 !important;
+    min-width: 0 !important;
+  }
+
+  .solar-erp-page .ax-dash-grid .ax-col--3 .ax-card__body,
+  .solar-erp-page .ax-dash-grid .ax-col--3 > div {
+    padding: 11px 12px !important;
+    gap: 6px !important;
+  }
+
+  .solar-erp-page .asw-cards-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .solar-erp-page .ax-grid--2 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  /* Card Headers, Search Inputs & Export Toolbars */
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__header,
+  .solar-erp-page:has(.asw-cards-row) .ax-card__header {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 12px 14px 8px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__body,
+  .solar-erp-page:has(.asw-cards-row) .ax-card__body {
+    padding: 0 14px 14px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__titles,
+  .solar-erp-page:has(.asw-cards-row) .ax-card__titles {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__title,
+  .solar-erp-page:has(.asw-cards-row) .ax-card__title {
+    font-size: 1rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__header > a.ax-btn,
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__header > button.ax-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions,
+  .solar-erp-page:has(.asw-cards-row) .ax-card__actions {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions .ax-cluster,
+  .solar-erp-page:has(.asw-cards-row) .ax-card__actions .ax-cluster {
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions .ax-search,
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions [class*="search"],
+  .solar-erp-page:has(.asw-cards-row) .ax-card__actions .ax-search,
+  .solar-erp-page:has(.asw-cards-row) .ax-card__actions [class*="search"] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions .ax-export-toolbar,
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions [class*="export-toolbar"] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    margin-left: 0 !important;
+    gap: 6px !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-export-toolbar__button {
+    font-size: 11.5px !important;
+    gap: 4px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 8px !important;
+    width: auto !important;
+  }
+
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions .ax-export-toolbar .ax-btn span:not([class*="icon"]),
+  .solar-erp-page:has(.ax-dash-grid) .ax-card__actions [class*="export"] .ax-btn span:not([class*="icon"]) {
+    display: inline !important;
+  }
+
+  /* Tables */
+  .solar-erp-page:has(.ax-dash-grid) .ax-table th,
+  .solar-erp-page:has(.ax-dash-grid) .ax-table td,
+  .solar-erp-page:has(.asw-cards-row) .ax-table th,
+  .solar-erp-page:has(.asw-cards-row) .ax-table td {
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+  }
+}
+
+@media (max-width: 490px) {
+  .solar-erp-page .ax-export-toolbar__button {
+    font-size: 11px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 6px !important;
+  }
+
+  .solar-erp-page .shl-kpi-spark,
+  .solar-erp-page .ax-col--3 div[style*="width: 68"] {
+    display: none !important;
+  }
+
+  .solar-erp-page .shl-kpi-val {
+    font-size: 1.15rem !important;
+  }
+}
+
+@media (max-width: 350px) {
+  .solar-erp-page .ax-welcome__stats {
+    grid-template-columns: 1fr !important;
+  }
+
+  .solar-erp-page .ax-dash-grid .ax-col--3 {
+    grid-column: span 12 !important;
+  }
+
+  .solar-erp-page .asw-cards-row {
+    grid-template-columns: 1fr !important;
+  }
+}

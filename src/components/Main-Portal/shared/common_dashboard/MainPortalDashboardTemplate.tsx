@@ -818,12 +818,22 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
 
   const vendorMap = useMemo(() => {
     const map = new Map<string, string>();
+    if (
+      rawPayload?.vendorNames &&
+      typeof rawPayload.vendorNames === 'object' &&
+      !Array.isArray(rawPayload.vendorNames)
+    ) {
+      Object.entries(rawPayload.vendorNames).forEach(([id, name]) => {
+        if (id && name) map.set(String(id), String(name));
+      });
+    }
     (rawPayload?.vendors || []).forEach((v: any) => {
       const id = v.inst_vendor !== undefined && v.inst_vendor !== null ? String(v.inst_vendor) : String(v.vendor ?? v.id ?? '');
       if (id && v.name) map.set(id, String(v.name));
     });
     return map;
-  }, [rawPayload?.vendors]);
+  }, [rawPayload?.vendorNames, rawPayload?.vendors]);
+
 
   const todayInstallMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -1215,7 +1225,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
     );
     const totalQty = isTripuraShl ? rows.reduce((acc, r) => acc + Number(r.qty || 0), 0) : 0;
 
-    return {
+  return {
       site_count: siteCount,
       total_qty: totalQty,
       material_dispatch: Number(
@@ -1282,15 +1292,82 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
       payment45_pending: Number(s.payment45_pending ?? 0),
       jcr_done: Number(s.jcr_done ?? 0),
       jcr_pending: Number(s.jcr_pending ?? 0),
-      apeda_billed: Number(s.apeda_billed ?? s.total_billed ?? rawPayload?.apeda_billed ?? rawPayload?.apeda?.total_billed ?? 0),
-      apeda_invoices: Number(s.apeda_invoices ?? s.total_invoices ?? rawPayload?.apeda_invoices ?? rawPayload?.apeda?.invoices_count ?? 0),
-      apeda_lights: Number(s.apeda_lights ?? s.billed_lights ?? s.billed_sets ?? rawPayload?.apeda_lights ?? rawPayload?.apeda?.billed_sets ?? 0),
-      apeda_received: Number(s.apeda_received ?? s.actual_received ?? rawPayload?.apeda_received ?? rawPayload?.apeda?.actual_received ?? 0),
-      apeda_short: Number(s.apeda_short ?? s.short_payment ?? rawPayload?.apeda_short ?? rawPayload?.apeda?.short_payment ?? 0),
-      vendor_paid: Number(s.vendor_paid ?? s.total_vendor_paid ?? rawPayload?.vendor_paid ?? rawPayload?.vendor_payment?.paid ?? 0),
-      vendor_net_payable: Number(s.vendor_net_payable ?? s.net_payable ?? rawPayload?.vendor_net_payable ?? rawPayload?.vendor_payment?.net_payable ?? 0),
-      vendor_due: Number(s.vendor_due ?? s.vendor_balance ?? rawPayload?.vendor_due ?? rawPayload?.vendor_payment?.due ?? 0),
-      vendor_tds: Number(s.vendor_tds ?? s.tds_amount ?? s.tds ?? rawPayload?.vendor_tds ?? rawPayload?.vendor_payment?.tds ?? 0),
+      apeda_billed: Number(
+        s.apeda_billed ??
+          s.total_billed ??
+          rawPayload?.apeda_billed ??
+          rawPayload?.billingTotals?.billed ??
+          rawPayload?.billingTotals?.total_cost ??
+          rawPayload?.apeda?.total_billed ??
+          0
+      ),
+      apeda_invoices: Number(
+        s.apeda_invoices ??
+          s.total_invoices ??
+          rawPayload?.apeda_invoices ??
+          rawPayload?.billingTotals?.bills ??
+          rawPayload?.apeda?.invoices_count ??
+          0
+      ),
+      apeda_lights: Number(
+        s.apeda_lights ??
+          s.billed_lights ??
+          s.billed_sets ??
+          rawPayload?.apeda_lights ??
+          rawPayload?.billingTotals?.qty ??
+          rawPayload?.billingTotals?.allotted ??
+          rawPayload?.apeda?.billed_sets ??
+          0
+      ),
+      apeda_received: Number(
+        s.apeda_received ??
+          s.actual_received ??
+          rawPayload?.apeda_received ??
+          rawPayload?.billingTotals?.received ??
+          rawPayload?.apeda?.actual_received ??
+          0
+      ),
+      apeda_short: Number(
+        s.apeda_short ??
+          s.short_payment ??
+          rawPayload?.apeda_short ??
+          rawPayload?.billingTotals?.shortage ??
+          rawPayload?.apeda?.short_payment ??
+          0
+      ),
+      vendor_paid: Number(
+        s.vendor_paid ??
+          s.total_vendor_paid ??
+          rawPayload?.vendor_paid ??
+          rawPayload?.vendorTotals?.paid ??
+          rawPayload?.vendor_payment?.paid ??
+          0
+      ),
+      vendor_net_payable: Number(
+        s.vendor_net_payable ??
+          s.net_payable ??
+          rawPayload?.vendor_net_payable ??
+          rawPayload?.vendorTotals?.net ??
+          rawPayload?.vendor_payment?.net_payable ??
+          0
+      ),
+      vendor_due: Number(
+        s.vendor_due ??
+          s.vendor_balance ??
+          rawPayload?.vendor_due ??
+          rawPayload?.vendorTotals?.due ??
+          rawPayload?.vendor_payment?.due ??
+          0
+      ),
+      vendor_tds: Number(
+        s.vendor_tds ??
+          s.tds_amount ??
+          s.tds ??
+          rawPayload?.vendor_tds ??
+          rawPayload?.vendorTotals?.tds ??
+          rawPayload?.vendor_payment?.tds ??
+          0
+      ),
     };
   }, [districtwise, rawPayload, isTripuraShl, rows]);
 
@@ -1954,7 +2031,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
           </div>
 
           {/* Quick Filter Status Tabs */}
-          <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)' }}>
+          <div className="ax-cluster ax-quick-filter-strip" style={{ gap: 6, flexWrap: 'nowrap', width: '100%', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--ax-border, #e2e8f0)', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ax-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Filter:</span>
             {[
               { key: 'All', label: 'All Operations' },
@@ -2595,7 +2672,7 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
               </div>
             </div>
 
-            <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
+          <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
               {isSrtWithMetrics || isBiharUla ? (
                 <>
                   <b>Verification &amp; Compliance:</b> {num(goaQuery.metering_status)} sites metered ({num(goaQuery.metering_load ?? goaQuery.sanction_load)} kW) · {num(goaQuery.rms_status)} RMS working{isSrtWithMetrics ? <> · {num(goaQuery.ic_bill_submit)} kW I&amp;C billed and {num(goaQuery.ic_payment)} kW paid</> : null}.
@@ -2617,6 +2694,10 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 <>
                   <b>WO, Material, Pole &amp; Inspection:</b> {num(srt.wo_status_done)} WO done ({num(srt.wo_status_pending)} pending) · {num(srt.material_dispatch)} material done · {num(srt.pole_status_done)} poles done · {num(srt.inspection_done)} inspected ({num(srt.inspection_pending)} pending).
                 </>
+              ) : isArunachalShl ? (
+                <>
+                  <b>Inspection, APEDA &amp; Vendor Summary:</b> {num(srt.wo_status_done)} WO done · {num(srt.material_dispatch)} material done · {num(srt.inspection_done)} inspected ({num(srt.inspection_pending)} pending) · APEDA billed {inr(srt.apeda_billed)} (received {inr(srt.apeda_received)}) · Vendor paid {inr(srt.vendor_paid)} (due {inr(srt.vendor_due)}).
+                </>
               ) : isTripuraShl ? (
                 <>
                   <b>Quantity, CMC &amp; Payment:</b> {num(srt.total_qty)} units · {num(srt.material_dispatch)} equipment mapped · {num(srt.verify_approved)} Y1 Q1 CMC done · {num(srt.inst_pay80_complete)} 90% paid ({num(srt.inst_pay80_pending)} pending).
@@ -2627,6 +2708,8 @@ export function MainPortalDashboardTemplate({ config }: { config: MainPortalModu
                 </>
               )}
             </div>
+
+
           </div>
         </section>
 

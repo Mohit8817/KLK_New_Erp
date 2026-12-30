@@ -27,10 +27,6 @@ export const ARUNACHAL_MAIN_APIS = {
         `${AR_SHL_BASE}/phasewise?status=${encodeURIComponent(status)}&phase=${encodeURIComponent(phase)}`,
       vendorStatusView: (status: string, vendor: string) =>
         `${AR_SHL_BASE}/vendorwise?status=${encodeURIComponent(status)}&vendor=${encodeURIComponent(vendor)}`,
-      actions: {
-        apedaBilling: `${AR_SHL_BASE}/apeda-billing`,
-        vendorPayment: `${AR_SHL_BASE}/vendor-payment`,
-      },
     } satisfies MainPortalApiEndpoints,
   },
 
@@ -52,8 +48,6 @@ export const ARUNACHAL_MAIN_APIS = {
     actions: {
       installLight: (id: string) => `${AR_SHL_BASE}/install-light?id=${encodeURIComponent(id)}`,
       installStore: `${AR_SHL_BASE}/install-store`,
-      apedaBilling: `${AR_SHL_BASE}/apeda-billing`,
-      vendorPayment: `${AR_SHL_BASE}/vendor-payment`,
     },
   } satisfies MainPortalApiEndpoints,
 

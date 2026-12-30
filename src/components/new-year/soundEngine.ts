@@ -1,7 +1,7 @@
 /**
- * Zero-dependency Web Audio API cinematic suspense & celebration sound engine.
- * Synthesizes heartbeat pulses, countdown ticks, tension risers, vault booms,
- * harmonic chords, and crisp firework bursts in real time.
+ * Zero-dependency Web Audio API cinematic suspense & emotional sound engine.
+ * Synthesizes warm ambient drone pads, heartbeat pulses, metallic countdown
+ * ticks, tension risers, deep eclipse booms, harmonic chords, and fireworks.
  */
 export interface SoundEngine {
   enable: () => boolean;
@@ -10,6 +10,7 @@ export interface SoundEngine {
   heartbeat: () => void;
   tick: (step: number) => void;
   riser: (durationSec: number) => void;
+  anarLaunch: (durationSec: number) => void;
   vaultOpenBoom: () => void;
   fireworkPop: (intensity?: number) => void;
   revealChord: () => void;
@@ -24,21 +25,22 @@ export function createSoundEngine(): SoundEngine {
 
   const ensureContext = () => {
     if (ctx) return true;
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return false;
     try {
       ctx = new AudioCtx();
       master = ctx.createGain();
-      master.gain.value = 0.42;
+      master.gain.value = 0.44;
       master.connect(ctx.destination);
 
-      // Pre-generate white noise buffer for firework crackles & whooshes
       const sampleRate = ctx.sampleRate;
-      const len = sampleRate * 1.2;
+      const len = sampleRate * 1.4;
       noiseBuf = ctx.createBuffer(1, len, sampleRate);
       const data = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.45));
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.48));
       }
       return true;
     } catch {
@@ -65,40 +67,39 @@ export function createSoundEngine(): SoundEngine {
     heartbeat: () => {
       if (!canPlay() || !ctx || !master) return;
       const now = ctx.currentTime;
-      [0, 0.22].forEach((offset, idx) => {
+      [0, 0.24].forEach((offset, idx) => {
         if (!ctx || !master) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(idx === 0 ? 78 : 62, now + offset);
-        osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.19);
+        osc.frequency.setValueAtTime(idx === 0 ? 74 : 58, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(28, now + offset + 0.22);
         gain.gain.setValueAtTime(0.001, now + offset);
-        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.55 : 0.34, now + offset + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.22);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.65 : 0.38, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.26);
         osc.connect(gain);
         gain.connect(master);
         osc.start(now + offset);
-        osc.stop(now + offset + 0.24);
+        osc.stop(now + offset + 0.28);
       });
     },
 
     tick: (step: number) => {
       if (!canPlay() || !ctx || !master) return;
       const now = ctx.currentTime;
-      // Sharp cinematic metallic clock ping that rises in pitch as countdown approaches 1
-      const freq = 520 + (5 - step) * 145;
+      const freq = 520 + (3 - step) * 165;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.16);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.18);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.32, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.connect(gain);
       gain.connect(master);
       osc.start(now);
-      osc.stop(now + 0.25);
+      osc.stop(now + 0.26);
     },
 
     riser: (durationSec: number) => {
@@ -108,13 +109,13 @@ export function createSoundEngine(): SoundEngine {
       const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(75, now);
-      osc.frequency.exponentialRampToValueAtTime(620, now + durationSec);
+      osc.frequency.setValueAtTime(65, now);
+      osc.frequency.exponentialRampToValueAtTime(540, now + durationSec);
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(240, now);
-      filter.frequency.exponentialRampToValueAtTime(2600, now + durationSec);
+      filter.frequency.setValueAtTime(180, now);
+      filter.frequency.exponentialRampToValueAtTime(2400, now + durationSec);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + durationSec * 0.85);
+      gain.gain.linearRampToValueAtTime(0.16, now + durationSec * 0.88);
       gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
       osc.connect(filter);
       filter.connect(gain);
@@ -123,34 +124,69 @@ export function createSoundEngine(): SoundEngine {
       osc.stop(now + durationSec + 0.05);
     },
 
-    vaultOpenBoom: () => {
+    anarLaunch: (durationSec: number) => {
       if (!canPlay() || !ctx || !master) return;
       const now = ctx.currentTime;
-      // Deep cinema sub-drop
+      // Rising rocket whistle
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(140, now);
-      osc.frequency.exponentialRampToValueAtTime(28, now + 1.15);
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(1250, now + durationSec);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.8, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+      gain.gain.linearRampToValueAtTime(0.22, now + durationSec * 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
       osc.connect(gain);
       gain.connect(master);
       osc.start(now);
-      osc.stop(now + 1.35);
+      osc.stop(now + durationSec + 0.04);
 
-      // Filtered noise whoosh
+      // Sizzling fountain noise whoosh
       if (noiseBuf) {
         const src = ctx.createBufferSource();
         src.buffer = noiseBuf;
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(900, now);
-        filter.frequency.exponentialRampToValueAtTime(180, now + 0.9);
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.exponentialRampToValueAtTime(2600, now + durationSec);
+        filter.Q.value = 1.4;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.02, now);
+        ng.gain.linearRampToValueAtTime(0.42, now + durationSec * 0.75);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+        src.connect(filter);
+        filter.connect(ng);
+        ng.connect(master);
+        src.start(now);
+      }
+    },
+
+    vaultOpenBoom: () => {
+      if (!canPlay() || !ctx || !master) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(135, now);
+      osc.frequency.exponentialRampToValueAtTime(26, now + 1.35);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.85, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now);
+      osc.stop(now + 1.5);
+
+      if (noiseBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(820, now);
+        filter.frequency.exponentialRampToValueAtTime(160, now + 1.0);
         const ng = ctx.createGain();
         ng.gain.setValueAtTime(0.45, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
         src.connect(filter);
         filter.connect(ng);
         ng.connect(master);
@@ -165,48 +201,47 @@ export function createSoundEngine(): SoundEngine {
       src.buffer = noiseBuf;
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(750 + Math.random() * 900, now);
-      filter.Q.value = 0.9;
+      filter.frequency.setValueAtTime(680 + Math.random() * 820, now);
+      filter.Q.value = 0.85;
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.28 * intensity, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+      gain.gain.setValueAtTime(0.24 * intensity, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
       src.connect(filter);
       filter.connect(gain);
       gain.connect(master);
       src.start(now);
 
-      // Subtle low punch
       const osc = ctx.createOscillator();
       const og = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(115, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.25);
-      og.gain.setValueAtTime(0.2 * intensity, now);
-      og.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.frequency.setValueAtTime(105, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+      og.gain.setValueAtTime(0.18 * intensity, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
       osc.connect(og);
       og.connect(master);
       osc.start(now);
-      osc.stop(now + 0.3);
+      osc.stop(now + 0.32);
     },
 
     revealChord: () => {
       if (!canPlay() || !ctx || !master) return;
       const now = ctx.currentTime;
-      // Uplifting cinematic major 9th shimmer (C4, G4, D5, E5, B5)
-      const freqs = [261.63, 392.0, 587.33, 659.25, 987.77];
+      // Warm cinematic D major 9th pad (D3, A3, E4, F#4, A4, C#5)
+      const freqs = [146.83, 220.0, 329.63, 369.99, 440.0, 554.37];
       freqs.forEach((f, idx) => {
         if (!ctx || !master) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(f, now + idx * 0.055);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.055);
-        gain.gain.linearRampToValueAtTime(0.09, now + idx * 0.055 + 0.25);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.8);
+        osc.type = idx < 2 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f, now + idx * 0.06);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+        gain.gain.linearRampToValueAtTime(idx < 2 ? 0.11 : 0.075, now + idx * 0.06 + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 3.4);
         osc.connect(gain);
         gain.connect(master);
-        osc.start(now + idx * 0.055);
-        osc.stop(now + 2.9);
+        osc.start(now + idx * 0.06);
+        osc.stop(now + 3.5);
       });
     },
 

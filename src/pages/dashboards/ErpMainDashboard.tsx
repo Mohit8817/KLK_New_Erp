@@ -69,20 +69,21 @@ const STATES_DATA: StateItem[] = [
   { id: 'assam', name: 'Assam', code: 'AS', region: 'North-East', dles: 18, vendors: 25, lat: 26.2, lng: 92.94, route: '/dle/dashboard' },
   { id: 'tripura', name: 'Tripura', code: 'TR', region: 'North-East', dles: 4, vendors: 6, lat: 23.94, lng: 91.99, route: '/dle/dashboard' },
   { id: 'arunachal', name: 'Arunachal Pradesh', code: 'AR', region: 'North-East', dles: 5, vendors: 8, lat: 28.22, lng: 94.73, route: '/dle/dashboard' },
+  { id: 'delhi', name: 'Delhi', code: 'DL', region: 'North', dles: 0, vendors: 0, lat: 28.6139, lng: 77.209, route: '/state/delhi' },
 ];
 
 /* TODO: replace with real per-state user counts from API */
 const USERS_BY_STATE: Record<string, number> = {
   kashmir: 20, jammu: 30, himachal: 16, haryana: 34, punjab: 28,
   up: 120, bihar: 85, jharkhand: 18, goa: 8, maharashtra: 24, karnataka: 22,
-  assam: 40, tripura: 10, arunachal: 12,
+  assam: 40, tripura: 10, arunachal: 12, delhi: 0,
 };
 
 /* TODO: replace with real per-state complaint counts from API */
 const COMPLAINTS_BY_STATE: Record<string, number> = {
   kashmir: 12, jammu: 27, himachal: 8, haryana: 31, punjab: 19,
   up: 95, bihar: 74, jharkhand: 11, goa: 4, maharashtra: 14, karnataka: 17,
-  assam: 38, tripura: 7, arunachal: 6,
+  assam: 38, tripura: 7, arunachal: 6, delhi: 0,
 };
 
 const REGIONS: Array<'All' | Region> = ['All', 'North', 'East', 'West', 'South', 'North-East'];
@@ -121,6 +122,7 @@ const STATE_COLORS: Record<string, string> = {
   assam: '#0891b2',
   tripura: '#9333ea',
   arunachal: '#c026d3',
+  delhi: '#2563eb',
 };
 const stateColor = (id: string) => STATE_COLORS[id] ?? '#64748b';
 
@@ -141,6 +143,7 @@ const GEO_NAME: Record<string, string> = {
   assam: 'Assam',
   tripura: 'Tripura',
   arunachal: 'Arunachal Pradesh',
+  delhi: 'Delhi',
 };
 
 const norm = (x?: string) => (x ?? '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z]/g, '');
