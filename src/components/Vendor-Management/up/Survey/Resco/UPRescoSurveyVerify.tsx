@@ -501,7 +501,7 @@ export function UPRescoSurveyVerify() {
     try {
       const [res, masterRes] = await Promise.allSettled([
         upRescoSurveyAdminService.getViewInstallSurvey(),
-        upRescoSurveyAdminService.getSurveyAssignMaster(),
+        upRescoSurveyAdminService.getAssignFormData(),
       ]);
 
       if (masterRes.status === 'fulfilled' && Array.isArray(masterRes.value?.vendors)) {
