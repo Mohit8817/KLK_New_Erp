@@ -10,6 +10,17 @@ import { SearchInput } from '../../common/search/SearchInput';
 import { ApexChart } from '../../components/charts/ApexChart';
 import { dleService } from '../../components/DLE/dle-services/dleServices';
 import {
+  vendorOperationsService,
+  type VendorDashboardSummary,
+  type VendorMasterItem,
+} from '../../components/Vendor-Management/operations/vendorOperationsService';
+import {
+  vendorCommonService,
+  type VendorDashboardData,
+} from '../../components/V-Portal/common-services/vendorCommonService';
+import { complaintPortalService } from '../../components/Complaints/shared/complaintPortalService';
+import { normState } from '../../services/stateAccess';
+import {
   fetchStateContext,
   getStateContextEndpoint,
   hasStateContextAccess,
@@ -49,47 +60,40 @@ interface StateItem {
   region: Region;
   dles: number;
   vendors: number;
+  users: number;
+  complaints: number;
   lat: number;
   lng: number;
   route: string;
 }
 
-const STATES_DATA: StateItem[] = [
-  { id: 'kashmir', name: 'Kashmir', code: 'JK', region: 'North', dles: 8, vendors: 14, lat: 34.08, lng: 74.8, route: '/dle/dashboard' },
-  { id: 'jammu', name: 'Jammu', code: 'JM', region: 'North', dles: 12, vendors: 22, lat: 32.73, lng: 74.86, route: '/dle/dashboard' },
-  { id: 'himachal', name: 'Himachal Pradesh', code: 'HP', region: 'North', dles: 6, vendors: 11, lat: 31.1, lng: 77.17, route: '/dle/dashboard' },
-  { id: 'haryana', name: 'Haryana', code: 'HR', region: 'North', dles: 14, vendors: 19, lat: 29.06, lng: 76.09, route: '/dle/dashboard' },
-  { id: 'punjab', name: 'Punjab', code: 'PB', region: 'North', dles: 11, vendors: 18, lat: 31.15, lng: 75.34, route: '/dle/dashboard' },
-  { id: 'up', name: 'Uttar Pradesh', code: 'UP', region: 'North', dles: 45, vendors: 68, lat: 26.85, lng: 80.95, route: '/dle/up/ssl/amc/view-assign-light' },
-  { id: 'bihar', name: 'Bihar', code: 'BR', region: 'East', dles: 35, vendors: 42, lat: 25.6, lng: 85.14, route: '/dle/bihar/ssl/amc/view-assign-light' },
-  { id: 'jharkhand', name: 'Jharkhand', code: 'JH', region: 'East', dles: 7, vendors: 12, lat: 23.61, lng: 85.28, route: '/dle/dashboard' },
-  { id: 'goa', name: 'Goa', code: 'GA', region: 'West', dles: 3, vendors: 5, lat: 15.3, lng: 74.12, route: '/dle/dashboard' },
-  { id: 'maharashtra', name: 'Maharashtra', code: 'MH', region: 'West', dles: 10, vendors: 15, lat: 19.75, lng: 75.71, route: '/dle/dashboard' },
-  { id: 'karnataka', name: 'Karnataka', code: 'KA', region: 'South', dles: 9, vendors: 16, lat: 15.32, lng: 75.71, route: '/dle/dashboard' },
-  { id: 'assam', name: 'Assam', code: 'AS', region: 'North-East', dles: 18, vendors: 25, lat: 26.2, lng: 92.94, route: '/dle/dashboard' },
-  { id: 'tripura', name: 'Tripura', code: 'TR', region: 'North-East', dles: 4, vendors: 6, lat: 23.94, lng: 91.99, route: '/dle/dashboard' },
-  { id: 'arunachal', name: 'Arunachal Pradesh', code: 'AR', region: 'North-East', dles: 5, vendors: 8, lat: 28.22, lng: 94.73, route: '/dle/dashboard' },
-  { id: 'delhi', name: 'Delhi', code: 'DL', region: 'North', dles: 0, vendors: 0, lat: 28.6139, lng: 77.209, route: '/state/delhi' },
-];
-
-/* TODO: replace with real per-state user counts from API */
-const USERS_BY_STATE: Record<string, number> = {
-  kashmir: 20, jammu: 30, himachal: 16, haryana: 34, punjab: 28,
-  up: 120, bihar: 85, jharkhand: 18, goa: 8, maharashtra: 24, karnataka: 22,
-  assam: 40, tripura: 10, arunachal: 12, delhi: 0,
+const STATE_GEO_META: Record<string, { code: string; region: Region; lat: number; lng: number }> = {
+  kashmir: { code: 'JK', region: 'North', lat: 34.08, lng: 74.8 },
+  jammu: { code: 'JM', region: 'North', lat: 32.73, lng: 74.86 },
+  himachal: { code: 'HP', region: 'North', lat: 31.1, lng: 77.17 },
+  haryana: { code: 'HR', region: 'North', lat: 29.06, lng: 76.09 },
+  punjab: { code: 'PB', region: 'North', lat: 31.15, lng: 75.34 },
+  up: { code: 'UP', region: 'North', lat: 26.85, lng: 80.95 },
+  bihar: { code: 'BR', region: 'East', lat: 25.6, lng: 85.14 },
+  jharkhand: { code: 'JH', region: 'East', lat: 23.61, lng: 85.28 },
+  goa: { code: 'GA', region: 'West', lat: 15.3, lng: 74.12 },
+  maharashtra: { code: 'MH', region: 'West', lat: 19.75, lng: 75.71 },
+  karnataka: { code: 'KA', region: 'South', lat: 15.32, lng: 75.71 },
+  assam: { code: 'AS', region: 'North-East', lat: 26.2, lng: 92.94 },
+  tripura: { code: 'TR', region: 'North-East', lat: 23.94, lng: 91.99 },
+  arunachal: { code: 'AR', region: 'North-East', lat: 28.22, lng: 94.73 },
+  delhi: { code: 'DL', region: 'North', lat: 28.6139, lng: 77.209 },
 };
 
-/* TODO: replace with real per-state complaint counts from API */
-const COMPLAINTS_BY_STATE: Record<string, number> = {
-  kashmir: 12, jammu: 27, himachal: 8, haryana: 31, punjab: 19,
-  up: 95, bihar: 74, jharkhand: 11, goa: 4, maharashtra: 14, karnataka: 17,
-  assam: 38, tripura: 7, arunachal: 6, delhi: 0,
+const normalizeErpStateKey = (raw: unknown): string => {
+  const n = normState(raw);
+  if (n === 'hp') return 'himachal';
+  if (n === 'jammu and kashmir' || n === 'jammu & kashmir') return 'jammu';
+  return n;
 };
 
 const REGIONS: Array<'All' | Region> = ['All', 'North', 'East', 'West', 'South', 'North-East'];
 const RECENT_KEY = 'klk_erp_recent_states';
-const GALLERY_COUNT = 246;
-const OPEN_COMPLAINTS = 18;
 
 type ModuleKey = 'dle' | 'vendor' | 'gallery' | 'complaints';
 
@@ -792,13 +796,16 @@ export function ErpMainDashboard() {
   const noticeTimer = useRef<number | undefined>(undefined);
   const chartH = useChartHeight(320, 260);
 
-  /* total users (from /api/admin/users) & state context (from /api/state) */
-  const [totalUsers, setTotalUsers] = useState<number | null>(null);
-  const [, setAdminUsers] = useState<any[]>([]);
+  /* live API states: DLE users, State context, Vendor Management dashboard, V-Portal dashboard, Complaints */
+  const [adminUsers, setAdminUsers] = useState<any[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState(false);
   const [stateContext, setStateContext] = useState<StateContextData | null>(null);
   const [statesLoading, setStatesLoading] = useState(true);
+  const [vendorDash, setVendorDash] = useState<VendorDashboardSummary | null>(null);
+  const [vendorsList, setVendorsList] = useState<VendorMasterItem[]>([]);
+  const [vPortalDash, setVPortalDash] = useState<VendorDashboardData | null>(null);
+  const [complaintCounts, setComplaintCounts] = useState<Record<string, number>>({});
 
   /* hover link: state cards/rows <-> map */
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -814,73 +821,164 @@ export function ErpMainDashboard() {
 
   useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
 
-  /* fetch total users */
+  /* fetch live DLE, State Context, Vendor Dashboard, V-Portal Dashboard, and Complaints APIs */
   useEffect(() => {
     const ctrl = new AbortController();
     let alive = true;
 
+    setUsersLoading(true);
+    setUsersError(false);
+    setStatesLoading(true);
+
     dleService
-      .getCompanyAdminUsers(ctrl.signal) // login user ki company_id ke hisaab se filtered array
+      .getCompanyAdminUsers(ctrl.signal)
       .then((list) => {
-        if (alive) {
-          setAdminUsers(list || []);
-          setTotalUsers(list.length);
-        }
+        if (alive) setAdminUsers(Array.isArray(list) ? list : []);
       })
       .catch((err) => {
         if (err?.name === 'AbortError') return;
         if (alive) setUsersError(true);
       })
-      .finally(() => { if (alive) setUsersLoading(false); });
+      .finally(() => {
+        if (alive) setUsersLoading(false);
+      });
 
-    return () => { alive = false; ctrl.abort(); };
-  }, []);
+    dleService.getDleDashboardIntegration(ctrl.signal).catch(() => {});
 
-  /* fetch state access context from GET /api/state */
-  useEffect(() => {
-    let alive = true;
-    setStatesLoading(true);
     fetchStateContext()
       .then((ctx) => {
         if (alive && ctx) setStateContext(ctx);
       })
+      .catch(() => {})
       .finally(() => {
         if (alive) setStatesLoading(false);
       });
+
+    vendorOperationsService
+      .getVendorDashboard()
+      .then((d) => {
+        if (alive && d) setVendorDash(d);
+      })
+      .catch(() => {});
+
+    vendorOperationsService
+      .getVendors()
+      .then((list) => {
+        if (alive && Array.isArray(list)) setVendorsList(list);
+      })
+      .catch(() => {});
+
+    vendorCommonService
+      .getVendorDashboard()
+      .then((d) => {
+        if (alive && d) setVPortalDash(d);
+      })
+      .catch(() => {});
+
+    complaintPortalService
+      .fetchMainDashboard()
+      .then((res) => {
+        if (alive && res?.counts) setComplaintCounts(res.counts);
+      })
+      .catch(() => {});
+
     return () => {
       alive = false;
+      ctrl.abort();
     };
   }, []);
 
-  const statesList = useMemo(() => {
-    if (!stateContext?.states?.length) return STATES_DATA;
-    const byId = new Map(STATES_DATA.map((s) => [s.id, s]));
+  const dleByState = useMemo(() => {
+    const m: Record<string, number> = {};
+    adminUsers.forEach((u) => {
+      const k = normalizeErpStateKey(u?.state ?? u?.state_name ?? '');
+      if (k) m[k] = (m[k] ?? 0) + 1;
+    });
+    return m;
+  }, [adminUsers]);
+
+  const vendorsByState = useMemo(() => {
+    const m: Record<string, number> = {};
+    if (vendorDash?.vstate?.length) {
+      vendorDash.vstate.forEach((item) => {
+        const k = normalizeErpStateKey(item?.state ?? '');
+        if (k) m[k] = (m[k] ?? 0) + Number(item?.vendor ?? 0);
+      });
+    } else if (vendorsList.length) {
+      vendorsList.forEach((v) => {
+        const k = normalizeErpStateKey(v?.state ?? '');
+        if (k) m[k] = (m[k] ?? 0) + 1;
+      });
+    } else if (vPortalDash?.stateLabels?.length) {
+      vPortalDash.stateLabels.forEach((lbl, i) => {
+        const k = normalizeErpStateKey(lbl);
+        if (k) m[k] = (m[k] ?? 0) + Number(vPortalDash.stateCounts?.[i] ?? 0);
+      });
+    }
+    return m;
+  }, [vendorDash?.vstate, vendorsList, vPortalDash]);
+
+  const usersByState = useMemo(() => {
+    const m: Record<string, number> = {};
+    const portalUsers = Array.isArray(vendorDash?.user) ? vendorDash.user : [];
+    const hasPortalState = portalUsers.some((u: any) => Boolean(String(u?.state ?? u?.state_name ?? '').trim()));
+    if (hasPortalState) {
+      portalUsers.forEach((u: any) => {
+        const k = normalizeErpStateKey(u?.state ?? u?.state_name ?? '');
+        if (k) m[k] = (m[k] ?? 0) + 1;
+      });
+    } else {
+      adminUsers.forEach((u) => {
+        const k = normalizeErpStateKey(u?.state ?? u?.state_name ?? '');
+        if (k) m[k] = (m[k] ?? 0) + 1;
+      });
+    }
+    return m;
+  }, [vendorDash?.user, adminUsers]);
+
+  const complaintsByState = useMemo(() => {
+    const m: Record<string, number> = {};
+    Object.entries(complaintCounts).forEach(([key, val]) => {
+      if (!key.endsWith('_open')) return;
+      const prefix = normalizeErpStateKey(key.split('_')[0]);
+      if (prefix) m[prefix] = (m[prefix] ?? 0) + Number(val ?? 0);
+    });
+    return m;
+  }, [complaintCounts]);
+
+  const totalOpenComplaints = useMemo(() => {
+    const moduleOpen = Object.entries(complaintCounts).reduce(
+      (sum, [k, v]) => (k.endsWith('_open') ? sum + Number(v ?? 0) : sum),
+      0
+    );
+    return moduleOpen + Number(vendorDash?.vcomplaint ?? 0);
+  }, [complaintCounts, vendorDash?.vcomplaint]);
+
+  const statesList = useMemo<StateItem[]>(() => {
+    if (!stateContext?.states?.length) return [];
     const merged: StateItem[] = [];
     const seen = new Set<string>();
     for (const apiState of stateContext.states) {
-      seen.add(apiState.key);
-      const existing = byId.get(apiState.key);
-      if (existing) {
-        merged.push({ ...existing, name: apiState.label || existing.name });
-      } else {
-        merged.push({
-          id: apiState.key,
-          name: apiState.label || apiState.key,
-          code: apiState.key.slice(0, 2).toUpperCase(),
-          region: 'North',
-          dles: 0,
-          vendors: 0,
-          lat: 22.5,
-          lng: 80.5,
-          route: `/state/${apiState.key}`,
-        });
-      }
-    }
-    for (const s of STATES_DATA) {
-      if (!seen.has(s.id)) merged.push(s);
+      const id = normalizeErpStateKey(apiState.key);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const meta = STATE_GEO_META[id];
+      merged.push({
+        id,
+        name: apiState.label || apiState.key,
+        code: meta?.code ?? id.slice(0, 2).toUpperCase(),
+        region: meta?.region ?? 'North',
+        dles: dleByState[id] ?? 0,
+        vendors: vendorsByState[id] ?? 0,
+        users: usersByState[id] ?? 0,
+        complaints: complaintsByState[id] ?? 0,
+        lat: meta?.lat ?? 22.5,
+        lng: meta?.lng ?? 80.5,
+        route: `/state/${id}`,
+      });
     }
     return merged;
-  }, [stateContext]);
+  }, [stateContext, dleByState, vendorsByState, usersByState, complaintsByState]);
 
   const hasStateAccess = useCallback(
     (id: string) => hasStateContextAccess(stateContext, id),
@@ -902,13 +1000,19 @@ export function ErpMainDashboard() {
     return m;
   }, [statesList, hasStateAccess]);
 
+  const totalPortalUsers = useMemo(() => {
+    if (Array.isArray(vendorDash?.user) && vendorDash.user.length > 0) return vendorDash.user.length;
+    return adminUsers.length;
+  }, [vendorDash?.user, adminUsers.length]);
+
   const totals = useMemo(
     () => ({
-      states: workByGeo.size,
-      dles: statesList.reduce((a, s) => a + s.dles, 0),
-      vendors: statesList.reduce((a, s) => a + s.vendors, 0),
+      states: statesList.length,
+      dles: adminUsers.length,
+      vendors: vendorDash ? Number(vendorDash.vendor ?? 0) : vendorsList.length,
+      users: totalPortalUsers,
     }),
-    [workByGeo, statesList]
+    [statesList.length, adminUsers.length, vendorDash, vendorsList.length, totalPortalUsers]
   );
 
   const access = useMemo(() => {
@@ -1110,17 +1214,17 @@ export function ErpMainDashboard() {
   const chartDleSeries = useMemo(() => sortedChartStates.map((s) => s.dles), [sortedChartStates]);
   const chartVendorSeries = useMemo(() => sortedChartStates.map((s) => s.vendors), [sortedChartStates]);
   const chartUserSeries = useMemo(
-    () => sortedChartStates.map((s) => USERS_BY_STATE[s.id] ?? 0),
+    () => sortedChartStates.map((s) => s.users),
     [sortedChartStates]
   );
   // Removed unused chartSeries and stateStats
 
 const kpis = useMemo(() => ({
   states: sortedChartStates.length,
-  dles: chartDleSeries.reduce((a, n) => a + n, 0),
-  vendors: chartVendorSeries.reduce((a, n) => a + n, 0),
-  users: chartUserSeries.reduce((a, n) => a + n, 0),
-}), [sortedChartStates, chartDleSeries, chartVendorSeries, chartUserSeries]);
+  dles: totals.dles,
+  vendors: totals.vendors,
+  users: totals.users,
+}), [sortedChartStates.length, totals]);
 
 const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sortedChartStates]);
 
@@ -1200,13 +1304,13 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                 <small style={HERO_SUB}>{access.geoOpen} Authorized</small>
               </div>
 
-              {/* Total Users (from /api/admin/users) */}
+              {/* Total Users (from live Vendor / DLE APIs) */}
               <div className="ax-erp-hero-stat-card" style={HERO_STAT}>
                 <span style={HERO_LABEL}>Total Users</span>
                 <span className="ax-num ax-erp-hero-stat-num" style={HERO_VALUE}>
-                  {usersLoading ? '…' : usersError || totalUsers === null ? '—' : num(totalUsers)}
+                  {usersLoading && !vendorDash ? '…' : usersError && !vendorDash ? '—' : num(totals.users)}
                 </span>
-                <small style={HERO_SUB}>{usersError ? 'Unavailable' : 'Registered Users'}</small>
+                <small style={HERO_SUB}>{usersError && !vendorDash ? 'Unavailable' : 'Registered Users'}</small>
               </div>
             </div>
           </div>
@@ -1329,7 +1433,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                 <Icon size={26}>{I_SHIELD}</Icon>
               </span>
               {ACCESS.modules.complaints ? (
-                <span className="ax-badge ax-badge--soft ax-badge--danger ax-badge--pill" style={{ fontWeight: 600 }}>{OPEN_COMPLAINTS} Issues</span>
+                <span className="ax-badge ax-badge--soft ax-badge--danger ax-badge--pill" style={{ fontWeight: 600 }}>{num(totalOpenComplaints)} Issues</span>
               ) : (
                 <span className="ax-badge ax-badge--soft ax-badge--neutral ax-badge--pill"><Icon size={11} style={{ marginRight: 3 }}>{I_LOCK}</Icon>Restricted</span>
               )}
@@ -1343,7 +1447,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'var(--ax-space-3)', borderTop: '1px solid var(--ax-border)', marginTop: 'var(--ax-space-4)' }}>
             <span className="ax-num" style={{ fontWeight: 700, fontSize: 'var(--ax-text-base)', color: 'var(--ax-text-strong)' }}>
-              {OPEN_COMPLAINTS} <small style={{ fontWeight: 400, color: 'var(--ax-text-muted)', fontSize: '11px' }}>Open Tickets</small>
+              {num(totalOpenComplaints)} <small style={{ fontWeight: 400, color: 'var(--ax-text-muted)', fontSize: '11px' }}>Open Tickets</small>
             </span>
             <span style={{ color: ACCESS.modules.complaints ? 'var(--ax-viz-red)' : 'var(--ax-text-subtle)', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 'var(--ax-text-xs)' }}>
               {ACCESS.modules.complaints ? <>Resolve Tickets <Icon size={14}>{I_ARROW_UP_RIGHT}</Icon></> : 'Locked'}
@@ -1392,7 +1496,10 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'var(--ax-space-3)', borderTop: '1px solid var(--ax-border)', marginTop: 'var(--ax-space-4)' }}>
             <span className="ax-num" style={{ fontWeight: 700, fontSize: 'var(--ax-text-base)', color: 'var(--ax-text-strong)' }}>
-              {GALLERY_COUNT} <small style={{ fontWeight: 400, color: 'var(--ax-text-muted)', fontSize: '11px' }}>Files</small>
+              {vPortalDash ? `${num(vPortalDash.assignedProjects)}/${num(vPortalDash.totalProjects)}` : '—'}{' '}
+              <small style={{ fontWeight: 400, color: 'var(--ax-text-muted)', fontSize: '11px' }}>
+                {vPortalDash ? 'V-Portal Projects' : 'Restricted'}
+              </small>
             </span>
             <span style={{ color: ACCESS.modules.gallery ? 'var(--ax-viz-pink)' : 'var(--ax-text-subtle)', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 'var(--ax-text-xs)' }}>
               {ACCESS.modules.gallery ? <>Browse Media <Icon size={14}>{I_ARROW_UP_RIGHT}</Icon></> : <><Icon size={12}>{I_LOCK}</Icon> Locked</>}
@@ -2101,9 +2208,7 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
               </thead>
               <tbody>
                 {sortedChartStates.map((s, idx) => {
-                  const users = USERS_BY_STATE[s.id] ?? 0;
-                  const complaints = COMPLAINTS_BY_STATE[s.id] ?? 0;
-                  const total = s.dles + s.vendors + users;
+                  const total = s.dles + s.vendors + s.users;
                   return (
                     <tr key={s.id} className="ax-table__row">
                       <td className="ax-table__td ax-num" style={{ color: 'var(--ax-text-muted)' }}>{idx + 1}</td>
@@ -2115,8 +2220,8 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                       </td>
                       <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{num(s.dles)}</td>
                       <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{num(s.vendors)}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{num(users)}</td>
-                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{num(complaints)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{num(s.users)}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{num(s.complaints)}</td>
                       <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 600, color: 'var(--ax-text-strong)' }}>{num(total)}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <button
@@ -2141,13 +2246,13 @@ const areaStateNames = useMemo(() => sortedChartStates.map((s) => s.name), [sort
                     {num(sortedChartStates.reduce((a, s) => a + s.vendors, 0))}
                   </td>
                   <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700 }}>
-                    {num(sortedChartStates.reduce((a, s) => a + (USERS_BY_STATE[s.id] ?? 0), 0))}
+                    {num(sortedChartStates.reduce((a, s) => a + s.users, 0))}
                   </td>
                   <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700 }}>
-                    {num(sortedChartStates.reduce((a, s) => a + (COMPLAINTS_BY_STATE[s.id] ?? 0), 0))}
+                    {num(sortedChartStates.reduce((a, s) => a + s.complaints, 0))}
                   </td>
                   <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--ax-text-strong)' }}>
-                    {num(sortedChartStates.reduce((a, s) => a + s.dles + s.vendors + (USERS_BY_STATE[s.id] ?? 0), 0))}
+                    {num(sortedChartStates.reduce((a, s) => a + s.dles + s.vendors + s.users, 0))}
                   </td>
                   <td className="ax-table__td" style={{ textAlign: 'center', fontSize: '11px', color: 'var(--ax-text-muted)' }}>
                     All Hubs

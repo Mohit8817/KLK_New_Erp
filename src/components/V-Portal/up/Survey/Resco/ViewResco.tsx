@@ -481,6 +481,7 @@ function ManageBosProductsModal({
   const [requiredDate, setRequiredDate] = useState(todayStr);
   const [vendorName, setVendorName] = useState(sessionVendorName);
   const [siteName, setSiteName] = useState('');
+  const [siteLoad, setSiteLoad] = useState('');
   const [remarks, setRemarks] = useState('');
   const [materials, setMaterials] = useState<Array<{ product_id: number; qty: string | number; unit: string; product_remarks: string }>>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -491,11 +492,13 @@ function ManageBosProductsModal({
     let active = true;
     const defaultDate = todayStr();
     const defaultVendor = sessionVendorName();
+    const defaultLoad = String(item.sanction_load || item.connected_load || '').trim();
     setErrorMsg('');
     setBosData(null);
     setRequiredDate(defaultDate);
     setVendorName(defaultVendor);
     setSiteName(item.site_name || '');
+    setSiteLoad(defaultLoad);
     setRemarks('');
     setMaterials([]);
     setLoadingProducts(true);
@@ -507,6 +510,14 @@ function ManageBosProductsModal({
         if (res) {
           setBosData(res);
           const availableProducts = Array.isArray(res.products) ? res.products : [];
+          const resolvedLoad = String(
+            res.resco_bos?.site_load ||
+              res.resco?.sanction_load ||
+              res.resco?.connected_load ||
+              defaultLoad ||
+              ''
+          ).trim();
+          setSiteLoad(resolvedLoad);
           if (res.resco_bos) {
             setRequiredDate(res.resco_bos.req_date || defaultDate);
             setVendorName(res.resco_bos.vendor_name || defaultVendor);
@@ -517,15 +528,15 @@ function ManageBosProductsModal({
                 res.resco_bos.materials.map((m: UpRescoBosMaterialItem) => ({
                   product_id: Number(m.product_id),
                   qty: m.qty,
-                  unit: m.unit || 'Nos',
+                  unit: m.unit || '',
                   product_remarks: m.product_remarks || '',
                 }))
               );
             } else if (availableProducts.length > 0) {
-              setMaterials([{ product_id: availableProducts[0].id, qty: 1, unit: 'Nos', product_remarks: '' }]);
+              setMaterials([{ product_id: 0, qty: '', unit: '', product_remarks: '' }]);
             }
           } else if (availableProducts.length > 0) {
-            setMaterials([{ product_id: availableProducts[0].id, qty: 1, unit: 'Nos', product_remarks: '' }]);
+            setMaterials([{ product_id: 0, qty: '', unit: '', product_remarks: '' }]);
           }
         }
       })
@@ -549,7 +560,7 @@ function ManageBosProductsModal({
 
   const handleAddMaterial = () => {
     if (availableProducts.length === 0) return;
-    setMaterials([...materials, { product_id: availableProducts[0].id, qty: 1, unit: 'Nos', product_remarks: '' }]);
+    setMaterials([...materials, { product_id: 0, qty: '', unit: '', product_remarks: '' }]);
   };
 
   const handleRemoveMaterial = (index: number) => {
@@ -574,6 +585,14 @@ function ManageBosProductsModal({
     }
     if (materials.some((m) => !m.product_id || Number(m.product_id) <= 0)) {
       setErrorMsg('Please select a valid product for every line item.');
+      return;
+    }
+    if (materials.some((m) => m.qty === '' || Number(m.qty) <= 0)) {
+      setErrorMsg('Please enter a valid quantity for every line item.');
+      return;
+    }
+    if (materials.some((m) => !String(m.unit || '').trim())) {
+      setErrorMsg('Please select a unit for every line item.');
       return;
     }
     const pids = materials.map((m) => m.product_id);
@@ -610,12 +629,38 @@ function ManageBosProductsModal({
     }
   };
 
+  const lockedFieldStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '8px 11px',
+    borderRadius: 7,
+    fontSize: 13,
+    background: 'var(--ax-surface-muted, #f1f5f9)',
+    color: 'var(--ax-text-muted, #475569)',
+    border: '1px solid var(--ax-border, #cbd5e1)',
+    cursor: 'not-allowed',
+  };
+
+  const editableFieldStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '8px 11px',
+    borderRadius: 7,
+    fontSize: 13,
+    border: '1px solid var(--ax-border, #cbd5e1)',
+  };
+
   return (
-    <Modal open={open} onClose={onClose} labelledBy="bos-prod-title" dialogStyle={{ maxWidth: 820, maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
-      <div className="ax-modal__header">
+    <Modal open={open} onClose={onClose} labelledBy="bos-prod-title" dialogStyle={{ maxWidth: 860, maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="ax-modal__header" style={{ borderBottom: '1px solid var(--ax-border, #e2e8f0)' }}>
         <div>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#16a34a', textTransform: 'uppercase' }}>BOS Product Management</span>
-          <h2 className="ax-modal__title" id="bos-prod-title">Fill BOS Products — {item.site_name || `Site #${item.id}`}</h2>
+          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ax-accent, #2563eb)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Product Request
+          </span>
+          <h2 className="ax-modal__title" id="bos-prod-title" style={{ marginTop: 2 }}>
+            Fill BOS Products — {item.site_name || `Site #${item.id}`}
+          </h2>
+          <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--ax-text-muted, #64748b)' }}>
+            <span style={{ color: '#dc2626', fontWeight: 700 }}>*</span> marked fields must be filled.
+          </p>
         </div>
         <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">{X_ICON}</button>
       </div>
@@ -629,30 +674,55 @@ function ManageBosProductsModal({
           )}
 
           {/* Header Form */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 20, padding: 14, borderRadius: 10, background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 20, padding: 16, borderRadius: 10, background: 'rgba(37, 99, 235, 0.03)', border: '1px solid rgba(37, 99, 235, 0.16)' }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Required Date *</label>
-              <input type="date" value={requiredDate} onChange={(e) => setRequiredDate(e.target.value)} className="ax-input" style={{ width: '100%', padding: '7px 10px', borderRadius: 6, fontSize: 12.5 }} required />
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5 }}>
+                Product Required Date <span style={{ color: '#dc2626' }}>*</span>
+              </label>
+              <input type="date" value={requiredDate} onChange={(e) => setRequiredDate(e.target.value)} className="ax-input" style={editableFieldStyle} required />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Vendor Name *</label>
-              <input type="text" value={vendorName} onChange={(e) => setVendorName(e.target.value)} className="ax-input" style={{ width: '100%', padding: '7px 10px', borderRadius: 6, fontSize: 12.5 }} required />
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5 }}>
+                Site Name <span style={{ color: '#dc2626' }}>*</span>
+              </label>
+              <input type="text" value={siteName} readOnly disabled className="ax-input" style={lockedFieldStyle} required />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Site Name *</label>
-              <input type="text" value={siteName} onChange={(e) => setSiteName(e.target.value)} className="ax-input" style={{ width: '100%', padding: '7px 10px', borderRadius: 6, fontSize: 12.5 }} required />
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5 }}>
+                Site Load <span style={{ color: '#dc2626' }}>*</span>
+              </label>
+              <input type="text" value={siteLoad || '—'} readOnly disabled className="ax-input" style={lockedFieldStyle} />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Remarks</label>
-              <input type="text" placeholder="e.g. Urgent, High priority" value={remarks} onChange={(e) => setRemarks(e.target.value)} className="ax-input" style={{ width: '100%', padding: '7px 10px', borderRadius: 6, fontSize: 12.5 }} />
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5 }}>
+                Vendor Name <span style={{ color: '#dc2626' }}>*</span>
+              </label>
+              <input type="text" value={vendorName} readOnly disabled className="ax-input" style={lockedFieldStyle} required />
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5 }}>Remarks</label>
+              <input type="text" placeholder="Enter remarks (optional)" value={remarks} onChange={(e) => setRemarks(e.target.value)} className="ax-input" style={editableFieldStyle} />
             </div>
           </div>
 
           {/* Line Items Table */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h4 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--ax-text)' }}>BOS Product Materials</h4>
-              <button type="button" onClick={handleAddMaterial} disabled={loadingProducts || availableProducts.length === 0} className="ax-btn ax-btn--ghost ax-btn--sm" style={{ color: availableProducts.length === 0 ? '#94a3b8' : '#2563eb' }}>+ Add Product Line</button>
+              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--ax-text)' }}>Products</h4>
+              <button
+                type="button"
+                onClick={handleAddMaterial}
+                disabled={loadingProducts || availableProducts.length === 0}
+                className="ax-btn ax-btn--sm"
+                style={{
+                  background: availableProducts.length === 0 ? '#f1f5f9' : 'rgba(37, 99, 235, 0.1)',
+                  color: availableProducts.length === 0 ? '#94a3b8' : '#2563eb',
+                  border: `1px solid ${availableProducts.length === 0 ? '#e2e8f0' : 'rgba(37, 99, 235, 0.3)'}`,
+                  fontWeight: 600,
+                }}
+              >
+                + Add Product
+              </button>
             </div>
 
             {loadingProducts ? (
@@ -662,30 +732,32 @@ function ManageBosProductsModal({
                 No BOS products returned by the API for this site.
               </div>
             ) : (
-              <div style={{ border: '1px solid var(--ax-border, #e2e8f0)', borderRadius: 8, overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+              <div style={{ border: '1px solid var(--ax-border, #e2e8f0)', borderRadius: 8, overflowX: 'auto' }}>
+                <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontSize: 12.5 }}>
                   <thead>
-                    <tr style={{ background: 'var(--ax-surface-subtle, #f8fafc)', borderBottom: '1px solid var(--ax-border, #e2e8f0)' }}>
-                      <th style={{ padding: '8px 12px', textAlign: 'left' }}>Product *</th>
-                      <th style={{ padding: '8px 12px', textAlign: 'left', width: 100 }}>Quantity *</th>
-                      <th style={{ padding: '8px 12px', textAlign: 'left', width: 100 }}>Unit *</th>
-                      <th style={{ padding: '8px 12px', textAlign: 'left' }}>Item Remarks</th>
-                      <th style={{ padding: '8px 12px', textAlign: 'center', width: 60 }}>Action</th>
+                    <tr style={{ background: 'rgba(37, 99, 235, 0.06)', borderBottom: '1px solid var(--ax-border, #e2e8f0)', color: '#1e3a8a' }}>
+                      <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700 }}>Product *</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left', width: 110, fontWeight: 700 }}>Quantity *</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left', width: 130, fontWeight: 700 }}>Unit *</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700 }}>Remarks</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'center', width: 56, fontWeight: 700 }}>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {materials.map((m, idx) => (
                       <tr key={idx} style={{ borderBottom: '1px solid var(--ax-border, #f1f5f9)' }}>
                         <td style={{ padding: 8 }}>
-                          <select value={m.product_id} onChange={(e) => handleMaterialChange(idx, 'product_id', Number(e.target.value))} style={{ width: '100%', padding: '6px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }} required>
+                          <select value={m.product_id} onChange={(e) => handleMaterialChange(idx, 'product_id', Number(e.target.value))} style={{ width: '100%', padding: '7px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }} required>
+                            <option value={0}>Select...</option>
                             {availableProducts.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
                           </select>
                         </td>
                         <td style={{ padding: 8 }}>
-                          <input type="number" min="0" step="any" value={m.qty} onChange={(e) => handleMaterialChange(idx, 'qty', e.target.value)} style={{ width: '100%', padding: '6px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }} required />
+                          <input type="number" min="0" step="any" placeholder="Qty" value={m.qty} onChange={(e) => handleMaterialChange(idx, 'qty', e.target.value)} style={{ width: '100%', padding: '7px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }} required />
                         </td>
                         <td style={{ padding: 8 }}>
-                          <select value={m.unit} onChange={(e) => handleMaterialChange(idx, 'unit', e.target.value)} style={{ width: '100%', padding: '6px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }}>
+                          <select value={m.unit} onChange={(e) => handleMaterialChange(idx, 'unit', e.target.value)} style={{ width: '100%', padding: '7px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }} required>
+                            <option value="">Select Unit</option>
                             <option value="Nos">Nos</option>
                             <option value="Set">Set</option>
                             <option value="Mtr">Mtr</option>
@@ -694,7 +766,7 @@ function ManageBosProductsModal({
                           </select>
                         </td>
                         <td style={{ padding: 8 }}>
-                          <input type="text" placeholder="e.g. Bifacial, Grade A" value={m.product_remarks} onChange={(e) => handleMaterialChange(idx, 'product_remarks', e.target.value)} style={{ width: '100%', padding: '6px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }} />
+                          <input type="text" placeholder="Remarks" value={m.product_remarks} onChange={(e) => handleMaterialChange(idx, 'product_remarks', e.target.value)} style={{ width: '100%', padding: '7px 8px', borderRadius: 6, border: '1px solid var(--ax-border, #cbd5e1)' }} />
                         </td>
                         <td style={{ padding: 8, textAlign: 'center' }}>
                           <button type="button" onClick={() => handleRemoveMaterial(idx)} disabled={materials.length <= 1} className="ax-btn ax-btn--ghost ax-btn--xs" style={{ color: materials.length <= 1 ? '#cbd5e1' : '#dc2626' }} title="Delete row">✕</button>
@@ -708,10 +780,10 @@ function ManageBosProductsModal({
           </div>
         </div>
 
-        <div className="ax-modal__footer" style={{ justifyContent: 'flex-end' }}>
+        <div className="ax-modal__footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
           <button type="button" onClick={onClose} className="ax-btn ax-btn--secondary" disabled={submitting}>Cancel</button>
-          <button type="submit" className="ax-btn ax-btn--primary" disabled={submitting || loadingProducts || availableProducts.length === 0} style={{ background: '#16a34a', borderColor: '#16a34a' }}>
-            {submitting ? 'Saving BOS...' : 'Save BOS Products'}
+          <button type="submit" className="ax-btn ax-btn--primary" disabled={submitting || loadingProducts || availableProducts.length === 0}>
+            {submitting ? 'Saving...' : 'Save BOS Products'}
           </button>
         </div>
       </form>
