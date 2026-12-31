@@ -12,6 +12,7 @@ import {
 import {
   biharAdminService,
   resolveBiharMediaUrl,
+  getBiharMediaCandidates,
   parseBiharArrayField,
   resolveBiharVendorName,
 } from '../../bihar-services/biharAdminService';
@@ -312,8 +313,10 @@ export interface UlaInstallSiteItem {
   logger_no: string;
   complete_photo?: string;
   foundation_fastener_image?: string;
+  foundation_fastener_images?: string[];
   structure_image?: string;
   module_serial_image?: string;
+  module_serial_images?: string[];
   inverter_image?: string;
   earthing_image?: string;
   acdb_image?: string;
@@ -460,7 +463,51 @@ function resolveImgUrl(path?: string | null): string {
   return resolved || path;
 }
 
+function FallbackImg({
+  path,
+  alt,
+  style,
+}: {
+  path: string;
+  alt: string;
+  style?: React.CSSProperties;
+}) {
+  const candidates = useMemo(() => getBiharMediaCandidates(path), [path]);
+  const [idx, setIdx] = useState(0);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setIdx(0);
+    setBroken(false);
+  }, [path]);
+
+  if (broken || !candidates.length) {
+    return (
+      <span style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8' }}>IMG</span>
+    );
+  }
+  return (
+    <img
+      src={candidates[idx]}
+      alt={alt}
+      style={style}
+      onError={() => {
+        if (idx + 1 < candidates.length) setIdx((p) => p + 1);
+        else setBroken(true);
+      }}
+    />
+  );
+}
+
+const STACKED_IMG_ICON = (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M4 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm12 8-4.5-6-3.5 4.67L9.5 12 6 16h14z" />
+    <path d="M2 9v9a4 4 0 0 0 4 4h11v-2H6a2 2 0 0 1-2-2V9H2z" />
+  </svg>
+);
+
 export function BiharULAInstallationViewSite() {
+  const loadGenRef = useRef(0);
   const [verifyPending, setVerifyPending] = useState<UlaInstallSiteItem[]>([]);
   const [verifyComplete, setVerifyComplete] = useState<UlaInstallSiteItem[]>([]);
   const [stats, setStats] = useState({
@@ -491,15 +538,18 @@ export function BiharULAInstallationViewSite() {
   // Full Details View Modal State
   const [selectedSiteForDetails, setSelectedSiteForDetails] = useState<UlaInstallSiteItem | null>(null);
 
-  // Lightbox Photo preview
+  // Lightbox Photo preview & Multi-image Gallery modal
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string } | null>(null);
+  const [galleryModal, setGalleryModal] = useState<{ title: string; subtitle: string; paths: string[] } | null>(null);
 
   // Fetch API data
   const fetchData = useCallback(async () => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setErrorMsg('');
     try {
       const res = await biharAdminService.getViewUlaInstallation();
+      if (gen !== loadGenRef.current) return;
       if (res && res.data) {
         const vendorMap: Record<string, string> = {};
         const vendorsList = Array.isArray(res.data.vendors)
@@ -527,6 +577,13 @@ export function BiharULAInstallationViewSite() {
               ? 2
               : 0;
 
+          const vendorResolved =
+            (item.vendors && typeof item.vendors === 'object' ? item.vendors.name || item.vendors.vendor_name || item.vendors.firm_name : '') ||
+            resolveBiharVendorName(item, vendorMap);
+
+          const rawState = String(item.state || 'bihar').trim();
+          const stateFormatted = rawState ? rawState.charAt(0).toUpperCase() + rawState.slice(1).toLowerCase() : 'Bihar';
+
           const smartMeterNo =
             item.nm_sm_no ||
             item.net_smart_meter_no ||
@@ -538,25 +595,30 @@ export function BiharULAInstallationViewSite() {
                 : String(item.smart_meter)
               : '-');
 
+          const foundationArr = parseBiharArrayField(item.foundation_fastener_images ?? item.foundation_fastener_image);
+          const moduleSerialArr = parseBiharArrayField(item.module_serial_image ?? item.module_serial_images);
+
           return {
             id: item.id || idx + 1,
-            unique_id: String(item.unique_id ?? item.site_code ?? item.id ?? `ULA-${item.district || 'PAT'}-${String(idx + 1).padStart(3, '0')}`),
-            volume: item.volume || 'Phase-1',
-            vendor: resolveBiharVendorName(item, vendorMap),
-            state: item.state || 'Bihar',
+            unique_id: String(item.unique_id ?? item.site_code ?? item.id ?? `ULA-${idx + 1}`),
+            volume: item.volume || '',
+            vendor: vendorResolved && vendorResolved !== '-' ? vendorResolved : item.inst_vendor ? `Vendor #${item.inst_vendor}` : '-',
+            state: stateFormatted,
             district: item.district || '-',
             block: item.block || '-',
             village: item.village || '-',
             beneficiary_name: item.beneficiary_name || item.farmer_name || '-',
-            contact_number: item.contact_number || item.contact_no || item.phone || '-',
+            contact_number: item.contact_no || item.contact_number || item.phone || '-',
             solar_meter_no: item.solarmeter_no || item.solar_meter_no || item.meter_no || '-',
             inverter_no: item.inverter_no || '-',
             net_smart_meter_no: smartMeterNo,
             logger_no: item.loger_no || item.logger_no || '-',
             complete_photo: parseBiharArrayField(item.complete_photo || item.system_image)[0],
-            foundation_fastener_image: parseBiharArrayField(item.foundation_fastener_images ?? item.foundation_fastener_image)[0],
+            foundation_fastener_image: foundationArr[0],
+            foundation_fastener_images: foundationArr,
             structure_image: parseBiharArrayField(item.structure_image || item.panel_image)[0],
-            module_serial_image: parseBiharArrayField(item.module_serial_image)[0],
+            module_serial_image: moduleSerialArr[0],
+            module_serial_images: moduleSerialArr,
             inverter_image: parseBiharArrayField(item.inverter_image)[0],
             earthing_image: parseBiharArrayField(item.earthing_image)[0],
             acdb_image: parseBiharArrayField(item.acdb_image)[0],
@@ -564,7 +626,7 @@ export function BiharULAInstallationViewSite() {
             la_image: parseBiharArrayField(item.la_image)[0],
             latitude: item.inst_latitude || item.latitude || '-',
             longitude: item.inst_longitude || item.longitude || '-',
-            remark: item.inst_remarks || item.remarks || item.remark || '',
+            remark: item.inst_remarks || item.structure_verify_remarks || item.remarks || item.remark || '',
             verify_status: stCode === 1 ? 'Approved' : stCode === 2 ? 'Rejected' : 'Pending',
             verify_status_code: stCode,
             verify_remarks: item.inst_verify_remarks || item.inst_verify_remark || item.verify_remarks || '',
@@ -623,11 +685,13 @@ export function BiharULAInstallationViewSite() {
         setVerifyComplete([]);
       }
     } catch (err: any) {
+      if (gen !== loadGenRef.current) return;
       console.warn('[VerifyInstallation ULA] Failed to fetch:', err);
+      setErrorMsg(err?.message || 'Failed to load installation records.');
       setVerifyPending([]);
       setVerifyComplete([]);
     } finally {
-      setLoading(false);
+      if (gen === loadGenRef.current) setLoading(false);
     }
   }, []);
 
@@ -746,26 +810,35 @@ export function BiharULAInstallationViewSite() {
 
   const pagination = usePagination(filteredList, { initialPageSize: 100 });
 
-  // Export columns
+  // Export columns (exact requested fields)
   const exportCols: ExportColumn<UlaInstallSiteItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: UlaInstallSiteItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'Unique ID', accessor: (r: UlaInstallSiteItem) => r.unique_id },
+      { header: 'Unique Id', accessor: (r: UlaInstallSiteItem) => r.unique_id },
       { header: 'Vendor', accessor: (r: UlaInstallSiteItem) => r.vendor },
       { header: 'State', accessor: (r: UlaInstallSiteItem) => r.state },
       { header: 'District', accessor: (r: UlaInstallSiteItem) => r.district },
       { header: 'Block', accessor: (r: UlaInstallSiteItem) => r.block },
       { header: 'Village', accessor: (r: UlaInstallSiteItem) => r.village },
       { header: 'Beneficiary Name', accessor: (r: UlaInstallSiteItem) => r.beneficiary_name },
-      { header: 'Contact No.', accessor: (r: UlaInstallSiteItem) => r.contact_number },
+      { header: 'Contact Number', accessor: (r: UlaInstallSiteItem) => r.contact_number },
       { header: 'Solar Meter No.', accessor: (r: UlaInstallSiteItem) => r.solar_meter_no },
       { header: 'Inverter No.', accessor: (r: UlaInstallSiteItem) => r.inverter_no },
-      { header: 'Net Smart Meter No.', accessor: (r: UlaInstallSiteItem) => r.net_smart_meter_no },
-      { header: 'Logger No.', accessor: (r: UlaInstallSiteItem) => r.logger_no },
-      { header: 'Vendor Remarks', accessor: (r: UlaInstallSiteItem) => r.remark || '-' },
-      { header: 'Verification Status', accessor: (r: UlaInstallSiteItem) => r.verify_status },
-      { header: 'QA Remarks', accessor: (r: UlaInstallSiteItem) => r.verify_remarks || '-' },
-      { header: 'Verified Date', accessor: (r: UlaInstallSiteItem) => r.verify_date || '-' },
+      { header: 'Net/Smart Meter No.', accessor: (r: UlaInstallSiteItem) => r.net_smart_meter_no },
+      { header: 'Loger No.', accessor: (r: UlaInstallSiteItem) => r.logger_no },
+      { header: 'Complete Photo', accessor: (r: UlaInstallSiteItem) => (r.complete_photo ? resolveImgUrl(r.complete_photo) : '-') },
+      { header: 'Foundation & Fastener', accessor: (r: UlaInstallSiteItem) => (r.foundation_fastener_images?.length ? r.foundation_fastener_images.map(resolveImgUrl).join(', ') : '-') },
+      { header: 'Structure Image', accessor: (r: UlaInstallSiteItem) => (r.structure_image ? resolveImgUrl(r.structure_image) : '-') },
+      { header: 'Module Serial Image', accessor: (r: UlaInstallSiteItem) => (r.module_serial_images?.length ? r.module_serial_images.map(resolveImgUrl).join(', ') : '-') },
+      { header: 'Inverter Image', accessor: (r: UlaInstallSiteItem) => (r.inverter_image ? resolveImgUrl(r.inverter_image) : '-') },
+      { header: 'Earthing Image', accessor: (r: UlaInstallSiteItem) => (r.earthing_image ? resolveImgUrl(r.earthing_image) : '-') },
+      { header: 'ACDB Image', accessor: (r: UlaInstallSiteItem) => (r.acdb_image ? resolveImgUrl(r.acdb_image) : '-') },
+      { header: 'Solar Meter Image', accessor: (r: UlaInstallSiteItem) => (r.solar_meter_image ? resolveImgUrl(r.solar_meter_image) : '-') },
+      { header: 'LA Image', accessor: (r: UlaInstallSiteItem) => (r.la_image ? resolveImgUrl(r.la_image) : '-') },
+      { header: 'Latitude', accessor: (r: UlaInstallSiteItem) => r.latitude },
+      { header: 'Longitude', accessor: (r: UlaInstallSiteItem) => r.longitude },
+      { header: 'Remark', accessor: (r: UlaInstallSiteItem) => r.remark || r.verify_remarks || '-' },
+      { header: 'Verify Status', accessor: (r: UlaInstallSiteItem) => r.verify_status },
     ],
     []
   );
@@ -1061,35 +1134,44 @@ export function BiharULAInstallationViewSite() {
           </div>
         </div>
 
-        {/* ── Responsive Horizontal Scroll Table ── */}
+        {/* ── Responsive Horizontal Scroll Table (All 26 Exact Columns + Action) ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1700 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 2600 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
-                <th className="ax-table__th">Unique ID</th>
+                <th className="ax-table__th">Unique Id</th>
                 <th className="ax-table__th">Vendor</th>
                 <th className="ax-table__th">State</th>
                 <th className="ax-table__th">District</th>
                 <th className="ax-table__th">Block</th>
-                <th className="ax-table__th">Village / GPS</th>
-                <th className="ax-table__th">Beneficiary Details</th>
+                <th className="ax-table__th">Village</th>
+                <th className="ax-table__th">Beneficiary Name</th>
+                <th className="ax-table__th">Contact Number</th>
                 <th className="ax-table__th">Solar Meter No.</th>
                 <th className="ax-table__th">Inverter No.</th>
-                <th className="ax-table__th">Net Smart Meter No.</th>
-                <th className="ax-table__th">Logger No.</th>
-                <th className="ax-table__th">Complete Photo</th>
-                <th className="ax-table__th">Structure Photo</th>
-                <th className="ax-table__th">Inverter / Meter</th>
-                <th className="ax-table__th">Remarks</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
+                <th className="ax-table__th">Net/Smart Meter No.</th>
+                <th className="ax-table__th">Loger No.</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Complete Photo</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Foundation & Fastener</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Structure Image</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Module Serial Image</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Inverter Image</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Earthing Image</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>ACDB Image</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Solar Meter Image</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>LA Image</th>
+                <th className="ax-table__th">Latitude</th>
+                <th className="ax-table__th">Longitude</th>
+                <th className="ax-table__th">Remark</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Verify Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={18} style={centerCell}>
+                  <td colSpan={27} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading Bihar ULA installation records...</span>
@@ -1098,7 +1180,7 @@ export function BiharULAInstallationViewSite() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={18} style={centerCell}>
+                  <td colSpan={27} style={centerCell}>
                     <TableEmptyState
                       title="No installation records found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No records match this bifurcation view'}
@@ -1108,67 +1190,88 @@ export function BiharULAInstallationViewSite() {
               ) : (
                 pagination.paged.map((row: UlaInstallSiteItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const completeImg = row.complete_photo;
-                  const structImg = row.structure_image || row.module_serial_image || row.foundation_fastener_image;
-                  const meterImg = row.inverter_image || row.solar_meter_image;
                   const verifyStatus = Number(row.verify_status_code ?? 0);
+
+                  const renderImgCell = (paths: string[], title: string) => {
+                    if (!paths.length) return <span style={{ color: 'var(--ax-text-muted)' }}>-</span>;
+                    if (paths.length > 1) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGalleryModal({
+                              title: `${title} (${paths.length})`,
+                              subtitle: `Unique ID: #${row.unique_id} • Beneficiary: ${row.beneficiary_name} • Vendor: ${row.vendor}`,
+                              paths,
+                            })
+                          }
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            padding: '4px 10px',
+                            borderRadius: 6,
+                            background: '#ffffff',
+                            color: '#0d6efd',
+                            border: '1px solid #0d6efd',
+                            fontSize: 12,
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                          title={`Click to view all ${paths.length} photos`}
+                        >
+                          {STACKED_IMG_ICON}
+                          <span>View Images ({paths.length})</span>
+                        </button>
+                      );
+                    }
+                    const first = paths[0];
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxUrl({ url: resolveImgUrl(first), title: `${row.unique_id} - ${title}` })}
+                        style={{
+                          border: '1px solid #cbd5e1',
+                          borderRadius: 6,
+                          padding: 2,
+                          background: '#fff',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: 48,
+                          height: 48,
+                        }}
+                        title={`Click to view ${title}`}
+                      >
+                        <FallbackImg
+                          path={first}
+                          alt={title}
+                          style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 4 }}
+                        />
+                      </button>
+                    );
+                  };
 
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e293b' }}>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0284c7' }}>
                         {row.unique_id}
-                        {row.volume && (
-                          <div style={{ fontSize: 10, color: '#64748b', fontWeight: 500 }}>
-                            {row.volume}
-                          </div>
-                        )}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: '#334155' }}>
                         {row.vendor}
                       </td>
                       <td className="ax-table__td">{row.state || 'Bihar'}</td>
                       <td className="ax-table__td">{row.district || '-'}</td>
-                      <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.block || '-'}</div>
+                      <td className="ax-table__td">{row.block || '-'}</td>
+                      <td className="ax-table__td">{row.village || '-'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
+                        {row.beneficiary_name || '-'}
                       </td>
-                      <td className="ax-table__td">
-                        <div>{row.village || '-'}</div>
-                        {row.latitude && row.longitude && row.latitude !== '0.0' && row.longitude !== '0.0' && (
-                          <a
-                            href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 3,
-                              fontSize: 11,
-                              color: '#2563eb',
-                              textDecoration: 'none',
-                              marginTop: 2,
-                            }}
-                            title={`GPS: ${row.latitude}, ${row.longitude} (Click to open map)`}
-                          >
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                              <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
-                              <circle cx="12" cy="10" r="3" />
-                            </svg>
-                            <span>GPS Map</span>
-                          </a>
-                        )}
-                      </td>
-                      <td className="ax-table__td">
-                        <div style={{ minWidth: 140 }}>
-                          <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                            {row.beneficiary_name || '-'}
-                          </div>
-                          {row.contact_number && (
-                            <div style={{ fontSize: 10, color: '#0284c7', fontFamily: 'monospace' }}>
-                              Ph: {row.contact_number}
-                            </div>
-                          )}
-                        </div>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', color: '#0284c7' }}>
+                        {row.contact_number || '-'}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
                         {row.solar_meter_no || '-'}
@@ -1182,101 +1285,42 @@ export function BiharULAInstallationViewSite() {
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
                         {row.logger_no || '-'}
                       </td>
-
-                      {/* Image 1: Complete Photo */}
-                      <td className="ax-table__td">
-                        {completeImg ? (
-                          <button
-                            type="button"
-                            onClick={() => setLightboxUrl({ url: resolveImgUrl(completeImg), title: `${row.unique_id} - Complete Installation Photo` })}
-                            style={{
-                              border: '1px solid #cbd5e1',
-                              borderRadius: 6,
-                              padding: 2,
-                              background: '#fff',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                            }}
-                            title="Click to view full image"
-                          >
-                            <img
-                              src={resolveImgUrl(completeImg)}
-                              alt="Complete Photo"
-                              style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 4 }}
-                              onError={(e) => {
-                                (e.currentTarget as HTMLElement).style.display = 'none';
-                              }}
-                            />
-                          </button>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>-</span>
-                        )}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.complete_photo ? [row.complete_photo] : [], 'Complete Photo')}
                       </td>
-
-                      {/* Image 2: Structure / Fastener */}
-                      <td className="ax-table__td">
-                        {structImg ? (
-                          <button
-                            type="button"
-                            onClick={() => setLightboxUrl({ url: resolveImgUrl(structImg), title: `${row.unique_id} - Structure & Module Photo` })}
-                            style={{
-                              border: '1px solid #cbd5e1',
-                              borderRadius: 6,
-                              padding: 2,
-                              background: '#fff',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                            }}
-                            title="Click to view full image"
-                          >
-                            <img
-                              src={resolveImgUrl(structImg)}
-                              alt="Structure / Module"
-                              style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 4 }}
-                              onError={(e) => {
-                                (e.currentTarget as HTMLElement).style.display = 'none';
-                              }}
-                            />
-                          </button>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>-</span>
-                        )}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.foundation_fastener_images || (row.foundation_fastener_image ? [row.foundation_fastener_image] : []), 'Foundation & Fastener')}
                       </td>
-
-                      {/* Image 3: Inverter / Solar Meter */}
-                      <td className="ax-table__td">
-                        {meterImg ? (
-                          <button
-                            type="button"
-                            onClick={() => setLightboxUrl({ url: resolveImgUrl(meterImg), title: `${row.unique_id} - Inverter & Solar Meter Photo` })}
-                            style={{
-                              border: '1px solid #cbd5e1',
-                              borderRadius: 6,
-                              padding: 2,
-                              background: '#fff',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                            }}
-                            title="Click to view full image"
-                          >
-                            <img
-                              src={resolveImgUrl(meterImg)}
-                              alt="Inverter & Meter"
-                              style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 4 }}
-                              onError={(e) => {
-                                (e.currentTarget as HTMLElement).style.display = 'none';
-                              }}
-                            />
-                          </button>
-                        ) : (
-                          <span style={{ color: 'var(--ax-text-muted)' }}>-</span>
-                        )}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.structure_image ? [row.structure_image] : [], 'Structure Image')}
                       </td>
-
-                      <td className="ax-table__td" style={{ maxWidth: 170, fontSize: 11, lineHeight: 1.3 }}>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.module_serial_images || (row.module_serial_image ? [row.module_serial_image] : []), 'Module Serial Image')}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.inverter_image ? [row.inverter_image] : [], 'Inverter Image')}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.earthing_image ? [row.earthing_image] : [], 'Earthing Image')}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.acdb_image ? [row.acdb_image] : [], 'ACDB Image')}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.solar_meter_image ? [row.solar_meter_image] : [], 'Solar Meter Image')}
+                      </td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        {renderImgCell(row.la_image ? [row.la_image] : [], 'LA Image')}
+                      </td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                        {row.latitude || '-'}
+                      </td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                        {row.longitude || '-'}
+                      </td>
+                      <td className="ax-table__td" style={{ maxWidth: 200, fontSize: 11, lineHeight: 1.3 }}>
                         {row.remark && (
-                          <div>
-                            <span style={{ color: '#64748b', fontWeight: 600 }}>Vendor: </span>
+                          <div title={row.remark} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             <span>{row.remark}</span>
                           </div>
                         )}
@@ -1789,6 +1833,50 @@ export function BiharULAInstallationViewSite() {
         </form>
       </Modal>
 
+      {/* ── Multi-Image Gallery Modal ── */}
+      <Modal
+        open={Boolean(galleryModal)}
+        onClose={() => setGalleryModal(null)}
+        title={galleryModal?.title || 'Photos'}
+        subtitle={galleryModal?.subtitle}
+        maxWidth={900}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--secondary"
+            onClick={() => setGalleryModal(null)}
+            style={{ padding: '6px 16px', fontSize: 13 }}
+          >
+            Close
+          </button>
+        }
+      >
+        {galleryModal && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 14 }}>
+            {galleryModal.paths.map((path, i) => {
+              const resolved = resolveImgUrl(path);
+              return (
+                <div
+                  key={`${path}-${i}`}
+                  style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', background: '#fff' }}
+                >
+                  <div style={{ padding: '6px 10px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, fontWeight: 600 }}>
+                    <span>Image #{i + 1}</span>
+                    <a href={resolved} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontSize: 11, textDecoration: 'none' }}>Open ↗</a>
+                  </div>
+                  <div
+                    style={{ padding: 8, background: '#f1f5f9', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    onClick={() => setLightboxUrl({ url: resolved, title: `${galleryModal.title} - Image #${i + 1}` })}
+                  >
+                    <FallbackImg path={path} alt={`Image #${i + 1}`} style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 6 }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Modal>
+
       {/* ── Image Lightbox Modal ── */}
       <Modal
         open={Boolean(lightboxUrl)}
@@ -1796,20 +1884,32 @@ export function BiharULAInstallationViewSite() {
         title={lightboxUrl?.title || 'Installation Photo Preview'}
         maxWidth={720}
         footer={
-          <button
-            type="button"
-            className="ax-button ax-button--secondary"
-            onClick={() => setLightboxUrl(null)}
-            style={{ padding: '6px 16px', fontSize: 13 }}
-          >
-            Close
-          </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+            {lightboxUrl?.url && (
+              <a
+                href={lightboxUrl.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
+              >
+                Open Original ↗
+              </a>
+            )}
+            <button
+              type="button"
+              className="ax-button ax-button--secondary"
+              onClick={() => setLightboxUrl(null)}
+              style={{ padding: '6px 16px', fontSize: 13 }}
+            >
+              Close
+            </button>
+          </div>
         }
       >
         {lightboxUrl && (
           <div style={{ textAlign: 'center', padding: 8 }}>
-            <img
-              src={lightboxUrl.url}
+            <FallbackImg
+              path={lightboxUrl.url}
               alt={lightboxUrl.title}
               style={{ maxWidth: '100%', maxHeight: '65vh', objectFit: 'contain', borderRadius: 8 }}
             />

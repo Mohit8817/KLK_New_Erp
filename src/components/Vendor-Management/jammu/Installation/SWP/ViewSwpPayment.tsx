@@ -375,6 +375,18 @@ export interface JammuSwpPaymentTableItem {
   allpayment: any[];
 }
 
+interface JammuSwpTransaction {
+  id?: number | string;
+  claim_id?: number | string;
+  vendor_name: string;
+  sites_label: string;
+  date: string;
+  amount: number;
+  balance: number;
+  pay_remarks: string;
+  status: number;
+}
+
 const fmtCurrency = (val: number | string | undefined | null) =>
   `₹${Number(val || 0).toLocaleString('en-IN')}`;
 
@@ -392,7 +404,8 @@ export function ViewSwpPayment() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Filters
+  // Filters & Tab
+  const [activeTab, setActiveTab] = useState<'payments' | 'transactions'>('payments');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [vendorFilter, setVendorFilter] = useState('all');
@@ -523,6 +536,84 @@ export function ViewSwpPayment() {
     }
   };
 
+  const extractRowTransactions = useCallback((p: JammuSwpPaymentTableItem): JammuSwpTransaction[] => {
+    const sitesLabel =
+      p.sites.length > 0
+        ? p.sites.map((s) => s.farmer_name || (s as any).f_farmer_name || `#${s.id}`).join(', ')
+        : '—';
+
+    if (Array.isArray(p.allpayment) && p.allpayment.length > 0) {
+      const sorted = p.allpayment
+        .slice()
+        .sort((a: any, b: any) =>
+          String(a.date || a.pay_date || a.created_at || '').localeCompare(
+            String(b.date || b.pay_date || b.created_at || '')
+          )
+        );
+      let runningPaid = 0;
+      return sorted.map((t: any, i: number) => {
+        const amt = Number(t.amount ?? t.pay_amount ?? 0);
+        runningPaid += amt;
+        const bal =
+          t.balance !== undefined && t.balance !== null && t.balance !== ''
+            ? Math.max(0, Number(t.balance))
+            : Math.max(0, p.amount - runningPaid);
+        const st =
+          t.status !== undefined && t.status !== null
+            ? Number(t.status)
+            : bal === 0 && p.amount > 0
+            ? 1
+            : amt > 0
+            ? 2
+            : 0;
+        return {
+          id: t.id ?? `${p.id}-${i + 1}`,
+          claim_id: t.claim_id ?? p.id,
+          vendor_name: p.vendor,
+          sites_label: sitesLabel,
+          date: t.date || t.pay_date || t.created_at || p.payDate || '',
+          amount: amt,
+          balance: bal,
+          pay_remarks: String(t.pay_remarks || t.remarks || '').trim(),
+          status: st,
+        };
+      });
+    }
+
+    if (p.payAmount > 0 || p.payStatus === 1 || p.payStatus === 2) {
+      return [
+        {
+          id: p.id,
+          claim_id: p.id,
+          vendor_name: p.vendor,
+          sites_label: sitesLabel,
+          date: p.payDate !== '—' ? p.payDate : p.date,
+          amount: p.payAmount,
+          balance: p.balanceAmount,
+          pay_remarks: p.payRemarks !== '—' ? p.payRemarks : '',
+          status: p.payStatus,
+        },
+      ];
+    }
+
+    return [];
+  }, []);
+
+  const allTransactionsRaw: JammuSwpTransaction[] = useMemo(() => {
+    const combined = payments.flatMap((p) => extractRowTransactions(p));
+    return combined.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }, [payments, extractRowTransactions]);
+
+  const filteredTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allTransactionsRaw;
+    return allTransactionsRaw.filter((t) =>
+      [t.id, t.claim_id, t.vendor_name, t.sites_label, t.date, t.amount, t.pay_remarks].some((v) =>
+        String(v ?? '').toLowerCase().includes(q)
+      )
+    );
+  }, [allTransactionsRaw, searchQuery]);
+
   // Local text search
   const filteredPayments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -545,10 +636,40 @@ export function ViewSwpPayment() {
   }, [payments, searchQuery]);
 
   const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
+  const txnPagination = usePagination(filteredTransactions, { initialPageSize: 100 });
 
   useEffect(() => {
     pagination.setPage(1);
+    txnPagination.setPage(1);
   }, [searchQuery]);
+
+  const txnExportCols: ExportColumn[] = [
+    { header: 'Sr. No.', accessor: 'srNo' },
+    { header: 'Claim #', accessor: 'claimId' },
+    { header: 'Txn ID', accessor: 'txnId' },
+    { header: 'Vendor', accessor: 'vendor' },
+    { header: 'Sites', accessor: 'sites' },
+    { header: 'Payment Date', accessor: 'date' },
+    { header: 'Paid Amount (₹)', accessor: 'amount' },
+    { header: 'Balance Amount (₹)', accessor: 'balance' },
+    { header: 'Payment Remark', accessor: 'remarks' },
+    { header: 'Status', accessor: 'status' },
+  ];
+
+  const txnExportDataFormatted = useMemo(() => {
+    return filteredTransactions.map((t, idx) => ({
+      srNo: idx + 1,
+      claimId: `#${t.claim_id ?? '—'}`,
+      txnId: `#${t.id ?? '—'}`,
+      vendor: t.vendor_name,
+      sites: t.sites_label,
+      date: t.date || '—',
+      amount: t.amount,
+      balance: t.balance,
+      remarks: t.pay_remarks || '—',
+      status: Number(t.status) === 1 ? 'Paid' : Number(t.status) === 2 ? 'Partially' : 'Pending',
+    }));
+  }, [filteredTransactions]);
 
   // Export columns
   const exportCols: ExportColumn[] = [
@@ -596,12 +717,12 @@ export function ViewSwpPayment() {
   };
 
   const copyToClipboard = async () => {
-    if (!exportDataFormatted.length) return;
+    const cols = activeTab === 'transactions' ? txnExportCols : exportCols;
+    const rows = activeTab === 'transactions' ? txnExportDataFormatted : exportDataFormatted;
+    if (!rows.length) return;
     const t = [
-      exportCols.map((c) => c.header).join('\t'),
-      ...exportDataFormatted.map((row) =>
-        exportCols.map((c) => String((row as any)[c.accessor as string] || '')).join('\t')
-      ),
+      cols.map((c) => c.header).join('\t'),
+      ...rows.map((row) => cols.map((c) => String((row as any)[c.accessor as string] ?? '')).join('\t')),
     ].join('\n');
     try {
       await navigator.clipboard.writeText(t);
@@ -620,31 +741,38 @@ export function ViewSwpPayment() {
   };
 
   const exportToCSV = () => {
-    if (!exportDataFormatted.length) return;
+    const cols = activeTab === 'transactions' ? txnExportCols : exportCols;
+    const rows = activeTab === 'transactions' ? txnExportDataFormatted : exportDataFormatted;
+    if (!rows.length) return;
     const out = [
-      exportCols.map((c) => c.header),
-      ...exportDataFormatted.map((row) =>
-        exportCols.map((c) => `"${String((row as any)[c.accessor as string] || '').replace(/"/g, '""')}"`)
-      ),
+      cols.map((c) => c.header),
+      ...rows.map((row) => cols.map((c) => `"${String((row as any)[c.accessor as string] ?? '').replace(/"/g, '""')}"`)),
     ];
-    downloadTextFile(`\ufeff${out.map((r) => r.join(',')).join('\r\n')}`, `Jammu_SWP_Payments.csv`, 'text/csv');
+    const fname = activeTab === 'transactions' ? 'Jammu_SWP_Transactions.csv' : 'Jammu_SWP_Payments.csv';
+    downloadTextFile(`\ufeff${out.map((r) => r.join(',')).join('\r\n')}`, fname, 'text/csv');
   };
 
   const exportToExcel = () => {
-    if (!exportDataFormatted.length) return;
-    const tableHtml = `<table border="1"><thead><tr>${exportCols.map((c) => `<th>${escapeHtml(c.header ?? c.label ?? '')}</th>`).join('')}</tr></thead><tbody>${exportDataFormatted.map((row) => `<tr>${exportCols.map((c) => `<td>${escapeHtml(String((row as any)[c.accessor as string] || ''))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    downloadTextFile(`\ufeff<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"/></head><body>${tableHtml}</body></html>`, `Jammu_SWP_Payments.xls`, 'application/vnd.ms-excel');
+    const cols = activeTab === 'transactions' ? txnExportCols : exportCols;
+    const rows = activeTab === 'transactions' ? txnExportDataFormatted : exportDataFormatted;
+    if (!rows.length) return;
+    const tableHtml = `<table border="1"><thead><tr>${cols.map((c) => `<th>${escapeHtml(c.header ?? c.label ?? '')}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${cols.map((c) => `<td>${escapeHtml(String((row as any)[c.accessor as string] ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    const fname = activeTab === 'transactions' ? 'Jammu_SWP_Transactions.xls' : 'Jammu_SWP_Payments.xls';
+    downloadTextFile(`\ufeff<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"/></head><body>${tableHtml}</body></html>`, fname, 'application/vnd.ms-excel');
   };
 
   const exportToPDF = () => {
-    if (!exportDataFormatted.length) return;
+    const cols = activeTab === 'transactions' ? txnExportCols : exportCols;
+    const rows = activeTab === 'transactions' ? txnExportDataFormatted : exportDataFormatted;
+    if (!rows.length) return;
+    const title = activeTab === 'transactions' ? 'Jammu SWP Payment Transactions' : 'Jammu SWP Payment & Disbursement Register';
     const w = window.open('', '_blank', 'width=1200,height=800');
     if (!w) return;
-    w.document.write(`<!doctype html><html><head><meta charset="UTF-8"/><title>Jammu SWP Payments</title><style>
+    w.document.write(`<!doctype html><html><head><meta charset="UTF-8"/><title>${escapeHtml(title)}</title><style>
       *{box-sizing:border-box}body{font-family:Arial,sans-serif;padding:24px;color:#222}h1{font-size:20px;margin:0 0 16px}
       table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #d8dee6;padding:6px 8px;text-align:left;vertical-align:top}
       th{background:#f3f5f7;font-weight:700}@media print{body{padding:0}@page{size:landscape;margin:10mm}}
-    </style></head><body><h1>Jammu SWP Payment & Disbursement Register</h1><table><thead><tr>${exportCols.map((c) => `<th>${escapeHtml(c.header ?? c.label ?? '')}</th>`).join('')}</tr></thead><tbody>${exportDataFormatted.map((r) => `<tr>${exportCols.map((c) => `<td>${escapeHtml(String((r as any)[c.accessor as string] || ''))}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
+    </style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${cols.map((c) => `<th>${escapeHtml(c.header ?? c.label ?? '')}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${escapeHtml(String((r as any)[c.accessor as string] ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};</script></body></html>`);
     w.document.close();
     w.focus();
   };
@@ -782,12 +910,88 @@ export function ViewSwpPayment() {
         </div>
       </div>
 
+      {/* ── View Switcher: Payment Vouchers vs Transactions ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('payments');
+            pagination.setPage(1);
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '7px 16px',
+            borderRadius: 9999,
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+            border: `1px solid ${activeTab === 'payments' ? '#2559bf' : '#cbd5e1'}`,
+            background: activeTab === 'payments' ? '#2559bf' : '#ffffff',
+            color: activeTab === 'payments' ? '#ffffff' : '#64748b',
+          }}
+        >
+          Payment Vouchers
+          <span
+            style={{
+              padding: '1px 7px',
+              borderRadius: 10,
+              fontSize: 11,
+              background: activeTab === 'payments' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
+              color: activeTab === 'payments' ? '#ffffff' : '#334155',
+            }}
+          >
+            {payments.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('transactions');
+            txnPagination.setPage(1);
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '7px 16px',
+            borderRadius: 9999,
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+            border: `1px solid ${activeTab === 'transactions' ? '#2559bf' : '#cbd5e1'}`,
+            background: activeTab === 'transactions' ? '#2559bf' : '#ffffff',
+            color: activeTab === 'transactions' ? '#ffffff' : '#64748b',
+          }}
+        >
+          Transactions
+          <span
+            style={{
+              padding: '1px 7px',
+              borderRadius: 10,
+              fontSize: 11,
+              background: activeTab === 'transactions' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
+              color: activeTab === 'transactions' ? '#ffffff' : '#334155',
+            }}
+          >
+            {allTransactionsRaw.length}
+          </span>
+        </button>
+      </div>
+
       {/* ── Main Data Card ── */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
-            <h2 className="ax-card__title">Milestone Payment Disbursement Register</h2>
-            <p className="ax-card__subtitle">Showing {filteredPayments.length} payment disbursement record(s)</p>
+            <h2 className="ax-card__title">
+              {activeTab === 'transactions' ? 'Transactions History' : 'Milestone Payment Disbursement Register'}
+            </h2>
+            <p className="ax-card__subtitle">
+              {activeTab === 'transactions'
+                ? `Showing ${filteredTransactions.length} payment transaction(s)`
+                : `Showing ${filteredPayments.length} payment disbursement record(s)`}
+            </p>
           </div>
           <div className="ax-card__actions">
             <div className="ax-cluster" style={actionsRowStyle}>
@@ -817,7 +1021,102 @@ export function ViewSwpPayment() {
           </div>
         </div>
 
-        {/* ── Horizontally Scrollable Table with Exact 13 Columns ── */}
+        {/* ── Horizontally Scrollable Table ── */}
+        {activeTab === 'transactions' ? (
+          <>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1150 }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th" style={{ width: 60, textAlign: 'center' }}>Sr. No.</th>
+                    <th className="ax-table__th">Claim #</th>
+                    <th className="ax-table__th">Txn ID</th>
+                    <th className="ax-table__th">Vendor</th>
+                    <th className="ax-table__th">Sites</th>
+                    <th className="ax-table__th">Payment Date</th>
+                    <th className="ax-table__th" style={{ textAlign: 'right' }}>Paid Amount</th>
+                    <th className="ax-table__th" style={{ textAlign: 'right' }}>Balance Amount</th>
+                    <th className="ax-table__th">Payment Remarks</th>
+                    <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={10} style={centerCell}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                          <span className="ax-spinner" aria-hidden="true" />
+                          <span>Loading transactions...</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : txnPagination.paged.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} style={centerCell}>
+                        <TableEmptyState title="No Payment Transactions Found" description="No disbursement transactions recorded yet." />
+                      </td>
+                    </tr>
+                  ) : (
+                    txnPagination.paged.map((t, idx) => {
+                      const globalIdx = (txnPagination.curPage - 1) * txnPagination.pageSize + idx + 1;
+                      const isComplete = Number(t.status) === 1;
+                      const isPartial = Number(t.status) === 2;
+                      return (
+                        <tr key={`${t.claim_id}-${t.id}-${idx}`}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{globalIdx}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>#{t.claim_id ?? '—'}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id ?? '—'}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 600, color: '#0f172a' }}>{t.vendor_name}</td>
+                          <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.sites_label}>{t.sites_label}</td>
+                          <td className="ax-table__td">{t.date || '—'}</td>
+                          <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: '#059669' }}>
+                            {fmtCurrency(t.amount)}
+                          </td>
+                          <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: t.balance > 0 ? '#dc2626' : '#64748b' }}>
+                            {fmtCurrency(t.balance)}
+                          </td>
+                          <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.pay_remarks}>
+                            {t.pay_remarks || '—'}
+                          </td>
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                padding: '3px 10px',
+                                borderRadius: 9999,
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                background: isComplete ? '#ecfdf5' : isPartial ? '#eff6ff' : '#fffbeb',
+                                color: isComplete ? '#059669' : isPartial ? '#2563eb' : '#d97706',
+                                border: `1px solid ${isComplete ? '#a7f3d0' : isPartial ? '#bfdbfe' : '#fde68a'}`,
+                              }}
+                            >
+                              {isComplete ? 'Paid' : isPartial ? 'Partially' : 'Pending'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination
+                  currentPage={txnPagination.curPage}
+                  totalItems={txnPagination.totalItems}
+                  pageSize={txnPagination.pageSize}
+                  onPageChange={txnPagination.setPage}
+                  onPageSizeChange={txnPagination.setPageSize}
+                  pageSizeOptions={[10, 25, 50, 100, 200]}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1500 }}>
             <thead className="ax-table__head">
@@ -974,7 +1273,25 @@ export function ViewSwpPayment() {
 
                       {/* 9. Balance Amount */}
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: row.balanceAmount > 0 ? '#dc2626' : '#64748b' }}>
-                        {fmtCurrency(row.balanceAmount)}
+                        <span>{fmtCurrency(row.balanceAmount)}</span>
+                        {extractRowTransactions(row).length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedInstallmentsModal(row)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              marginLeft: 5,
+                              color: '#2559bf',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ...more
+                          </button>
+                        )}
                       </td>
 
                       {/* 10. Pay Date */}
@@ -1063,6 +1380,8 @@ export function ViewSwpPayment() {
             />
           </div>
         </div>
+        </>
+        )}
       </section>
 
       {/* ── Disburse Payment Modal (#16) ── */}
@@ -1206,10 +1525,10 @@ export function ViewSwpPayment() {
               </tr>
             </thead>
             <tbody>
-              {(selectedInstallmentsModal?.allpayment || []).map((inst, i) => (
+              {(selectedInstallmentsModal ? extractRowTransactions(selectedInstallmentsModal) : []).map((inst, i) => (
                 <tr key={inst.id || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={{ padding: '8px 12px', fontWeight: 600 }}>Tranche #{i + 1}</td>
-                  <td style={{ padding: '8px 12px' }}>{inst.date || inst.created_at || '—'}</td>
+                  <td style={{ padding: '8px 12px' }}>{inst.date || '—'}</td>
                   <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 700, color: '#059669' }}>{fmtCurrency(inst.amount)}</td>
                   <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 600, color: '#dc2626' }}>{fmtCurrency(inst.balance)}</td>
                   <td style={{ padding: '8px 12px', color: '#64748b' }}>{inst.pay_remarks || '—'}</td>

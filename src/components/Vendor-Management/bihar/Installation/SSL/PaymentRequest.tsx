@@ -10,7 +10,7 @@ import {
   TableEmptyState,
   type ExportColumn,
 } from '../../../../../common';
-import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
+import { biharAdminService, getBiharMediaCandidates, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
 
 /* ───────── Responsive page CSS (Exact Assam SWP Installation Payment Reference) ───────── */
 const PAGE_CSS = `
@@ -383,49 +383,134 @@ const fmtDate = (val?: string | null): string => {
   return String(val).slice(0, 10);
 };
 
-/* ── In-Row Media File Thumbnail Component ── */
-function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (url: string) => void }) {
-  if (!file) {
+/* ── In-Row Invoice Image / PDF Thumbnail Component ── */
+const isFileReference = (val?: string | null): boolean => {
+  if (!val) return false;
+  const s = String(val).trim();
+  if (!s || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
+  return (
+    s.includes('/') ||
+    s.includes('\\') ||
+    /^(https?:)?\/\//i.test(s) ||
+    /\.(jpe?g|png|webp|gif|bmp|svg|pdf|avif)($|\?)/i.test(s)
+  );
+};
+
+const isPdfUrl = (val?: string | null): boolean => /\.pdf($|\?)/i.test(String(val || '').trim());
+const isImageUrl = (val?: string | null): boolean => /\.(jpe?g|png|webp|gif|bmp|svg|avif)($|\?)/i.test(String(val || '').trim());
+
+function InvoiceThumbnail({
+  rawPath,
+  label,
+  invoiceNo,
+  onOpen,
+}: {
+  rawPath?: string | null;
+  label: string;
+  invoiceNo?: string;
+  onOpen: (url: string, title: string, isPdf: boolean, candidates: string[]) => void;
+}) {
+  const clean = String(rawPath || '').trim();
+  const candidates = useMemo(() => (isFileReference(clean) ? getBiharMediaCandidates(clean) : []), [clean]);
+  const [index, setIndex] = useState(0);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setIndex(0);
+    setBroken(false);
+  }, [clean]);
+
+  if (!clean || clean === '-' || !isFileReference(clean) || candidates.length === 0) {
+    if (invoiceNo && invoiceNo !== '-') {
+      return (
+        <span style={{ fontFamily: 'var(--ax-font-mono, monospace)', fontWeight: 600, color: 'var(--ax-accent)', fontSize: 12 }}>
+          {invoiceNo}
+        </span>
+      );
+    }
     return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
-  const isPdf = /\.pdf($|\?)/i.test(file);
-  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
+  const currentSrc = candidates[index] || '';
+  const isPdf = isPdfUrl(clean);
+  const showAsImg = isImageUrl(clean) || (!isPdf && /\.(jpg|jpeg|png|webp)/i.test(currentSrc));
+
+  if (isPdf) {
+    return (
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <button
+          type="button"
+          onClick={() => onOpen(currentSrc, label, true, candidates)}
+          className="ax-btn ax-btn--secondary ax-btn--xs"
+          style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px' }}
+          title={`Preview PDF ${clean.split('/').pop()}`}
+        >
+          📄 PDF
+        </button>
+      </div>
+    );
+  }
 
   return (
     <button
       type="button"
-      onClick={() => onClick(file)}
+      onClick={() => onOpen(currentSrc, label, false, candidates)}
+      title={`View ${label}`}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 6,
-        padding: '3px 8px',
+        justifyContent: 'center',
+        width: 44,
+        height: 44,
+        padding: 0,
         borderRadius: 6,
         border: '1px solid #cbd5e1',
         background: '#f8fafc',
-        cursor: 'pointer',
-        fontSize: 11.5,
-        color: '#2563eb',
-        fontWeight: 600,
-        maxWidth: 160,
         overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+        cursor: 'pointer',
       }}
-      title={`Preview ${file}`}
     >
-      <span>{isPdf ? '📄' : isImage ? '🖼' : '📎'}</span>
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.split('/').pop()}</span>
+      {broken || !showAsImg ? (
+        <span style={{ fontSize: 10, fontWeight: 700, color: '#2563eb' }}>
+          {broken ? 'INV' : 'FILE'}
+        </span>
+      ) : (
+        <img
+          src={currentSrc}
+          alt={label}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={() => {
+            if (index + 1 < candidates.length) {
+              setIndex((prev) => prev + 1);
+            } else {
+              setBroken(true);
+            }
+          }}
+        />
+      )}
     </button>
   );
 }
+
+/* ───────── Payment Status Helpers (0 = Pending, 1 = Paid, 2 = Partially Paid) ───────── */
+const normalizePayStatus = (raw: unknown): 0 | 1 | 2 => {
+  if (raw === 1 || raw === '1') return 1;
+  if (raw === 2 || raw === '2') return 2;
+  if (raw === 0 || raw === '0' || raw === null || raw === undefined || raw === '') return 0;
+  const s = String(raw).trim().toLowerCase();
+  if (s.includes('partial')) return 2;
+  if (s === 'paid' || s === 'complete' || s === 'completed' || s === 'settled') return 1;
+  return 0;
+};
+
+const getPayStatusLabel = (status: number): string =>
+  status === 1 ? 'Paid' : status === 2 ? 'Partially Paid' : 'Pending';
 
 /* ───────── Payment Item Interface ───────── */
 export interface BiharSSLPaymentItem {
   id: number;
   created_at: string;
-  vendor_id?: number;
+  vendor_id?: number | string;
   vendor_name: string;
   state: string;
   district: string;
@@ -433,6 +518,7 @@ export interface BiharSSLPaymentItem {
   panchayat: string;
   site_count: number;
   claim_invoice: string;
+  invoice_raw?: string;
   file?: string;
   amount: number;
   claim_amount?: string;
@@ -446,15 +532,22 @@ export interface BiharSSLPaymentItem {
   payment_by?: string;
   pay_remarks: string;
   payment_remark?: string;
-  pay_status: number; // 2: Complete, 1: Partially, 0: Pending
+  pay_status: 0 | 1 | 2; // 0: Pending, 1: Paid, 2: Partially Paid
 }
 
 export function BiharSSLInstallationPaymentRequest() {
   const [payments, setPayments] = useState<BiharSSLPaymentItem[]>([]);
+  const [serverKpis, setServerKpis] = useState<{
+    total?: number;
+    paid?: number;
+    partially?: number;
+    pending?: number;
+  }>({});
   const [vendorOptions, setVendorOptions] = useState<Array<{ id: number | string; name: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const loadGenRef = useRef(0);
 
   // Filter form states
   const [fromDate, setFromDate] = useState('');
@@ -470,29 +563,24 @@ export function BiharSSLInstallationPaymentRequest() {
 
   // Search & Lightbox
   const [searchQuery, setSearchQuery] = useState('');
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{
+    url: string;
+    title: string;
+    isPdf: boolean;
+    candidates: string[];
+    idx: number;
+  } | null>(null);
 
   // Disburse Modal State
   const [disbursePayment, setDisbursePayment] = useState<BiharSSLPaymentItem | null>(null);
   const [disburseAmount, setDisburseAmount] = useState('');
   const [disburseDate, setDisburseDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [disburseRemarks, setDisburseRemarks] = useState('');
+  const [disburseError, setDisburseError] = useState('');
   const [submittingDisburse, setSubmittingDisburse] = useState(false);
 
-  // Load vendors on mount
-  useEffect(() => {
-    biharAdminService
-      .getSslAssignMaster()
-      .then((res: any) => {
-        const list = res?.vendors || res?.data?.vendors || res?.data || (Array.isArray(res) ? res : []);
-        if (Array.isArray(list)) {
-          setVendorOptions(list.map((v: any) => ({ id: v.id || v.vendor_id, name: v.name || v.vendor_name || `Vendor #${v.id}` })));
-        }
-      })
-      .catch((err) => console.warn('Failed to load payment vendors:', err));
-  }, []);
-
   const loadPayments = useCallback(() => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setErrorMsg('');
     biharAdminService
@@ -502,48 +590,166 @@ export function BiharSSLInstallationPaymentRequest() {
         vendor: appliedFilters.vendor || undefined,
       })
       .then((res: any) => {
-        const raw =
-          res?.data?.paymentrequest ||
-          res?.paymentrequest ||
-          res?.data?.payments ||
-          res?.data?.list ||
-          res?.data ||
-          (Array.isArray(res) ? res : []);
+        if (loadGenRef.current !== gen) return;
+        const d = res?.data && !Array.isArray(res.data) ? res.data : res || {};
 
-        const list: BiharSSLPaymentItem[] = Array.isArray(raw)
-          ? raw.map((r: any, idx: number) => ({
-              id: r.id || idx + 1,
-              created_at: r.created_at || r.claim_date || '-',
-              vendor_id: r.vendor_id || r.vendor,
-              vendor_name: r.vendor_name || r.vendor || 'Vendor',
-              state: r.state || 'Bihar',
-              district: r.district || '-',
-              block: r.block || '-',
-              panchayat: r.panchayat || '-',
-              site_count: Number(r.site_count || r.sitecount || 1),
-              claim_invoice: r.claim_invoice || r.invoice || `INV-${r.id || idx + 1}`,
-              file: resolveBiharMediaUrl(r.file || r.claim_invoice),
-              amount: Number(r.amount || r.claim_amount || 0),
-              claim_approved_date: r.claim_approved_date || r.approved_date || '-',
-              claim_approved_by: r.claim_approved_by || r.approved_by || '-',
-              remarks: r.remarks || '-',
-              pay_amount: Number(r.pay_amount || r.paid_amount || 0),
-              balance_amount: Number(r.balance_amount || 0),
-              pay_date: r.pay_date || r.payment_date || '',
-              payment_by: r.payment_by || r.paid_by || '',
-              pay_remarks: r.pay_remarks || r.payment_remark || '',
-              pay_status: Number(r.pay_status !== undefined ? r.pay_status : (r.status === 'Complete' ? 2 : r.status === 'Partially' ? 1 : 0)),
-            }))
-          : [];
+        // Build vendor lookup map directly from API response (`data.vendor` / `data.vendors`)
+        const vendorMap = new Map<string, string>();
+        const parsedVendors: Array<{ id: number | string; name: string }> = [];
+        const addVendorList = (vList: any) => {
+          if (!Array.isArray(vList)) return;
+          vList.forEach((v: any) => {
+            if (!v || typeof v !== 'object') return;
+            const idKey = v.id !== undefined && v.id !== null ? String(v.id).trim() : '';
+            const codeKey = v.vendor_id !== undefined && v.vendor_id !== null ? String(v.vendor_id).trim() : '';
+            const displayName = String(v.company || v.firm_name || v.name || v.vendor_name || '').trim();
+            if (!displayName) return;
+            if (idKey && !vendorMap.has(idKey)) vendorMap.set(idKey, displayName);
+            if (codeKey && !vendorMap.has(codeKey)) vendorMap.set(codeKey, displayName);
+            if (idKey) parsedVendors.push({ id: idKey, name: displayName });
+          });
+        };
+        addVendorList(d.vendor);
+        addVendorList(d.vendors);
+        addVendorList(res?.vendor);
+        addVendorList(res?.vendors);
+        if (parsedVendors.length > 0) {
+          setVendorOptions(parsedVendors);
+        }
+
+        // Capture backend KPI summary fields (`total_payment_request`, `bihar_ssl_complete`, `bihar_ssl_pending`)
+        const nextServerKpis: { total?: number; paid?: number; partially?: number; pending?: number } = {};
+        const numOrUndef = (v: unknown) => {
+          if (v === undefined || v === null || v === '') return undefined;
+          const n = Number(v);
+          return Number.isFinite(n) ? n : undefined;
+        };
+        nextServerKpis.total = numOrUndef(d.total_payment_request ?? res?.total_payment_request);
+        nextServerKpis.paid = numOrUndef(d.bihar_ssl_complete ?? d.bihar_ssl_paid ?? res?.bihar_ssl_complete);
+        nextServerKpis.partially = numOrUndef(
+          d.bihar_ssl_partially ?? d.bihar_ssl_partial ?? d.bihar_ssl_partially_paid ?? res?.bihar_ssl_partially
+        );
+        nextServerKpis.pending = numOrUndef(d.bihar_ssl_pending ?? res?.bihar_ssl_pending);
+        setServerKpis(nextServerKpis);
+
+        // Extract payment list array (explicitly skipping `vendor` / `vendors` lookup arrays)
+        const extractList = (obj: any): any[] => {
+          const candidates = [
+            d.paymentrequest?.data,
+            d.paymentrequest,
+            d.payment_request?.data,
+            d.payment_request,
+            d.payment_requests?.data,
+            d.payment_requests,
+            d.payments?.data,
+            d.payments,
+            d.payment?.data,
+            d.payment,
+            d.claimrequest?.data,
+            d.claimrequest,
+            d.claims?.data,
+            d.claims,
+            d.list?.data,
+            d.list,
+            d.rows,
+            d.data?.data,
+            d.data,
+            obj?.paymentrequest?.data,
+            obj?.paymentrequest,
+            obj?.payments?.data,
+            obj?.payments,
+            Array.isArray(obj?.data) ? obj.data : null,
+            Array.isArray(obj) ? obj : null,
+          ];
+          for (const c of candidates) {
+            if (Array.isArray(c)) return c;
+          }
+          // Generic fallback: any array property on `d` that is NOT the vendor lookup array
+          if (d && typeof d === 'object') {
+            for (const [k, v] of Object.entries(d)) {
+              if (Array.isArray(v) && !/^(vendor|vendors|errors|users|districts|blocks|panchayats)$/i.test(k)) {
+                return v;
+              }
+            }
+          }
+          return [];
+        };
+
+        const raw = extractList(res);
+
+        const list: BiharSSLPaymentItem[] = raw.map((r: any, idx: number) => {
+          const vendorRawKey = String(r.vendor_id ?? (typeof r.vendor !== 'object' ? r.vendor : '') ?? '').trim();
+          const vendorNameFromObj =
+            typeof r.vendor === 'object' && r.vendor !== null
+              ? r.vendor.company || r.vendor.firm_name || r.vendor.name || r.vendor.vendor_name
+              : typeof r.vendors === 'object' && r.vendors !== null
+              ? r.vendors.company || r.vendors.firm_name || r.vendors.name || r.vendors.vendor_name
+              : '';
+          const vendorNameResolved =
+            String(r.vendor_name || r.firm_name || vendorNameFromObj || '').trim() ||
+            (vendorRawKey && vendorMap.get(vendorRawKey)) ||
+            (vendorRawKey && isNaN(Number(vendorRawKey)) ? vendorRawKey : '') ||
+            (vendorRawKey ? `Vendor #${vendorRawKey}` : 'Vendor');
+
+          const rawFileCandidate =
+            r.file ||
+            r.file_url ||
+            r.invoice_file ||
+            r.invoice_image ||
+            r.claim_file ||
+            r.claim_doc ||
+            r.invoice_doc ||
+            r.bill_file ||
+            r.bill_image ||
+            r.document ||
+            (isFileReference(r.claim_invoice) ? r.claim_invoice : '') ||
+            (isFileReference(r.invoice) ? r.invoice : '') ||
+            '';
+          const cleanRawFile = String(rawFileCandidate || '').trim().replace(/\\\//g, '/').replace(/\\/g, '/');
+          const invoiceLabel = String(r.claim_invoice || r.invoice || r.invoice_no || `INV-${r.id || idx + 1}`).trim();
+          const rawState = String(r.state || 'Bihar').trim();
+          const stateFormatted = rawState ? rawState.charAt(0).toUpperCase() + rawState.slice(1) : 'Bihar';
+
+          const totalAmt = Number(r.amount ?? r.claim_amount ?? 0);
+          const paidAmt = Number(r.pay_amount ?? r.paid_amount ?? 0);
+          const rawStatus = r.pay_status ?? r.payment_status ?? r.status;
+
+          return {
+            id: r.id || idx + 1,
+            created_at: r.created_at || r.claim_date || '-',
+            vendor_id: vendorRawKey || undefined,
+            vendor_name: vendorNameResolved,
+            state: stateFormatted,
+            district: r.district || '-',
+            block: r.block || '-',
+            panchayat: r.panchayat || r.panchyat || '-',
+            site_count: Number(r.site_count ?? r.sitecount ?? 1),
+            claim_invoice: invoiceLabel,
+            invoice_raw: cleanRawFile,
+            file: resolveBiharMediaUrl(cleanRawFile),
+            amount: Number.isFinite(totalAmt) ? totalAmt : 0,
+            claim_approved_date: r.claim_approved_date || r.approved_date || '-',
+            claim_approved_by: r.claim_approved_by || r.approved_by || '-',
+            remarks: r.remarks || r.remark || '-',
+            pay_amount: Number.isFinite(paidAmt) ? paidAmt : 0,
+            balance_amount: Number(r.balance_amount ?? Math.max(0, totalAmt - paidAmt)),
+            pay_date: r.pay_date || r.payment_date || '',
+            payment_by: r.payment_by || r.paid_by || '',
+            pay_remarks: r.pay_remarks || r.payment_remark || '',
+            pay_status: normalizePayStatus(rawStatus),
+          };
+        });
 
         setPayments(list);
       })
       .catch((err: any) => {
+        if (loadGenRef.current !== gen) return;
         console.warn('Failed to load SSL payments:', err);
         setErrorMsg(err?.message || 'Failed to connect to SSL payment API.');
         setPayments([]);
       })
       .finally(() => {
+        if (loadGenRef.current !== gen) return;
         setLoading(false);
       });
   }, [appliedFilters]);
@@ -551,6 +757,40 @@ export function BiharSSLInstallationPaymentRequest() {
   useEffect(() => {
     loadPayments();
   }, [loadPayments]);
+
+  // Fallback vendor load only if payment response didn't include `data.vendor`
+  useEffect(() => {
+    if (vendorOptions.length > 0) return;
+    let alive = true;
+    biharAdminService
+      .getSslAssignMaster()
+      .then((res: any) => {
+        if (!alive) return;
+        const list = res?.vendors || res?.data?.vendors || res?.data || (Array.isArray(res) ? res : []);
+        if (Array.isArray(list)) {
+          setVendorOptions(
+            list.map((v: any) => ({
+              id: v.id || v.vendor_id,
+              name: v.company || v.firm_name || v.name || v.vendor_name || `Vendor #${v.id}`,
+            }))
+          );
+        }
+      })
+      .catch((err) => console.warn('Failed to load payment vendors:', err));
+    return () => {
+      alive = false;
+    };
+  }, [vendorOptions.length]);
+
+  // Escape key closes lightbox
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightbox(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightbox]);
 
   // Vendor options for filter dropdown (from master API + loaded payments fallback)
   const vendorFilterOptions = useMemo(() => {
@@ -566,14 +806,19 @@ export function BiharSSLInstallationPaymentRequest() {
     return Array.from(map.entries()).map(([name, id]) => ({ id, name }));
   }, [vendorOptions, payments]);
 
-  // Computed KPI Summary
+  // Computed KPI Summary (uses backend summary counts when present & unfiltered)
   const paymentDetail = useMemo(() => {
-    const total = payments.length;
-    const complete = payments.filter((p) => p.pay_status === 2).length;
-    const partially = payments.filter((p) => p.pay_status === 1).length;
-    const pending = payments.filter((p) => p.pay_status === 0 || p.pay_status === undefined).length;
-    return { total, complete, partially, pending };
-  }, [payments]);
+    const rowPaid = payments.filter((p) => p.pay_status === 1).length;
+    const rowPartially = payments.filter((p) => p.pay_status === 2).length;
+    const rowPending = payments.filter((p) => p.pay_status === 0).length;
+    const hasFilter = Boolean(appliedFilters.fromDate || appliedFilters.toDate || appliedFilters.vendor);
+    return {
+      total: !hasFilter && serverKpis.total !== undefined ? serverKpis.total : payments.length,
+      paid: !hasFilter && serverKpis.paid !== undefined ? serverKpis.paid : rowPaid,
+      partially: !hasFilter && serverKpis.partially !== undefined ? serverKpis.partially : rowPartially,
+      pending: !hasFilter && serverKpis.pending !== undefined ? serverKpis.pending : rowPending,
+    };
+  }, [payments, serverKpis, appliedFilters]);
 
   // Apply filters
   const handleFilterSubmit = (e: FormEvent) => {
@@ -654,14 +899,24 @@ export function BiharSSLInstallationPaymentRequest() {
 
   const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
 
+  useEffect(() => {
+    pagination.setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedFilters, searchQuery]);
+
   // Disburse submit handler
   const handleDisburseSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!disbursePayment) return;
+    if (disbursePayment.pay_status === 1) {
+      setDisburseError('This payment is already marked as Paid.');
+      return;
+    }
+    setDisburseError('');
 
     const amt = parseFloat(disburseAmount);
     if (isNaN(amt) || amt <= 0) {
-      alert('Please enter a valid disbursement amount greater than 0.');
+      setDisburseError('Please enter a valid disbursement amount greater than 0.');
       return;
     }
 
@@ -681,7 +936,7 @@ export function BiharSSLInstallationPaymentRequest() {
       const totalAmount = Number(disbursePayment.amount || 0);
       const currentPaid = Number(disbursePayment.pay_amount || 0);
       const newPaid = currentPaid + amt;
-      const newStatus = newPaid >= totalAmount ? 2 : 1;
+      const newStatus: 0 | 1 | 2 = newPaid >= totalAmount ? 1 : 2;
 
       setPayments((prev) =>
         prev.map((item) =>
@@ -703,7 +958,7 @@ export function BiharSSLInstallationPaymentRequest() {
       setDisbursePayment(null);
       loadPayments();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to record disbursement payment.');
+      setDisburseError(err?.message || 'Failed to record disbursement payment.');
     } finally {
       setSubmittingDisburse(false);
     }
@@ -726,7 +981,7 @@ export function BiharSSLInstallationPaymentRequest() {
       { header: 'Balance (₹)', accessor: (r) => Math.max(0, Number(r.amount || 0) - Number(r.pay_amount || 0)) },
       { header: 'Pay Date', accessor: (r) => fmtDate(r.pay_date) },
       { header: 'Pay Remarks', accessor: (r) => r.pay_remarks || '-' },
-      { header: 'Pay Status', accessor: (r) => (r.pay_status === 2 ? 'Complete' : r.pay_status === 1 ? 'Partially' : 'Pending') },
+      { header: 'Pay Status', accessor: (r) => getPayStatusLabel(r.pay_status) },
     ],
     []
   );
@@ -899,8 +1154,8 @@ export function BiharSSLInstallationPaymentRequest() {
             </svg>
           }
           tone="emerald"
-          label="Complete"
-          value={paymentDetail.complete}
+          label="Paid"
+          value={paymentDetail.paid}
           sub="Fully settled in accounts"
         />
         <KpiCard
@@ -993,8 +1248,8 @@ export function BiharSSLInstallationPaymentRequest() {
               style={{ width: '100%', height: 34, padding: '0 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
             >
               <option value="All">All Statuses</option>
-              <option value="2">Complete</option>
-              <option value="1">Partially</option>
+              <option value="1">Paid</option>
+              <option value="2">Partially Paid</option>
               <option value="0">Pending</option>
             </select>
           </div>
@@ -1067,7 +1322,6 @@ export function BiharSSLInstallationPaymentRequest() {
                 <th className="ax-table__th">S.No.</th>
                 <th className="ax-table__th">Date</th>
                 <th className="ax-table__th">Vendor</th>
-                <th className="ax-table__th">Site / Location</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Site Count</th>
                 <th className="ax-table__th">Invoice</th>
                 <th className="ax-table__th">Amount</th>
@@ -1083,7 +1337,7 @@ export function BiharSSLInstallationPaymentRequest() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={14} style={centerCell}>
+                  <td colSpan={13} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading payment records...</span>
@@ -1092,7 +1346,7 @@ export function BiharSSLInstallationPaymentRequest() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={14} style={centerCell}>
+                  <td colSpan={13} style={centerCell}>
                     <TableEmptyState
                       title="No payment records found"
                       description={searchQuery || fromDate || toDate ? 'Try adjusting your search filters' : 'No approved claims pending payment disbursement'}
@@ -1113,17 +1367,20 @@ export function BiharSSLInstallationPaymentRequest() {
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.vendor_name}
                       </td>
-                      <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.panchayat}, {row.block}</div>
-                        <div style={{ fontSize: 11, color: 'var(--ax-text-muted)' }}>{row.district}, {row.state}</div>
-                      </td>
                       <td className="ax-table__td ax-num" style={{ textAlign: 'center', fontWeight: 600 }}>
                         <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '2px 8px' }}>
                           {row.site_count}
                         </span>
                       </td>
                       <td className="ax-table__td">
-                        <MediaFileThumbnail file={row.claim_invoice} onClick={setLightboxUrl} />
+                        <InvoiceThumbnail
+                          rawPath={row.invoice_raw || row.file || row.claim_invoice}
+                          invoiceNo={row.claim_invoice}
+                          label={`Claim #${row.id} Invoice`}
+                          onOpen={(url, title, isPdf, candidates) =>
+                            setLightbox({ url, title, isPdf, candidates, idx: 0 })
+                          }
+                        />
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
                         ₹ {totalAmt.toLocaleString('en-IN')}
@@ -1142,13 +1399,13 @@ export function BiharSSLInstallationPaymentRequest() {
                         {row.pay_remarks || '-'}
                       </td>
                       <td className="ax-table__td">
-                        {row.pay_status === 2 ? (
+                        {row.pay_status === 1 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Complete
+                            Paid
                           </span>
-                        ) : row.pay_status === 1 ? (
+                        ) : row.pay_status === 2 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Partially
+                            Partially Paid
                           </span>
                         ) : (
                           <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
@@ -1157,26 +1414,55 @@ export function BiharSSLInstallationPaymentRequest() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDisbursePayment(row);
-                            setDisburseAmount(balAmt > 0 ? String(balAmt) : String(totalAmt));
-                            setDisburseRemarks('');
-                          }}
-                          style={{
-                            padding: '4px 12px',
-                            borderRadius: 6,
-                            background: '#2563eb',
-                            color: '#ffffff',
-                            border: 'none',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Disburse
-                        </button>
+                        {row.pay_status === 1 || (totalAmt > 0 && balAmt <= 0) ? (
+                          <button
+                            type="button"
+                            disabled
+                            title="Payment has been fully settled (Locked)"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              padding: '4px 10px',
+                              borderRadius: '6px',
+                              background: '#f1f5f9',
+                              color: '#94a3b8',
+                              border: '1px solid #cbd5e1',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'not-allowed',
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            Locked
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDisbursePayment(row);
+                              setDisburseAmount(balAmt > 0 ? String(balAmt) : String(totalAmt));
+                              setDisburseRemarks('');
+                              setDisburseError('');
+                            }}
+                            style={{
+                              padding: '4px 12px',
+                              borderRadius: 6,
+                              background: '#2563eb',
+                              color: '#ffffff',
+                              border: 'none',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Disburse
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -1250,6 +1536,21 @@ export function BiharSSLInstallationPaymentRequest() {
         }
       >
         <form onSubmit={handleDisburseSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {disburseError && (
+            <div
+              role="alert"
+              style={{
+                padding: '10px 12px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                borderRadius: 8,
+                fontSize: 12.5,
+              }}
+            >
+              ✕ {disburseError}
+            </div>
+          )}
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
               Disbursement Amount (₹) <span style={{ color: '#ef4444' }}>*</span>
@@ -1297,9 +1598,12 @@ export function BiharSSLInstallationPaymentRequest() {
       </Modal>
 
       {/* ── Document / Invoice Lightbox Preview Modal ── */}
-      {lightboxUrl && (
+      {lightbox && (
         <div
-          onClick={() => setLightboxUrl(null)}
+          onClick={() => setLightbox(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Invoice document preview"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1318,7 +1622,7 @@ export function BiharSSLInstallationPaymentRequest() {
               position: 'relative',
               background: '#ffffff',
               borderRadius: 16,
-              maxWidth: 720,
+              maxWidth: 860,
               width: '100%',
               overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
@@ -1335,11 +1639,12 @@ export function BiharSSLInstallationPaymentRequest() {
               }}
             >
               <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
-                Invoice Document Preview
+                {lightbox.title || 'Invoice Document Preview'}
               </h4>
               <button
                 type="button"
-                onClick={() => setLightboxUrl(null)}
+                aria-label="Close preview"
+                onClick={() => setLightbox(null)}
                 style={{
                   background: 'none',
                   border: 'none',
@@ -1352,30 +1657,57 @@ export function BiharSSLInstallationPaymentRequest() {
                 ×
               </button>
             </div>
-            <div style={{ padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 260 }}>
-              {/\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(lightboxUrl) ? (
-                <img src={lightboxUrl} alt="Invoice Document Preview" style={{ maxWidth: '100%', maxHeight: 480, objectFit: 'contain' }} />
+            <div style={{ padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
+              {lightbox.isPdf ? (
+                <iframe
+                  src={lightbox.url}
+                  title={lightbox.title || 'Invoice PDF Preview'}
+                  style={{ width: '100%', height: 500, border: '1px solid #e2e8f0', borderRadius: 8, background: '#fff' }}
+                />
               ) : (
-                <div style={{ textAlign: 'center', padding: 20 }}>
-                  <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
-                  <h5 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
-                    {lightboxUrl.split('/').pop() || 'Invoice Document'}
-                  </h5>
-                  <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>
-                    PDF / Scanned Claim Voucher Document
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      alert(`Downloading ${lightboxUrl}...`);
-                    }}
-                    className="ax-button ax-button--primary"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, cursor: 'pointer' }}
-                  >
-                    Download Invoice Document ↗
-                  </button>
-                </div>
+                <img
+                  src={lightbox.url}
+                  alt={lightbox.title || 'Invoice Document Preview'}
+                  style={{ maxWidth: '100%', maxHeight: 500, objectFit: 'contain' }}
+                  onError={() => {
+                    if (lightbox.idx + 1 < lightbox.candidates.length) {
+                      const nextIdx = lightbox.idx + 1;
+                      setLightbox((prev) =>
+                        prev ? { ...prev, idx: nextIdx, url: prev.candidates[nextIdx] } : null
+                      );
+                    }
+                  }}
+                />
               )}
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 10,
+                padding: '12px 20px',
+                borderTop: '1px solid #e2e8f0',
+                background: '#f8fafc',
+              }}
+            >
+              <a
+                href={lightbox.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download
+                className="ax-btn ax-btn--secondary ax-btn--sm"
+                style={{ textDecoration: 'none' }}
+              >
+                Open / Download ↗
+              </a>
+              <button
+                type="button"
+                onClick={() => setLightbox(null)}
+                className="ax-btn ax-btn--primary ax-btn--sm"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>

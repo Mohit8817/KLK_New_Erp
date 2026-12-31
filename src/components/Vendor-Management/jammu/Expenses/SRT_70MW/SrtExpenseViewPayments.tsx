@@ -25,6 +25,20 @@ import {
   exportRowsPDF,
 } from '../../../up/Installation/upInstallationShared';
 
+interface JammuSrtExpenseTransaction {
+  id?: number | string;
+  claim_id?: number | string;
+  vendor: string;
+  district: string;
+  site_name: string;
+  purpose: string;
+  date: string;
+  amount: number;
+  balance: number;
+  pay_remarks: string;
+  status: string;
+}
+
 /* ───────── Responsive page CSS matching Exact Reference ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
@@ -524,7 +538,8 @@ export function SrtExpenseViewPayments() {
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
 
   // Quick Bifurcation active tab
-  const [activeTab, setActiveTab] = useState<'ALL' | 'Pending' | 'Paid' | 'Partially'>('ALL');
+  const [activeTab, setActiveTab] = useState<'ALL' | 'Pending' | 'Paid' | 'Partially' | 'Transactions'>('ALL');
+  const [historyTarget, setHistoryTarget] = useState<JammuSrtExpensePaymentItem | null>(null);
 
   // Disburse Payment Modal state
   const [settleItem, setSettleItem] = useState<JammuSrtExpensePaymentItem | null>(null);
@@ -644,8 +659,102 @@ export function SrtExpenseViewPayments() {
     setSearch('');
   };
 
+  const extractRowTransactions = useCallback((item: JammuSrtExpensePaymentItem): JammuSrtExpenseTransaction[] => {
+    const rawTxns = Array.isArray(item.allpayment) ? item.allpayment : [];
+    if (rawTxns.length > 0) {
+      const sorted = rawTxns
+        .slice()
+        .sort((a: any, b: any) =>
+          String(a.date || a.created_at || '').localeCompare(String(b.date || b.created_at || ''))
+        );
+      let runningPaid = 0;
+      return sorted.map((t: any, i: number) => {
+        const amt = Number(t.amount || 0);
+        runningPaid += amt;
+        const bal =
+          t.balance !== undefined && t.balance !== null
+            ? Math.max(0, Number(t.balance))
+            : Math.max(0, item.amount - runningPaid);
+        const st = bal === 0 && item.amount > 0 ? 'Paid' : amt > 0 ? 'Partially' : 'Pending';
+        return {
+          id: t.id ?? `${item.id}-${i + 1}`,
+          claim_id: t.claim_id ?? item.id,
+          vendor: item.vendor,
+          district: item.district,
+          site_name: item.site_name,
+          purpose: item.purpose,
+          date: t.date || t.created_at || item.pay_date || '',
+          amount: amt,
+          balance: bal,
+          pay_remarks: String(t.pay_remarks || item.pay_remarks || '').trim(),
+          status: st,
+        };
+      });
+    }
+
+    const paid = Number(item.pay_amount || 0);
+    if (paid > 0 || item.pay_status === 'Paid' || item.pay_status === 'Partially') {
+      const bal = item.balance_amount != null ? Math.max(0, item.balance_amount) : Math.max(0, item.amount - paid);
+      return [
+        {
+          id: item.id,
+          claim_id: item.id,
+          vendor: item.vendor,
+          district: item.district,
+          site_name: item.site_name,
+          purpose: item.purpose,
+          date: item.pay_date || item.date || '',
+          amount: paid,
+          balance: bal,
+          pay_remarks: String(item.pay_remarks || '').trim(),
+          status: item.pay_status,
+        },
+      ];
+    }
+
+    return [];
+  }, []);
+
+  const allTransactionsRaw: JammuSrtExpenseTransaction[] = useMemo(() => {
+    const combined = payments.flatMap((p) => extractRowTransactions(p));
+    return combined.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }, [payments, extractRowTransactions]);
+
+  const filteredTransactions = useMemo(() => {
+    let result = allTransactionsRaw;
+    if (initialClaimId) {
+      const matched = result.filter((t) => String(t.claim_id) === String(initialClaimId));
+      if (matched.length > 0) result = matched;
+    }
+    if (filterStatus !== 'ALL') {
+      result = result.filter((t) => t.status === filterStatus);
+    }
+    if (filterFromDate) {
+      result = result.filter((t) => !t.date || t.date >= filterFromDate);
+    }
+    if (filterToDate) {
+      result = result.filter((t) => !t.date || t.date <= filterToDate);
+    }
+    if (filterVendor) {
+      result = result.filter((t) => {
+        const matchedVendor = availableVendors.find((v) => String(v.id) === String(filterVendor));
+        return t.vendor === filterVendor || (matchedVendor && t.vendor === matchedVendor.name);
+      });
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      result = result.filter((t) =>
+        [t.id, t.claim_id, t.vendor, t.district, t.site_name, t.purpose, t.pay_remarks, t.amount].some((v) =>
+          String(v ?? '').toLowerCase().includes(q)
+        )
+      );
+    }
+    return result;
+  }, [allTransactionsRaw, initialClaimId, filterStatus, filterFromDate, filterToDate, filterVendor, availableVendors, search]);
+
   // Filtered dataset
   const filteredPayments = useMemo(() => {
+    if (activeTab === 'Transactions') return [];
     let result = payments;
 
     // Filter by claim_id from searchParams if present
@@ -702,6 +811,25 @@ export function SrtExpenseViewPayments() {
   }, [payments, activeTab, filterStatus, filterFromDate, filterToDate, filterVendor, search, initialClaimId]);
 
   const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
+  const txnPagination = usePagination(filteredTransactions, { initialPageSize: 100 });
+
+  const txnExportCols: ExportColumn<JammuSrtExpenseTransaction>[] = useMemo(
+    () => [
+      { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
+      { header: 'Claim #', accessor: (r) => `#${r.claim_id ?? '—'}` },
+      { header: 'Txn ID', accessor: (r) => `#${r.id ?? '—'}` },
+      { header: 'Vendor', accessor: (r) => r.vendor },
+      { header: 'District', accessor: (r) => r.district },
+      { header: 'Site Name', accessor: (r) => r.site_name },
+      { header: 'Purpose', accessor: (r) => r.purpose },
+      { header: 'Payment Date', accessor: (r) => r.date || '—' },
+      { header: 'Paid Amount', accessor: (r) => `₹${r.amount.toLocaleString('en-IN')}` },
+      { header: 'Balance Amount', accessor: (r) => `₹${r.balance.toLocaleString('en-IN')}` },
+      { header: 'Payment Remark', accessor: (r) => r.pay_remarks || '—' },
+      { header: 'Status', accessor: (r) => r.status },
+    ],
+    []
+  );
 
   // Export Columns definition
   const exportCols: ExportColumn<JammuSrtExpensePaymentItem>[] = useMemo(
@@ -1039,15 +1167,44 @@ export function SrtExpenseViewPayments() {
             {stats.complete}
           </span>
         </button>
+
+        <button
+          type="button"
+          className={`ax-btn ${activeTab === 'Transactions' ? 'ax-btn--primary' : 'ax-btn--secondary'} ax-btn--sm`}
+          onClick={() => {
+            setActiveTab('Transactions');
+            setFilterStatus('ALL');
+            txnPagination.setPage(1);
+          }}
+          style={{ borderRadius: 20, padding: '5px 14px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        >
+          <span>Transactions</span>
+          <span
+            style={{
+              padding: '1px 6px',
+              borderRadius: 10,
+              fontSize: 11,
+              fontWeight: 700,
+              background: activeTab === 'Transactions' ? 'rgba(255,255,255,0.25)' : 'var(--ax-surface-hover, #e2e8f0)',
+              color: activeTab === 'Transactions' ? '#ffffff' : 'inherit',
+            }}
+          >
+            {allTransactionsRaw.length}
+          </span>
+        </button>
       </div>
 
       {/* Main Table Card */}
       <section className="ax-card ax-col--12">
         <div className="ax-card__header">
           <div className="ax-card__titles">
-            <h2 className="ax-card__title">Expenses Payment Details</h2>
+            <h2 className="ax-card__title">
+              {activeTab === 'Transactions' ? 'Transactions History' : 'Expenses Payment Details'}
+            </h2>
             <p className="ax-card__subtitle">
-              Showing {filteredPayments.length} payment transaction record{filteredPayments.length === 1 ? '' : 's'}
+              {activeTab === 'Transactions'
+                ? `Showing ${filteredTransactions.length} payment transaction${filteredTransactions.length === 1 ? '' : 's'}`
+                : `Showing ${filteredPayments.length} payment transaction record${filteredPayments.length === 1 ? '' : 's'}`}
             </p>
           </div>
 
@@ -1060,6 +1217,7 @@ export function SrtExpenseViewPayments() {
                   onClick={() => {
                     setSearch('');
                     pagination.setPage(1);
+                    txnPagination.setPage(1);
                   }}
                   style={{ height: 30, padding: '0 8px', fontSize: '11px' }}
                 >
@@ -1073,16 +1231,133 @@ export function SrtExpenseViewPayments() {
                 size="sm"
               />
               <TableExportToolbar
-                onCopy={() => copyRowsToClipboard(filteredPayments, exportCols)}
-                onExportCSV={() => exportRowsCSV(filteredPayments, exportCols, 'Jammu_SRT_70MW_Expenses_Payment')}
-                onExportExcel={() => exportRowsExcel(filteredPayments, exportCols, 'Jammu_SRT_70MW_Expenses_Payment')}
-                onExportPDF={() => exportRowsPDF(filteredPayments, exportCols, 'Jammu SRT 70MW Expenses Payment')}
+                onCopy={() =>
+                  activeTab === 'Transactions'
+                    ? copyRowsToClipboard(filteredTransactions, txnExportCols)
+                    : copyRowsToClipboard(filteredPayments, exportCols)
+                }
+                onExportCSV={() =>
+                  activeTab === 'Transactions'
+                    ? exportRowsCSV(filteredTransactions, txnExportCols, 'Jammu_SRT_70MW_Expenses_Transactions')
+                    : exportRowsCSV(filteredPayments, exportCols, 'Jammu_SRT_70MW_Expenses_Payment')
+                }
+                onExportExcel={() =>
+                  activeTab === 'Transactions'
+                    ? exportRowsExcel(filteredTransactions, txnExportCols, 'Jammu_SRT_70MW_Expenses_Transactions')
+                    : exportRowsExcel(filteredPayments, exportCols, 'Jammu_SRT_70MW_Expenses_Payment')
+                }
+                onExportPDF={() =>
+                  activeTab === 'Transactions'
+                    ? exportRowsPDF(filteredTransactions, txnExportCols, 'Jammu SRT 70MW Expenses Transactions')
+                    : exportRowsPDF(filteredPayments, exportCols, 'Jammu SRT 70MW Expenses Payment')
+                }
               />
             </div>
           </div>
         </div>
 
         {/* Scrollable Table matching exact user column structure */}
+        {activeTab === 'Transactions' ? (
+          <>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1200 }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                    <th className="ax-table__th">Claim #</th>
+                    <th className="ax-table__th">Txn ID</th>
+                    <th className="ax-table__th">Vendor</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th">Site Name</th>
+                    <th className="ax-table__th">Purpose</th>
+                    <th className="ax-table__th">Payment Date</th>
+                    <th className="ax-table__th ax-table__th--num">Paid Amount</th>
+                    <th className="ax-table__th ax-table__th--num">Balance Amount</th>
+                    <th className="ax-table__th">Payment Remark</th>
+                    <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={12} style={centerCell}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                          <span className="ax-spinner" aria-hidden="true" />
+                          <span>Loading transactions...</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : txnPagination.paged.length === 0 ? (
+                    <tr>
+                      <td colSpan={12} style={centerCell}>
+                        <TableEmptyState
+                          title="No payment transactions found"
+                          description={search ? 'Try adjusting your search query' : 'No disbursement transactions recorded yet'}
+                        />
+                      </td>
+                    </tr>
+                  ) : (
+                    txnPagination.paged.map((t, idx) => {
+                      const serialNo = (txnPagination.curPage - 1) * txnPagination.pageSize + idx + 1;
+                      const isPaid = t.status === 'Paid';
+                      const isPartial = t.status === 'Partially';
+                      return (
+                        <tr key={`${t.claim_id}-${t.id}-${idx}`}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{serialNo}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>#{t.claim_id ?? '—'}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id ?? '—'}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: '#0f172a' }}>{t.vendor}</td>
+                          <td className="ax-table__td">{t.district}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 600, color: '#2563eb' }}>{t.site_name}</td>
+                          <td className="ax-table__td" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.purpose}>{t.purpose}</td>
+                          <td className="ax-table__td" style={{ fontSize: 12 }}>{t.date || '—'}</td>
+                          <td className="ax-table__td ax-table__td--num" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            ₹{t.amount.toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td ax-table__td--num" style={{ fontWeight: 700, color: t.balance > 0 ? '#dc2626' : '#16a34a' }}>
+                            ₹{t.balance.toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.pay_remarks}>
+                            {t.pay_remarks || '—'}
+                          </td>
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <span
+                              className="ax-badge"
+                              style={{
+                                padding: '3px 8px',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: isPaid ? '#16a34a' : isPartial ? '#2563eb' : '#d97706',
+                                background: isPaid ? 'rgba(22, 163, 74, 0.1)' : isPartial ? 'rgba(37, 99, 235, 0.1)' : 'rgba(217, 119, 6, 0.1)',
+                                border: `1px solid ${isPaid ? 'rgba(22, 163, 74, 0.25)' : isPartial ? 'rgba(37, 99, 235, 0.25)' : 'rgba(217, 119, 6, 0.25)'}`,
+                                borderRadius: 6,
+                              }}
+                            >
+                              {isPaid ? 'Complete' : isPartial ? 'Partially' : 'Pending'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination
+                  currentPage={txnPagination.curPage}
+                  totalItems={txnPagination.totalItems}
+                  pageSize={txnPagination.pageSize}
+                  onPageChange={txnPagination.setPage}
+                  onPageSizeChange={txnPagination.setPageSize}
+                  pageSizeOptions={[10, 25, 50, 100]}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="ax-table-wrap">
           <table className="ax-table ax-table--hover" style={{ whiteSpace: 'nowrap', minWidth: 1650 }}>
             <thead className="ax-table__head">
@@ -1162,9 +1437,29 @@ export function SrtExpenseViewPayments() {
                           : '—'}
                       </td>
                       <td className="ax-table__td ax-table__td--num" style={{ fontWeight: 700, color: '#dc2626' }}>
-                        {item.balance_amount != null
-                          ? `₹${item.balance_amount.toLocaleString('en-IN')}`
-                          : `₹${item.amount.toLocaleString('en-IN')}`}
+                        <span>
+                          {item.balance_amount != null
+                            ? `₹${item.balance_amount.toLocaleString('en-IN')}`
+                            : `₹${item.amount.toLocaleString('en-IN')}`}
+                        </span>
+                        {extractRowTransactions(item).length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setHistoryTarget(item)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              marginLeft: 5,
+                              color: '#2563eb',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ...more
+                          </button>
+                        )}
                       </td>
                       <td className="ax-table__td" style={{ fontSize: 12 }}>{item.pay_date || '—'}</td>
                       <td className="ax-table__td" style={{ maxWidth: 180, whiteSpace: 'normal', fontSize: 12 }}>
@@ -1351,7 +1646,109 @@ export function SrtExpenseViewPayments() {
             />
           </div>
         </div>
+        </>
+        )}
       </section>
+
+      {/* ── Payment Transactions History Modal (More) ── */}
+      <Modal
+        open={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        title={`Payment Transactions — ${historyTarget?.site_name || `Claim #${historyTarget?.id ?? ''}`}`}
+        subtitle={historyTarget ? `${historyTarget.vendor} · Claim #${historyTarget.id}` : ''}
+        maxWidth={760}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--secondary"
+            onClick={() => setHistoryTarget(null)}
+          >
+            Close
+          </button>
+        }
+      >
+        {historyTarget && (() => {
+          const history = extractRowTransactions(historyTarget);
+          const totalAmt = historyTarget.amount;
+          const paidAmt = history.reduce((s, t) => s + t.amount, 0);
+          const balAmt = Math.max(0, totalAmt - paidAmt);
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: 10,
+                  padding: 12,
+                  background: '#f8fafc',
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>₹{totalAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Paid</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#16a34a' }}>₹{paidAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Balance Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>₹{balAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Transactions</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{history.length}</div>
+                </div>
+              </div>
+
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 13 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                      <th className="ax-table__th">Txn ID</th>
+                      <th className="ax-table__th">Payment Date</th>
+                      <th className="ax-table__th ax-table__th--num">Paid Amount</th>
+                      <th className="ax-table__th ax-table__th--num">Balance Amount</th>
+                      <th className="ax-table__th">Payment Remark</th>
+                      <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={centerCell}>No payment transactions recorded yet.</td>
+                      </tr>
+                    ) : (
+                      history.map((t, i) => (
+                        <tr key={t.id ?? i}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id ?? '—'}</td>
+                          <td className="ax-table__td">{t.date || '—'}</td>
+                          <td className="ax-table__td ax-table__td--num" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            ₹{t.amount.toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td ax-table__td--num" style={{ fontWeight: 700, color: t.balance > 0 ? '#d97706' : '#16a34a' }}>
+                            ₹{t.balance.toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td">{t.pay_remarks || '—'}</td>
+                          <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                            <span className={`ax-badge ax-badge--soft ${t.status === 'Paid' ? 'ax-badge--success' : t.status === 'Partially' ? 'ax-badge--info' : 'ax-badge--warning'}`}>
+                              {t.status === 'Paid' ? 'Complete' : t.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       {/* ── Settlement / Disburse Modal ── */}
       <Modal

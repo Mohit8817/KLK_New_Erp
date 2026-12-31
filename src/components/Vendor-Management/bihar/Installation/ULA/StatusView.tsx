@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useCallback, type ReactNode } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -48,38 +48,109 @@ type Row = UlaStatusRecord;
 type VerifyFilter = 'all' | 'approved' | 'pending' | 'rejected';
 
 const DASH = '-';
-const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
+const txt = (v: unknown) => {
+  if (v === null || v === undefined) return DASH;
+  const s = String(v).trim();
+  return !s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined' ? DASH : s;
+};
+
+const fmtDate = (v: unknown): string => {
+  const s = txt(v);
+  if (s === DASH) return DASH;
+  const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymd) {
+    const d = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+  }
+  const d = new Date(s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s);
+  if (!isNaN(d.getTime())) {
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  return s.slice(0, 10);
+};
+
+const fmtState = (v: unknown): string => {
+  const s = txt(v);
+  if (s === DASH) return 'Bihar';
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+};
 
 const beneficiaryOf = (r: Row) => r.beneficiary_name || r.consumer_name || r.site_name || `Site #${r.id}`;
 
-const isInstalled = (r: Row): boolean => {
-  const s = String(r.inst_status ?? r.installation_status ?? '').toLowerCase().trim();
-  return s === '1' || s === 'complete' || s === 'completed' || s === 'installed';
+type BadgeTone = 'success' | 'warning' | 'danger' | 'info';
+interface BadgeState {
+  label: string;
+  tone: BadgeTone;
+}
+
+const mapDoneStatus = (raw: unknown, doneLabel = 'Complete'): BadgeState => {
+  const s = String(raw ?? '').toLowerCase().trim();
+  if (s === '1' || s === 'complete' || s === 'completed' || s === 'installed' || s === 'submitted' || s === 'raised' || s === 'yes' || s === 'done') {
+    return { label: doneLabel, tone: 'success' };
+  }
+  if (s === '2' || s === 'rejected' || s === 'reject') {
+    return { label: 'Rejected', tone: 'danger' };
+  }
+  return { label: 'Pending', tone: 'warning' };
 };
 
-const isStructureApproved = (r: Row): boolean => {
-  const s = String(r.structure_status ?? '').toLowerCase().trim();
-  return s === '1' || s === 'approved' || s === 'complete';
+const mapVerifyStatus = (raw: unknown): BadgeState => {
+  const s = String(raw ?? '').toLowerCase().trim();
+  if (s === '1' || s === 'approved' || s === 'approve' || s === 'verified') {
+    return { label: 'Approved', tone: 'success' };
+  }
+  if (s === '2' || s === 'rejected' || s === 'reject') {
+    return { label: 'Rejected', tone: 'danger' };
+  }
+  return { label: 'Pending', tone: 'warning' };
 };
+
+const mapPaymentStatus = (raw: unknown): BadgeState => {
+  const s = String(raw ?? '').toLowerCase().trim();
+  if (s === '1' || s === 'paid' || s === 'complete' || s === 'completed' || s === 'done') {
+    return { label: 'Paid', tone: 'success' };
+  }
+  if (s === '2' || s.includes('partial')) {
+    return { label: 'Partially Paid', tone: 'info' };
+  }
+  return { label: 'Pending', tone: 'warning' };
+};
+
+const isInstalled = (r: Row): boolean =>
+  mapDoneStatus(r.inst_status ?? r.installation_status, 'Complete').tone === 'success';
+
+const isStructureApproved = (r: Row): boolean =>
+  mapDoneStatus(r.structure_status, 'Complete').tone === 'success';
 
 const verifyState = (r: Row): 'approved' | 'rejected' | 'pending' => {
-  const raw = String(r.verify_status ?? r.structure_verify_status ?? '').toLowerCase().trim();
-  if (raw === '1' || raw === 'approved' || raw === 'approve') return 'approved';
-  if (raw === '2' || raw === 'rejected' || raw === 'reject') return 'rejected';
-  return 'pending';
+  const st = mapVerifyStatus(r.inst_verify_status ?? r.verify_status);
+  return st.tone === 'success' ? 'approved' : st.tone === 'danger' ? 'rejected' : 'pending';
 };
 
-const verifyLabel = (s: 'approved' | 'rejected' | 'pending') => {
-  if (s === 'approved') return 'Approved';
-  if (s === 'rejected') return 'Rejected';
-  return 'Pending';
+const resolveVendor = (r: Row, vendorMap: Record<string, string>): string => {
+  const direct = txt(r.vendor_name ?? r.firm_name_vendor);
+  if (direct !== DASH) return direct;
+  if (r.vendors && typeof r.vendors === 'object') {
+    const vn = txt(r.vendors.name ?? r.vendors.vendor_name ?? r.vendors.company);
+    if (vn !== DASH) return vn;
+  }
+  if (r.vendor && typeof r.vendor === 'object') {
+    const vn = txt(r.vendor.name ?? r.vendor.vendor_name ?? r.vendor.company);
+    if (vn !== DASH) return vn;
+  }
+  const key = txt(r.inst_vendor ?? r.vendor_id ?? r.vendor);
+  if (key !== DASH) return vendorMap[key] || `Vendor #${key}`;
+  return DASH;
 };
 
-const verifyTone = (s: 'approved' | 'rejected' | 'pending') => {
-  if (s === 'approved') return 'success';
-  if (s === 'rejected') return 'danger';
-  return 'warning';
-};
+const StatusBadge = ({ state }: { state: BadgeState }) => (
+  <span className={`ax-badge ax-badge--soft ax-badge--pill ax-badge--${state.tone}`}>
+    <span className="ax-badge__dot" />
+    {state.label}
+  </span>
+);
 
 /* ───────── Responsive page CSS (Exact Karnataka SWP Standard) ───────── */
 const PAGE_CSS = `
@@ -191,7 +262,9 @@ export function BiharULAInstallationStatusView() {
   const districtParam = searchParams.get('district');
   const vendorParam = searchParams.get('vendor');
 
+  const loadGenRef = useRef(0);
   const [items, setItems] = useState<Row[]>([]);
+  const [vendorMap, setVendorMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [search, setSearch] = useState('');
@@ -209,26 +282,67 @@ export function BiharULAInstallationStatusView() {
   }, [statusParam, districtParam, vendorParam]);
 
   const loadData = useCallback(async () => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setErrorMsg('');
     try {
-      let res: any;
-      if (districtParam && districtParam !== 'All') {
-        res = await biharAdminService.getViewUlaDashboardDistrictwise(statusParam, districtParam);
-      } else if (vendorParam) {
-        res = await biharAdminService.getViewUlaDashboardVendorwise(statusParam, String(vendorParam));
-      } else {
-        res = await biharAdminService.getViewUlaDashboard(statusParam);
+      const fetchMain = () => {
+        if (districtParam && districtParam !== 'All') {
+          return biharAdminService.getViewUlaDashboardDistrictwise(statusParam, districtParam);
+        }
+        if (vendorParam) {
+          return biharAdminService.getViewUlaDashboardVendorwise(statusParam, String(vendorParam));
+        }
+        return biharAdminService.getViewUlaDashboard(statusParam);
+      };
+
+      const [res, masterRes]: [any, any] = await Promise.all([
+        fetchMain(),
+        biharAdminService.getUlaAssignMaster().catch(() => null),
+      ]);
+      if (gen !== loadGenRef.current) return;
+
+      const vMap: Record<string, string> = {};
+      const addVendors = (vList: any) => {
+        if (!Array.isArray(vList)) return;
+        vList.forEach((v: any) => {
+          if (!v || typeof v !== 'object') return;
+          const idKey = txt(v.id ?? v.vendor_id);
+          const nameVal = txt(v.name ?? v.vendor_name ?? v.company ?? v.firm_name);
+          if (idKey !== DASH && nameVal !== DASH) vMap[idKey] = nameVal;
+        });
+      };
+      addVendors(masterRes?.vendors ?? masterRes?.data?.vendors ?? (Array.isArray(masterRes?.data) ? masterRes.data : Array.isArray(masterRes) ? masterRes : []));
+      addVendors(res?.data?.vendors ?? res?.vendors ?? res?.data?.vendor);
+      setVendorMap(vMap);
+
+      const d = res?.data && !Array.isArray(res.data) ? res.data : res || {};
+      const rawCandidates = [
+        d.ula,
+        d.uladata,
+        d.sites,
+        d.installations,
+        d.data,
+        Array.isArray(res?.data) ? res.data : null,
+        Array.isArray(res) ? res : null,
+      ];
+      let list: any[] = rawCandidates.find(Array.isArray) ?? [];
+      if (list.length === 0 && d && typeof d === 'object') {
+        for (const [k, v] of Object.entries(d)) {
+          if (Array.isArray(v) && !/^(vendor|vendors|errors|users)$/i.test(k)) {
+            list = v;
+            break;
+          }
+        }
       }
-      const raw = res?.data?.ula ?? res?.data ?? res ?? [];
-      const list = Array.isArray(raw) ? raw : [];
       setItems(list);
     } catch (err: any) {
+      if (gen !== loadGenRef.current) return;
       console.error('Bihar ULA StatusView load error:', err);
       setErrorMsg(err?.message || 'Failed to load Bihar ULA status records from server.');
       setItems([]);
     } finally {
-      setLoading(false);
+      if (gen === loadGenRef.current) setLoading(false);
     }
   }, [statusParam, districtParam, vendorParam]);
 
@@ -261,17 +375,21 @@ export function BiharULAInstallationStatusView() {
       if (selectedDistrict !== 'all' && String(r.district || '').trim().toLowerCase() !== selectedDistrict.toLowerCase()) return false;
       if (!q) return true;
       return [
-        beneficiaryOf(r),
-        r.site_name,
-        r.vendor_name,
+        resolveVendor(r, vendorMap),
+        r.discom,
+        r.state,
         r.district,
         r.block,
         r.village,
+        r.phase,
         r.ca_no,
+        beneficiaryOf(r),
         r.contact_no,
+        r.inst_remarks,
+        r.agency_remarks,
       ].some((v) => String(v ?? '').toLowerCase().includes(q));
     });
-  }, [items, search, verifyFilter, selectedDistrict]);
+  }, [items, search, verifyFilter, selectedDistrict, vendorMap]);
 
   const paged = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -289,20 +407,32 @@ export function BiharULAInstallationStatusView() {
   const exportCols: ExportColumn<Row>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'State', accessor: () => 'Bihar' },
-      { header: 'District', accessor: (r) => r.district || DASH },
-      { header: 'Block', accessor: (r) => r.block || DASH },
-      { header: 'Village', accessor: (r) => r.village || DASH },
-      { header: 'Beneficiary / Site Name', accessor: (r) => beneficiaryOf(r) },
-      { header: 'CA Number', accessor: (r) => r.ca_no || DASH },
-      { header: 'Contact No', accessor: (r) => r.contact_no || DASH },
-      { header: 'Sanction Load', accessor: (r) => (r.sanction_load ? `${r.sanction_load} HP` : DASH) },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || DASH },
-      { header: 'Structure Status', accessor: (r) => (isStructureApproved(r) ? 'Approved' : 'Pending') },
-      { header: 'Install Status', accessor: (r) => (isInstalled(r) ? 'Installed' : 'Pending') },
-      { header: 'Verify Status', accessor: (r) => verifyLabel(verifyState(r)) },
+      { header: 'Vendor', accessor: (r) => resolveVendor(r, vendorMap) },
+      { header: 'Assign Date', accessor: (r) => fmtDate(r.inst_assign_date) },
+      { header: 'Discom', accessor: (r) => txt(r.discom) },
+      { header: 'State', accessor: (r) => fmtState(r.state) },
+      { header: 'District', accessor: (r) => txt(r.district) },
+      { header: 'Block', accessor: (r) => txt(r.block) },
+      { header: 'Village', accessor: (r) => txt(r.village) },
+      { header: 'Phase', accessor: (r) => txt(r.phase) },
+      { header: 'CA No.', accessor: (r) => txt(r.ca_no) },
+      { header: 'Beneficiary Name', accessor: (r) => beneficiaryOf(r) },
+      { header: 'Beneficiary Contact', accessor: (r) => txt(r.contact_no) },
+      { header: 'Remarks', accessor: (r) => txt(r.inst_remarks ?? r.agency_remarks ?? r.remarks) },
+      { header: 'Structure Status', accessor: (r) => mapDoneStatus(r.structure_status, 'Complete').label },
+      { header: 'Structure Verification Status', accessor: (r) => mapVerifyStatus(r.structure_verify_status).label },
+      { header: 'Installation Status', accessor: (r) => mapDoneStatus(r.inst_status, 'Complete').label },
+      { header: 'Installation Verification Status', accessor: (r) => mapVerifyStatus(r.inst_verify_status ?? r.verify_status).label },
+      { header: 'Document Status', accessor: (r) => mapDoneStatus(r.inst_doc_submit, 'Submitted').label },
+      { header: 'Document Verification Status', accessor: (r) => mapVerifyStatus(r.inst_doc_verify_status).label },
+      { header: '50% Claim Status', accessor: (r) => mapDoneStatus(r.inst_pay50_claim_status, 'Raised').label },
+      { header: '50% Claim Verification Status', accessor: (r) => mapVerifyStatus(r.inst_pay50_claim_verify_status).label },
+      { header: '50% Payment Status', accessor: (r) => mapPaymentStatus(r.inst_pay50_status).label },
+      { header: '30% Claim Status', accessor: (r) => mapDoneStatus(r.inst_claim_status, 'Raised').label },
+      { header: '30% Claim Verification Status', accessor: (r) => mapVerifyStatus(r.inst_claim_verify_status).label },
+      { header: '30% Payment Status', accessor: (r) => mapPaymentStatus(r.inst_pay_status).label },
     ],
-    []
+    [vendorMap]
   );
 
   const handleCopy = () => copyTableDataToClipboard(filtered, exportCols);
@@ -478,21 +608,36 @@ export function BiharULAInstallationStatusView() {
               <thead className="ax-table__head">
                 <tr>
                   <th className="ax-table__th" scope="col">Sr. No.</th>
-                  <th className="ax-table__th" scope="col">Beneficiary / Site Name</th>
+                  <th className="ax-table__th" scope="col">Vendor</th>
+                  <th className="ax-table__th" scope="col">Assign Date</th>
+                  <th className="ax-table__th" scope="col">Discom</th>
+                  <th className="ax-table__th" scope="col">State</th>
                   <th className="ax-table__th" scope="col">District</th>
-                  <th className="ax-table__th" scope="col">Block / Village</th>
-                  <th className="ax-table__th" scope="col">CA Number</th>
-                  <th className="ax-table__th" scope="col">Sanction Load</th>
-                  <th className="ax-table__th" scope="col">Vendor Name</th>
+                  <th className="ax-table__th" scope="col">Block</th>
+                  <th className="ax-table__th" scope="col">Village</th>
+                  <th className="ax-table__th" scope="col">Phase</th>
+                  <th className="ax-table__th" scope="col">CA No.</th>
+                  <th className="ax-table__th" scope="col">Beneficiary Name</th>
+                  <th className="ax-table__th" scope="col">Beneficiary Contact</th>
+                  <th className="ax-table__th" scope="col">Remarks</th>
                   <th className="ax-table__th" scope="col">Structure Status</th>
-                  <th className="ax-table__th" scope="col">Install Status</th>
-                  <th className="ax-table__th" scope="col">Verify Status</th>
+                  <th className="ax-table__th" scope="col">Structure Verification Status</th>
+                  <th className="ax-table__th" scope="col">Installation Status</th>
+                  <th className="ax-table__th" scope="col">Installation Verification Status</th>
+                  <th className="ax-table__th" scope="col">Document Status</th>
+                  <th className="ax-table__th" scope="col">Document Verification Status</th>
+                  <th className="ax-table__th" scope="col">50% Claim Status</th>
+                  <th className="ax-table__th" scope="col">50% Claim Verification Status</th>
+                  <th className="ax-table__th" scope="col">50% Payment Status</th>
+                  <th className="ax-table__th" scope="col">30% Claim Status</th>
+                  <th className="ax-table__th" scope="col">30% Claim Verification Status</th>
+                  <th className="ax-table__th" scope="col">30% Payment Status</th>
                 </tr>
               </thead>
               <tbody aria-busy={loading}>
                 {loading && (
                   <tr>
-                    <td colSpan={10} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
+                    <td colSpan={25} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--ax-text-muted)' }}>
                       <span className="ax-spinner" style={{ width: 20, height: 20, marginRight: 8, verticalAlign: 'middle' }} />
                       Loading Bihar ULA status records from server...
                     </td>
@@ -500,7 +645,7 @@ export function BiharULAInstallationStatusView() {
                 )}
                 {!loading && filtered.length === 0 && (
                   <tr>
-                    <td colSpan={10} style={{ padding: 0 }}>
+                    <td colSpan={25} style={{ padding: 0 }}>
                       <TableEmptyState
                         title="No records found"
                         message={hasFilters ? 'No sites match your filters. Try clearing filters or search term.' : errorMsg || 'No sites found for this status query.'}
@@ -513,49 +658,41 @@ export function BiharULAInstallationStatusView() {
                 {!loading &&
                   paged.map((row, idx) => {
                     const srNo = (currentPage - 1) * pageSize + idx + 1;
-                    const installed = isInstalled(row);
-                    const structOk = isStructureApproved(row);
-                    const vs = verifyState(row);
                     return (
                       <tr key={row.id ?? idx} className="ax-table__row">
                         <td className="ax-table__td ax-num">{srNo}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{resolveVendor(row, vendorMap)}</td>
+                        <td className="ax-table__td">{fmtDate(row.inst_assign_date)}</td>
+                        <td className="ax-table__td">{txt(row.discom)}</td>
+                        <td className="ax-table__td">{fmtState(row.state)}</td>
+                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{txt(row.district)}</td>
+                        <td className="ax-table__td">{txt(row.block)}</td>
+                        <td className="ax-table__td">{txt(row.village)}</td>
+                        <td className="ax-table__td">{txt(row.phase)}</td>
+                        <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)', fontWeight: 600, color: 'var(--ax-accent)' }}>
+                          {txt(row.ca_no)}
+                        </td>
                         <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                           {beneficiaryOf(row)}
-                          {row.contact_no && (
-                            <span style={{ display: 'block', fontSize: 11, color: 'var(--ax-text-muted)', fontWeight: 400 }}>
-                              Mob: {row.contact_no}
-                            </span>
-                          )}
                         </td>
-                        <td className="ax-table__td" style={{ fontWeight: 600 }}>{txt(row.district)}</td>
-                        <td className="ax-table__td">
-                          {txt(row.block)} {row.village ? `· ${row.village}` : ''}
+                        <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)' }}>
+                          {txt(row.contact_no)}
                         </td>
-                        <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)', fontWeight: 600, color: 'var(--ax-accent)' }}>
-                          {row.ca_no || DASH}
+                        <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={txt(row.inst_remarks ?? row.agency_remarks ?? row.remarks)}>
+                          {txt(row.inst_remarks ?? row.agency_remarks ?? row.remarks)}
                         </td>
-                        <td className="ax-table__td ax-table__td--num ax-num">
-                          {row.sanction_load ? `${row.sanction_load} HP` : DASH}
-                        </td>
-                        <td className="ax-table__td">{txt(row.vendor_name)}</td>
-                        <td className="ax-table__td">
-                          <span className={`ax-badge ax-badge--soft ax-badge--pill ${structOk ? 'ax-badge--success' : 'ax-badge--warning'}`}>
-                            <span className="ax-badge__dot" />
-                            {structOk ? 'Approved' : 'Pending'}
-                          </span>
-                        </td>
-                        <td className="ax-table__td">
-                          <span className={`ax-badge ax-badge--soft ax-badge--pill ${installed ? 'ax-badge--success' : 'ax-badge--warning'}`}>
-                            <span className="ax-badge__dot" />
-                            {installed ? 'Installed' : 'Pending'}
-                          </span>
-                        </td>
-                        <td className="ax-table__td">
-                          <span className={`ax-badge ax-badge--soft ax-badge--pill ax-badge--${verifyTone(vs)}`}>
-                            <span className="ax-badge__dot" />
-                            {verifyLabel(vs)}
-                          </span>
-                        </td>
+                        <td className="ax-table__td"><StatusBadge state={mapDoneStatus(row.structure_status, 'Complete')} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapVerifyStatus(row.structure_verify_status)} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapDoneStatus(row.inst_status, 'Complete')} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapVerifyStatus(row.inst_verify_status ?? row.verify_status)} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapDoneStatus(row.inst_doc_submit, 'Submitted')} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapVerifyStatus(row.inst_doc_verify_status)} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapDoneStatus(row.inst_pay50_claim_status, 'Raised')} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapVerifyStatus(row.inst_pay50_claim_verify_status)} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapPaymentStatus(row.inst_pay50_status)} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapDoneStatus(row.inst_claim_status, 'Raised')} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapVerifyStatus(row.inst_claim_verify_status)} /></td>
+                        <td className="ax-table__td"><StatusBadge state={mapPaymentStatus(row.inst_pay_status)} /></td>
                       </tr>
                     );
                   })}

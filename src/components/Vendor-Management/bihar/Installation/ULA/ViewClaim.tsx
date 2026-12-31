@@ -10,7 +10,11 @@ import {
   TableEmptyState,
   type ExportColumn,
 } from '../../../../../common';
-import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
+import {
+  biharAdminService,
+  getBiharMediaCandidates,
+  resolveBiharMediaUrl,
+} from '../../bihar-services/biharAdminService';
 
 /* ───────── Responsive page CSS (Exact Assam SWP Installation Claim reference) ───────── */
 const PAGE_CSS = `
@@ -254,13 +258,24 @@ const X_ICON = (
   </svg>
 );
 
+export interface UlaClaimSite {
+  id: number | string;
+  district?: string;
+  block?: string;
+  village?: string;
+  beneficiary_name?: string;
+  contact_no?: string;
+}
+
 export interface UlaClaimItem {
   id: number;
+  state?: string;
   payment_type: string;
   vendor?: string;
   vendor_id?: number | string;
   date: string;
-  sites: number | string | number[];
+  sites: number | string | number[] | UlaClaimSite[];
+  site_details: UlaClaimSite[];
   site_id?: any;
   invoice: string;
   file?: string;
@@ -269,9 +284,28 @@ export interface UlaClaimItem {
   verify_remarks?: string;
   status: 'Approved' | 'Pending' | 'Rejected' | string;
   status_code?: number; // 0: Pending, 1: Approved, 2: Rejected
+  pay_status: 'Pending' | 'Paid' | 'Partially Paid';
+  pay_status_code: 0 | 1 | 2;
   created_at?: string;
   verified_date?: string;
 }
+
+const formatPaymentType = (raw: unknown, claimPercent?: unknown): string => {
+  const s = String(raw ?? '').trim();
+  if (!s) return claimPercent ? `${claimPercent}%` : '-';
+  if (/^\d+(\.\d+)?$/.test(s)) return `${s}%`;
+  return s;
+};
+
+const normalizePayStatus = (raw: unknown): { label: 'Pending' | 'Paid' | 'Partially Paid'; code: 0 | 1 | 2 } => {
+  if (raw === 1 || raw === '1') return { label: 'Paid', code: 1 };
+  if (raw === 2 || raw === '2') return { label: 'Partially Paid', code: 2 };
+  if (raw === 0 || raw === '0' || raw === null || raw === undefined || raw === '') return { label: 'Pending', code: 0 };
+  const l = String(raw).trim().toLowerCase();
+  if (l.includes('partial')) return { label: 'Partially Paid', code: 2 };
+  if (l.includes('paid') || l.includes('complete') || l.includes('done')) return { label: 'Paid', code: 1 };
+  return { label: 'Pending', code: 0 };
+};
 
 /* ───────── Media / Invoice Thumbnail Component ───────── */
 function MediaFileThumbnail({
@@ -283,12 +317,21 @@ function MediaFileThumbnail({
   invoiceNo?: string;
   onClick: (url: string) => void;
 }) {
+  const cleanFile = String(file || '').trim().replace(/\\\//g, '/').replace(/\\/g, '/');
+  const candidates = useMemo(() => (cleanFile ? getBiharMediaCandidates(cleanFile) : []), [cleanFile]);
+  const [idx, setIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
-  const resolved = file ? resolveBiharMediaUrl(file) : '';
-  const ext = (file || invoiceNo || '').split('.').pop()?.toLowerCase() || '';
-  const isDirectImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext);
 
-  if (file && resolved) {
+  useEffect(() => {
+    setIdx(0);
+    setImgError(false);
+  }, [cleanFile]);
+
+  const resolved = candidates[idx] || (cleanFile ? resolveBiharMediaUrl(cleanFile) : '');
+  const ext = (cleanFile || invoiceNo || '').split('?')[0].split('.').pop()?.toLowerCase() || '';
+  const isDirectImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(ext);
+
+  if (cleanFile && resolved) {
     return (
       <button
         type="button"
@@ -308,14 +351,20 @@ function MediaFileThumbnail({
           position: 'relative',
           transition: 'all 0.15s ease',
         }}
-        title={`Click to preview: ${file.split('/').pop()}`}
+        title={`Click to preview: ${cleanFile.split('/').pop()}`}
       >
         {!imgError && isDirectImage ? (
           <img
             src={resolved}
             alt="Invoice"
             style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }}
-            onError={() => setImgError(true)}
+            onError={() => {
+              if (idx + 1 < candidates.length) {
+                setIdx((p) => p + 1);
+              } else {
+                setImgError(true);
+              }
+            }}
           />
         ) : (
           <div
@@ -344,33 +393,10 @@ function MediaFileThumbnail({
     );
   }
 
-  // Invoice Code Pill
   return (
-    <button
-      type="button"
-      onClick={() => onClick(file || invoiceNo || '')}
-      style={{
-        border: '1px solid #bfdbfe',
-        background: '#eff6ff',
-        color: '#2563eb',
-        padding: '3px 8px',
-        borderRadius: '4px',
-        fontFamily: 'monospace',
-        fontWeight: 600,
-        cursor: 'pointer',
-        fontSize: '11px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 4,
-      }}
-      title={`Preview invoice ${invoiceNo || 'details'}`}
-    >
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-      </svg>
-      {invoiceNo || 'INV-PREVIEW'}
-    </button>
+    <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>
+      {invoiceNo && invoiceNo !== '-' ? invoiceNo : '-'}
+    </span>
   );
 }
 
@@ -535,6 +561,7 @@ const parseSiteIds = (val?: any): number[] => {
 };
 
 export function BiharULAInstallationViewClaim() {
+  const loadGenRef = useRef(0);
   const [claims, setClaims] = useState<UlaClaimItem[]>([]);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -560,10 +587,12 @@ export function BiharULAInstallationViewClaim() {
 
   // Fetch API: GET /admin/bihar/ula/installation/view-claim
   const fetchClaims = useCallback(async () => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setErrorMsg('');
     try {
       const res = await biharAdminService.getViewUlaClaim();
+      if (gen !== loadGenRef.current) return;
       if (res && res.data) {
         const list = Array.isArray(res.data)
           ? res.data
@@ -582,37 +611,65 @@ export function BiharULAInstallationViewClaim() {
             list.map((item: any, idx: number) => {
               const statusCode = Number(item.claim_status ?? item.status ?? 0);
               const statusStr = String(item.claim_status ?? item.status ?? '').toLowerCase();
-              const stCode = statusCode === 2 || statusStr.includes('approv') || item.status === 1
-                ? 1
-                : statusCode === 3 || statusStr.includes('reject')
-                ? 2
-                : 0;
+              const stCode =
+                statusCode === 2 || statusStr.includes('approv') || item.status === 1
+                  ? 1
+                  : statusCode === 3 || statusStr.includes('reject')
+                  ? 2
+                  : 0;
+
+              const payNorm = normalizePayStatus(item.pay_status ?? item.payment_status);
+
+              const siteDetails: UlaClaimSite[] = Array.isArray(item.sites)
+                ? item.sites
+                    .filter((s: any) => s && typeof s === 'object')
+                    .map((s: any) => ({
+                      id: s.id ?? s.site_id ?? '',
+                      district: s.district ? String(s.district) : undefined,
+                      block: s.block ? String(s.block) : undefined,
+                      village: s.village ? String(s.village) : undefined,
+                      beneficiary_name: s.beneficiary_name ? String(s.beneficiary_name) : undefined,
+                      contact_no: s.contact_no ? String(s.contact_no) : undefined,
+                    }))
+                : [];
+
+              const rawFile = String(item.file || item.invoice_file || item.claim_invoice || '')
+                .trim()
+                .replace(/\\\//g, '/');
+              const filename = rawFile ? rawFile.split('/').pop() || '' : '';
+              const rawState = String(item.state || 'bihar').trim();
 
               return {
-                id: item.id || idx + 1,
-                payment_type: item.payment_type || (item.claim_percent ? `${item.claim_percent}% Tranche` : '50% First Tranche (Supply & MMS)'),
+                id: Number(item.id ?? idx + 1),
+                state: rawState ? rawState.charAt(0).toUpperCase() + rawState.slice(1).toLowerCase() : 'Bihar',
+                payment_type: formatPaymentType(item.payment_type, item.claim_percent),
                 vendor:
                   (typeof item.vendors === 'object' && item.vendors !== null
                     ? (item.vendors.name || item.vendors.firm || item.vendors.company || '')
                     : '') ||
-                  (typeof item.vendor_name === 'string' && item.vendor_name ? item.vendor_name : '') ||
+                  (typeof item.vendor_name === 'string' && item.vendor_name.trim() ? item.vendor_name.trim() : '') ||
                   (typeof item.vendor === 'object' && item.vendor !== null
                     ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
+                    : item.vendor_id
+                    ? `Vendor #${item.vendor_id}`
                     : (item.vendor || '-')),
                 vendor_id:
                   (typeof item.vendors === 'object' && item.vendors !== null ? item.vendors.id : undefined) ??
                   (typeof item.vendor === 'object' && item.vendor !== null ? item.vendor.id : (item.vendor_id || item.vendor)),
                 date: item.date || item.created_at ? fmtDate(item.date || item.created_at) : '-',
-                sites: item.sites || item.site_id || item.site_count || 1,
+                sites: siteDetails.length > 0 ? siteDetails : (item.sites || item.site_id || item.site_count || []),
+                site_details: siteDetails,
                 site_id: item.site_id || item.sites,
-                invoice: item.invoice || item.invoice_no || `INV-ULA-${String(idx + 1).padStart(3, '0')}`,
-                file: item.file || item.invoice_file || item.claim_invoice,
+                invoice: item.invoice || item.invoice_no || filename || `Claim #${item.id ?? idx + 1}`,
+                file: rawFile || undefined,
                 amount: Number(item.amount || item.claim_amount || 0),
                 remarks: item.remarks || item.remark || '',
                 verify_remarks: item.verify_remarks || item.approved_remarks || '',
                 status: stCode === 1 ? 'Approved' : stCode === 2 ? 'Rejected' : 'Pending',
                 status_code: stCode,
-                verified_date: item.verified_date || item.approved_date,
+                pay_status: payNorm.label,
+                pay_status_code: payNorm.code,
+                verified_date: item.approved_date || item.verified_date ? fmtDate(item.approved_date || item.verified_date) : undefined,
               };
             })
           );
@@ -623,10 +680,12 @@ export function BiharULAInstallationViewClaim() {
         setClaims([]);
       }
     } catch (err: any) {
+      if (gen !== loadGenRef.current) return;
       console.warn('[ViewClaim ULA] Failed to fetch:', err);
+      setErrorMsg(err?.message || 'Failed to load ULA claims.');
       setClaims([]);
     } finally {
-      setLoading(false);
+      if (gen === loadGenRef.current) setLoading(false);
     }
   }, []);
 
@@ -680,29 +739,26 @@ const res = await biharAdminService.updateUlaClaimStatus({
     }
   };
 
-  // Filtered claims
+  // Filtered claims (includes nested sites beneficiary/district/block/village & pay_status)
   const filteredClaims = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return claims;
     return claims.filter((claim) => {
-      const vendorName = (claim.vendor || '').toLowerCase();
-      const pType = (claim.payment_type || '').toLowerCase();
-      const inv = (claim.invoice || '').toLowerCase();
-      const amountStr = String(claim.amount || '');
-      const st = (claim.status || '').toLowerCase();
-      const rem = (claim.remarks || '').toLowerCase();
-      const vRem = (claim.verify_remarks || '').toLowerCase();
-      const idStr = String(claim.id);
-      return (
-        vendorName.includes(q) ||
-        pType.includes(q) ||
-        inv.includes(q) ||
-        amountStr.includes(q) ||
-        st.includes(q) ||
-        rem.includes(q) ||
-        vRem.includes(q) ||
-        idStr.includes(q)
-      );
+      const siteText = (claim.site_details || [])
+        .map((s) => `${s.id} ${s.beneficiary_name || ''} ${s.district || ''} ${s.block || ''} ${s.village || ''} ${s.contact_no || ''}`)
+        .join(' ');
+      return [
+        claim.vendor,
+        claim.payment_type,
+        claim.invoice,
+        String(claim.amount || ''),
+        claim.status,
+        claim.pay_status,
+        claim.remarks,
+        claim.verify_remarks,
+        String(claim.id),
+        siteText,
+      ].some((v) => String(v ?? '').toLowerCase().includes(q));
     });
   }, [claims, searchQuery]);
 
@@ -717,14 +773,18 @@ const res = await biharAdminService.updateUlaClaimStatus({
       { header: 'Payment Type', accessor: (r: UlaClaimItem) => r.payment_type },
       {
         header: 'Sites',
-        accessor: (r: UlaClaimItem) => parseSiteIds(r.site_id || r.sites).join(', ') || '-',
+        accessor: (r: UlaClaimItem) =>
+          r.site_details?.length
+            ? r.site_details.map((s) => `${s.beneficiary_name || `Site ${s.id}`} (${s.district || '-'})`).join('; ')
+            : parseSiteIds(r.site_id || r.sites).join(', ') || '-',
       },
-      { header: 'Invoice', accessor: (r: UlaClaimItem) => r.invoice },
+      { header: 'Invoice', accessor: (r: UlaClaimItem) => r.file ? resolveBiharMediaUrl(r.file) : r.invoice },
       { header: 'Amount', accessor: (r: UlaClaimItem) => `₹ ${Number(r.amount || 0).toLocaleString('en-IN')}` },
       { header: 'Remarks', accessor: (r: UlaClaimItem) => r.remarks || '-' },
       { header: 'Verify Remarks', accessor: (r: UlaClaimItem) => r.verify_remarks || '-' },
+      { header: 'Approved Date', accessor: (r: UlaClaimItem) => r.verified_date || '-' },
+      { header: 'Payment Status', accessor: (r: UlaClaimItem) => r.pay_status },
       { header: 'Status', accessor: (r: UlaClaimItem) => r.status },
-      { header: 'Verified Date', accessor: (r: UlaClaimItem) => r.verified_date || '-' },
     ],
     []
   );
@@ -992,7 +1052,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
 
         {/* ── Responsive Horizontal Scroll Table ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1200 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1350 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">S.No.</th>
@@ -1000,10 +1060,12 @@ const res = await biharAdminService.updateUlaClaimStatus({
                 <th className="ax-table__th">Vendor</th>
                 <th className="ax-table__th">Payment Type</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Sites</th>
-                <th className="ax-table__th">Invoice</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Invoice</th>
                 <th className="ax-table__th" style={{ textAlign: 'right' }}>Amount</th>
                 <th className="ax-table__th">Remarks</th>
                 <th className="ax-table__th">Verify Remarks</th>
+                <th className="ax-table__th">Approved Date</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>Pay Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
@@ -1011,7 +1073,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={11} style={centerCell}>
+                  <td colSpan={13} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading claims...</span>
@@ -1020,7 +1082,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={11} style={centerCell}>
+                  <td colSpan={13} style={centerCell}>
                     <TableEmptyState
                       title="No claims found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No claims have been submitted by vendors yet'}
@@ -1030,7 +1092,7 @@ const res = await biharAdminService.updateUlaClaimStatus({
               ) : (
                 pagination.paged.map((row: UlaClaimItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const siteIds = parseSiteIds(row.site_id || row.sites);
+                  const siteCount = row.site_details?.length || parseSiteIds(row.site_id || row.sites).length;
                   const isApproved = row.status_code === 1 || row.status === 'Approved';
                   const isRejected = row.status_code === 2 || row.status === 'Rejected';
                   const isLocked = isApproved || isRejected;
@@ -1063,15 +1125,15 @@ const res = await biharAdminService.updateUlaClaimStatus({
                             gap: 3,
                           }}
                         >
-                          {siteIds.length} Site{siteIds.length === 1 ? '' : 's'} ↗
+                          {siteCount} Site{siteCount === 1 ? '' : 's'} ↗
                         </button>
                       </td>
-                      <td className="ax-table__td">
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <MediaFileThumbnail
                           file={row.file}
                           invoiceNo={row.invoice}
                           onClick={(url) => {
-                            if (url.includes('.pdf') || url.includes('.jpg') || url.includes('.png') || url.startsWith('http')) {
+                            if (url.includes('.pdf') || url.includes('.jpg') || url.includes('.png') || url.includes('.webp') || url.startsWith('http')) {
                               setLightboxUrl(url);
                             } else {
                               setPreviewInvoiceDetails(row);
@@ -1082,11 +1144,26 @@ const res = await biharAdminService.updateUlaClaimStatus({
                       <td className="ax-table__td" style={{ textAlign: 'right', fontWeight: 700, color: '#0f766e' }}>
                         ₹ {Number(row.amount || 0).toLocaleString('en-IN')}
                       </td>
-                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.remarks || '-'}>
                         {row.remarks || '-'}
                       </td>
-                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: row.verify_remarks ? '#b45309' : 'inherit' }}>
+                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: row.verify_remarks ? '#b45309' : 'inherit' }} title={row.verify_remarks || '-'}>
                         {row.verify_remarks || '-'}
+                      </td>
+                      <td className="ax-table__td">{row.verified_date || '-'}</td>
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <span
+                          className={`ax-badge ax-badge--soft ${
+                            row.pay_status === 'Paid'
+                              ? 'ax-badge--success'
+                              : row.pay_status === 'Partially Paid'
+                              ? 'ax-badge--info'
+                              : 'ax-badge--warning'
+                          }`}
+                          style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}
+                        >
+                          {row.pay_status}
+                        </span>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isApproved ? (
@@ -1279,13 +1356,19 @@ const res = await biharAdminService.updateUlaClaimStatus({
         </form>
       </Modal>
 
-      {/* ── Modal: Sites Included in Claim ── */}
+      {/* ── Modal: Sites Included in Claim (Full Site Details Table) ── */}
       <Modal
         open={Boolean(viewSitesClaim)}
         onClose={() => setViewSitesClaim(null)}
-        title={`Sites in Claim`}
-        subtitle={`Invoice: ${viewSitesClaim?.invoice} • Total: ${parseSiteIds(viewSitesClaim?.site_id || viewSitesClaim?.sites).length} Site(s)`}
-        maxWidth={500}
+        title="Sites in Claim"
+        subtitle={
+          viewSitesClaim
+            ? `Claim #${viewSitesClaim.id} • Vendor: ${viewSitesClaim.vendor || '-'} • Total: ${
+                viewSitesClaim.site_details?.length || parseSiteIds(viewSitesClaim.site_id || viewSitesClaim.sites).length
+              } Site(s)`
+            : ''
+        }
+        maxWidth={820}
         footer={
           <button
             type="button"
@@ -1306,30 +1389,61 @@ const res = await biharAdminService.updateUlaClaimStatus({
         }
       >
         {viewSitesClaim && (
-          <div>
-            <p style={{ fontSize: 13, color: 'var(--ax-text-muted)', marginBottom: 12 }}>
-              The following site installations were bundled in this milestone billing request:
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {parseSiteIds(viewSitesClaim.site_id || viewSitesClaim.sites).map((id) => (
-                <span
-                  key={id}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 6,
-                    background: '#f1f5f9',
-                    border: '1px solid #cbd5e1',
-                    fontSize: 12,
-                    fontFamily: 'monospace',
-                    fontWeight: 700,
-                    color: '#1e293b',
-                  }}
-                >
-                  Site {id}
-                </span>
-              ))}
+          viewSitesClaim.site_details?.length > 0 ? (
+            <div style={{ overflowX: 'auto' }}>
+              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th">#</th>
+                    <th className="ax-table__th">Site ID</th>
+                    <th className="ax-table__th">Beneficiary Name</th>
+                    <th className="ax-table__th">Contact No.</th>
+                    <th className="ax-table__th">District</th>
+                    <th className="ax-table__th">Block</th>
+                    <th className="ax-table__th">Village</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {viewSitesClaim.site_details.map((s, i) => (
+                    <tr key={`${s.id}-${i}`}>
+                      <td className="ax-table__td">{i + 1}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 700, color: '#2563eb' }}>{s.id}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{s.beneficiary_name || '-'}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{s.contact_no || '-'}</td>
+                      <td className="ax-table__td">{s.district || '-'}</td>
+                      <td className="ax-table__td">{s.block || '-'}</td>
+                      <td className="ax-table__td">{s.village || '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          ) : (
+            <div>
+              <p style={{ fontSize: 13, color: 'var(--ax-text-muted)', marginBottom: 12 }}>
+                The following site installations were bundled in this milestone billing request:
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {parseSiteIds(viewSitesClaim.site_id || viewSitesClaim.sites).map((id) => (
+                  <span
+                    key={id}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      background: '#f1f5f9',
+                      border: '1px solid #cbd5e1',
+                      fontSize: 12,
+                      fontFamily: 'monospace',
+                      fontWeight: 700,
+                      color: '#1e293b',
+                    }}
+                  >
+                    Site {id}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )
         )}
       </Modal>
 

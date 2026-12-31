@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
-import { useFocusTrap } from '../../../../hooks/useFocusTrap';
 import {
   Pagination,
   usePagination,
@@ -94,43 +92,6 @@ const PAGE_CSS = `
   }
 `;
 
-/* ───────── Overlay CSS (modals) ───────── */
-const OVERLAY_CSS = `
-  .ax-modal {
-    position: fixed; inset: 0; z-index: 9999;
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(6px);
-    display: flex; align-items: center; justify-content: center;
-    padding: 20px;
-  }
-  .ax-modal__backdrop { position: fixed; inset: 0; background: transparent; }
-  .ax-modal__dialog {
-    position: relative; z-index: 1; background: #ffffff;
-    border-radius: 16px; border: 1px solid var(--ax-border, #e2e8f0);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    overflow: hidden; width: 100%;
-  }
-  .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
-  }
-  .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%;
-    border: none; background: transparent; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-    color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
-    transition: all 0.15s ease;
-  }
-  .ax-modal__close:hover { background: var(--ax-surface-hover, #e2e8f0); color: var(--ax-text-strong, #0f172a); }
-  .ax-modal__body { padding: 24px; overflow-y: auto; max-height: calc(85vh - 120px); }
-  .ax-modal__footer {
-    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
-    padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
-    background: var(--ax-surface-subtle, #f8fafc);
-  }
-`;
-
 const actionsRowStyle = { gap: 'var(--ax-space-2)', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', width: '100%' } as const;
 const footerStyle = {
   borderTop: '1px solid var(--ax-border, #e2e8f0)',
@@ -142,64 +103,6 @@ const footerStyle = {
   boxSizing: 'border-box',
 } as const;
 const centerCell = { textAlign: 'center', padding: 24 } as const;
-
-const X_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 18, height: 18 }}>
-    <path d="M18 6l-12 12" />
-    <path d="M6 6l12 12" />
-  </svg>
-);
-
-/* ───────── Modal Dialog Component ───────── */
-function Modal({
-  open, onClose, title, subtitle, children, footer, maxWidth = 780,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  maxWidth?: number;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  return createPortal(
-    <div className="ax-modal" role="dialog" aria-modal="true">
-      <div className="ax-modal__backdrop" onClick={onClose} />
-      <div
-        ref={dialogRef}
-        className="ax-modal__dialog"
-        style={{ maxWidth, width: '92%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
-      >
-        <div className="ax-modal__header">
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ax-text-strong)' }}>{title}</h3>
-            {subtitle && <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--ax-text-muted)' }}>{subtitle}</p>}
-          </div>
-          <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">
-            {X_ICON}
-          </button>
-        </div>
-        <div className="ax-modal__body">{children}</div>
-        {footer && <div className="ax-modal__footer">{footer}</div>}
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 /* ── Top KPI Card Component ── */
 type KpiTone = 'accent' | 'cyan' | 'emerald' | 'amber' | 'violet';
@@ -349,7 +252,7 @@ const buildSite = (src: any, item: any, fallbackId: string, fallbackName?: strin
   const s = src && typeof src === 'object' ? src : {};
   return {
     id: String(s.id ?? s.site_id ?? item?.site_id ?? fallbackId),
-    site_name: show(s.site_name || s.name || fallbackName),
+    site_name: show(s.site_name || s.name || fallbackName || item?.site_name),
     dept_name: show(s.dept_name || item?.dept_name),
     location: show(s.location || item?.location),
     firm_name: show(s.firm_name || item?.firm_name),
@@ -362,10 +265,10 @@ const buildSite = (src: any, item: any, fallbackId: string, fallbackName?: strin
 };
 
 export function BiharSRTAMCAssignViewSite() {
+  const loadGenRef = useRef(0);
   const [rows, setRows] = useState<SrtAmcAssignRow[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
-  const [detailRow, setDetailRow] = useState<SrtAmcAssignRow | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -382,6 +285,7 @@ export function BiharSRTAMCAssignViewSite() {
   } | null>(null);
 
   const fetchAssignments = useCallback(async () => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setErrorMsg('');
     try {
@@ -390,6 +294,7 @@ export function BiharSRTAMCAssignViewSite() {
         biharAdminService.getSrtAmcAssignVendorMaster(),
         biharAdminService.getSrtAmcDashboard(),
       ]);
+      if (gen !== loadGenRef.current) return;
 
       if (assignRes.status === 'rejected') {
         throw assignRes.reason;
@@ -427,11 +332,11 @@ export function BiharSRTAMCAssignViewSite() {
           id: batchId,
           amc_type: item.amc ? `AMC ${item.amc}` : item.purpose ? String(item.purpose).toUpperCase() : '-',
           state: show(item.state || s.state),
-          district: show(item.district || s.district),
+          district: show(s.district || item.district),
           sites,
           assigned_date: item.assign_date || item.amc_assigned_time || item.created_at || '',
           vendor_id: vendorId,
-          vendor_name: vendorNameFromObj || (vendorId ? vendorMap[vendorId] || 'Vendor' : '-'),
+          vendor_name: vendorNameFromObj || (vendorId ? vendorMap[vendorId] || `Vendor #${vendorId}` : '-'),
         };
       });
       setRows(mapped);
@@ -459,11 +364,12 @@ export function BiharSRTAMCAssignViewSite() {
         });
       }
     } catch (err: any) {
+      if (gen !== loadGenRef.current) return;
       console.error('Failed to load Bihar SRT AMC assignments:', err);
       setErrorMsg(err?.message || 'Failed to fetch AMC assigned sites.');
       setRows([]);
     } finally {
-      setLoading(false);
+      if (gen === loadGenRef.current) setLoading(false);
     }
   }, []);
 
@@ -497,9 +403,7 @@ export function BiharSRTAMCAssignViewSite() {
     });
   }, [rows, searchQuery, amcFilter, districtFilter]);
 
-  const pagination = usePagination(filteredRows, { initialPageSize: 100 });
-
-  /* Export: ek site = ek row (saari site details ke saath) */
+  /* Flat rows: ek site = ek row with all 15 exact requested columns */
   const exportRows: ExportRow[] = useMemo(
     () =>
       filteredRows.flatMap((r) =>
@@ -516,10 +420,16 @@ export function BiharSRTAMCAssignViewSite() {
     [filteredRows]
   );
 
+  const pagination = usePagination(exportRows, { initialPageSize: 100 });
+
+  useEffect(() => {
+    pagination.setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, amcFilter, districtFilter]);
+
   const exportCols: ExportColumn<ExportRow>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: ExportRow, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Batch ID', accessor: (r: ExportRow) => r.batch_id },
       { header: 'Amc Type', accessor: (r: ExportRow) => r.amc_type },
       { header: 'State', accessor: (r: ExportRow) => r.state.toUpperCase() },
       { header: 'District', accessor: (r: ExportRow) => r.district },
@@ -627,7 +537,6 @@ export function BiharSRTAMCAssignViewSite() {
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
-      <style>{OVERLAY_CSS}</style>
 
       <PageHead
         title="View Assign BIHAR SRT Site"
@@ -798,26 +707,32 @@ export function BiharSRTAMCAssignViewSite() {
           </div>
         </div>
 
-        {/* ── Responsive Horizontal Scroll Table ── */}
+        {/* ── Responsive Horizontal Scroll Table (All 15 Exact Columns) ── */}
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1100 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1650 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
                 <th className="ax-table__th">Amc Type</th>
                 <th className="ax-table__th">State</th>
                 <th className="ax-table__th">District</th>
+                <th className="ax-table__th">Dept Name</th>
                 <th className="ax-table__th">Site Name</th>
-                <th className="ax-table__th">Site Count</th>
+                <th className="ax-table__th">Location</th>
+                <th className="ax-table__th">Firm Name</th>
+                <th className="ax-table__th">CA No</th>
+                <th className="ax-table__th ax-table__th--num">Sanction Load</th>
+                <th className="ax-table__th ax-table__th--num">Plant SC</th>
+                <th className="ax-table__th">WO No</th>
+                <th className="ax-table__th">Phase</th>
                 <th className="ax-table__th">Assigned Date</th>
                 <th className="ax-table__th">Assigned Vendor</th>
-                <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} style={centerCell}>
+                  <td colSpan={15} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading AMC assigned sites...</span>
@@ -826,7 +741,7 @@ export function BiharSRTAMCAssignViewSite() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={centerCell}>
+                  <td colSpan={15} style={centerCell}>
                     <TableEmptyState
                       title="No AMC assignments found"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No sites have been assigned for AMC yet'}
@@ -834,13 +749,10 @@ export function BiharSRTAMCAssignViewSite() {
                   </td>
                 </tr>
               ) : (
-                pagination.paged.map((row: SrtAmcAssignRow, idx: number) => {
+                pagination.paged.map((row: ExportRow, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const count = row.sites.length;
-                  const first = row.sites[0]?.site_name || '-';
-                  const extra = count - 1;
                   return (
-                    <tr key={`${row.id}-${idx}`}>
+                    <tr key={`${row.batch_id}-${row.id}-${idx}`}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">
                         <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
@@ -849,41 +761,29 @@ export function BiharSRTAMCAssignViewSite() {
                       </td>
                       <td className="ax-table__td">{row.state.toUpperCase()}</td>
                       <td className="ax-table__td">{row.district}</td>
+                      <td className="ax-table__td">{row.dept_name}</td>
                       <td
                         className="ax-table__td"
-                        style={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, color: 'var(--ax-text-strong)' }}
-                        title={row.sites.map((s) => s.site_name).join(', ')}
+                        style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, color: 'var(--ax-text-strong)' }}
+                        title={row.site_name}
                       >
-                        {first}{extra > 0 ? ` +${extra} more` : ''}
+                        {row.site_name}
                       </td>
-                      <td className="ax-table__td">
-                        <button
-                          type="button"
-                          onClick={() => setDetailRow(row)}
-                          style={{
-                            background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb', border: '1px solid rgba(37, 99, 235, 0.25)',
-                            borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                          }}
-                          title="Click to view assigned sites"
-                        >
-                          {count} Site{count === 1 ? '' : 's'} ↗
-                        </button>
+                      <td
+                        className="ax-table__td"
+                        style={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                        title={row.location}
+                      >
+                        {row.location}
                       </td>
+                      <td className="ax-table__td">{row.firm_name}</td>
+                      <td className="ax-table__td" style={{ fontFamily: 'var(--ax-font-mono, monospace)' }}>{row.ca_no}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{row.sanction_load}</td>
+                      <td className="ax-table__td ax-table__td--num ax-num" style={{ textAlign: 'right' }}>{row.plant_sc}</td>
+                      <td className="ax-table__td">{row.wo_no}</td>
+                      <td className="ax-table__td">{row.phase}</td>
                       <td className="ax-table__td">{fmtDate(row.assigned_date)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>{row.vendor_name}</td>
-                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => setDetailRow(row)}
-                          style={{
-                            padding: '4px 8px', borderRadius: 6, background: 'var(--ax-surface-subtle, #f1f5f9)',
-                            border: '1px solid var(--ax-border, #cbd5e1)', color: 'var(--ax-text-strong)',
-                            fontSize: 11, fontWeight: 600, cursor: 'pointer',
-                          }}
-                        >
-                          Details
-                        </button>
-                      </td>
                     </tr>
                   );
                 })
@@ -907,78 +807,6 @@ export function BiharSRTAMCAssignViewSite() {
         </div>
       </section>
 
-      {/* ── Modal Dialog: Assigned AMC Sites ── */}
-      <Modal
-        open={Boolean(detailRow)}
-        onClose={() => setDetailRow(null)}
-        title={`Assigned Sites: ${detailRow?.vendor_name || ''}`}
-        subtitle={detailRow ? `District: ${detailRow.district} • Total: ${detailRow.sites.length} Site(s)` : undefined}
-        maxWidth={980}
-        footer={
-          <button
-            type="button"
-            className="ax-btn ax-btn--primary"
-            onClick={() => setDetailRow(null)}
-            style={{ padding: '6px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
-          >
-            Close
-          </button>
-        }
-      >
-        {detailRow && (
-          <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span>
-                <strong style={{ fontSize: 13 }}>{detailRow.vendor_name || 'N/A'}</strong>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>AMC Type</span>
-                <strong style={{ fontSize: 13 }}>{detailRow.amc_type}</strong>
-              </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Assigned Date</span>
-                <strong style={{ fontSize: 13 }}>{fmtDate(detailRow.assigned_date)}</strong>
-              </div>
-            </div>
-
-            <div style={{ maxHeight: 380, overflow: 'auto' }}>
-              <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
-                <thead>
-                  <tr>
-                    <th className="ax-table__th">#</th>
-                    <th className="ax-table__th">Site Name</th>
-                    <th className="ax-table__th">Dept Name</th>
-                    <th className="ax-table__th">Location</th>
-                    <th className="ax-table__th">Firm Name</th>
-                    <th className="ax-table__th">CA No</th>
-                    <th className="ax-table__th">Sanction Load</th>
-                    <th className="ax-table__th">Plant SC</th>
-                    <th className="ax-table__th">WO No</th>
-                    <th className="ax-table__th">Phase</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {detailRow.sites.map((s, sIdx) => (
-                    <tr key={`${s.id}-${sIdx}`}>
-                      <td className="ax-table__td">{sIdx + 1}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{s.site_name}</td>
-                      <td className="ax-table__td">{s.dept_name}</td>
-                      <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={s.location}>{s.location}</td>
-                      <td className="ax-table__td">{s.firm_name}</td>
-                      <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{s.ca_no}</td>
-                      <td className="ax-table__td ax-num">{s.sanction_load}</td>
-                      <td className="ax-table__td ax-num">{s.plant_sc}</td>
-                      <td className="ax-table__td">{s.wo_no}</td>
-                      <td className="ax-table__td">{s.phase}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 }
