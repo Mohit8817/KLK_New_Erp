@@ -711,8 +711,52 @@ export function BiharSSLInstallationPaymentRequest() {
           const stateFormatted = rawState ? rawState.charAt(0).toUpperCase() + rawState.slice(1) : 'Bihar';
 
           const totalAmt = Number(r.amount ?? r.claim_amount ?? 0);
-          const paidAmt = Number(r.pay_amount ?? r.paid_amount ?? 0);
+          const rawTxns: any[] = Array.isArray(r.allpayment)
+            ? r.allpayment
+            : Array.isArray(r.all_payment)
+            ? r.all_payment
+            : Array.isArray(r.transactions)
+            ? r.transactions
+            : [];
+          const sortedTxns = rawTxns
+            .slice()
+            .sort((a: any, b: any) =>
+              String(a.date || a.pay_date || a.payment_date || a.created_at || '').localeCompare(
+                String(b.date || b.pay_date || b.payment_date || b.created_at || '')
+              )
+            );
+          const lastTxn = sortedTxns[sortedTxns.length - 1];
+          const paidFromTxns = sortedTxns.reduce(
+            (sum: number, t: any) => sum + Number(t.amount ?? t.pay_amount ?? t.payment_amount ?? 0),
+            0
+          );
+          const paidAmt = paidFromTxns || Number(r.pay_amount ?? r.paid_amount ?? 0);
           const rawStatus = r.pay_status ?? r.payment_status ?? r.status;
+
+          const approvedByName =
+            typeof r.approved_user === 'object' && r.approved_user !== null
+              ? r.approved_user.name
+              : typeof r.claim_approved_user === 'object' && r.claim_approved_user !== null
+              ? r.claim_approved_user.name
+              : r.claim_approved_by_name || r.approved_by_name || r.claim_approved_by || r.approved_by || '-';
+
+          const paymentByName =
+            typeof r.payment_user === 'object' && r.payment_user !== null
+              ? r.payment_user.name
+              : typeof lastTxn?.payment_user === 'object' && lastTxn.payment_user !== null
+              ? lastTxn.payment_user.name
+              : r.payment_by_name ||
+                r.paid_by_name ||
+                r.payment_by ||
+                r.paid_by ||
+                lastTxn?.payment_by_name ||
+                lastTxn?.payment_by ||
+                '-';
+
+          const joinedTxnRemarks = sortedTxns
+            .map((t: any) => String(t.pay_remarks || t.payment_remark || t.payment_remarks || t.remarks || '').trim())
+            .filter(Boolean)
+            .join(' | ');
 
           return {
             id: r.id || idx + 1,
@@ -723,19 +767,19 @@ export function BiharSSLInstallationPaymentRequest() {
             district: r.district || '-',
             block: r.block || '-',
             panchayat: r.panchayat || r.panchyat || '-',
-            site_count: Number(r.site_count ?? r.sitecount ?? 1),
+            site_count: Number(r.site_count ?? r.sitecount ?? (Array.isArray(r.sites) ? r.sites.length : 1)),
             claim_invoice: invoiceLabel,
             invoice_raw: cleanRawFile,
             file: resolveBiharMediaUrl(cleanRawFile),
             amount: Number.isFinite(totalAmt) ? totalAmt : 0,
             claim_approved_date: r.claim_approved_date || r.approved_date || '-',
-            claim_approved_by: r.claim_approved_by || r.approved_by || '-',
+            claim_approved_by: String(approvedByName || '-'),
             remarks: r.remarks || r.remark || '-',
             pay_amount: Number.isFinite(paidAmt) ? paidAmt : 0,
             balance_amount: Number(r.balance_amount ?? Math.max(0, totalAmt - paidAmt)),
-            pay_date: r.pay_date || r.payment_date || '',
-            payment_by: r.payment_by || r.paid_by || '',
-            pay_remarks: r.pay_remarks || r.payment_remark || '',
+            pay_date: r.pay_date || r.payment_date || lastTxn?.date || lastTxn?.pay_date || lastTxn?.payment_date || '',
+            payment_by: String(paymentByName || '-'),
+            pay_remarks: r.pay_remarks || r.payment_remark || r.payment_remarks || joinedTxnRemarks || '',
             pay_status: normalizePayStatus(rawStatus),
           };
         });
@@ -967,21 +1011,18 @@ export function BiharSSLInstallationPaymentRequest() {
   // Export columns
   const exportCols: ExportColumn<BiharSSLPaymentItem>[] = useMemo(
     () => [
-      { header: 'S.No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'Date', accessor: (r) => fmtDate(r.created_at || r.claim_approved_date) },
-      { header: 'Vendor', accessor: (r) => r.vendor_name },
+      { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
       { header: 'State', accessor: (r) => r.state },
-      { header: 'District', accessor: (r) => r.district },
-      { header: 'Block / Panchayat', accessor: (r) => `${r.block} / ${r.panchayat}` },
+      { header: 'Vendor Name', accessor: (r) => r.vendor_name },
       { header: 'Site Count', accessor: (r) => r.site_count },
-      { header: 'Invoice', accessor: (r) => r.claim_invoice },
-      { header: 'Amount (₹)', accessor: (r) => r.amount },
-      { header: 'Remarks', accessor: (r) => r.remarks || '-' },
+      { header: 'Claim Invoice', accessor: (r) => r.claim_invoice },
+      { header: 'Claim Amount (₹)', accessor: (r) => r.amount },
+      { header: 'Claim Approved Date', accessor: (r) => fmtDate(r.claim_approved_date) },
+      { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by || '-' },
+      { header: 'Payment Date', accessor: (r) => fmtDate(r.pay_date) },
+      { header: 'Payment By', accessor: (r) => r.payment_by || '-' },
       { header: 'Pay Amount (₹)', accessor: (r) => r.pay_amount },
-      { header: 'Balance (₹)', accessor: (r) => Math.max(0, Number(r.amount || 0) - Number(r.pay_amount || 0)) },
-      { header: 'Pay Date', accessor: (r) => fmtDate(r.pay_date) },
-      { header: 'Pay Remarks', accessor: (r) => r.pay_remarks || '-' },
-      { header: 'Pay Status', accessor: (r) => getPayStatusLabel(r.pay_status) },
+      { header: 'Payment Remark', accessor: (r) => r.pay_remarks || '-' },
     ],
     []
   );
@@ -1319,18 +1360,18 @@ export function BiharSSLInstallationPaymentRequest() {
           <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1400 }}>
             <thead className="ax-table__head">
               <tr>
-                <th className="ax-table__th">S.No.</th>
-                <th className="ax-table__th">Date</th>
-                <th className="ax-table__th">Vendor</th>
+                <th className="ax-table__th">Sr. No.</th>
+                <th className="ax-table__th">State</th>
+                <th className="ax-table__th">Vendor Name</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Site Count</th>
-                <th className="ax-table__th">Invoice</th>
-                <th className="ax-table__th">Amount</th>
-                <th className="ax-table__th">Remarks</th>
+                <th className="ax-table__th">Claim Invoice</th>
+                <th className="ax-table__th">Claim Amount</th>
+                <th className="ax-table__th">Claim Approved Date</th>
+                <th className="ax-table__th">Claim Approved by</th>
+                <th className="ax-table__th">Payment Date</th>
+                <th className="ax-table__th">Payment By</th>
                 <th className="ax-table__th">Pay Amount</th>
-                <th className="ax-table__th">Balance Amount</th>
-                <th className="ax-table__th">Pay Date</th>
-                <th className="ax-table__th">Pay Remarks</th>
-                <th className="ax-table__th">Pay Status</th>
+                <th className="ax-table__th">Payment Remark</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
@@ -1363,7 +1404,7 @@ export function BiharSSLInstallationPaymentRequest() {
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td">{fmtDate(row.created_at || row.claim_approved_date)}</td>
+                      <td className="ax-table__td">{row.state || 'Bihar'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {row.vendor_name}
                       </td>
@@ -1385,33 +1426,15 @@ export function BiharSSLInstallationPaymentRequest() {
                       <td className="ax-table__td" style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>
                         ₹ {totalAmt.toLocaleString('en-IN')}
                       </td>
-                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.remarks || '-'}
-                      </td>
+                      <td className="ax-table__td">{fmtDate(row.claim_approved_date)}</td>
+                      <td className="ax-table__td">{row.claim_approved_by || '-'}</td>
+                      <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
+                      <td className="ax-table__td">{row.payment_by || '-'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
                         ₹ {paidAmt.toLocaleString('en-IN')}
                       </td>
-                      <td className="ax-table__td" style={{ fontWeight: 700, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>
-                        ₹ {balAmt.toLocaleString('en-IN')}
-                      </td>
-                      <td className="ax-table__td">{fmtDate(row.pay_date)}</td>
-                      <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.pay_remarks}>
                         {row.pay_remarks || '-'}
-                      </td>
-                      <td className="ax-table__td">
-                        {row.pay_status === 1 ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Paid
-                          </span>
-                        ) : row.pay_status === 2 ? (
-                          <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Partially Paid
-                          </span>
-                        ) : (
-                          <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Pending
-                          </span>
-                        )}
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {row.pay_status === 1 || (totalAmt > 0 && balAmt <= 0) ? (
@@ -1504,10 +1527,19 @@ export function BiharSSLInstallationPaymentRequest() {
           <>
             <button
               type="button"
-              className="ax-button ax-button--secondary"
+              className="ax-btn ax-btn--secondary"
               onClick={() => setDisbursePayment(null)}
               disabled={submittingDisburse}
-              style={{ padding: '7px 14px', fontSize: 13, borderRadius: 6, cursor: 'pointer' }}
+              style={{
+                padding: '7px 16px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 8,
+                background: '#ffffff',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+                cursor: submittingDisburse ? 'not-allowed' : 'pointer',
+              }}
             >
               Cancel
             </button>

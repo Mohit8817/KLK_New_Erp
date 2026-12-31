@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
+import { JammuActionDropdown } from '../../JammuActionDropdown';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import {
@@ -1355,64 +1356,40 @@ export function View_Survey() {
 
                       {/* Actions */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--ghost ax-btn--xs"
-                            onClick={() => setDetailModalItem(row)}
-                            title="View full survey details"
-                            style={{ padding: '3px 7px', fontSize: 11 }}
-                          >
-                            View
-                          </button>
-
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            onClick={() => navigate(`/v/jammu/survey/resco/pending-survey?editId=${row.id}`)}
-                            title="Edit survey record"
-                            style={{ padding: '3px 7px', fontSize: 11 }}
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            onClick={() => {
-                              setBosModalItem(row);
-                              setBosFile(null);
-                              setBosRemarks(row.bos_remarks || '');
-                            }}
-                            title="Upload BOS document"
-                            style={{ padding: '3px 7px', fontSize: 11 }}
-                          >
-                            BOS File
-                          </button>
-
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--primary ax-btn--xs"
-                            onClick={() => handleOpenBosProducts(row)}
-                            title="Configure BOS products"
-                            style={{ padding: '3px 8px', fontSize: 11 }}
-                          >
-                            BOS Items
-                          </button>
-
-                          {hasBos && (
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--ghost ax-btn--xs"
-                              disabled={downloadingPdfId === row.id}
-                              onClick={() => handleDownloadPdf(row)}
-                              title="Download official BOS PDF dossier"
-                              style={{ padding: '3px 7px', fontSize: 11, color: '#16a34a' }}
-                            >
-                              {downloadingPdfId === row.id ? '...' : 'PDF ⬇'}
-                            </button>
-                          )}
-                        </div>
+                        <JammuActionDropdown
+                          items={[
+                            {
+                              label: 'View',
+                              onClick: () => setDetailModalItem(row),
+                            },
+                            {
+                              label: 'Edit',
+                              onClick: () => navigate(`/v/jammu/survey/resco/pending-survey?editId=${row.id}`),
+                            },
+                            {
+                              label: 'BOS File',
+                              onClick: () => {
+                                setBosModalItem(row);
+                                setBosFile(null);
+                                setBosRemarks(row.bos_remarks || '');
+                              },
+                            },
+                            {
+                              label: 'BOS Items',
+                              tone: 'primary',
+                              onClick: () => handleOpenBosProducts(row),
+                            },
+                            ...(hasBos
+                              ? [
+                                  {
+                                    label: downloadingPdfId === row.id ? 'Downloading...' : 'Download BOS PDF',
+                                    disabled: downloadingPdfId === row.id,
+                                    onClick: () => handleDownloadPdf(row),
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

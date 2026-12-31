@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { JammuActionDropdown } from '../../JammuActionDropdown';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import {
@@ -1597,34 +1598,28 @@ export function RescoClaimRequest() {
 
                             </>
                           ) : (
-                            <>
-                              <button
-                                type="button"
-                                className="ax-btn ax-btn--ghost ax-btn--xs"
-                                onClick={() => {
-                                  if (invoiceUrl) {
-                                    openPreview(invoiceUrl, `Claim Invoice - ${row.site_name || row.id}`);
-                                  } else {
-                                    alert(`Claim ${row.id} is under review.`);
-                                  }
-                                }}
-                                style={{ height: 26, fontSize: 11, padding: '0 8px' }}
-                              >
-                                Inspect
-                              </button>
-
-                              {!isApproved && !(row as any).is_site_record && (
-                                <button
-                                  type="button"
-                                  className="ax-btn ax-btn--secondary ax-btn--xs"
-                                  onClick={() => handleOpenEditClaim(row.id)}
-                                  title="Edit Claim Details"
-                                  style={{ height: 26, fontSize: 11, padding: '0 8px' }}
-                                >
-                                  Edit
-                                </button>
-                              )}
-                            </>
+                            <JammuActionDropdown
+                              items={[
+                                {
+                                  label: 'View',
+                                  onClick: () => {
+                                    if (invoiceUrl) {
+                                      openPreview(invoiceUrl, `Claim Invoice - ${row.site_name || row.id}`);
+                                    } else {
+                                      alert(`Claim ${row.id} is under review.`);
+                                    }
+                                  },
+                                },
+                                ...(!isApproved && !(row as any).is_site_record
+                                  ? [
+                                      {
+                                        label: 'Edit',
+                                        onClick: () => handleOpenEditClaim(row.id),
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
                           )}
                         </div>
                       </td>

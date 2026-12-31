@@ -208,6 +208,9 @@ export function UP_Installation_Resco_InstallSite() {
   const preSelectedId =
     searchParams.get('site_id') || searchParams.get('id') || searchParams.get('resco_id') || '';
   const assignIdParam = searchParams.get('assign_id') || '';
+  const isEditMode =
+    Boolean(preSelectedId) &&
+    (searchParams.get('edit') === '1' || searchParams.get('mode') === 'edit');
 
   // Dropdown sites & selected site details (100% API-driven)
   const [sites, setSites] = useState<RescoSiteOptionItem[]>([]);
@@ -254,7 +257,14 @@ export function UP_Installation_Resco_InstallSite() {
         setFieldErrors((prev) => ({ ...prev, [key]: 'File size must be 5 MB or less.' }));
         return;
       }
-      if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
+      if (isEditMode) {
+        const validExt = /\.(jpe?g|png|webp)$/i.test(file.name);
+        const validMime = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type);
+        if (!validMime && !validExt) {
+          setFieldErrors((prev) => ({ ...prev, [key]: 'Only JPG, JPEG, PNG, or WEBP images are allowed.' }));
+          return;
+        }
+      } else if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
         setFieldErrors((prev) => ({ ...prev, [key]: 'Only JPG, PNG, WEBP, or PDF files are allowed.' }));
         return;
       }
@@ -374,8 +384,42 @@ export function UP_Installation_Resco_InstallSite() {
         }
       }
 
-      // If navigated with ?site_id=..., select it and fetch its detail from API
+      // If navigated in Edit Mode or with ?site_id=..., select it and fetch its detail from API
       if (preSelectedId) {
+        if (isEditMode) {
+          setLoadingDetail(true);
+          try {
+            const editRes = await upInstallationService.getRescoSiteForEdit(preSelectedId);
+            if (editRes?.resco) {
+              if (editRes.ven?.name) {
+                setVendorName((prev) => prev || strVal(editRes.ven.name));
+              }
+              applyDetail(editRes.resco);
+              const detailId = strVal(editRes.resco.resco_id || editRes.resco.site_id || editRes.resco.id || preSelectedId);
+              const existing = deduped.find((m) => m.id === detailId || m.id === preSelectedId);
+              if (existing) {
+                setSites(deduped);
+                setSelectedSiteId(existing.id);
+              } else {
+                const injected: RescoSiteOptionItem = {
+                  id: detailId,
+                  resco_id: detailId,
+                  site_name: strVal(editRes.resco.site_name) || `Site #${detailId}`,
+                  district: strVal(editRes.resco.district),
+                  state: strVal(editRes.resco.state),
+                };
+                setSites([injected, ...deduped]);
+                setSelectedSiteId(detailId);
+              }
+              return;
+            }
+          } catch (editErr) {
+            console.warn('[InstallSite Edit] getRescoSiteForEdit fallback:', editErr);
+          } finally {
+            setLoadingDetail(false);
+          }
+        }
+
         const existing = deduped.find((m) => m.id === preSelectedId);
         if (existing) {
           setSites(deduped);
@@ -407,7 +451,7 @@ export function UP_Installation_Resco_InstallSite() {
     } finally {
       setLoadingSites(false);
     }
-  }, [preSelectedId, fetchAndApplySiteDetail]);
+  }, [preSelectedId, isEditMode, applyDetail, fetchAndApplySiteDetail]);
 
   useEffect(() => {
     const sessionVendor = resolveSessionVendorName();
@@ -451,8 +495,10 @@ export function UP_Installation_Resco_InstallSite() {
   };
 
   useEffect(() => {
-    fetchGPS(true);
-  }, [selectedSiteId]);
+    if (!isEditMode) {
+      fetchGPS(true);
+    }
+  }, [selectedSiteId, isEditMode]);
 
   const handleReset = () => {
     setFormData({ ...INITIAL_FORM });
@@ -479,10 +525,30 @@ export function UP_Installation_Resco_InstallSite() {
       }
     });
 
-    // Contact No. format check (10 to 15 digits)
+    // Contact No. format check (exactly 10 digits in edit mode, 10 to 15 digits in add mode)
     const cleanContact = formData.contact_no.replace(/\D/g, '');
-    if (formData.contact_no.trim() && (cleanContact.length < 10 || cleanContact.length > 15)) {
-      errs.contact_no = 'Contact No. must be 10 to 15 digits';
+    if (formData.contact_no.trim()) {
+      if (isEditMode && cleanContact.length !== 10) {
+        errs.contact_no = 'Contact No. must be exactly 10 digits';
+      } else if (!isEditMode && (cleanContact.length < 10 || cleanContact.length > 15)) {
+        errs.contact_no = 'Contact No. must be 10 to 15 digits';
+      }
+    }
+
+    if (formData.contact_person.trim().length > 255) {
+      errs.contact_person = 'Contact Person may not be greater than 255 characters';
+    }
+    if (formData.solar_meter_no.trim().length > 100) {
+      errs.solar_meter_no = 'Solar Meter Number may not be greater than 100 characters';
+    }
+    if (formData.net_meter_no.trim().length > 100) {
+      errs.net_meter_no = 'Net/Smart Meter Number may not be greater than 100 characters';
+    }
+    if (formData.rms_loger_no.trim().length > 100) {
+      errs.rms_loger_no = 'Loger Number may not be greater than 100 characters';
+    }
+    if (formData.inverter_no.trim().length > 100) {
+      errs.inverter_no = 'Inverter No may not be greater than 100 characters';
     }
 
     // Latitude / Longitude numeric range check
@@ -499,12 +565,14 @@ export function UP_Installation_Resco_InstallSite() {
       }
     }
 
-    // Required image uploads
-    FILE_FIELDS.forEach(({ key, error }) => {
-      if (!files[key]) {
-        errs[key] = error;
-      }
-    });
+    // Required image uploads (nullable in Edit Mode)
+    if (!isEditMode) {
+      FILE_FIELDS.forEach(({ key, error }) => {
+        if (!files[key]) {
+          errs[key] = error;
+        }
+      });
+    }
 
     setFieldErrors(errs);
     return errs;
@@ -571,13 +639,20 @@ export function UP_Installation_Resco_InstallSite() {
       if (files.inverter_image) fd.append('inverter_image', files.inverter_image);
       if (files.net_meter_image) {
         fd.append('nm_sm_image', files.net_meter_image);
-        fd.append('net_meter_image', files.net_meter_image);
+        if (!isEditMode) fd.append('net_meter_image', files.net_meter_image);
       }
       if (files.loger_image) fd.append('loger_image', files.loger_image);
 
-      const res = await upInstallationService.storeRescoInstallation(fd);
+      const res = isEditMode
+        ? await upInstallationService.updateRescoInstallation(fd)
+        : await upInstallationService.storeRescoInstallation(fd);
       if (res.status) {
-        setSuccessMsg(res.message || 'UP Resco installation submitted successfully!');
+        setSuccessMsg(
+          res.message ||
+            (isEditMode
+              ? 'UP Resco installation updated successfully!'
+              : 'UP Resco installation submitted successfully!')
+        );
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setTimeout(() => {
           navigate('/v/up/resco-view-install-site');
@@ -665,15 +740,18 @@ export function UP_Installation_Resco_InstallSite() {
       <style>{SINGLE_CARD_FORM_CSS}</style>
 
       <PageHead
-        title="UP Resco Install Site"
+        title={isEditMode ? 'Edit UP Resco Installation' : 'UP Resco Install Site'}
         subtitle={
           <span style={{ fontSize: 'var(--ax-text-sm)', color: 'var(--ax-text-muted)' }}>
-            Submit completed rooftop installation details, equipment numbers, GPS coordinates, and site photographs
+            {isEditMode
+              ? 'Update installed equipment numbers, contact details, GPS coordinates, and site photographs'
+              : 'Submit completed rooftop installation details, equipment numbers, GPS coordinates, and site photographs'}
           </span>
         }
         breadcrumbs={[
           { label: 'Home', href: '/v' },
-          { label: 'UP Resco Install Site' },
+          { label: 'UP Resco Installation', href: '/v/up/resco-view-install-site' },
+          { label: isEditMode ? 'Edit Installation' : 'UP Resco Install Site' },
         ]}
         actions={
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)' }}>
@@ -743,10 +821,12 @@ export function UP_Installation_Resco_InstallSite() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
               <div>
                 <h2 className="ax-card__title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
-                  UP Resco Install Site
+                  {isEditMode ? 'Edit UP Resco Installation' : 'UP Resco Install Site'}
                 </h2>
                 <p className="ax-card__subtitle" style={{ fontSize: '0.85rem', color: 'var(--ax-text-muted, #64748b)', margin: '2px 0 0' }}>
-                  Select an assigned site ID to auto-load site information from the server, then fill all mandatory fields.
+                  {isEditMode
+                    ? 'Modify equipment numbers, contact details, GPS coordinates, or replace any site photo.'
+                    : 'Select an assigned site ID to auto-load site information from the server, then fill all mandatory fields.'}
                 </p>
               </div>
               <button
@@ -812,7 +892,7 @@ export function UP_Installation_Resco_InstallSite() {
                     }
                     value={selectedSiteId}
                     options={siteSelectOptions}
-                    disabled={loadingSites || siteSelectOptions.length === 0}
+                    disabled={isEditMode || loadingSites || siteSelectOptions.length === 0}
                     onChange={handleSelectSite}
                     error={fieldErrors.site_id}
                   />
@@ -907,10 +987,10 @@ export function UP_Installation_Resco_InstallSite() {
                   label="Contact No."
                   type="tel"
                   required
-                  maxLength={15}
+                  maxLength={isEditMode ? 10 : 15}
                   placeholder="Enter Contact Number"
                   value={formData.contact_no}
-                  onChange={(v) => setField('contact_no', v.replace(/\D/g, '').slice(0, 15))}
+                  onChange={(v) => setField('contact_no', v.replace(/\D/g, '').slice(0, isEditMode ? 10 : 15))}
                   error={fieldErrors.contact_no}
                 />
                 <FloatingInput
@@ -952,7 +1032,11 @@ export function UP_Installation_Resco_InstallSite() {
                 num="4"
                 total={SECTIONS.length}
                 title="Site Photos"
-                desc="Upload clear photos of all 5 installed components (JPG, PNG, WEBP, or PDF up to 5 MB each)."
+                desc={
+                  isEditMode
+                    ? 'Optional: upload new photos only if you want to replace existing ones (JPG, JPEG, PNG, or WEBP up to 5 MB each).'
+                    : 'Upload clear photos of all 5 installed components (JPG, PNG, WEBP, or PDF up to 5 MB each).'
+                }
               />
               <div className="up-form-grid up-form-grid--3col">
                 {FILE_FIELDS.map(({ key, id, label }) => (
@@ -960,8 +1044,8 @@ export function UP_Installation_Resco_InstallSite() {
                     key={key}
                     id={id}
                     label={label}
-                    required
-                    accept="image/*,.pdf"
+                    required={!isEditMode}
+                    accept={isEditMode ? 'image/jpeg,image/png,image/webp' : 'image/*,.pdf'}
                     file={files[key]}
                     existingUrl={siteInfo[key]}
                     onChange={(file) => handleFileChange(key, file)}
@@ -1045,7 +1129,7 @@ export function UP_Installation_Resco_InstallSite() {
         <div className="up-form-sticky-bar">
           <div className="ax-cluster" style={{ gap: 'var(--ax-space-2)', alignItems: 'center' }}>
             <span className="ax-badge ax-badge--soft ax-badge--primary ax-badge--pill">
-              UP Resco Installation
+              {isEditMode ? 'Edit UP Resco Installation' : 'UP Resco Installation'}
             </span>
             {errorCount > 0 && (
               <span style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-danger-500)', fontWeight: 600 }}>
@@ -1080,7 +1164,7 @@ export function UP_Installation_Resco_InstallSite() {
                   >
                     <path d="M12 3a9 9 0 1 0 9 9" />
                   </svg>
-                  <span className="ax-btn__label">Submitting...</span>
+                  <span className="ax-btn__label">{isEditMode ? 'Updating...' : 'Submitting...'}</span>
                 </>
               ) : (
                 <>
@@ -1095,7 +1179,7 @@ export function UP_Installation_Resco_InstallSite() {
                   >
                     <path d="M5 12l5 5l10 -10" />
                   </svg>
-                  <span className="ax-btn__label">Submit Installation</span>
+                  <span className="ax-btn__label">{isEditMode ? 'Update Installation' : 'Submit Installation'}</span>
                 </>
               )}
             </button>

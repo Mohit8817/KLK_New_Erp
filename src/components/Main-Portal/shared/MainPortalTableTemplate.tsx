@@ -1371,7 +1371,7 @@ export function MainPortalTableTemplate({
                       {showActions && (
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                          {!isJammuSrt70mw && (
+                          {config.table?.allowView !== false && !isJammuSrt70mw && (
                             <ActionBadgeIcon
                               icon={ACTION_ICONS.view}
                               tone="accent"

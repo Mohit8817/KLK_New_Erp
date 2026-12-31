@@ -48,8 +48,19 @@ export default function MainPortalPage() {
       renderExtraActions={(row) => {
         const encId = String(row.encrypted_id ?? row.enc_id ?? row.id ?? row.site_id ?? '');
         if (!encId) return null;
+        const sName = String(row.site_name ?? row.beneficiary_name ?? row.site_code ?? '');
         return (
           <>
+            <ActionBadgeIcon
+              icon={ACTION_ICONS.view}
+              tone="accent"
+              title="View Dispatch"
+              onClick={() =>
+                navigate(
+                  `/main-portal/kashmir/srt-70mw/view-dispatch?id=${encodeURIComponent(encId)}${sName ? `&name=${encodeURIComponent(sName)}` : ''}`
+                )
+              }
+            />
             <ActionBadgeIcon
               icon={DISPATCH_ICON}
               tone="info"

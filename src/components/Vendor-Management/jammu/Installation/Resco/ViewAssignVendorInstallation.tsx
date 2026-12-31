@@ -111,8 +111,8 @@ export function ViewAssignVendorInstallation() {
   const [agencyPersonContact, setAgencyPersonContact] = useState('');
   const [nodalPerson, setNodalPerson] = useState('');
   const [contactNodal, setContactNodal] = useState('');
-  const [latitude, setLatitude] = useState('32.7266');
-  const [longitude, setLongitude] = useState('74.8570');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
 
   // Technical Information
   const [loadType, setLoadType] = useState('AC');
@@ -318,10 +318,10 @@ export function ViewAssignVendorInstallation() {
       fd.append('contact_nodal', contactNodal.trim());
 
       // Coordinates
-      const effectiveLat = latitude.trim() || (siteDetails?.latitude ? String(siteDetails.latitude).trim() : '32.7266');
-      const effectiveLng = longitude.trim() || (siteDetails?.longitude ? String(siteDetails.longitude).trim() : '74.8570');
-      fd.append('latitude', effectiveLat);
-      fd.append('longitude', effectiveLng);
+      const effectiveLat = latitude.trim() || (siteDetails?.latitude ? String(siteDetails.latitude).trim() : '');
+      const effectiveLng = longitude.trim() || (siteDetails?.longitude ? String(siteDetails.longitude).trim() : '');
+      if (effectiveLat) fd.append('latitude', effectiveLat);
+      if (effectiveLng) fd.append('longitude', effectiveLng);
 
       // Technical Information
       fd.append('load_type', loadType);

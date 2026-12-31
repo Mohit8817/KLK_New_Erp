@@ -285,6 +285,7 @@ export interface MainPortalModuleConfig {
     columns: MainPortalColumnConfig[];
     detailGroups?: MainPortalDetailGroupConfig[];
     allowActions?: boolean;
+    allowView?: boolean;
     allowEdit?: boolean;
     allowDelete?: boolean;
   };

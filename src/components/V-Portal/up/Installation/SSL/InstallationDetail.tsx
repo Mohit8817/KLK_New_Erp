@@ -456,6 +456,33 @@ const PAGE_CSS = `
     -webkit-overflow-scrolling: touch;
   }
 
+  .solar-erp-page .ssl-filter-select {
+    width: 145px;
+    height: 32px;
+    font-size: var(--ax-text-xs);
+  }
+  .solar-erp-page .ssl-filter-select--wide {
+    width: 165px;
+  }
+
+  .solar-erp-page .ssl-mobile-cards {
+    display: none;
+  }
+  .solar-erp-page .ssl-desktop-table {
+    display: block;
+  }
+
+  .ssl-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .ssl-detail-span2 {
+    grid-column: span 2;
+  }
+
   @media (max-width: 1100px) {
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 0;
@@ -473,6 +500,87 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 760px) {
+    .solar-erp-page .ssl-desktop-table {
+      display: none;
+    }
+    .solar-erp-page .ssl-mobile-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px;
+      background: var(--ax-surface-subtle, #f8fafc);
+    }
+    .solar-erp-page .ssl-m-card {
+      background: #ffffff;
+      border: 1px solid var(--ax-border, #e2e8f0);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .solar-erp-page .ssl-m-card--due {
+      border-color: #fcd34d;
+      background: linear-gradient(180deg, rgba(254, 243, 199, 0.25) 0%, #ffffff 42%);
+    }
+    .solar-erp-page .ssl-m-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .solar-erp-page .ssl-m-equip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--ax-surface-subtle, #f8fafc);
+      border: 1px solid var(--ax-border-subtle, #e2e8f0);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .solar-erp-page .ssl-m-equip-item {
+      min-width: 0;
+    }
+    .solar-erp-page .ssl-m-equip-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--ax-text-muted, #64748b);
+      letter-spacing: 0.03em;
+    }
+    .solar-erp-page .ssl-m-equip-val {
+      font-family: var(--ax-font-mono, monospace);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ax-text-strong, #0f172a);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .solar-erp-page .ssl-m-statuses {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .solar-erp-page .ssl-m-status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--ax-text-muted, #64748b);
+    }
+    .solar-erp-page .ssl-m-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--ax-border-subtle, #e2e8f0);
+      flex-wrap: wrap;
+    }
+
     .solar-erp-page .ax-card__header {
       flex-direction: column;
       flex-wrap: nowrap;
@@ -500,8 +608,15 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__actions .ax-cluster {
       flex-wrap: wrap !important;
       width: 100%;
-      justify-content: flex-start;
+      justify-content: flex-start !important;
       gap: 8px;
+    }
+    .solar-erp-page .ssl-filter-select,
+    .solar-erp-page .ssl-filter-select--wide {
+      flex: 1 1 calc(50% - 4px);
+      width: auto;
+      min-width: 130px;
+      height: 34px;
     }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] {
@@ -522,6 +637,25 @@ const PAGE_CSS = `
       gap: 4px;
       height: 30px;
       padding: 0 8px !important;
+    }
+    .solar-erp-page .ssl-tablist {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      gap: 8px !important;
+    }
+    .solar-erp-page .ssl-tablist > button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .ssl-detail-grid {
+      grid-template-columns: 1fr;
+    }
+    .ssl-detail-span2 {
+      grid-column: span 1;
     }
   }
 
@@ -550,9 +684,30 @@ const PAGE_CSS = `
     width: 100%;
   }
   @media (max-width: 900px) {
+    .solar-erp-page .ssl-kpi-row-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .solar-erp-page .ssl-kpi-row-3 > :last-child {
+      grid-column: 1 / -1;
+    }
+    .solar-erp-page .ssl-kpi-row-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .ssl-kpi-val {
+      font-size: 18px !important;
+    }
+  }
+  @media (max-width: 380px) {
     .solar-erp-page .ssl-kpi-row-3,
     .solar-erp-page .ssl-kpi-row-2 {
       grid-template-columns: 1fr;
+    }
+    .solar-erp-page .ssl-kpi-row-3 > :last-child {
+      grid-column: auto;
     }
   }
 
@@ -677,7 +832,7 @@ function KpiCard({
           {label}
         </span>
       </div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: t.fg, marginTop: 2, fontFamily: 'var(--ax-font-display)' }}>
+      <div className="ssl-kpi-val" style={{ fontSize: 22, fontWeight: 800, color: t.fg, marginTop: 2, fontFamily: 'var(--ax-font-display)' }}>
         {value}
       </div>
       {sub && (
@@ -1228,7 +1383,7 @@ export function UP_Installation_SSL_InstallationDetail() {
 
       {/* ── Tabs ABOVE Table (Goa SRT exact pattern) ── */}
       <div style={{ marginBottom: 'var(--ax-space-3, 12px)' }}>
-        <div className="ax-cluster" role="tablist" aria-label="Installed UP SSL tabs" style={{ gap: 'var(--ax-space-2)' }}>
+        <div className="ax-cluster ssl-tablist" role="tablist" aria-label="Installed UP SSL tabs" style={{ gap: 'var(--ax-space-2)' }}>
           {TABS.map((t) => {
             const active = t.key === tab;
             const count = t.key === 'completed' ? completedSites.length : paymentSites.length;
@@ -1273,8 +1428,7 @@ export function UP_Installation_SSL_InstallationDetail() {
             <div className="ax-cluster" style={actionsRowStyle}>
               <select
                 id="up_ssl_district_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                className="ax-input ax-input--sm ssl-filter-select"
                 value={districtFilter}
                 onChange={(e) => {
                   setDistrictFilter(e.target.value);
@@ -1292,8 +1446,7 @@ export function UP_Installation_SSL_InstallationDetail() {
                 <>
                   <select
                     id="up_ssl_status_filter"
-                    className="ax-input ax-input--sm"
-                    style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                    className="ax-input ax-input--sm ssl-filter-select"
                     value={statusFilter}
                     onChange={(e) => {
                       setStatusFilter(e.target.value);
@@ -1309,8 +1462,7 @@ export function UP_Installation_SSL_InstallationDetail() {
 
                   <select
                     id="up_ssl_claim_filter"
-                    className="ax-input ax-input--sm"
-                    style={{ width: 160, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                    className="ax-input ax-input--sm ssl-filter-select ssl-filter-select--wide"
                     value={claimFilter}
                     onChange={(e) => {
                       setClaimFilter(e.target.value as any);
@@ -1356,7 +1508,187 @@ export function UP_Installation_SSL_InstallationDetail() {
           </div>
         </div>
 
-        <div className="ax-table-wrap">
+        {/* ── Mobile Card View (<= 760px) ── */}
+        <div className="ssl-mobile-cards" aria-busy={loading}>
+          {loading && (
+            <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--ax-text-muted)' }}>
+              <span className="ax-spinner" style={{ marginRight: 8 }} /> Loading installation records…
+            </div>
+          )}
+          {!loading && filteredItems.length === 0 && (
+            <TableEmptyState
+              title={isCompleted ? 'No completed installation records found' : 'No payment records found'}
+              message={
+                hasFilters
+                  ? 'No records match your filters or search. Try clearing your query.'
+                  : isCompleted
+                    ? 'Completed solar street lights will appear here once installation work is recorded.'
+                    : 'Payment lights will appear here once payments are processed.'
+              }
+              onClear={hasFilters ? resetFilters : undefined}
+              clearLabel="Clear filters"
+            />
+          )}
+          {!loading &&
+            paginatedData.map((row, index) => {
+              const lat = String(row.latitude ?? '').trim();
+              const lng = String(row.longitude ?? '').trim();
+              const hasGeo = lat !== '' && lng !== '' && !Number.isNaN(Number(lat)) && !Number.isNaN(Number(lng));
+              const verifyVal = getVerifyStatus(row);
+              const claimDue = isLightClaimDue(row);
+              const locked = isLocked(row);
+              const lightDuration = getLightDuration(row);
+              const installDateStr = row.inst_date || row.installation_date || row.created_at;
+              const fmtInstallDate = installDateStr ? String(installDateStr).slice(0, 10) : DASH;
+              const uidLabel = row.uid || `UP-SSL-${row.id}`;
+              const srNo = (currentPage - 1) * pageSize + index + 1;
+
+              return (
+                <article
+                  key={`m-${row.id ?? index}`}
+                  className={`ssl-m-card${isCompleted && claimDue ? ' ssl-m-card--due' : ''}`}
+                >
+                  <div className="ssl-m-top">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ax-text-muted)' }}>#{srNo}</span>
+                        <button
+                          type="button"
+                          onClick={() => setDetailModalItem(row)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            fontFamily: 'var(--ax-font-mono)',
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            color: 'var(--ax-accent, #2563eb)',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {uidLabel}
+                        </button>
+                        {fmtInstallDate !== DASH && (
+                          <span style={{ fontSize: 11, color: 'var(--ax-text-muted)', fontFamily: 'var(--ax-font-mono)' }}>
+                            · {fmtInstallDate}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ax-text-strong)', marginTop: 3 }}>
+                        {txt(row.beneficiary_name)}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2, lineHeight: 1.35 }}>
+                        <b>{txt(row.district)}</b>
+                        {row.block ? ` · ${row.block}` : ''}
+                        {row.panchayat ? ` · ${row.panchayat}` : ''}
+                        {(row.ward_no || row.pole_no) && (
+                          <span> · Ward {txt(row.ward_no)} / Pole <b>{txt(row.pole_no)}</b></span>
+                        )}
+                      </div>
+                      {row.beneficiary_contact && (
+                        <div style={{ fontSize: 11.5, marginTop: 2 }}>
+                          <a href={`tel:${row.beneficiary_contact}`} style={{ color: '#0284c7', textDecoration: 'none', fontFamily: 'var(--ax-font-mono)' }}>
+                            📞 {row.beneficiary_contact}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                    <InstallationThumbnail
+                      src={row.light_file}
+                      alt={`${uidLabel} - Installed Light Photo`}
+                      onPreview={openPreview}
+                    />
+                  </div>
+
+                  <div className="ssl-m-equip">
+                    <div className="ssl-m-equip-item">
+                      <div className="ssl-m-equip-lbl">Light No.</div>
+                      <div className="ssl-m-equip-val" title={txt(row.light_no)}>{txt(row.light_no)}</div>
+                    </div>
+                    <div className="ssl-m-equip-item">
+                      <div className="ssl-m-equip-lbl">Panel No.</div>
+                      <div className="ssl-m-equip-val" title={txt(row.panel_no)}>{txt(row.panel_no)}</div>
+                    </div>
+                    <div className="ssl-m-equip-item">
+                      <div className="ssl-m-equip-lbl">Battery No.</div>
+                      <div className="ssl-m-equip-val" title={txt(row.battery_serial_no)}>{txt(row.battery_serial_no)}</div>
+                    </div>
+                    <div className="ssl-m-equip-item">
+                      <div className="ssl-m-equip-lbl">UUID / Aging</div>
+                      <div className="ssl-m-equip-val">
+                        {txt(row.uuid_no)} {lightDuration.label !== DASH ? `· ${lightDuration.label}` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="ssl-m-statuses">
+                    <span className="ssl-m-status-chip">Verify: <VerifyBadge value={verifyVal} /></span>
+                    <span className="ssl-m-status-chip">Claim: <ClaimBadge row={row} /></span>
+                    <span className="ssl-m-status-chip">Pay: <PaymentBadge row={row} /></span>
+                  </div>
+
+                  {(row.inst_verify_remarks || row.remark || row.inst_remarks) && (
+                    <div style={{ fontSize: 11.5, color: 'var(--ax-text-muted)', lineHeight: 1.35 }}>
+                      {row.inst_verify_remarks && (
+                        <div>
+                          <b>Verify:</b> <span style={{ color: verifyVal === 2 ? '#dc2626' : undefined }}>{row.inst_verify_remarks}</span>
+                        </div>
+                      )}
+                      {(row.remark || row.inst_remarks) && (
+                        <div><b>Remark:</b> {row.remark || row.inst_remarks}</div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="ssl-m-footer">
+                    <div>
+                      {hasGeo ? (
+                        <a
+                          href={`https://www.google.com/maps?q=${lat},${lng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ fontSize: 12, fontWeight: 600, color: '#2563eb', textDecoration: 'none' }}
+                        >
+                          📍 GPS Map ↗
+                        </a>
+                      ) : (
+                        <span style={{ fontSize: 11.5, color: 'var(--ax-text-subtle)' }}>No GPS</span>
+                      )}
+                    </div>
+                    <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="ax-btn ax-btn--ghost ax-btn--sm ula-action-btn"
+                        onClick={() => setDetailModalItem(row)}
+                        style={{ padding: '0 10px' }}
+                      >
+                        View
+                      </button>
+                      {isCompleted && (
+                        locked ? (
+                          <span
+                            className="ax-btn ax-btn--secondary ax-btn--sm ula-action-btn"
+                            style={{ opacity: 0.6, cursor: 'not-allowed' }}
+                          >
+                            Locked
+                          </span>
+                        ) : (
+                          <Link
+                            to={getInstallLightUrl(row.id, row.uid)}
+                            className="ax-btn ax-btn--secondary ax-btn--sm ula-action-btn"
+                          >
+                            Edit
+                          </Link>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+        </div>
+
+        <div className="ax-table-wrap ssl-desktop-table">
           <table
             className="ax-table ax-table--hover"
             style={{ whiteSpace: 'nowrap', minWidth: 2650 }}
@@ -1644,7 +1976,7 @@ export function UP_Installation_SSL_InstallationDetail() {
           </div>
 
           <div className="ax-modal__body" style={{ padding: 20, maxHeight: '72vh', overflowY: 'auto' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: 13, marginBottom: 16 }}>
+            <div className="ssl-detail-grid">
               <div><span style={{ color: 'var(--ax-text-muted)' }}>UID:</span> <b>{txt(detailModalItem.uid)}</b></div>
               <div><span style={{ color: 'var(--ax-text-muted)' }}>Installation Date:</span> <b>{txt(detailModalItem.installation_date || detailModalItem.inst_date)}</b></div>
               <div><span style={{ color: 'var(--ax-text-muted)' }}>State:</span> <b>{(detailModalItem.state || 'UP').toUpperCase()}</b></div>
@@ -1666,14 +1998,14 @@ export function UP_Installation_SSL_InstallationDetail() {
               <div><span style={{ color: 'var(--ax-text-muted)' }}>Claim Status:</span> <ClaimBadge row={detailModalItem} /></div>
               <div><span style={{ color: 'var(--ax-text-muted)' }}>Payment Status:</span> <PaymentBadge row={detailModalItem} /></div>
               {detailModalItem.inst_verify_remarks && (
-                <div style={{ gridColumn: 'span 2' }}>
+                <div className="ssl-detail-span2">
                   <span style={{ color: 'var(--ax-text-muted)' }}>Verify Remarks:</span>{' '}
                   <b style={{ color: isVerifyRejected(detailModalItem) ? 'var(--ax-danger, #dc2626)' : undefined }}>
                     {detailModalItem.inst_verify_remarks}
                   </b>
                 </div>
               )}
-              <div style={{ gridColumn: 'span 2' }}><span style={{ color: 'var(--ax-text-muted)' }}>Remark:</span> <b>{txt(detailModalItem.remark || detailModalItem.inst_remarks)}</b></div>
+              <div className="ssl-detail-span2"><span style={{ color: 'var(--ax-text-muted)' }}>Remark:</span> <b>{txt(detailModalItem.remark || detailModalItem.inst_remarks)}</b></div>
             </div>
 
             {detailModalItem.light_file && (

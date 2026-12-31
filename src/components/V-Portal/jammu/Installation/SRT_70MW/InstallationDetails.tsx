@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { JammuActionDropdown } from '../../JammuActionDropdown';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import {
@@ -2608,63 +2609,24 @@ export function InstallationDetails() {
                             </div>
                           </td>
 
-                          {/* Action: View Dossier + Locked/Edit Button */}
+                          {/* Action: Dropdown with View + Edit (Edit hidden when Verified/Approved) */}
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
-                              <button
-                                type="button"
-                                className="ax-btn ax-btn--ghost ax-btn--xs"
-                                onClick={() => setDetailModalSite(row as any)}
-                                title="View complete site dossier"
-                                style={{ color: '#2563eb', padding: '2px 8px' }}
-                              >
-                                View
-                              </button>
-                              {isVerifyApproved ? (
-                                <span
-                                  className="ax-badge ax-badge--soft"
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 5,
-                                    padding: '5px 11px',
-                                    fontSize: '11.5px',
-                                    fontWeight: 600,
-                                    color: 'var(--ax-text-muted, #64748b)',
-                                    background: 'var(--ax-surface-subtle, #f1f5f9)',
-                                    border: '1px solid var(--ax-border, #cbd5e1)',
-                                    borderRadius: 6,
-                                    cursor: 'not-allowed',
-                                    userSelect: 'none',
-                                  }}
-                                  title="Installation Verified & Approved. Actions are locked."
-                                >
-                                  <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth={2}
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    style={{ width: 13, height: 13, color: '#64748b' }}
-                                    aria-hidden="true"
-                                  >
-                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                  </svg>
-                                  <span>Locked</span>
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="ax-btn ax-btn--secondary ax-btn--xs"
-                                  onClick={() => handleOpenEdit(row.id)}
-                                  title="Edit installation details"
-                                >
-                                  Edit
-                                </button>
-                              )}
-                            </div>
+                            <JammuActionDropdown
+                              items={[
+                                {
+                                  label: 'View',
+                                  onClick: () => setDetailModalSite(row as any),
+                                },
+                                ...(!isVerifyApproved
+                                  ? [
+                                      {
+                                        label: 'Edit',
+                                        onClick: () => handleOpenEdit(row.id),
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
                           </td>
                         </>
                       ) : (
@@ -2684,15 +2646,14 @@ export function InstallationDetails() {
                             )}
                           </td>
                           <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--ghost ax-btn--xs"
-                              onClick={() => setDetailModalSite(row as any)}
-                              title="View complete site dossier"
-                              style={{ color: '#2563eb', padding: '2px 8px' }}
-                            >
-                              View
-                            </button>
+                            <JammuActionDropdown
+                              items={[
+                                {
+                                  label: 'View',
+                                  onClick: () => setDetailModalSite(row as any),
+                                },
+                              ]}
+                            />
                           </td>
                         </>
                       )}
