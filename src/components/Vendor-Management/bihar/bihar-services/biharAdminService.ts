@@ -350,8 +350,19 @@ export class BiharAdminService {
   }
 
   // 5.3 Installation Verification
-  async getViewSslInstallation() {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.VIEW_INSTALLATION);
+  async getViewSslInstallation(params?: { page?: number; per_page?: number; search?: string }) {
+    const qs = new URLSearchParams();
+    if (params?.page && params.page > 0) qs.set('page', String(params.page));
+    if (params?.per_page && params.per_page > 0) qs.set('per_page', String(params.per_page));
+    if (params?.search && params.search.trim()) qs.set('search', params.search.trim());
+    const qStr = qs.toString();
+    const candidates = BIHAR_ADMIN_API.SSL_INSTALLATION.VIEW_INSTALLATION;
+    const urls = qStr
+      ? (Array.isArray(candidates) ? candidates : [candidates]).map((u) =>
+          u.includes('?') ? `${u}&${qStr}` : `${u}?${qStr}`
+        )
+      : candidates;
+    return fetchWithCandidateUrls(urls);
   }
 
   async verifySslInstallationStatus(payload: object) {

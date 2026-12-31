@@ -903,7 +903,7 @@ export function StateOverview() {
     { label: 'Total Sites', value: totalProjects, hint: `${activeCount} of ${indexed.length} schemes live` },
     { label: 'DLE Teams', value: config.dles, hint: 'Field Partners' },
     { label: 'Vendors', value: config.vendors, hint: 'Approved Network' },
-    { label: 'Resolution Rate', value: `${resolutionRate}%`, hint: totalPending > 0 ? `${totalPending} tickets pending` : 'All clear' },
+
   ];
 
   if (accessDenied) {

@@ -315,6 +315,9 @@ export function BiharSSLInstallationVerifyLight() {
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
+  const [verifiedPage, setVerifiedPage] = useState(1);
+  const [verifiedPerPage, setVerifiedPerPage] = useState(100);
+  const [verifiedTotal, setVerifiedTotal] = useState(0);
 
   // Image preview
   const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
@@ -336,34 +339,40 @@ export function BiharSSLInstallationVerifyLight() {
     paymentDone: 0,
   });
 
-  const loadInstallations = useCallback(() => {
-    setLoading(true);
-    setErrorMsg('');
-    biharAdminService
-      .getViewSslInstallation()
-      .then((res: any) => {
-        const d = res?.data || res || {};
+  const loadInstallations = useCallback(
+    (page = verifiedPage, perPage = verifiedPerPage) => {
+      setLoading(true);
+      setErrorMsg('');
+      biharAdminService
+        .getViewSslInstallation({ page, per_page: perPage })
+        .then((res: any) => {
+          const d = res?.data || res || {};
 
-        // 1. Extract raw items from all possible response shapes
-        const rawCompleted = Array.isArray(d.verification)
-          ? d.verification
-          : Array.isArray(d.completed)
-          ? d.completed
-          : Array.isArray(d.verification?.data)
-          ? d.verification.data
-          : Array.isArray(res?.verification)
-          ? res.verification
-          : [];
+          // 1. Extract raw items from all possible response shapes
+          const rawCompleted = Array.isArray(d.verification)
+            ? d.verification
+            : Array.isArray(d.completed)
+            ? d.completed
+            : Array.isArray(d.verification?.data)
+            ? d.verification.data
+            : Array.isArray(res?.verification)
+            ? res.verification
+            : [];
 
-        const rawVerified = Array.isArray(d.verified?.data)
-          ? d.verified.data
-          : Array.isArray(d.verified)
-          ? d.verified
-          : Array.isArray(res?.verified?.data)
-          ? res.verified.data
-          : Array.isArray(res?.verified)
-          ? res.verified
-          : [];
+          const verifiedPaginator =
+            d.verified && !Array.isArray(d.verified) && Array.isArray(d.verified?.data)
+              ? d.verified
+              : res?.verified && !Array.isArray(res.verified) && Array.isArray(res.verified?.data)
+              ? res.verified
+              : null;
+
+          const rawVerified = verifiedPaginator
+            ? verifiedPaginator.data
+            : Array.isArray(d.verified)
+            ? d.verified
+            : Array.isArray(res?.verified)
+            ? res.verified
+            : [];
 
         const allList: any[] = Array.isArray(d.installations)
           ? d.installations
@@ -482,6 +491,11 @@ export function BiharSSLInstallationVerifyLight() {
 
         setCompletedList(cList);
         setVerifiedList(vList);
+        setVerifiedTotal(
+          verifiedPaginator && Number(verifiedPaginator.total) >= 0
+            ? Number(verifiedPaginator.total)
+            : vList.length
+        );
 
         // 2. Direct mapping from backend response root properties
         const summary = d.summary || res?.summary || {};
@@ -561,11 +575,13 @@ export function BiharSSLInstallationVerifyLight() {
       .finally(() => {
         setLoading(false);
       });
-  }, []);
+    },
+    [verifiedPage, verifiedPerPage]
+  );
 
   useEffect(() => {
-    loadInstallations();
-  }, [loadInstallations]);
+    loadInstallations(verifiedPage, verifiedPerPage);
+  }, [loadInstallations, verifiedPage, verifiedPerPage]);
 
   useEffect(() => {
     if (!successMsg) return;
@@ -600,9 +616,10 @@ export function BiharSSLInstallationVerifyLight() {
   }, [activeList, search]);
 
   const paged = useMemo(() => {
+    if (activeTab === 'verified') return filtered;
     const start = (currentPage - 1) * pageSize;
     return filtered.slice(start, start + pageSize);
-  }, [filtered, currentPage, pageSize]);
+  }, [activeTab, filtered, currentPage, pageSize]);
 
   const hasFilters = !!search;
   const clearFilters = () => {
@@ -683,7 +700,8 @@ export function BiharSSLInstallationVerifyLight() {
 
   const isCompletedTab = activeTab === 'completed';
   const colCount = isCompletedTab ? 26 : 23;
-  const tabCount = (k: TabType) => (k === 'completed' ? completedList.length : verifiedList.length);
+  const tabCount = (k: TabType) =>
+    k === 'completed' ? completedList.length : verifiedTotal || verifiedList.length;
   const num = (v: unknown) => Number(v ?? 0).toLocaleString('en-IN');
 
   const kpiCards: { label: string; value: number; tone: KpiTone; icon: IconKey; sub?: string }[] = [
@@ -773,7 +791,11 @@ export function BiharSSLInstallationVerifyLight() {
             <div className="ax-card__titles">
               <h2 className="ax-card__title">{isCompletedTab ? 'Lights Completed' : 'Approved / Rejected Lights'}</h2>
               <p className="ax-card__subtitle">
-                <span className="ax-num">{filtered.length}</span> of <span className="ax-num">{activeList.length}</span> SSL lights
+                <span className="ax-num">{num(filtered.length)}</span> of{' '}
+                <span className="ax-num">
+                  {num(isCompletedTab ? activeList.length : verifiedTotal || activeList.length)}
+                </span>{' '}
+                SSL lights
               </p>
             </div>
 
@@ -859,7 +881,9 @@ export function BiharSSLInstallationVerifyLight() {
                 )}
                 {!loading &&
                   paged.map((r, idx) => {
-                    const srNo = (currentPage - 1) * pageSize + idx + 1;
+                    const activePg = isCompletedTab ? currentPage : verifiedPage;
+                    const activeSz = isCompletedTab ? pageSize : verifiedPerPage;
+                    const srNo = (activePg - 1) * activeSz + idx + 1;
                     return (
                       <tr key={r.id ?? idx} className="ax-table__row">
                         <td className="ax-table__td ax-num">{srNo}</td>
@@ -936,13 +960,27 @@ export function BiharSSLInstallationVerifyLight() {
           <div className="ax-card__footer">
             <div className="ula-pagination-left">
               <Pagination
-                currentPage={currentPage}
-                pageSize={pageSize}
-                totalItems={filtered.length}
-                onPageChange={setCurrentPage}
+                currentPage={isCompletedTab ? currentPage : verifiedPage}
+                pageSize={isCompletedTab ? pageSize : verifiedPerPage}
+                totalItems={
+                  isCompletedTab
+                    ? filtered.length
+                    : search.trim()
+                    ? filtered.length
+                    : verifiedTotal || filtered.length
+                }
+                onPageChange={(pg) => {
+                  if (isCompletedTab) setCurrentPage(pg);
+                  else setVerifiedPage(pg);
+                }}
                 onPageSizeChange={(sz) => {
-                  setPageSize(sz);
-                  setCurrentPage(1);
+                  if (isCompletedTab) {
+                    setPageSize(sz);
+                    setCurrentPage(1);
+                  } else {
+                    setVerifiedPerPage(sz);
+                    setVerifiedPage(1);
+                  }
                 }}
                 pageSizeOptions={[10, 25, 50, 100]}
               />
