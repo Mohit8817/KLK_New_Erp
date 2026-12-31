@@ -56,11 +56,11 @@ export const DLE_ENDPOINTS = {
 
   // Bihar AMC
   BIHAR_AMC_LIGHT_LIST: `${DLE_BASE_URL}/api/bihar/amc/light/list`,
-  // GET /api/light-amc/get?region=bihar  (region zaroori hai)
-  BIHAR_AMC_LIGHT_GET: `${DLE_BASE_URL}/api/light-amc/get`,
+  // GET /api/bihar/amc/light/get
+  BIHAR_AMC_LIGHT_GET: `${DLE_BASE_URL}/api/bihar/amc/light/get`,
 
   // AMC approval (Bihar / UP) — SSL AMC documents
-  BIHAR_AMC_APPROVAL_STATUS: `${DLE_BASE_URL}/api/bihar/ssl-amc/approval/status`,
+  BIHAR_AMC_APPROVAL_STATUS: `${DLE_BASE_URL}/api/bihar/amc/approval/status`,
   UP_AMC_APPROVAL_STATUS: `${DLE_BASE_URL}/api/up/ssl-amc/approval/status`,
 
   // AMC LIGHT approval (Bihar / UP) — survey light records

@@ -11,11 +11,10 @@ import {
   peekDleCache,
   type CachedRequestOptions,
 } from './dleCache';
-import { BIHAR_API } from '../../V-Portal/V_Portal_APIS/Bihar_API';
 
 const ROOT = (import.meta.env.VITE_KLKERP_API_BASE_URL ?? 'https://klkerp.com').replace(/\/+$/, '');
 export const UP_SSL_AMC_BASE = `${ROOT}/api/user/dle/up/ssl/amc`;
-export const BIHAR_SSL_AMC_BASE = BIHAR_API.AMC.SSL.BASE;
+export const BIHAR_SSL_AMC_BASE = `${ROOT}/api/user/dle/bihar/ssl/amc`;
 
 export interface Option { value: string; label: string }
 
@@ -140,7 +139,7 @@ export const biharSslAmc = {
   getVolumes: (signal?: AbortSignal) =>
     cachedDleRequest(
       DLE_CACHE_KEYS.BIHAR_SSL_VOLUMES,
-      () => request(BIHAR_API.AMC.SSL.VOLUMES, { method: 'GET' }),
+      () => request(`${BIHAR_SSL_AMC_BASE}/volume`, { method: 'GET' }),
       { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
     ),
   getDistricts: (volume: string, signal?: AbortSignal) =>
@@ -162,14 +161,14 @@ export const biharSslAmc = {
       { staleTimeMs: GEO_STALE_MS, ttlMs: GEO_TTL_MS, signal }
     ),
   storeAssignLight: async (payload: Record<string, any>) => {
-    const res = await request(BIHAR_API.AMC.SSL.STORE_ASSIGN_LIGHT, { method: 'POST', body: JSON.stringify(payload) });
+    const res = await request(`${BIHAR_SSL_AMC_BASE}/store-assign-light`, { method: 'POST', body: JSON.stringify(payload) });
     invalidateDleCache(DLE_CACHE_KEYS.BIHAR_SSL_VIEW_ASSIGN);
     return res;
   },
   viewAssignLight: (signal?: AbortSignal, options?: CachedRequestOptions) =>
     cachedDleRequest(
       DLE_CACHE_KEYS.BIHAR_SSL_VIEW_ASSIGN,
-      () => request(BIHAR_API.AMC.SSL.VIEW_ASSIGN_LIGHT, { method: 'GET', cache: 'no-store' }),
+      () => request(`${BIHAR_SSL_AMC_BASE}/view-assign-light`, { method: 'GET', cache: 'no-store' }),
       { staleTimeMs: 60_000, ttlMs: 10 * 60_000, ...options, signal }
     ),
   peekViewAssignLight: () => peekDleCache<any>(DLE_CACHE_KEYS.BIHAR_SSL_VIEW_ASSIGN, 10 * 60_000),
