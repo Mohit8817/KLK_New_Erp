@@ -455,6 +455,7 @@ function ImageThumbnail({ path, label, onClick }: { path?: string | null; label:
 export function UPRescoSurveyVerify() {
   const [pendingSites, setPendingSites] = useState<UpRescoSurveySiteRow[]>([]);
   const [verifiedSites, setVerifiedSites] = useState<UpRescoSurveySiteRow[]>([]);
+  const [vendorMap, setVendorMap] = useState<Record<string, string>>({});
   const [summary, setSummary] = useState<UpRescoSurveySummary | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -498,9 +499,25 @@ export function UPRescoSurveyVerify() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const res = await upRescoSurveyAdminService.getViewInstallSurvey();
-      const rawPending = Array.isArray(res.pending) ? res.pending : [];
-      const rawVerify = Array.isArray(res.verify) ? res.verify : [];
+      const [res, masterRes] = await Promise.allSettled([
+        upRescoSurveyAdminService.getViewInstallSurvey(),
+        upRescoSurveyAdminService.getSurveyAssignMaster(),
+      ]);
+
+      if (masterRes.status === 'fulfilled' && Array.isArray(masterRes.value?.vendors)) {
+        const vMap: Record<string, string> = {};
+        masterRes.value.vendors.forEach((v: any) => {
+          if (v?.id != null && v?.name) vMap[String(v.id)] = v.name;
+        });
+        setVendorMap(vMap);
+      }
+
+      if (res.status !== 'fulfilled') {
+        throw res.reason;
+      }
+
+      const rawPending = Array.isArray(res.value.pending) ? res.value.pending : [];
+      const rawVerify = Array.isArray(res.value.verify) ? res.value.verify : [];
 
       // Combine into a map to deduplicate by id
       const map = new Map<number, UpRescoSurveySiteRow>();
@@ -522,7 +539,7 @@ export function UPRescoSurveyVerify() {
 
       setPendingSites(pSites);
       setVerifiedSites(vSites);
-      setSummary(res.resco || null);
+      setSummary(res.value.resco || null);
     } catch (err: any) {
       console.error('Failed to load install survey verification data:', err);
       setErrorMsg(err?.message || 'Failed to fetch installation verification data.');
@@ -702,22 +719,41 @@ export function UPRescoSurveyVerify() {
     return verifiedSites;
   }, [activeTab, pendingSites, verifiedSites, approvedSubFilter]);
 
+  const resolveVendorName = useCallback(
+    (r: any) => {
+      if (r.vendors?.name) return r.vendors.name;
+      if (r.vendor_name) return r.vendor_name;
+      const vid = r.survey_vendor ?? r.vendor_id ?? r.vendor;
+      if (vid !== undefined && vid !== null && String(vid).trim() !== '') {
+        return vendorMap[String(vid)] || `Vendor #${vid}`;
+      }
+      return 'Vendor';
+    },
+    [vendorMap]
+  );
+
   const filteredList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return currentList;
-    return currentList.filter((site) => {
+    return currentList.filter((site: any) => {
       const sName = site.site_name?.toLowerCase() || '';
-      const vName = (site.vendors?.name || site.vendor_name || '').toLowerCase();
+      const vName = resolveVendorName(site).toLowerCase();
       const dist = site.district?.toLowerCase() || '';
+      const div = site.division?.toLowerCase() || '';
+      const subDiv = site.sub_division?.toLowerCase() || '';
+      const dept = (site.department || site.dept_name || '').toLowerCase();
       const ca = site.ca_no?.toLowerCase() || '';
-      const addr = (site.site_address || site.survey_address || '').toLowerCase();
+      const addr = (site.site_address || site.address || site.survey_address || '').toLowerCase();
       const person = (site.agency_contact_person_name || site.agency_person_name || '').toLowerCase();
       const nodal = site.nodal_person?.toLowerCase() || '';
-      const idStr = String(site.id || site.unique_id || '');
+      const idStr = String(site.unique_id || site.uid || site.id || '');
       return (
         sName.includes(q) ||
         vName.includes(q) ||
         dist.includes(q) ||
+        div.includes(q) ||
+        subDiv.includes(q) ||
+        dept.includes(q) ||
         ca.includes(q) ||
         addr.includes(q) ||
         person.includes(q) ||
@@ -725,7 +761,7 @@ export function UPRescoSurveyVerify() {
         idStr.includes(q)
       );
     });
-  }, [currentList, searchQuery]);
+  }, [currentList, searchQuery, resolveVendorName]);
 
   const pagination = usePagination(filteredList, { initialPageSize: 100 });
 
@@ -733,26 +769,32 @@ export function UPRescoSurveyVerify() {
   const exportCols: ExportColumn<UpRescoSurveySiteRow>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: UpRescoSurveySiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Unique ID', accessor: (r: UpRescoSurveySiteRow) => r.unique_id || `` },
-      { header: 'Vendor Name', accessor: (r: UpRescoSurveySiteRow) => r.vendors?.name || r.vendor_name || 'Vendor' },
+      { header: 'Unique ID', accessor: (r: any) => r.unique_id || r.uid || String(r.id || '—') },
+      { header: 'Vendor Name', accessor: (r: any) => resolveVendorName(r) },
       { header: 'State', accessor: (r: UpRescoSurveySiteRow) => r.state?.toUpperCase() || 'UP' },
       { header: 'District', accessor: (r: UpRescoSurveySiteRow) => r.district || '—' },
+      { header: 'Division', accessor: (r: UpRescoSurveySiteRow) => r.division || '—' },
+      { header: 'Sub Division', accessor: (r: UpRescoSurveySiteRow) => r.sub_division || '—' },
+      { header: 'Department', accessor: (r: any) => r.department || r.dept_name || '—' },
       { header: 'Site Name', accessor: (r: UpRescoSurveySiteRow) => r.site_name || '—' },
       { header: 'Sanction Load (KW/KVA)', accessor: (r: UpRescoSurveySiteRow) => r.sanction_load || '—' },
       { header: 'Connected Load (KW)', accessor: (r: UpRescoSurveySiteRow) => r.connected_load || '—' },
       { header: 'BOS Status', accessor: (r: UpRescoSurveySiteRow) => (Number(r.bos_verify_status || r.bos_status) === 1 ? 'Verified' : 'Pending') },
       { header: 'BOS Remarks', accessor: (r: UpRescoSurveySiteRow) => r.bos_verify_remarks || r.bos_remarks || '—' },
-      { header: 'Site Address', accessor: (r: UpRescoSurveySiteRow) => r.site_address || '—' },
+      { header: 'Site Address', accessor: (r: any) => r.site_address || r.address || r.survey_address || '—' },
       { header: 'CA No.', accessor: (r: UpRescoSurveySiteRow) => r.ca_no || '—' },
+      { header: 'Nearest Landmark', accessor: (r: any) => r.near_landmark || r.nearest_landmark || r.landmark || '—' },
       { header: 'Survey Date', accessor: (r: UpRescoSurveySiteRow) => r.survey_date || '—' },
       { header: 'Load Type', accessor: (r: UpRescoSurveySiteRow) => r.load_type || '—' },
       { header: 'Connection Phase', accessor: (r: UpRescoSurveySiteRow) => r.connection_phase || '—' },
       { header: 'Meter Type', accessor: (r: UpRescoSurveySiteRow) => r.meter_type || '—' },
       { header: 'Roof Condition', accessor: (r: UpRescoSurveySiteRow) => r.roof_condition || '—' },
+      { header: 'Site Feasible', accessor: (r: any) => r.site_feasible || '—' },
+      { header: 'Survey Remarks', accessor: (r: any) => r.survey_remarks || '—' },
       { header: 'Total Roof Area (Sq.Feet)', accessor: (r: UpRescoSurveySiteRow) => r.total_roof_area || r.area_roof || '—' },
       { header: 'Verify Status', accessor: (r: UpRescoSurveySiteRow) => (Number(r.survey_verify_status ?? r.verify_status) === 1 ? 'Approved' : Number(r.survey_verify_status ?? r.verify_status) === 2 ? 'Rejected' : 'Pending') },
     ],
-    []
+    [resolveVendorName]
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -1123,13 +1165,9 @@ export function UPRescoSurveyVerify() {
                 <th className="ax-table__th">Vendor Name</th>
                 <th className="ax-table__th">State</th>
                 <th className="ax-table__th">District</th>
-                {activeTab === 'approved_rejected' && (
-                  <>
-                    <th className="ax-table__th">Division</th>
-                    <th className="ax-table__th">Sub Division</th>
-                    <th className="ax-table__th">Department</th>
-                  </>
-                )}
+                <th className="ax-table__th">Division</th>
+                <th className="ax-table__th">Sub Division</th>
+                <th className="ax-table__th">Department</th>
                 <th className="ax-table__th">Site Name</th>
                 <th className="ax-table__th">Sanction Load (KW/KVA)</th>
                 <th className="ax-table__th">Connected Load (KW)</th>
@@ -1175,6 +1213,8 @@ export function UPRescoSurveyVerify() {
                 <th className="ax-table__th">Meter</th>
                 <th className="ax-table__th">Other Image</th>
                 <th className="ax-table__th">PDF</th>
+                <th className="ax-table__th">Site Feasible</th>
+                <th className="ax-table__th">Survey Remarks</th>
                 <th className="ax-table__th">Verify Status</th>
                 {activeTab === 'approved_rejected' && (
                   <>
@@ -1191,7 +1231,7 @@ export function UPRescoSurveyVerify() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={activeTab === 'pending' ? 52 : 60} style={centerCell}>
+                  <td colSpan={activeTab === 'pending' ? 57 : 62} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading Resco survey records...</span>
@@ -1200,7 +1240,7 @@ export function UPRescoSurveyVerify() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={activeTab === 'pending' ? 52 : 60} style={centerCell}>
+                  <td colSpan={activeTab === 'pending' ? 57 : 62} style={centerCell}>
                     <TableEmptyState
                       title="No data available in table"
                       description={searchQuery ? 'Try adjusting your search criteria' : 'No survey records available in this section'}
@@ -1217,20 +1257,16 @@ export function UPRescoSurveyVerify() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
-                        {row.unique_id || ``}
+                        {row.unique_id || (row as any).uid || row.id}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendors?.name || row.vendor_name || 'Vendor'}
+                        {resolveVendorName(row)}
                       </td>
                       <td className="ax-table__td">{row.state?.toUpperCase() || 'UP'}</td>
                       <td className="ax-table__td">{row.district || '—'}</td>
-                      {activeTab === 'approved_rejected' && (
-                        <>
-                          <td className="ax-table__td">{row.division || '—'}</td>
-                          <td className="ax-table__td">{row.sub_division || '—'}</td>
-                          <td className="ax-table__td">{row.department || row.dept_name || '—'}</td>
-                        </>
-                      )}
+                      <td className="ax-table__td">{row.division || '—'}</td>
+                      <td className="ax-table__td">{row.sub_division || '—'}</td>
+                      <td className="ax-table__td">{row.department || row.dept_name || '—'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: '#1e293b' }}>
                         {row.site_name || '—'}
                       </td>
@@ -1254,13 +1290,13 @@ export function UPRescoSurveyVerify() {
                         {row.bos_verify_remarks || row.bos_remarks || '—'}
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row.site_address || '—'}
+                        {row.site_address || (row as any).address || row.survey_address || '—'}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>{row.ca_no || '—'}</td>
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {row.survey_address || '—'}
                       </td>
-                      <td className="ax-table__td">{row.nearest_landmark || row.landmark || '—'}</td>
+                      <td className="ax-table__td">{(row as any).near_landmark || row.nearest_landmark || row.landmark || '—'}</td>
                       <td className="ax-table__td">{row.agency_contact_person_name || row.agency_person_name || '—'}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>
                         {row.agency_contact_number || row.agency_person_contact || '—'}
@@ -1325,6 +1361,12 @@ export function UPRescoSurveyVerify() {
                         <ImageThumbnail path={row.pdf || row.pdf_file} label="Survey PDF" onClick={setLightboxUrl} />
                       </td>
 
+                      {/* Site Feasible & Survey Remarks */}
+                      <td className="ax-table__td">{(row as any).site_feasible || '—'}</td>
+                      <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={(row as any).survey_remarks || ''}>
+                        {(row as any).survey_remarks || '—'}
+                      </td>
+
                       {/* Verify Status Badge */}
                       <td className="ax-table__td">
                         {vStatus === 1 ? (
@@ -1347,7 +1389,7 @@ export function UPRescoSurveyVerify() {
                           <td className="ax-table__td">
                             <ImageThumbnail path={row.material_document} label="Material Document" onClick={setLightboxUrl} />
                           </td>
-                          <td className="ax-table__td">{row.material_date || '—'}</td>
+                          <td className="ax-table__td">{(row as any).material_dispatch_date || row.material_date || '—'}</td>
                           <td className="ax-table__td">{row.material_dispatch_by || '—'}</td>
                           <td className="ax-table__td">
                             {Number(row.material_status) === 1 ? (
@@ -1750,18 +1792,26 @@ export function UPRescoSurveyVerify() {
                 <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', rowGap: 6, fontSize: 12 }}>
                   <span style={{ color: '#64748b' }}>Site Name:</span>
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.site_name || '—'}</span>
-                  <span style={{ color: '#64748b' }}>Unique ID:</span>
-                  <span style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.unique_id || ``}</span>
+                  <span style={{ color: '#64748b' }}>Unique ID / UID:</span>
+                  <span style={{ fontFamily: 'monospace' }}>{selectedSiteForDetails.unique_id || (selectedSiteForDetails as any).uid || selectedSiteForDetails.id}</span>
+                  <span style={{ color: '#64748b' }}>Vendor:</span>
+                  <span style={{ fontWeight: 600 }}>{resolveVendorName(selectedSiteForDetails)}</span>
                   <span style={{ color: '#64748b' }}>State / District:</span>
                   <span>{selectedSiteForDetails.state?.toUpperCase() || 'UP'} / {selectedSiteForDetails.district || '—'}</span>
+                  <span style={{ color: '#64748b' }}>Phase / Volume:</span>
+                  <span>{selectedSiteForDetails.phase || '—'} / {(selectedSiteForDetails as any).volume ?? '—'}</span>
                   <span style={{ color: '#64748b' }}>Division / Sub-Div:</span>
                   <span>{selectedSiteForDetails.division || '—'} / {selectedSiteForDetails.sub_division || '—'}</span>
                   <span style={{ color: '#64748b' }}>Department:</span>
                   <span>{selectedSiteForDetails.department || selectedSiteForDetails.dept_name || '—'}</span>
-                  <span style={{ color: '#64748b' }}>Site Address:</span>
-                  <span>{selectedSiteForDetails.site_address || '—'}</span>
+                  <span style={{ color: '#64748b' }}>Site / Survey Address:</span>
+                  <span>{selectedSiteForDetails.site_address || (selectedSiteForDetails as any).address || selectedSiteForDetails.survey_address || '—'}</span>
                   <span style={{ color: '#64748b' }}>Nearest Landmark:</span>
-                  <span>{selectedSiteForDetails.nearest_landmark || selectedSiteForDetails.landmark || '—'}</span>
+                  <span>{(selectedSiteForDetails as any).near_landmark || selectedSiteForDetails.nearest_landmark || selectedSiteForDetails.landmark || '—'}</span>
+                  <span style={{ color: '#64748b' }}>Site Feasible:</span>
+                  <span style={{ fontWeight: 600, color: '#16a34a' }}>{(selectedSiteForDetails as any).site_feasible || '—'}</span>
+                  <span style={{ color: '#64748b' }}>Survey Remarks:</span>
+                  <span>{(selectedSiteForDetails as any).survey_remarks || '—'}</span>
                 </div>
               </div>
 

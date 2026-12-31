@@ -41,13 +41,12 @@ const VerifyBadge = ({ value, raw }: { value: number; raw?: any }) => {
   return <Badge tone="warning">Pending</Badge>;
 };
 
-const DocBadge = ({ status, docUrl }: { status?: number; docUrl?: string | null }) => {
+const DocBadge = ({ status }: { status?: number; docUrl?: string | null }) => {
   const s = Number(status ?? 0);
-  const hasDoc = Boolean(docUrl && docUrl !== '—' && docUrl.trim() !== '');
   if (s === 2) return <Badge tone="success">Approved</Badge>;
   if (s === 3) return <Badge tone="danger">Rejected</Badge>;
-  if (s === 1 || hasDoc) return <Badge tone="warning">Submitted (Pending)</Badge>;
-  return <Badge tone="neutral">Not Submitted</Badge>;
+  if (s === 1) return <Badge tone="info">Submitted</Badge>;
+  return <Badge tone="warning">Pending</Badge>;
 };
 
 const ClaimBadge = ({ status }: { status?: number }) => {
@@ -319,12 +318,15 @@ function InstallationThumbnail({
 
 /* ── Action Dropdown (menu is rendered in <body> via createPortal so table never clips it) ── */
 const MENU_W = 180;
-const MENU_H = 75;
 
 function RowActionDropdown({
+  canEdit,
+  canSubmitDoc,
   onEdit,
   onSubmitDoc,
 }: {
+  canEdit: boolean;
+  canSubmitDoc: boolean;
   onEdit: () => void;
   onSubmitDoc: () => void;
 }) {
@@ -332,6 +334,7 @@ function RowActionDropdown({
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuH = ((canEdit ? 1 : 0) + (canSubmitDoc ? 1 : 0)) * 36 + 10;
 
   const toggle = () => {
     if (open) {
@@ -342,7 +345,7 @@ function RowActionDropdown({
     if (!b) return;
     const r = b.getBoundingClientRect();
     const spaceBelow = window.innerHeight - r.bottom;
-    const top = spaceBelow < MENU_H + 8 && r.top > MENU_H + 8 ? r.top - MENU_H - 4 : r.bottom + 4;
+    const top = spaceBelow < menuH + 8 && r.top > menuH + 8 ? r.top - menuH - 4 : r.bottom + 4;
     const left = Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8));
     setPos({ top, left });
     setOpen(true);
@@ -399,28 +402,32 @@ function RowActionDropdown({
       {open && pos &&
         createPortal(
           <div ref={menuRef} className="ula-menu" role="menu" style={{ top: pos.top, left: pos.left, width: MENU_W }}>
-            <button
-              type="button"
-              className="ula-menu__item"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onEdit();
-              }}
-            >
-              Edit Details
-            </button>
-            <button
-              type="button"
-              className="ula-menu__item"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onSubmitDoc();
-              }}
-            >
-              Submit Document
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                className="ula-menu__item"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onEdit();
+                }}
+              >
+                Edit Details
+              </button>
+            )}
+            {canSubmitDoc && (
+              <button
+                type="button"
+                className="ula-menu__item"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onSubmitDoc();
+                }}
+              >
+                Submit Document
+              </button>
+            )}
           </div>,
           document.body
         )}
@@ -1695,8 +1702,10 @@ export function KarnatakaViewInstallation() {
                   const rawVerifyStr = String(row.inst_verify_status ?? row.verify_status ?? '').toLowerCase().trim();
                   const isVerifyApproved = vStatus === 1 || rawVerifyStr === '1' || rawVerifyStr === 'approved';
                   const isVerifyRejected = vStatus === 2 || rawVerifyStr === '2' || rawVerifyStr === 'rejected' || rawVerifyStr === 'reject';
-                  const isActionLocked = isVerifyApproved || isVerifyRejected;
-                  const dStatus = Number(row.inst_doc_status ?? row.document_status ?? 0);
+                  const dStatus = Number(row.inst_doc_status ?? row.doc_status ?? row.document_status ?? 0);
+                  const canEditRow = !isVerifyApproved && !isVerifyRejected;
+                  const canSubmitDoc = isVerifyApproved && (dStatus === 0 || dStatus === 3);
+                  const isActionLocked = isVerifyRejected || (isVerifyApproved && !canSubmitDoc);
                   const cStatus = Number(row.inst_claim_status ?? row.claim_status ?? 0);
 
                   const pStatus = Number(row.inst_pay_status ?? row.pay_status ?? 0);
@@ -1924,7 +1933,10 @@ export function KarnatakaViewInstallation() {
                         )}
                       </td>
 
-                      {/* Action: Locked if Verify Status is Approved or Rejected, otherwise RowActionDropdown */}
+                      {/* Action:
+                          - Verify Pending (0): Edit Details only
+                          - Verify Approved (1) & Doc Pending/Rejected (0 or 3): Submit Document only
+                          - Verify Approved (1) & Doc Submitted/Approved (1 or 2), or Verify Rejected (2): Locked */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         {isActionLocked ? (
                           <span
@@ -1943,7 +1955,11 @@ export function KarnatakaViewInstallation() {
                               cursor: 'not-allowed',
                               userSelect: 'none',
                             }}
-                            title={`Installation has been ${isVerifyApproved ? 'Approved' : 'Rejected'}. Actions are locked.`}
+                            title={
+                              isVerifyRejected
+                                ? 'Installation has been Rejected. Actions are locked.'
+                                : 'Installation verified & document submitted. Actions are locked.'
+                            }
                           >
                             <svg
                               viewBox="0 0 24 24"
@@ -1962,6 +1978,8 @@ export function KarnatakaViewInstallation() {
                           </span>
                         ) : (
                           <RowActionDropdown
+                            canEdit={canEditRow}
+                            canSubmitDoc={canSubmitDoc}
                             onEdit={() => navigate(`/v/karnataka/installation/swp/site?edit_id=${row.id}`)}
                             onSubmitDoc={() => {
                               setDocModalSite(row);

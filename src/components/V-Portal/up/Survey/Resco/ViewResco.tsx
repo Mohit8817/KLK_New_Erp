@@ -860,6 +860,286 @@ function DetailModal({
   );
 }
 
+/* ───────── Small Box Thumbnail + Preview Modal ───────── */
+function MediaThumbnailBox({
+  path,
+  label,
+  onPreview,
+}: {
+  path?: string | null;
+  label: string;
+  onPreview: (url: string, title: string) => void;
+}) {
+  const [broken, setBroken] = useState(false);
+  const url = useMemo(() => getUpSurveyMediaUrl(path), [path]);
+
+  useEffect(() => {
+    setBroken(false);
+  }, [path]);
+
+  if (!path || !url) {
+    return <span style={{ color: 'var(--ax-text-muted)' }}>{DASH}</span>;
+  }
+
+  const isPdf = /\.pdf($|\?)/i.test(path);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onPreview(url, label)}
+      title={`Click to view ${label}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 42,
+        height: 42,
+        padding: 2,
+        border: '1px solid #cbd5e1',
+        background: isPdf ? '#fef2f2' : '#f8fafc',
+        cursor: isPdf ? 'pointer' : 'zoom-in',
+        overflow: 'hidden',
+        flexShrink: 0,
+      }}
+    >
+      {isPdf ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth={2} style={{ width: 16, height: 16 }}>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span style={{ fontSize: 8.5, fontWeight: 700, color: '#ef4444', marginTop: 2 }}>PDF</span>
+        </div>
+      ) : broken ? (
+        <span style={{ fontSize: 9.5, fontWeight: 700, color: '#2563eb' }}>IMG</span>
+      ) : (
+        <img
+          src={url}
+          alt={label}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          onError={() => setBroken(true)}
+        />
+      )}
+    </button>
+  );
+}
+
+function MediaPreviewModal({
+  url,
+  title,
+  onClose,
+}: {
+  url: string;
+  title: string;
+  onClose: () => void;
+}) {
+  const isPdf = /\.pdf($|\?)/i.test(url);
+  return (
+    <Modal open onClose={onClose} labelledBy="resco-media-preview-title" dialogClass="ax-modal__dialog--lg">
+      <div className="ax-modal__header">
+        <h2 className="ax-modal__title" id="resco-media-preview-title">{title || 'Media Preview'}</h2>
+        <button type="button" className="ax-modal__close" onClick={onClose} aria-label="Close dialog">✕</button>
+      </div>
+      <div className="ax-modal__body" style={{ padding: 0 }}>
+        <div className="ula-m-stage" style={{ justifyContent: 'center', alignItems: 'center' }}>
+          {isPdf ? (
+            <iframe src={url} title={title} style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} />
+          ) : (
+            <img
+              src={url}
+              alt={title}
+              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block', margin: 'auto' }}
+            />
+          )}
+        </div>
+      </div>
+      <div className="ax-modal__footer" style={{ justifyContent: 'space-between' }}>
+        <a href={url} target="_blank" rel="noreferrer" className="ax-btn ax-btn--ghost">Open in new tab ↗</a>
+        <button type="button" className="ax-btn ax-btn--primary" onClick={onClose}>Close</button>
+      </div>
+    </Modal>
+  );
+}
+
+/* ───────── Portal Action Dropdown ───────── */
+function RowActionDropdown({
+  isBosDone,
+  onView,
+  onEdit,
+  onBosFile,
+  onBosProducts,
+  onDownloadPdf,
+}: {
+  isBosDone: boolean;
+  onView: () => void;
+  onEdit: () => void;
+  onBosFile: () => void;
+  onBosProducts: () => void;
+  onDownloadPdf: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number; openUp: boolean }>({ top: 0, left: 0, openUp: false });
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const toggle = () => {
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const openUp = spaceBelow < 210;
+      setPos({
+        top: openUp ? rect.top - 4 : rect.bottom + 4,
+        left: Math.max(8, Math.min(rect.right - 168, window.innerWidth - 176)),
+        openUp,
+      });
+    }
+    setOpen((prev) => !prev);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target as Node) &&
+        btnRef.current &&
+        !btnRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onScroll = () => setOpen(false);
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [open]);
+
+  const itemStyle: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    width: '100%',
+    padding: '8px 12px',
+    border: 'none',
+    background: 'transparent',
+    textAlign: 'left',
+    fontSize: 12.5,
+    fontWeight: 600,
+    cursor: 'pointer',
+    borderRadius: 6,
+  };
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={toggle}
+        className="ax-btn ax-btn--secondary ax-btn--xs"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 30, padding: '0 10px', fontSize: 12, fontWeight: 600 }}
+      >
+        <span>Actions</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{
+              position: 'fixed',
+              top: pos.top,
+              left: pos.left,
+              transform: pos.openUp ? 'translateY(-100%)' : 'none',
+              zIndex: 10050,
+              minWidth: 168,
+              background: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 10,
+              boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+              padding: 5,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+            }}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              style={{ ...itemStyle, color: '#0f172a' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#f1f5f9'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              onClick={() => { setOpen(false); onView(); }}
+            >
+              <span>👁</span>
+              <span>View</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              style={{ ...itemStyle, color: '#d97706' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#fffbeb'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              onClick={() => { setOpen(false); onEdit(); }}
+            >
+              <span>✏️</span>
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              style={{ ...itemStyle, color: '#2563eb' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#eff6ff'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              onClick={() => { setOpen(false); onBosFile(); }}
+            >
+              <span>📄</span>
+              <span>BOS File</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              style={{ ...itemStyle, color: '#16a34a' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#f0fdf4'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              onClick={() => { setOpen(false); onBosProducts(); }}
+            >
+              <span>📦</span>
+              <span>BOS Products</span>
+            </button>
+            {isBosDone && (
+              <button
+                type="button"
+                role="menuitem"
+                style={{ ...itemStyle, color: '#dc2626', borderTop: '1px solid #f1f5f9', marginTop: 2, paddingTop: 9 }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#fef2f2'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                onClick={() => { setOpen(false); onDownloadPdf(); }}
+              >
+                <span>⬇</span>
+                <span>BOS PDF</span>
+              </button>
+            )}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
+
 /* ───────── Helper: is survey considered complete ───────── */
 function isSurveyComplete(r: UpRescoSurveyRecord): boolean {
   return Boolean(r.latitude && r.longitude && r.site_name);
@@ -888,6 +1168,7 @@ export function UP_Survey_Resco_ViewResco() {
   const [bosFileItem, setBosFileItem] = useState<UpRescoSurveyRecord | null>(null);
   const [bosProdItem, setBosProdItem] = useState<UpRescoSurveyRecord | null>(null);
   const [detailItem, setDetailItem] = useState<UpRescoSurveyRecord | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<{ url: string; title: string } | null>(null);
 
   // Feedback
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
@@ -1264,7 +1545,7 @@ export function UP_Survey_Resco_ViewResco() {
                   <th className="ax-table__th" scope="col" style={{ width: 100 }}>BOS Status</th>
                   <th className="ax-table__th" scope="col" style={{ textAlign: 'center' }}>BOS File</th>
                   <th className="ax-table__th" scope="col" style={{ minWidth: 140 }}>BOS Remarks</th>
-                  <th className="ax-table__th" scope="col" style={{ width: 260, textAlign: 'center', position: 'sticky', right: 0, background: 'var(--ax-surface-subtle, #f8fafc)', zIndex: 2 }}>Action</th>
+                  <th className="ax-table__th" scope="col" style={{ width: 110, textAlign: 'center' }}>Action</th>
                 </tr>
               </thead>
               <tbody aria-busy={loading}>
@@ -1343,24 +1624,24 @@ export function UP_Survey_Resco_ViewResco() {
                         <td className="ax-table__td">{row.site_access || DASH}</td>
                         <td className="ax-table__td">{row.site_distance || DASH}</td>
 
-                        {/* Image links */}
+                        {/* Small box image & PDF thumbnails */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {bImage ? (<a href={getUpSurveyMediaUrl(bImage)} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', fontSize: 12 }}>View</a>) : DASH}
+                          <MediaThumbnailBox path={bImage} label={`${row.site_name || 'Site'} - Building Image`} onPreview={(url, title) => setMediaPreview({ url, title })} />
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {rImage ? (<a href={getUpSurveyMediaUrl(rImage)} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', fontSize: 12 }}>View</a>) : DASH}
+                          <MediaThumbnailBox path={rImage} label={`${row.site_name || 'Site'} - Roof Image`} onPreview={(url, title) => setMediaPreview({ url, title })} />
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {cImage ? (<a href={getUpSurveyMediaUrl(cImage)} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', fontSize: 12 }}>View</a>) : DASH}
+                          <MediaThumbnailBox path={cImage} label={`${row.site_name || 'Site'} - Control Room Image`} onPreview={(url, title) => setMediaPreview({ url, title })} />
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {mImage ? (<a href={getUpSurveyMediaUrl(mImage)} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', fontSize: 12 }}>View</a>) : DASH}
+                          <MediaThumbnailBox path={mImage} label={`${row.site_name || 'Site'} - Meter Image`} onPreview={(url, title) => setMediaPreview({ url, title })} />
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {oImage ? (<a href={getUpSurveyMediaUrl(oImage)} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', fontSize: 12 }}>View</a>) : DASH}
+                          <MediaThumbnailBox path={oImage} label={`${row.site_name || 'Site'} - Other Image`} onPreview={(url, title) => setMediaPreview({ url, title })} />
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {pdfDoc ? (<a href={getUpSurveyMediaUrl(pdfDoc)} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', fontSize: 12 }}>PDF</a>) : DASH}
+                          <MediaThumbnailBox path={pdfDoc} label={`${row.site_name || 'Site'} - Survey PDF`} onPreview={(url, title) => setMediaPreview({ url, title })} />
                         </td>
 
                         {/* BOS info */}
@@ -1372,39 +1653,20 @@ export function UP_Survey_Resco_ViewResco() {
                           )}
                         </td>
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {bosDoc ? (<a href={getUpSurveyMediaUrl(bosDoc)} target="_blank" rel="noreferrer" style={{ color: 'var(--ax-accent)', fontSize: 12 }}>BOS File</a>) : DASH}
+                          <MediaThumbnailBox path={bosDoc} label={`${row.site_name || 'Site'} - BOS File`} onPreview={(url, title) => setMediaPreview({ url, title })} />
                         </td>
                         <td className="ax-table__td" style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.bos_remarks || DASH}</td>
 
-                        {/* Sticky Action Column */}
-                        <td
-                          className="ax-table__td"
-                          style={{
-                            textAlign: 'center',
-                            position: 'sticky',
-                            right: 0,
-                            background: 'var(--ax-surface-solid, #ffffff)',
-                            zIndex: 2,
-                            boxShadow: '-2px 0 6px rgba(0,0,0,0.05)',
-                          }}
-                        >
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            <button type="button" onClick={() => setDetailItem(row)} className="ax-btn ax-btn--subtle ax-btn--xs" style={{ fontSize: 11 }} title="View Details">View</button>
-                            <button type="button" onClick={() => navigate(`/v/up/resco-survey?edit_id=${row.id}`)} className="ax-btn ax-btn--subtle ax-btn--xs" style={{ fontSize: 11, color: '#d97706' }} title="Edit Survey">Edit</button>
-                            <button type="button" onClick={() => setBosFileItem(row)} className="ax-btn ax-btn--subtle ax-btn--xs" style={{ fontSize: 11, color: 'var(--ax-accent)' }} title="Submit BOS File">BOS File</button>
-                            <button type="button" onClick={() => setBosProdItem(row)} className="ax-btn ax-btn--subtle ax-btn--xs" style={{ fontSize: 11, color: '#16a34a' }} title="Fill BOS Products">BOS Products</button>
-                            {isBosDone && (
-                              <button
-                                type="button"
-                                onClick={() => upSurveyService.downloadRescoBosPdf(row.id, row.site_name || 'Site')}
-                                className="ax-btn ax-btn--primary ax-btn--xs"
-                                style={{ fontSize: 11, background: '#dc2626', borderColor: '#dc2626' }}
-                                title="Download BOS PDF"
-                              >
-                                PDF
-                              </button>
-                            )}
-                          </div>
+                        {/* Action Dropdown */}
+                        <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                          <RowActionDropdown
+                            isBosDone={isBosDone}
+                            onView={() => setDetailItem(row)}
+                            onEdit={() => navigate(`/v/up/resco-survey?edit_id=${row.id}`)}
+                            onBosFile={() => setBosFileItem(row)}
+                            onBosProducts={() => setBosProdItem(row)}
+                            onDownloadPdf={() => upSurveyService.downloadRescoBosPdf(row.id, row.site_name || 'Site')}
+                          />
                         </td>
                       </tr>
                     );
@@ -1430,6 +1692,13 @@ export function UP_Survey_Resco_ViewResco() {
       </div>
 
       {/* ── Modals ── */}
+      {mediaPreview && (
+        <MediaPreviewModal
+          url={mediaPreview.url}
+          title={mediaPreview.title}
+          onClose={() => setMediaPreview(null)}
+        />
+      )}
       <DetailModal open={Boolean(detailItem)} item={detailItem} onClose={() => setDetailItem(null)} />
       <SubmitBosFileModal open={Boolean(bosFileItem)} item={bosFileItem} onClose={() => setBosFileItem(null)} onSuccess={(msg) => { setFeedbackMsg({ type: 'success', text: msg }); loadData(); }} />
       <ManageBosProductsModal open={Boolean(bosProdItem)} item={bosProdItem} onClose={() => setBosProdItem(null)} onSuccess={(msg) => { setFeedbackMsg({ type: 'success', text: msg }); loadData(); }} />

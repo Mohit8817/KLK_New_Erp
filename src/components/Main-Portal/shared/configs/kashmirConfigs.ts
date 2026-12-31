@@ -2460,6 +2460,7 @@ export const KASHMIR_MAIN_MODULES: Record<string, MainPortalModuleConfig> = {
     kpis: DEFAULT_MAIN_KPIS,
     table: {
       filters: [{ key: 'district', label: 'District', fieldKeys: ['district'] }],
+      allowView: false,
       allowEdit: true,
       allowDelete: false,
       columns: [

@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { JammuActionDropdown } from '../../JammuActionDropdown';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import {
@@ -1233,56 +1234,22 @@ export function SSLInstallationDetails() {
 
                         {/* Action: View and Edit */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
-                            <button
-                              type="button"
-                              className="ax-btn ax-btn--ghost ax-btn--xs"
-                              onClick={() => setDetailModalItem(row)}
-                              title="View full site details"
-                              style={{ padding: '3px 8px', fontSize: 11, color: '#2563eb' }}
-                            >
-                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ marginRight: 3 }}>
-                                <circle cx="12" cy="12" r="2" />
-                                <path d="M22 12c-2.667 4.667 -6 7 -10 7s-7.333 -2.333 -10 -7c2.667 -4.667 6 -7 10 -7s7.333 2.333 10 7" />
-                              </svg>
-                              View
-                            </button>
-
-                            {isVerifyApproved ? (
-                              <span
-                                className="ax-badge ax-badge--soft"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '3px 8px',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  color: 'var(--ax-text-muted, #64748b)',
-                                  background: 'var(--ax-surface-subtle, #f1f5f9)',
-                                  border: '1px solid var(--ax-border, #cbd5e1)',
-                                  borderRadius: 6,
-                                }}
-                                title="Verified & Approved. Locked against modification."
-                              >
-                                🔒 Locked
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                className="ax-btn ax-btn--secondary ax-btn--xs"
-                                onClick={() => handleOpenEdit(row.id)}
-                                title="Edit installation details"
-                                style={{ padding: '3px 8px', fontSize: 11 }}
-                              >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ marginRight: 3 }}>
-                                  <path d="M12 20h9" />
-                                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                                </svg>
-                                Edit
-                              </button>
-                            )}
-                          </div>
+                          <JammuActionDropdown
+                            items={[
+                              {
+                                label: 'View',
+                                onClick: () => setDetailModalItem(row),
+                              },
+                              ...(!isVerifyApproved
+                                ? [
+                                    {
+                                      label: 'Edit',
+                                      onClick: () => handleOpenEdit(row.id),
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
                         </td>
                       </tr>
                     );

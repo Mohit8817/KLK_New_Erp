@@ -28,7 +28,7 @@ const DEFAULT_UNITS: SelectOption[] = [
 export default function MaterialDispatch() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const siteId = searchParams.get('id') || '';
+  const siteId = searchParams.get('id') || searchParams.get('site_id') || searchParams.get('srt_id') || '';
   const dispatchId = searchParams.get('dispatchId') || '';
   const isEditing = Boolean(dispatchId);
 
@@ -70,7 +70,7 @@ export default function MaterialDispatch() {
         : dispatchApi.formInit;
 
     Promise.all([
-      initUrl ? mainPortalService.fetchFormInit(initUrl, 'GET') : Promise.resolve(null),
+      initUrl ? mainPortalService.fetchFormInit(initUrl, 'GET').catch(() => null) : Promise.resolve(null),
       siteId && KASHMIR_MAIN_APIS.SRT_70MW.editFetch
         ? mainPortalService.fetchRecord(KASHMIR_MAIN_APIS.SRT_70MW.editFetch(siteId)).catch(() => null)
         : Promise.resolve(null),
@@ -78,15 +78,46 @@ export default function MaterialDispatch() {
       .then(([initRes, siteRec]) => {
         if (!active) return;
         const initData = (initRes?.data || {}) as Record<string, any>;
-        const rec = initData.srt70mw || siteRec || initData.record || initData.site || initData;
+        const siteObj =
+          (siteRec as any)?.srt70mw ||
+          (siteRec as any)?.record ||
+          (siteRec as any)?.site ||
+          (siteRec && typeof siteRec === 'object' ? siteRec : {});
+        const initRec =
+          initData.srt70mw || initData.record || initData.site || {};
+        const rec = { ...siteObj, ...initRec } as Record<string, any>;
+
         if (rec && typeof rec === 'object') {
           if (rec.site_name || rec.beneficiary_name) {
             setSiteName(String(rec.site_name ?? rec.beneficiary_name ?? ''));
+          }
+          if (rec.m_dispatch_date || rec.material_i_date || rec.dispatch_date) {
+            setDispatchDate(String(rec.m_dispatch_date ?? rec.material_i_date ?? rec.dispatch_date).slice(0, 10));
+          }
+          if (rec.c_person || rec.contact_person) {
+            setConcernPerson(String(rec.c_person ?? rec.contact_person));
+          }
+          if (rec.c_contact || rec.contact_number) {
+            setContact(String(rec.c_contact ?? rec.contact_number));
           }
           if (rec.nm_sm_no || rec.net_meter_number) setNetMeterNumber(String(rec.nm_sm_no ?? rec.net_meter_number));
           if (rec.solarmeter_no || rec.solar_meter_number) setSolarMeterNumber(String(rec.solarmeter_no ?? rec.solar_meter_number));
           if (rec.inverter_no) setInverterNo(String(rec.inverter_no));
           if (rec.loger_no || rec.rms_loger_number) setRmsLogerNumber(String(rec.loger_no ?? rec.rms_loger_number));
+          if (rec.panel_no && !Array.isArray(initData.dispatchpanel)) {
+            let parsedPanels: string[] = [];
+            if (Array.isArray(rec.panel_no)) {
+              parsedPanels = rec.panel_no.map((p: any) => String(p ?? '').trim()).filter(Boolean);
+            } else if (typeof rec.panel_no === 'string' && rec.panel_no.trim()) {
+              try {
+                const jsonP = JSON.parse(rec.panel_no);
+                if (Array.isArray(jsonP)) parsedPanels = jsonP.map((p: any) => String(p ?? '').trim()).filter(Boolean);
+              } catch {
+                parsedPanels = rec.panel_no.split(',').map((p: string) => p.trim()).filter(Boolean);
+              }
+            }
+            if (parsedPanels.length > 0) setPanelNumbers(parsedPanels);
+          }
         }
 
         const dm = initData.dispatchmaterial as Record<string, any> | undefined;

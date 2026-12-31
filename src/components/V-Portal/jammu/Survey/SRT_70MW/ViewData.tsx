@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
+import { JammuActionDropdown } from '../../JammuActionDropdown';
 import { PageHead } from '../../../../shell/PageHead';
 import { useFocusTrap } from '../../../../../hooks/useFocusTrap';
 import {
@@ -1172,27 +1173,18 @@ export function ViewData() {
 
                       {/* Actions */}
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--ghost ax-btn--xs"
-                            onClick={() => setActiveRecord(row)}
-                            title="View complete survey dossier"
-                            style={{ padding: '3px 8px', fontSize: 11 }}
-                          >
-                            View
-                          </button>
-
-                          <button
-                            type="button"
-                            className="ax-btn ax-btn--secondary ax-btn--xs"
-                            onClick={() => navigate(`/v/jammu/survey/srt-70mw/add-srt?id=${row.id}`)}
-                            title="Edit survey record"
-                            style={{ padding: '3px 8px', fontSize: 11 }}
-                          >
-                            Edit
-                          </button>
-                        </div>
+                        <JammuActionDropdown
+                          items={[
+                            {
+                              label: 'View',
+                              onClick: () => setActiveRecord(row),
+                            },
+                            {
+                              label: 'Edit',
+                              onClick: () => navigate(`/v/jammu/survey/srt-70mw/add-srt?id=${row.id}`),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
