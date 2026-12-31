@@ -889,9 +889,9 @@ export function BiharSRTInstallationDashboard() {
         <KpiCard icon={I_CREDIT} tone="cyan" label="Payment 2nd Claimed" value={num(stats.payment2)} unit="Sites" sub="Payment Claimed Status" onClick={() => go('payment?status=pay2-done')} />
         <KpiCard icon={I_CREDIT} tone="violet" label="Payment 3rd Claimed" value={num(stats.payment3)} unit="Sites" sub="Payment Claimed Status" onClick={() => go('payment?status=pay3-done')} />
 
-        <KpiCard icon={I_CREDIT} tone="accent" label="Payment 1st Amount" value={`? ${num(stats.payment1Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay1-amount')} />
-        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 2nd Amount" value={`? ${num(stats.payment2Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay2-amount')} />
-        <KpiCard icon={I_CREDIT} tone="cyan" label="Payment 3rd Amount" value={`? ${num(stats.payment3Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay3-amount')} />
+        <KpiCard icon={I_CREDIT} tone="accent" label="Payment 1st Amount" value={`₹ ${num(stats.payment1Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay1-amount')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment 2nd Amount" value={`₹ ${num(stats.payment2Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay2-amount')} />
+        <KpiCard icon={I_CREDIT} tone="cyan" label="Payment 3rd Amount" value={`₹ ${num(stats.payment3Amount)}`} sub="Payment Amount Claimed" onClick={() => go('payment?status=inst-pay3-amount')} />
 
         {/* 5. Operations header */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>

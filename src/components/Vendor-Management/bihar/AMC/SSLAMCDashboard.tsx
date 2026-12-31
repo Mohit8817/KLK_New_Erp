@@ -751,7 +751,7 @@ export function BiharSSLAMCDashboard() {
               >
                 <dt>Total Sites</dt>
                 <dd className="ax-num">{num(stats.site_count)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--asw-primary)' }}>Solar Street Light poles ?</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--asw-primary)' }}>Solar Street Light poles</small>
               </div>
               <div
                 className="ax-welcome__stat asw-interactive-kpi"
@@ -762,7 +762,7 @@ export function BiharSSLAMCDashboard() {
               >
                 <dt>AMC Assigned</dt>
                 <dd className="ax-num">{num(stats.assigned)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald, #10b981)' }}>{pctAssigned}% Assigned ?</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald, #10b981)' }}>{pctAssigned}% Assigned</small>
               </div>
               <div
                 className="ax-welcome__stat asw-interactive-kpi"
@@ -773,7 +773,7 @@ export function BiharSSLAMCDashboard() {
               >
                 <dt>AMC Complete</dt>
                 <dd className="ax-num">{num(stats.complete)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(stats.pending)} Pending ?</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(stats.pending)} Pending</small>
               </div>
             </dl>
           </div>

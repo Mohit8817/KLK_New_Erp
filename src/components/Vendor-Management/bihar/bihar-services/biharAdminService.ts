@@ -398,11 +398,126 @@ export class BiharAdminService {
     return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.VIEW_CLAIM);
   }
 
+  async getViewSslClaimDetail(id: string | number) {
+    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.VIEW_CLAIM_DETAIL(id));
+  }
+
   async updateSslClaimStatus(payload: object) {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.UPDATE_CLAIM_STATUS, {
+    const res = await fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.UPDATE_CLAIM_STATUS, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+    const isError =
+      res?.status === 'error' ||
+      res?.status === false ||
+      res?.success === false ||
+      (typeof res?.error === 'string' && res.error.trim().length > 0) ||
+      (res?.errors && typeof res.errors === 'object' && Object.keys(res.errors).length > 0);
+    if (isError) {
+      let msg = res?.message || res?.error || 'Failed to update claim status.';
+      if (res?.errors && typeof res.errors === 'object') {
+        const details = Object.values(res.errors)
+          .flat()
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+        if (details.length > 0) {
+          msg = res?.message && !details.includes(res.message)
+            ? `${res.message}: ${details.join(', ')}`
+            : details.join(', ');
+        }
+      }
+      throw new Error(msg);
+    }
+    return res;
+  }
+
+  async downloadSslClaimPdf(
+    id: number | string
+  ): Promise<{ success: boolean; message?: string }> {
+    const token = authService.getToken();
+    const headers: Record<string, string> = {
+      Accept: 'application/pdf, application/json, */*',
+    };
+    if (token) {
+      const isSynthetic =
+        token.startsWith('klk_user_session_token_') ||
+        token.startsWith('klk_vendor_session_token_');
+      if (!isSynthetic) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
+    const rawId = String(id ?? '').trim();
+    const candidates = Array.from(
+      new Set(
+        BIHAR_ADMIN_API.SSL_INSTALLATION.DOWNLOAD_CLAIM_PDF.flatMap((base) => [
+          `${base}?id=${encodeURIComponent(rawId)}`,
+          `${base}/${encodeURIComponent(rawId)}`,
+        ])
+      )
+    );
+    let lastMsg = 'Failed to download claim PDF.';
+
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          credentials: 'include',
+          headers,
+        });
+        const contentType = res.headers.get('content-type') || '';
+
+        if (!res.ok) {
+          try {
+            const json = await res.json();
+            lastMsg = json?.message || `Download failed (HTTP ${res.status})`;
+          } catch {
+            lastMsg = `Download failed (HTTP ${res.status})`;
+          }
+          if (res.status === 404 || res.status === 405) continue;
+          return { success: false, message: lastMsg };
+        }
+
+        if (contentType.includes('text/html')) {
+          lastMsg = 'Server redirected to HTML instead of returning a PDF.';
+          continue;
+        }
+
+        if (contentType.includes('application/json')) {
+          const json = await res.json();
+          if (json?.status === false || json?.success === false || json?.errors) {
+            return { success: false, message: json?.message || 'Failed to download claim PDF.' };
+          }
+          const pdfUrl = json?.url || json?.pdf_url || json?.data?.url || json?.data?.pdf_url;
+          if (pdfUrl) {
+            const resolved = /^https?:/i.test(String(pdfUrl))
+              ? String(pdfUrl)
+              : `${ROOT_URL}/${String(pdfUrl).replace(/^\/+/, '')}`;
+            window.open(resolved, '_blank', 'noopener,noreferrer');
+            return { success: true };
+          }
+          return { success: false, message: json?.message || 'Unexpected JSON response instead of PDF.' };
+        }
+
+        const blob = await res.blob();
+        const disposition = res.headers.get('content-disposition') || '';
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+        const filename = match?.[1] ? decodeURIComponent(match[1]) : `Bihar_SSL_Claim_${rawId}.pdf`;
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        return { success: true };
+      } catch (err: any) {
+        lastMsg = err?.message || lastMsg;
+      }
+    }
+
+    return { success: false, message: lastMsg };
   }
 
   async getViewSslPayments(filters?: { from?: string; to?: string; from_date?: string; to_date?: string; vendor?: string }) {
@@ -428,10 +543,31 @@ export class BiharAdminService {
   }
 
   async updateSslPaymentStatus(payload: object) {
-    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.PAYMENT_UPDATE_STATUS, {
+    const res = await fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.PAYMENT_UPDATE_STATUS, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+    const isError =
+      res?.status === 'error' ||
+      res?.status === false ||
+      res?.success === false ||
+      (typeof res?.error === 'string' && res.error.trim().length > 0) ||
+      (res?.errors && typeof res.errors === 'object' && Object.keys(res.errors).length > 0);
+    if (isError) {
+      let msg = res?.message || res?.error || 'Failed to update payment status.';
+      if (res?.errors && typeof res.errors === 'object') {
+        const details = Object.values(res.errors)
+          .flat()
+          .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+        if (details.length > 0) {
+          msg = res?.message && !details.includes(res.message)
+            ? `${res.message}: ${details.join(', ')}`
+            : details.join(', ');
+        }
+      }
+      throw new Error(msg);
+    }
+    return res;
   }
 
   // 5.5 Supply Inspection & Installation Inspection
@@ -446,8 +582,104 @@ export class BiharAdminService {
     });
   }
 
+  async downloadSslSupplyInspectionClaimPdf(
+    id: number | string,
+    inspCode?: string
+  ): Promise<{ success: boolean; message?: string }> {
+    const token = authService.getToken();
+    const headers: Record<string, string> = {
+      Accept: 'application/pdf, application/json, */*',
+    };
+    if (token) {
+      const isSynthetic =
+        token.startsWith('klk_user_session_token_') ||
+        token.startsWith('klk_vendor_session_token_');
+      if (!isSynthetic) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
+    const rawId = String(id ?? '').trim();
+    const candidates = Array.from(
+      new Set(
+        BIHAR_ADMIN_API.SSL_INSTALLATION.SUPPLY_INSPECTION_CLAIM_PDF.flatMap((base) => [
+          `${base}?id=${encodeURIComponent(rawId)}`,
+          `${base}/${encodeURIComponent(rawId)}`,
+        ])
+      )
+    );
+    let lastMsg = 'Failed to download claim PDF.';
+
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          credentials: 'include',
+          headers,
+        });
+        const contentType = res.headers.get('content-type') || '';
+
+        if (!res.ok) {
+          try {
+            const json = await res.json();
+            lastMsg = json?.message || `Download failed (HTTP ${res.status})`;
+          } catch {
+            lastMsg = `Download failed (HTTP ${res.status})`;
+          }
+          if (res.status === 404 || res.status === 405) continue;
+          return { success: false, message: lastMsg };
+        }
+
+        if (contentType.includes('text/html')) {
+          lastMsg = 'Server redirected to HTML instead of returning a PDF.';
+          continue;
+        }
+
+        if (contentType.includes('application/json')) {
+          const json = await res.json();
+          if (json?.status === false || json?.success === false || json?.errors) {
+            return { success: false, message: json?.message || 'Failed to download claim PDF.' };
+          }
+          const pdfUrl = json?.url || json?.pdf_url || json?.data?.url || json?.data?.pdf_url;
+          if (pdfUrl) {
+            const resolved = /^https?:/i.test(String(pdfUrl))
+              ? String(pdfUrl)
+              : `${ROOT_URL}/${String(pdfUrl).replace(/^\/+/, '')}`;
+            window.open(resolved, '_blank', 'noopener,noreferrer');
+            return { success: true };
+          }
+          return { success: false, message: json?.message || 'Unexpected JSON response instead of PDF.' };
+        }
+
+        const blob = await res.blob();
+        const disposition = res.headers.get('content-disposition') || '';
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+        const safeCode = inspCode && inspCode !== '-' ? inspCode.replace(/[^\w-]+/g, '_') : rawId;
+        const filename = match?.[1] ? decodeURIComponent(match[1]) : `Bihar_SSL_Supply_Claim_${safeCode}.pdf`;
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        return { success: true };
+      } catch (err: any) {
+        lastMsg = err?.message || lastMsg;
+      }
+    }
+
+    return { success: false, message: lastMsg };
+  }
+
   async getViewSslInspectionRequests() {
     return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.VIEW_INSPECTION_REQUEST);
+  }
+
+  async getViewSslInspectionLights(id: string | number) {
+    return fetchWithCandidateUrls(BIHAR_ADMIN_API.SSL_INSTALLATION.VIEW_INSPECTION(id));
   }
 
   async updateSslInspectionStatus(payload: object) {

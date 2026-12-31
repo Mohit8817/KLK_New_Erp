@@ -10,7 +10,11 @@ import {
   TableEmptyState,
   type ExportColumn,
 } from '../../../../../common';
-import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
+import {
+  biharAdminService,
+  getBiharMediaCandidates,
+  resolveBiharMediaUrl,
+} from '../../bihar-services/biharAdminService';
 
 /* ───────── Responsive page CSS (Exact Karnataka / Assam SWP Reference) ───────── */
 const PAGE_CSS = `
@@ -382,16 +386,24 @@ const normalizeYmd = (raw?: string | null): string => {
 
 /* ── In-Row Media File Thumbnail Component (small 44x44 box preview) ── */
 function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: (file: string) => void }) {
+  const cleanFile = String(file || '').trim().replace(/\\\//g, '/').replace(/\\/g, '/');
+  const candidates = useMemo(() => (cleanFile ? getBiharMediaCandidates(cleanFile) : []), [cleanFile]);
+  const [idx, setIdx] = useState(0);
   const [broken, setBroken] = useState(false);
 
-  if (!file) {
+  useEffect(() => {
+    setIdx(0);
+    setBroken(false);
+  }, [cleanFile]);
+
+  if (!cleanFile) {
     return <span style={{ color: 'var(--ax-text-muted)', fontSize: 12 }}>-</span>;
   }
 
-  const url = resolveBiharMediaUrl(file);
-  const isPdf = /\.pdf($|\?)/i.test(file);
-  const isHeic = /\.heic($|\?)/i.test(file);
-  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(file);
+  const url = candidates[idx] || resolveBiharMediaUrl(cleanFile);
+  const isPdf = /\.pdf($|\?)/i.test(cleanFile);
+  const isHeic = /\.heic($|\?)/i.test(cleanFile);
+  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)($|\?)/i.test(cleanFile);
 
   const docPath = (
     <>
@@ -411,7 +423,7 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
 
   return (
     <div
-      onClick={() => onClick(file)}
+      onClick={() => onClick(cleanFile)}
       title="Click to preview file"
       style={{
         display: 'inline-flex',
@@ -440,9 +452,15 @@ function MediaFileThumbnail({ file, onClick }: { file?: string | null; onClick: 
       {isImage && !broken ? (
         <img
           src={url}
-          alt="Thumbnail"
+          alt="Invoice"
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          onError={() => setBroken(true)}
+          onError={() => {
+            if (idx + 1 < candidates.length) {
+              setIdx((p) => p + 1);
+            } else {
+              setBroken(true);
+            }
+          }}
         />
       ) : isImage && broken ? (
         <span style={{ fontSize: 10, fontWeight: 700, color: '#2563eb' }}>IMG</span>
@@ -670,7 +688,11 @@ export function BiharULAInstallationViewPayment() {
           .join(' | ');
 
         const paid = paidFromList || Number(item.pay_amount ?? item.payment_amount ?? 0);
-        const bal = Math.max(0, total - paid);
+        const explicitLastBal = lastPay?.balance ?? lastPay?.balance_amount;
+        const bal =
+          explicitLastBal !== undefined && explicitLastBal !== null && explicitLastBal !== ''
+            ? Math.max(0, Number(explicitLastBal))
+            : Math.max(0, total - paid);
 
         let runningPaid = 0;
         const mappedTxns: BiharULAPaymentTransaction[] = itemPayments.map((p: any, tIdx: number) => {
@@ -706,16 +728,38 @@ export function BiharULAInstallationViewPayment() {
           });
         }
 
-        // Status is derived from actual paid amount vs claim amount: 0 = Pending, 1 = Paid, 2 = Partially
-        const pStatus = total > 0 && paid >= total ? 1 : paid > 0 ? 2 : 0;
+        // Respect explicit backend pay_status (0 = Pending, 1 = Paid, 2 = Partially Paid); derive only when omitted
+        const rawPayStatus = item.pay_status ?? item.payment_status;
+        const hasExplicitStatus =
+          rawPayStatus !== undefined && rawPayStatus !== null && String(rawPayStatus).trim() !== '';
+        const pStatus: 0 | 1 | 2 = hasExplicitStatus
+          ? Number(rawPayStatus) === 1
+            ? 1
+            : Number(rawPayStatus) === 2
+            ? 2
+            : Number(rawPayStatus) === 0
+            ? 0
+            : String(rawPayStatus).toLowerCase().includes('paid') && !String(rawPayStatus).toLowerCase().includes('partial')
+            ? 1
+            : String(rawPayStatus).toLowerCase().includes('partial')
+            ? 2
+            : 0
+          : total > 0 && paid >= total
+          ? 1
+          : paid > 0
+          ? 2
+          : 0;
+
+        const cleanFile = String(item.file || item.invoice_file || '').trim().replace(/\\\//g, '/');
+        const invoiceName = item.invoice || item.invoice_no || (cleanFile ? cleanFile.split('/').pop() : '') || '';
 
         return {
           id: item.id || idx + 1,
           date: item.date || item.created_at || item.claim_date || '',
           created_at: item.created_at || '',
-          vendor: vendorName || '-',
+          vendor: vendorName || (vendorId ? `Vendor #${vendorId}` : '-'),
           vendor_id: vendorId,
-          vendor_name: vendorName,
+          vendor_name: vendorName || (vendorId ? `Vendor #${vendorId}` : ''),
           state: item.state || 'bihar',
           district: firstSite.district || item.district || '',
           block: firstSite.block || item.block || '',
@@ -726,16 +770,16 @@ export function BiharULAInstallationViewPayment() {
           farmer: benNames || item.farmer_name || item.farmer || item.beneficiary_name || item.site_name || '-',
           farmer_name: item.farmer_name || item.farmer || '',
           beneficiary_name: benNames || item.beneficiary_name || '',
-          invoice: item.invoice || item.invoice_no || item.file || '',
-          file: item.file || item.invoice || '',
+          invoice: invoiceName,
+          file: cleanFile || item.invoice || '',
           amount: total,
           claim_amount: item.claim_amount,
-          remarks: item.remarks || item.claim_remarks || '',
+          remarks: item.remarks || item.claim_remarks || item.approved_remarks || '',
           pay_amount: paid,
           balance_amount: bal,
           pay_date: item.pay_date || item.payment_date || lastPay?.date || lastPay?.pay_date || lastPay?.created_at || '',
           pay_remarks: item.pay_remarks || item.payment_remarks || allRemarks,
-          status: pStatus === 1 ? 'Paid' : pStatus === 2 ? 'Partially' : 'Pending',
+          status: pStatus === 1 ? 'Paid' : pStatus === 2 ? 'Partially Paid' : 'Pending',
           pay_status: pStatus,
           transactions: mappedTxns,
         };
@@ -1628,7 +1672,7 @@ export function BiharULAInstallationViewPayment() {
                           </span>
                         ) : pStatus === 2 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
-                            Partially
+                            Partially Paid
                           </span>
                         ) : (
                           <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>

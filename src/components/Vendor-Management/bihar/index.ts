@@ -17,6 +17,7 @@ export { BiharSSLInstallationClaimRequest } from './Installation/SSL/ClaimReques
 export { BiharSSLInstallationPaymentRequest } from './Installation/SSL/PaymentRequest';
 export { BiharSSLInstallationSupplyInspection } from './Installation/SSL/SupplyInspection';
 export { BiharSSLInstallationInspectionRequest } from './Installation/SSL/InstallationInspection';
+export { BiharSSLInstallationInspectionLightDetails, BiharSSLInstallationClaimLightDetails } from './Installation/SSL/InspectionLightDetails';
 
 // Installation: SRT
 export { BiharSRTInstallationDashboard } from './Installation/SRT/SRTInstallationDashboard';

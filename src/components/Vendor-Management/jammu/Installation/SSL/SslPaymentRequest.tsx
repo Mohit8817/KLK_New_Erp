@@ -18,7 +18,20 @@ import {
   type ViewPaymentData,
 } from './jammuSslAdminService';
 
-type TabType = 'pending' | 'completed' | 'all';
+type TabType = 'pending' | 'completed' | 'all' | 'transactions';
+
+interface JammuSslPaymentTransaction {
+  id?: number | string;
+  claim_id?: number | string;
+  vendor_name: string;
+  site_count: number;
+  date: string;
+  payment_by: string;
+  amount: number;
+  balance: number;
+  remarks: string;
+  status: number;
+}
 
 /* ───────── Responsive page CSS (Exact Reference, all columns scrollable) ───────── */
 const PAGE_CSS = `
@@ -62,6 +75,7 @@ const PAGE_CSS = `
     display: flex;
     gap: 8px;
     margin-bottom: 20px;
+    flex-wrap: wrap;
   }
   .solar-erp-page .asw-tab-btn {
     padding: 8px 18px;
@@ -533,7 +547,8 @@ export function SslPaymentRequest() {
   const [disburseRemarks, setDisburseRemarks] = useState<string>('');
   const [submittingDisburse, setSubmittingDisburse] = useState<boolean>(false);
 
-  // Lightbox preview state
+  // Transaction History Modal & Lightbox preview state
+  const [historyTarget, setHistoryTarget] = useState<SslPaymentRegisterItem | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const fetchPayments = useCallback(
@@ -651,8 +666,133 @@ export function SslPaymentRequest() {
     }
   };
 
+  const extractRowTransactions = useCallback(
+    (row: SslPaymentRegisterItem): JammuSslPaymentTransaction[] => {
+      const claimAmt = Number(row.claim_amount || 0);
+      const vendorName = row.vendor_name || `Vendor #${row.vendor_id ?? row.id}`;
+      const siteCount = Number(row.site_count ?? row.claim_site_count ?? 1);
+      const payAmt = Number(row.pay_amount || row.payment_amount || 0);
+      const payDate = row.payment_date || row.disbursed_date || row.date || '';
+      const payRemark = row.payment_remark || row.payment_remarks || row.remarks || '';
+      const payBy = row.payment_by || '—';
+      const isDone = Number(row.status) === 1 || Number(row.payment_status) === 1;
+      const isPartial = Number(row.status) === 2 || Number(row.payment_status) === 2;
+      const payStatus = isDone ? 1 : isPartial ? 2 : 0;
+
+      const topAll: any[] = Array.isArray((summaryData as any)?.allpayment)
+        ? (summaryData as any).allpayment
+        : Array.isArray((summaryData as any)?.all_payment)
+        ? (summaryData as any).all_payment
+        : Array.isArray((summaryData as any)?.transactions)
+        ? (summaryData as any).transactions
+        : [];
+
+      const rawTxns: any[] =
+        (Array.isArray((row as any).allpayment) && (row as any).allpayment) ||
+        (Array.isArray((row as any).all_payment) && (row as any).all_payment) ||
+        (Array.isArray((row as any).transactions) && (row as any).transactions) ||
+        (Array.isArray((row as any).payment_history) && (row as any).payment_history) ||
+        topAll.filter((t: any) => String(t.claim_id ?? t.ssl_id ?? t.parent_id ?? '') === String(row.id));
+
+      if (rawTxns.length > 0) {
+        const sorted = rawTxns
+          .slice()
+          .sort((a: any, b: any) =>
+            String(a.date || a.pay_date || a.payment_date || a.created_at || '').localeCompare(
+              String(b.date || b.pay_date || b.payment_date || b.created_at || '')
+            )
+          );
+        let runningPaid = 0;
+        return sorted.map((t: any, i: number) => {
+          const amt = Number(t.amount ?? t.pay_amount ?? t.payment_amount ?? 0);
+          runningPaid += amt;
+          const explicitBal = t.balance ?? t.balance_amount;
+          const bal =
+            explicitBal !== undefined && explicitBal !== null && explicitBal !== ''
+              ? Math.max(0, Number(explicitBal))
+              : isDone && i === sorted.length - 1
+              ? 0
+              : Math.max(0, claimAmt - runningPaid);
+          return {
+            id: t.id ?? `${row.id}-${i + 1}`,
+            claim_id: t.claim_id ?? row.id,
+            vendor_name: vendorName,
+            site_count: siteCount,
+            date: t.date || t.pay_date || t.payment_date || t.created_at || payDate || '',
+            payment_by: t.payment_by || payBy,
+            amount: amt,
+            balance: bal,
+            remarks: String(t.pay_remarks || t.payment_remarks || t.remarks || payRemark || '').trim(),
+            status: Number(t.status ?? t.pay_status ?? (bal === 0 && claimAmt > 0 ? 1 : amt > 0 ? (payStatus || 1) : payStatus)),
+          };
+        });
+      }
+
+      if (payAmt > 0 || isDone || isPartial) {
+        return [
+          {
+            id: row.id,
+            claim_id: row.id,
+            vendor_name: vendorName,
+            site_count: siteCount,
+            date: payDate,
+            payment_by: payBy === '—' && isDone ? 'Finance' : payBy,
+            amount: payAmt,
+            balance: isDone ? 0 : Math.max(0, claimAmt - payAmt),
+            remarks: String(payRemark || '').trim(),
+            status: payStatus || (payAmt > 0 ? 1 : 0),
+          },
+        ];
+      }
+
+      return [];
+    },
+    [summaryData]
+  );
+
+  const getRowSummary = useCallback(
+    (row: SslPaymentRegisterItem) => {
+      const txns = extractRowTransactions(row);
+      const paidFromTxns = txns.reduce((s, t) => s + t.amount, 0);
+      const directPayAmt = Number(row.pay_amount || row.payment_amount || 0);
+      const payAmt = paidFromTxns > 0 ? paidFromTxns : directPayAmt;
+      const claimAmt = Number(row.claim_amount || 0);
+      const isDone = Number(row.status) === 1 || Number(row.payment_status) === 1;
+      const isPartial = Number(row.status) === 2 || Number(row.payment_status) === 2 || (!isDone && payAmt > 0 && claimAmt > payAmt);
+      const payStatus = isDone ? 1 : isPartial ? 2 : 0;
+      const lastTxn = txns[txns.length - 1];
+      const balAmt = isDone
+        ? 0
+        : lastTxn && lastTxn.balance !== undefined
+        ? lastTxn.balance
+        : Math.max(0, claimAmt - payAmt);
+      return { txns, payAmt, balAmt, payStatus, claimAmt };
+    },
+    [extractRowTransactions]
+  );
+
+  const allTransactionsRaw: JammuSslPaymentTransaction[] = useMemo(() => {
+    const combined = payments.flatMap((r) => extractRowTransactions(r));
+    return combined.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }, [payments, extractRowTransactions]);
+
+  const filteredTransactions = useMemo(() => {
+    let list = allTransactionsRaw;
+    if (selectedStatus !== 'All') {
+      list = list.filter((t) => String(t.status) === selectedStatus);
+    }
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((t) =>
+      [t.id, t.claim_id, t.vendor_name, t.payment_by, t.remarks, t.amount].some((v) =>
+        String(v ?? '').toLowerCase().includes(q)
+      )
+    );
+  }, [allTransactionsRaw, selectedStatus, searchQuery]);
+
   // Filtered payments by tab, status and search
   const filteredPayments = useMemo(() => {
+    if (activeTab === 'transactions') return [];
     let list = payments;
 
     // Tab filter
@@ -692,6 +832,7 @@ export function SslPaymentRequest() {
   }, [payments, activeTab, selectedStatus, searchQuery]);
 
   const pagination = usePagination(filteredPayments, { initialPageSize: 100 });
+  const txnPagination = usePagination(filteredTransactions, { initialPageSize: 100 });
 
   // Top 4 KPI counters
   const totalRequests = summaryData?.payment_request ?? payments.length;
@@ -717,16 +858,42 @@ export function SslPaymentRequest() {
       { header: 'Claim Approved by', accessor: (r) => r.claim_approved_by || 'Admin' },
       { header: 'Payment Date', accessor: (r) => fmtDate(r.payment_date) },
       { header: 'Payment By', accessor: (r) => r.payment_by || '—' },
-      { header: 'Payment Amount', accessor: (r) => (r.pay_amount ? `₹ ${num(r.pay_amount)}` : '—') },
+      { header: 'Payment Amount', accessor: (r) => (getRowSummary(r).payAmt > 0 ? `₹ ${num(getRowSummary(r).payAmt)}` : '—') },
+      { header: 'Balance Amount', accessor: (r) => `₹ ${num(getRowSummary(r).balAmt)}` },
       { header: 'Payment Remarks', accessor: (r) => r.payment_remark || r.payment_remarks || r.remarks || '—' },
       { header: 'Payment Status', accessor: (r) => (Number(r.status) === 1 || Number(r.payment_status) === 1 ? 'Complete' : 'Pending') },
+    ],
+    [getRowSummary]
+  );
+
+  const txnExportCols: ExportColumn<JammuSslPaymentTransaction>[] = useMemo(
+    () => [
+      { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
+      { header: 'Claim #', accessor: (r) => `#${r.claim_id ?? '—'}` },
+      { header: 'Txn ID', accessor: (r) => `#${r.id ?? '—'}` },
+      { header: 'Vendor', accessor: (r) => r.vendor_name },
+      { header: 'Site Count', accessor: (r) => r.site_count },
+      { header: 'Payment Date', accessor: (r) => fmtDate(r.date) },
+      { header: 'Payment By', accessor: (r) => r.payment_by || '—' },
+      { header: 'Paid Amount', accessor: (r) => `₹ ${num(r.amount)}` },
+      { header: 'Balance Amount', accessor: (r) => `₹ ${num(r.balance)}` },
+      { header: 'Payment Remark', accessor: (r) => r.remarks || '—' },
+      { header: 'Status', accessor: (r) => (Number(r.status) === 1 ? 'Paid' : Number(r.status) === 2 ? 'Partially' : 'Pending') },
     ],
     []
   );
 
   const stamp = new Date().toISOString().slice(0, 10);
   const fileBase = `Jammu_SSL_Payment_${activeTab}`;
-  const fileTitle = `Jammu SSL Installation Payment Desk - ${activeTab === 'pending' ? 'Pending' : activeTab === 'completed' ? 'Completed' : 'All'}`;
+  const fileTitle = `Jammu SSL Installation Payment Desk - ${
+    activeTab === 'pending'
+      ? 'Pending'
+      : activeTab === 'completed'
+      ? 'Completed'
+      : activeTab === 'transactions'
+      ? 'Transactions'
+      : 'All'
+  }`;
 
   const getExportValue = <T,>(row: T, column: ExportColumn<T>, index: number) => {
     if (typeof column.accessor === 'function') return (column.accessor as any)(row, index);
@@ -1043,6 +1210,16 @@ export function SslPaymentRequest() {
         >
           All Records ({payments.length})
         </button>
+        <button
+          type="button"
+          className={`asw-tab-btn ${activeTab === 'transactions' ? 'asw-tab-btn--active ax-btn--primary' : ''}`}
+          onClick={() => {
+            setActiveTab('transactions');
+            txnPagination.setPage(1);
+          }}
+        >
+          Transactions ({allTransactionsRaw.length})
+        </button>
       </div>
 
       {/* ── Main Data Card ── */}
@@ -1054,10 +1231,14 @@ export function SslPaymentRequest() {
                 ? 'Pending Payment Requests'
                 : activeTab === 'completed'
                 ? 'Completed Disbursements'
+                : activeTab === 'transactions'
+                ? 'Transactions History'
                 : 'All Jammu SSL Payment Requests'}
             </h2>
             <p className="ax-card__subtitle">
-              Showing {filteredPayments.length} payment record{filteredPayments.length === 1 ? '' : 's'}
+              {activeTab === 'transactions'
+                ? `Showing ${filteredTransactions.length} payment transaction${filteredTransactions.length === 1 ? '' : 's'}`
+                : `Showing ${filteredPayments.length} payment record${filteredPayments.length === 1 ? '' : 's'}`}
             </p>
           </div>
           <div className="ax-card__actions">
@@ -1069,6 +1250,7 @@ export function SslPaymentRequest() {
                   onClick={() => {
                     setSearchQuery('');
                     pagination.setPage(1);
+                    txnPagination.setPage(1);
                   }}
                   style={{ height: 30, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
                 >
@@ -1082,18 +1264,130 @@ export function SslPaymentRequest() {
                 size="sm"
               />
               <TableExportToolbar
-                onCopy={() => copyToClipboard(filteredPayments, exportCols)}
-                onExportCSV={() => exportToCSV(filteredPayments, exportCols, `${fileBase}_${stamp}`)}
-                onExportExcel={() => exportToExcel(filteredPayments, exportCols, `${fileBase}_${stamp}`)}
-                onExportPDF={() => exportToPDF(filteredPayments, exportCols, fileTitle)}
+                onCopy={() =>
+                  activeTab === 'transactions'
+                    ? copyToClipboard(filteredTransactions, txnExportCols)
+                    : copyToClipboard(filteredPayments, exportCols)
+                }
+                onExportCSV={() =>
+                  activeTab === 'transactions'
+                    ? exportToCSV(filteredTransactions, txnExportCols, `${fileBase}_${stamp}`)
+                    : exportToCSV(filteredPayments, exportCols, `${fileBase}_${stamp}`)
+                }
+                onExportExcel={() =>
+                  activeTab === 'transactions'
+                    ? exportToExcel(filteredTransactions, txnExportCols, `${fileBase}_${stamp}`)
+                    : exportToExcel(filteredPayments, exportCols, `${fileBase}_${stamp}`)
+                }
+                onExportPDF={() =>
+                  activeTab === 'transactions'
+                    ? exportToPDF(filteredTransactions, txnExportCols, fileTitle)
+                    : exportToPDF(filteredPayments, exportCols, fileTitle)
+                }
               />
             </div>
           </div>
         </div>
 
         {/* ── Responsive Horizontal Scroll Table ── */}
+        {activeTab === 'transactions' ? (
+          <>
+            <div className="ax-table-wrap">
+              <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1150 }}>
+                <thead className="ax-table__head">
+                  <tr>
+                    <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                    <th className="ax-table__th">Claim #</th>
+                    <th className="ax-table__th">Txn ID</th>
+                    <th className="ax-table__th">Vendor</th>
+                    <th className="ax-table__th">Site Count</th>
+                    <th className="ax-table__th">Payment Date</th>
+                    <th className="ax-table__th">Payment By</th>
+                    <th className="ax-table__th">Paid Amount</th>
+                    <th className="ax-table__th">Balance Amount</th>
+                    <th className="ax-table__th">Payment Remark</th>
+                    <th className="ax-table__th">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={11} style={centerCell}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                          <span className="ax-spinner" aria-hidden="true" />
+                          <span>Loading transactions...</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : txnPagination.paged.length === 0 ? (
+                    <tr>
+                      <td colSpan={11} style={centerCell}>
+                        <TableEmptyState
+                          title="No payment transactions found"
+                          description={searchQuery || fromDate || toDate ? 'Try adjusting your search filters' : 'No disbursement transactions recorded yet'}
+                        />
+                      </td>
+                    </tr>
+                  ) : (
+                    txnPagination.paged.map((t, idx) => {
+                      const globalIdx = (txnPagination.curPage - 1) * txnPagination.pageSize + idx + 1;
+                      return (
+                        <tr key={`${t.claim_id}-${t.id}-${idx}`}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{globalIdx}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace', fontWeight: 600 }}>#{t.claim_id ?? '—'}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id ?? '—'}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 600 }}>{t.vendor_name}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 600 }}>{t.site_count}</td>
+                          <td className="ax-table__td">{fmtDate(t.date)}</td>
+                          <td className="ax-table__td">{t.payment_by || '—'}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            ₹ {Number(t.amount || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: Number(t.balance || 0) > 0 ? '#d97706' : '#16a34a' }}>
+                            ₹ {Number(t.balance ?? 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.remarks}>
+                            {t.remarks || '—'}
+                          </td>
+                          <td className="ax-table__td">
+                            {Number(t.status) === 1 ? (
+                              <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                                Paid
+                              </span>
+                            ) : Number(t.status) === 2 ? (
+                              <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                                Partially
+                              </span>
+                            ) : (
+                              <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                                Pending
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="ax-card__footer" style={footerStyle}>
+              <div className="ula-pagination-left">
+                <Pagination
+                  currentPage={txnPagination.curPage}
+                  totalItems={txnPagination.totalItems}
+                  pageSize={txnPagination.pageSize}
+                  onPageChange={txnPagination.setPage}
+                  onPageSizeChange={txnPagination.setPageSize}
+                  pageSizeOptions={[10, 25, 50, 100, 200]}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+        <>
         <div className="ax-table-wrap">
-          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1400 }}>
+          <table className="ax-table ax-table--hover ula-table--wide" style={{ whiteSpace: 'nowrap', minWidth: 1450 }}>
             <thead className="ax-table__head">
               <tr>
                 <th className="ax-table__th">Sr. No.</th>
@@ -1107,6 +1401,7 @@ export function SslPaymentRequest() {
                 <th className="ax-table__th">Payment Date</th>
                 <th className="ax-table__th">Payment By</th>
                 <th className="ax-table__th">Payment Amount</th>
+                <th className="ax-table__th">Balance Amount</th>
                 <th className="ax-table__th">Payment Remarks</th>
                 <th className="ax-table__th">Payment Status</th>
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>Action</th>
@@ -1115,7 +1410,7 @@ export function SslPaymentRequest() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={14} style={centerCell}>
+                  <td colSpan={15} style={centerCell}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <span className="ax-spinner" aria-hidden="true" />
                       <span>Loading payment records...</span>
@@ -1124,7 +1419,7 @@ export function SslPaymentRequest() {
                 </tr>
               ) : pagination.paged.length === 0 ? (
                 <tr>
-                  <td colSpan={14} style={centerCell}>
+                  <td colSpan={15} style={centerCell}>
                     <TableEmptyState
                       title="No payment records found"
                       description={searchQuery || fromDate || toDate ? 'Try adjusting your search filters' : 'No records pending payment disbursement'}
@@ -1134,9 +1429,8 @@ export function SslPaymentRequest() {
               ) : (
                 pagination.paged.map((row: SslPaymentRegisterItem, idx: number) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const isDone = Number(row.status) === 1 || Number(row.payment_status) === 1;
-                  const claimAmt = Number(row.claim_amount || 0);
-                  const payAmt = Number(row.pay_amount || row.payment_amount || 0);
+                  const { txns, payAmt, balAmt, payStatus, claimAmt } = getRowSummary(row);
+                  const isDone = payStatus === 1;
                   const payDate = row.payment_date || row.disbursed_date || row.date;
                   const remark = row.payment_remark || row.payment_remarks || row.remarks;
 
@@ -1163,13 +1457,38 @@ export function SslPaymentRequest() {
                       <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
                         {payAmt > 0 ? `₹ ${payAmt.toLocaleString('en-IN')}` : '—'}
                       </td>
+                      <td className="ax-table__td" style={{ fontWeight: 700, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>
+                        <span>₹ {balAmt.toLocaleString('en-IN')}</span>
+                        {txns.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setHistoryTarget(row)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              marginLeft: 5,
+                              color: '#2563eb',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ...more
+                          </button>
+                        )}
+                      </td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }} title={remark || ''}>
                         {remark || '—'}
                       </td>
                       <td className="ax-table__td">
-                        {isDone ? (
+                        {payStatus === 1 ? (
                           <span className="ax-badge ax-badge--soft ax-badge--success" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
                             Complete
+                          </span>
+                        ) : payStatus === 2 ? (
+                          <span className="ax-badge ax-badge--soft ax-badge--info" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
+                            Partially
                           </span>
                         ) : (
                           <span className="ax-badge ax-badge--soft ax-badge--warning" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>
@@ -1230,7 +1549,120 @@ export function SslPaymentRequest() {
             />
           </div>
         </div>
+        </>
+        )}
       </section>
+
+      {/* ── Payment Transactions History Modal (More) ── */}
+      <Modal
+        open={Boolean(historyTarget)}
+        onClose={() => setHistoryTarget(null)}
+        title={`Payment Transactions — Claim #${historyTarget?.id ?? ''}`}
+        subtitle={
+          historyTarget
+            ? `${historyTarget.vendor_name || `Vendor #${historyTarget.vendor_id ?? historyTarget.id}`} · ${historyTarget.site_count ?? historyTarget.claim_site_count ?? 1} Light(s)`
+            : ''
+        }
+        maxWidth={760}
+        footer={
+          <button
+            type="button"
+            className="ax-btn ax-btn--secondary"
+            onClick={() => setHistoryTarget(null)}
+            style={{
+              padding: '8px 18px',
+              fontSize: 13,
+              fontWeight: 600,
+              borderRadius: 10,
+              background: '#ffffff',
+              color: '#334155',
+              border: '1px solid #cbd5e1',
+              cursor: 'pointer',
+            }}
+          >
+            Close
+          </button>
+        }
+      >
+        {historyTarget && (() => {
+          const { txns: history, payAmt: paidAmt, balAmt, claimAmt: totalAmt } = getRowSummary(historyTarget);
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: 10,
+                  padding: 12,
+                  background: '#f8fafc',
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>₹ {totalAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Paid</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#16a34a' }}>₹ {paidAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Balance Amount</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: balAmt > 0 ? '#d97706' : '#16a34a' }}>₹ {balAmt.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Transactions</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#2563eb' }}>{history.length}</div>
+                </div>
+              </div>
+
+              <div className="ax-table-wrap">
+                <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 13 }}>
+                  <thead className="ax-table__head">
+                    <tr>
+                      <th className="ax-table__th" style={{ textAlign: 'center' }}>Sr. No.</th>
+                      <th className="ax-table__th">Txn ID</th>
+                      <th className="ax-table__th">Payment Date</th>
+                      <th className="ax-table__th">Paid Amount</th>
+                      <th className="ax-table__th">Balance Amount</th>
+                      <th className="ax-table__th">Payment Remark</th>
+                      <th className="ax-table__th">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={centerCell}>No payment transactions recorded yet.</td>
+                      </tr>
+                    ) : (
+                      history.map((t, i) => (
+                        <tr key={t.id ?? i}>
+                          <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
+                          <td className="ax-table__td" style={{ fontFamily: 'monospace' }}>#{t.id ?? '—'}</td>
+                          <td className="ax-table__td">{fmtDate(t.date)}</td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: '#16a34a' }}>
+                            ₹ {Number(t.amount || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td" style={{ fontWeight: 700, color: Number(t.balance || 0) > 0 ? '#d97706' : '#16a34a' }}>
+                            ₹ {Number(t.balance ?? 0).toLocaleString('en-IN')}
+                          </td>
+                          <td className="ax-table__td">{t.remarks || '—'}</td>
+                          <td className="ax-table__td">
+                            <span className={`ax-badge ax-badge--soft ${Number(t.status) === 1 ? 'ax-badge--success' : Number(t.status) === 2 ? 'ax-badge--info' : 'ax-badge--warning'}`}>
+                              {Number(t.status) === 1 ? 'Paid' : Number(t.status) === 2 ? 'Partially' : 'Pending'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       {/* ── Action Disbursement Modal ── */}
       <Modal

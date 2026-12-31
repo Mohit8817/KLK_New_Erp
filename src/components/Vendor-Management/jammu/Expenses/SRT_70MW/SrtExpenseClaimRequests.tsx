@@ -287,17 +287,19 @@ const X_ICON = (
 );
 
 /* ── Row Action Dropdown Component ── */
-const ACTION_MENU_W = 180;
-const ACTION_MENU_H = 90;
+const ACTION_MENU_W = 186;
+const ACTION_MENU_H = 132;
 
 function RowActionDropdown({
   row,
   onVerify,
   onPaymentDetails,
+  onDownload,
 }: {
   row: JammuSrtExpenseClaimItem;
   onVerify: () => void;
   onPaymentDetails: () => void;
+  onDownload: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -508,6 +510,53 @@ function RowActionDropdown({
                 </svg>
               </span>
               <span>Payment Details</span>
+            </button>
+
+            {/* 3. Download Claim Document Button */}
+            <button
+              type="button"
+              className="ula-menu__item"
+              role="menuitem"
+              disabled={!row.claim_invoice}
+              title={row.claim_invoice ? 'Download claim invoice / document' : 'No claim document available'}
+              onClick={() => {
+                setOpen(false);
+                onDownload();
+              }}
+              style={{
+                color: row.claim_invoice ? '#2563eb' : '#94a3b8',
+                fontWeight: row.claim_invoice ? 600 : 500,
+              }}
+            >
+              <span
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 5,
+                  background: row.claim_invoice ? 'rgba(37, 99, 235, 0.1)' : '#f1f5f9',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="13"
+                  height="13"
+                  fill="none"
+                  stroke={row.claim_invoice ? '#2563eb' : '#94a3b8'}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </span>
+              <span>Download Claim</span>
             </button>
           </div>,
           document.body
@@ -859,6 +908,39 @@ export function SrtExpenseClaimRequests() {
     }
   };
 
+  // Download Claim Invoice / Document (matching Kashmir SRT Expenses pattern)
+  const handleDownloadClaim = async (row: JammuSrtExpenseClaimItem) => {
+    if (!row.claim_invoice) {
+      showToast('No invoice or supporting document file available for this claim.', 'info');
+      return;
+    }
+    const fileUrl = resolveJammuMediaUrl(row.claim_invoice);
+    const cleanFileName = row.claim_invoice.split('/').pop() || `Jammu_Expense_Claim_${row.id}_Document`;
+    try {
+      const response = await fetch(fileUrl);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = cleanFileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
+      showToast(`Downloaded ${cleanFileName}`, 'success');
+    } catch {
+      const a = document.createElement('a');
+      a.href = fileUrl;
+      a.download = cleanFileName;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  };
+
   // Single unified table filtered list (NO tabs)
   const filteredList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1119,6 +1201,7 @@ export function SrtExpenseClaimRequests() {
                             setVerifyError(null);
                           }}
                           onPaymentDetails={() => handleOpenPaymentDetails(row)}
+                          onDownload={() => void handleDownloadClaim(row)}
                         />
                       </td>
                     </tr>

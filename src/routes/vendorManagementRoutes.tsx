@@ -138,6 +138,8 @@ const BiharSSLInstallationClaimRequest = lazy(() => import('../components/Vendor
 const BiharSSLInstallationPaymentRequest = lazy(() => import('../components/Vendor-Management/bihar').then(m => ({ default: m.BiharSSLInstallationPaymentRequest })));
 const BiharSSLInstallationSupplyInspection = lazy(() => import('../components/Vendor-Management/bihar').then(m => ({ default: m.BiharSSLInstallationSupplyInspection })));
 const BiharSSLInstallationInspectionRequest = lazy(() => import('../components/Vendor-Management/bihar').then(m => ({ default: m.BiharSSLInstallationInspectionRequest })));
+const BiharSSLInstallationInspectionLightDetails = lazy(() => import('../components/Vendor-Management/bihar').then(m => ({ default: m.BiharSSLInstallationInspectionLightDetails })));
+const BiharSSLInstallationClaimLightDetails = lazy(() => import('../components/Vendor-Management/bihar').then(m => ({ default: m.BiharSSLInstallationClaimLightDetails })));
 
 // Installation: SRT
 const BiharSRTInstallationDashboard = lazy(() => import('../components/Vendor-Management/bihar').then(m => ({ default: m.BiharSRTInstallationDashboard })));
@@ -942,6 +944,8 @@ export const vendorManagementRoutes: ReactElement[] = [
       <Route key="vm.bihar.ssl.inst.claim" path="vendor-management/bihar/ssl/installation/claim-request" element={wrap(BiharSSLInstallationClaimRequest)} />,
       <Route key="vm.bihar.ssl.inst.claim2" path="vendor-management/bihar/ssl-installation-claim-request" element={wrap(BiharSSLInstallationClaimRequest)} />,
       <Route key="vm.bihar.ssl.inst.claim3" path="bihar/ssl-installation-claim-request" element={wrap(BiharSSLInstallationClaimRequest)} />,
+      <Route key="vm.bihar.ssl.inst.claim.detail" path="vendor-management/bihar/ssl/installation/claim-detail/:id" element={wrap(BiharSSLInstallationClaimLightDetails)} />,
+      <Route key="vm.bihar.ssl.inst.claim.detail2" path="bihar/ssl-claim-detail/:id" element={wrap(BiharSSLInstallationClaimLightDetails)} />,
 
       <Route key="vm.bihar.ssl.inst.pay" path="vendor-management/bihar/ssl/installation/payment-request" element={wrap(BiharSSLInstallationPaymentRequest)} />,
       <Route key="vm.bihar.ssl.inst.pay2" path="vendor-management/bihar/view-ssl-payment-request" element={wrap(BiharSSLInstallationPaymentRequest)} />,
@@ -954,6 +958,8 @@ export const vendorManagementRoutes: ReactElement[] = [
       <Route key="vm.bihar.ssl.inst.insp" path="vendor-management/bihar/ssl/installation/installation-inspection" element={wrap(BiharSSLInstallationInspectionRequest)} />,
       <Route key="vm.bihar.ssl.inst.insp2" path="vendor-management/bihar/view-ssl-installation-inspection-request" element={wrap(BiharSSLInstallationInspectionRequest)} />,
       <Route key="vm.bihar.ssl.inst.insp3" path="bihar/view-ssl-installation-inspection-request" element={wrap(BiharSSLInstallationInspectionRequest)} />,
+      <Route key="vm.bihar.ssl.inst.insp.lights" path="vendor-management/bihar/ssl/installation/installation-inspection/lights/:id" element={wrap(BiharSSLInstallationInspectionLightDetails)} />,
+      <Route key="vm.bihar.ssl.inst.insp.lights2" path="bihar/ssl-installation-inspection-light-detail/:id" element={wrap(BiharSSLInstallationInspectionLightDetails)} />,
 
       // Bihar Installation: SRT
       <Route key="vm.bihar.srt.inst.db" path="vendor-management/bihar/srt/installation/dashboard" element={wrap(BiharSRTInstallationDashboard)} />,

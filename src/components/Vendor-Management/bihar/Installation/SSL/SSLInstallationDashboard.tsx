@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
@@ -324,8 +324,9 @@ export interface DistrictSSLStat {
 }
 
 export interface VendorSSLStat {
+  vendorId: string;
   vendor: string;
-  volume: string;
+  todayInstall: number;
   totalAllocation: number;
   completed: number;
   pending: number;
@@ -339,6 +340,20 @@ export interface VendorSSLStat {
   paymentDone: number;
   paymentPending: number;
 }
+
+export interface MonthlyInstallStat {
+  monthYear: string;
+  label: string;
+  count: number;
+}
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const formatMonthLabel = (ym: string) => {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ym ?? '').trim());
+  if (!m) return String(ym ?? '-');
+  const idx = Number(m[2]) - 1;
+  return `${MONTH_NAMES[idx] ?? m[2]} ${m[1]}`;
+};
 
 const EMPTY_STATS = {
   totalLights: 0,
@@ -358,6 +373,7 @@ const EMPTY_STATS = {
   paymentDone: 0,
   paymentPending: 0,
   paymentAmount: 0,
+  todayInstall: 0,
 };
 
 const nVal = (v: unknown) => {
@@ -365,16 +381,28 @@ const nVal = (v: unknown) => {
   return Number.isFinite(x) ? x : 0;
 };
 
+const hasOwnNum = (obj: any, key: string) =>
+  obj && typeof obj === 'object' && obj[key] !== undefined && obj[key] !== null && obj[key] !== '';
+
 const pickNum = (obj: any, ...keys: string[]) => {
   if (!obj || typeof obj !== 'object') return 0;
   for (const k of keys) {
-    if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return nVal(obj[k]);
+    if (hasOwnNum(obj, k)) return nVal(obj[k]);
   }
   return 0;
 };
 
+const getOptionalNum = (obj: any, ...keys: string[]): number | undefined => {
+  if (!obj || typeof obj !== 'object') return undefined;
+  for (const k of keys) {
+    if (hasOwnNum(obj, k)) return nVal(obj[k]);
+  }
+  return undefined;
+};
+
 export function BiharSSLInstallationDashboard() {
   const navigate = useNavigate();
+  const loadGenRef = useRef(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -382,8 +410,11 @@ export function BiharSSLInstallationDashboard() {
   const [rawStats, setRawStats] = useState(EMPTY_STATS);
   const [districtData, setDistrictData] = useState<DistrictSSLStat[]>([]);
   const [vendorData, setVendorData] = useState<VendorSSLStat[]>([]);
+  const [monthlyData, setMonthlyData] = useState<MonthlyInstallStat[]>([]);
+  const [volumeOptions, setVolumeOptions] = useState<string[]>([]);
 
   // Filters
+  const [selectedVolume, setSelectedVolume] = useState<string>('all');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('All');
   const [selectedStatus, setSelectedStatus] = useState<string>('All');
   const [tableQuery, setTableQuery] = useState<string>('');
@@ -391,21 +422,44 @@ export function BiharSSLInstallationDashboard() {
 
   const chartH = useChartHeight(320, 260);
   const donutH = useChartHeight(230, 210);
+  const monthChartH = useChartHeight(280, 240);
 
-  // 1. Load dashboard data from /admin/bihar/ssl/installation/dashboard
-  const loadDashboardData = useCallback(async () => {
+  // 1. Load dashboard data from /admin/bihar/ssl/installation/dashboard?volume=...
+  const loadDashboardData = useCallback(async (volume: string) => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setApiError(null);
     try {
-      const res: any = await biharAdminService.getSslDashboard('all');
+      const res: any = await biharAdminService.getSslDashboard(volume);
+      if (gen !== loadGenRef.current) return;
+
       const root = res?.data ?? res ?? {};
       const ssl = root?.ssl ?? root;
 
+      if (Array.isArray(root?.vol) && root.vol.length > 0) {
+        const vols = Array.from(new Set(root.vol.map((v: any) => String(v).trim()).filter(Boolean)));
+        setVolumeOptions((prev) => Array.from(new Set([...prev, ...vols])).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b)));
+      }
+
+      const rawTodayList: any[] = Array.isArray(root?.vendor_today_installation)
+        ? root.vendor_today_installation
+        : [];
+      const todayMap = new Map<string, number>();
+      let todayTotal = 0;
+      rawTodayList.forEach((t: any) => {
+        const id = String(t?.installation_vendor ?? t?.vendor_id ?? '').trim();
+        const cnt = pickNum(t, 'today_install', 'today_installation', 'count');
+        if (id) todayMap.set(id, (todayMap.get(id) ?? 0) + cnt);
+        todayTotal += cnt;
+      });
+
       const total = pickNum(ssl, 'site_count', 'total_light', 'total_lights', 'totalsite', 'totalSites', 'total');
       const assigned = pickNum(ssl, 'site_assigned', 'total_assigned', 'assigned');
-      const notAssigned = pickNum(ssl, 'site_not_assigned', 'not_assigned', 'assign_pending');
+      const explicitNotAssigned = getOptionalNum(ssl, 'site_not_assigned', 'not_assigned', 'assign_pending');
+      const notAssigned = explicitNotAssigned !== undefined ? explicitNotAssigned : Math.max(0, total - assigned);
       const completed = pickNum(ssl, 'complete', 'inst_complete', 'installed', 'total_installed');
-      const pending = pickNum(ssl, 'pending', 'inst_pending', 'pending_installation') || Math.max(0, (assigned || total) - completed);
+      const explicitPending = getOptionalNum(ssl, 'pending', 'inst_pending', 'pending_installation');
+      const pending = explicitPending !== undefined ? explicitPending : Math.max(0, (assigned || total) - completed);
       const approved = pickNum(ssl, 'verify_approved', 'inst_verify_approved', 'approvedsite', 'approved');
       const vPending = pickNum(ssl, 'verify_pending', 'inst_verify_pending', 'verifypending');
       const rejected = pickNum(ssl, 'verify_reject', 'inst_verify_reject', 'rejectsite', 'rejected');
@@ -413,11 +467,13 @@ export function BiharSSLInstallationDashboard() {
       const claimApp = pickNum(ssl, 'claim_applicable', 'claimedapplicable', 'claim_eligible');
       const claimRaised = pickNum(ssl, 'claim_raised', 'claims_submitted');
       const claimApproved = pickNum(ssl, 'claim_verify_approved', 'claim_approved');
-      const claimPending = pickNum(ssl, 'claim_verify_pending', 'claim_pending');
+      const explicitClaimPending = getOptionalNum(ssl, 'claim_verify_pending', 'claim_pending');
       const claimRejected = pickNum(ssl, 'claim_verify_reject', 'claim_reject', 'claim_rejected');
+      const claimPending = explicitClaimPending !== undefined ? explicitClaimPending : Math.max(0, claimRaised - claimApproved - claimRejected);
       const payDone = pickNum(ssl, 'inst_pay_done', 'payment_done', 'paymentsitecount', 'paid');
       const payPending = pickNum(ssl, 'inst_pay_pending', 'payment_pending');
-      const payAmount = pickNum(root, 'payment_amount') || pickNum(ssl, 'payment_amount', 'total_payment_amount');
+      const explicitPayAmount = getOptionalNum(root, 'payment_amount');
+      const payAmount = explicitPayAmount !== undefined ? explicitPayAmount : pickNum(ssl, 'payment_amount', 'total_payment_amount');
 
       setRawStats({
         totalLights: total,
@@ -437,6 +493,7 @@ export function BiharSSLInstallationDashboard() {
         paymentDone: payDone,
         paymentPending: payPending,
         paymentAmount: payAmount,
+        todayInstall: todayTotal,
       });
 
       const rawDistricts: any[] = Array.isArray(root?.districtwise)
@@ -445,61 +502,118 @@ export function BiharSSLInstallationDashboard() {
         ? root.districts
         : [];
       setDistrictData(
-        rawDistricts.map((d: any) => ({
-          district: d.district || d.name || 'Unknown',
-          volume: d.volume || '-',
-          totalLights: pickNum(d, 'total_light', 'total_lights', 'site_count', 'totalLights'),
-          totalAssigned: pickNum(d, 'total_assigned', 'site_assigned', 'assigned', 'total_light'),
-          completed: pickNum(d, 'inst_complete', 'complete', 'completed', 'total_installed'),
-          pending: pickNum(d, 'inst_pending', 'pending', 'pending_installation'),
-          approved: pickNum(d, 'verify_approved', 'approved'),
-          verifyPending: pickNum(d, 'verify_pending'),
-          rejected: pickNum(d, 'verify_reject', 'verify_rejected', 'rejected'),
-          cmsPending: pickNum(d, 'cms_approve_pending', 'cms_pending', 'cms_upload_pending'),
-          claimRaised: pickNum(d, 'claim_raised'),
-          claimApproved: pickNum(d, 'claim_approved', 'claim_verify_approved'),
-          claimRejected: pickNum(d, 'claim_reject', 'claim_verify_reject', 'claim_rejected'),
-          paymentDone: pickNum(d, 'payment_done', 'inst_pay_done'),
-          paymentPending: pickNum(d, 'payment_pending', 'inst_pay_pending'),
-        }))
+        rawDistricts.map((d: any) => {
+          const dTotal = pickNum(d, 'total_light', 'total_lights', 'site_count', 'totalLights');
+          const dAssigned = hasOwnNum(d, 'total_assigned')
+            ? nVal(d.total_assigned)
+            : pickNum(d, 'site_assigned', 'assigned');
+          return {
+            district: String(d.district || d.name || 'Unknown').trim(),
+            volume: d.volume ? String(d.volume) : '-',
+            totalLights: dTotal,
+            totalAssigned: dAssigned,
+            completed: pickNum(d, 'inst_complete', 'complete', 'completed', 'total_installed'),
+            pending: pickNum(d, 'inst_pending', 'pending', 'pending_installation'),
+            approved: pickNum(d, 'verify_approved', 'approved'),
+            verifyPending: pickNum(d, 'verify_pending'),
+            rejected: pickNum(d, 'verify_reject', 'verify_rejected', 'rejected'),
+            cmsPending: pickNum(d, 'cms_approve_pending', 'cms_pending', 'cms_upload_pending'),
+            claimRaised: pickNum(d, 'claim_raised'),
+            claimApproved: pickNum(d, 'claim_approved', 'claim_verify_approved'),
+            claimRejected: pickNum(d, 'claim_reject', 'claim_verify_reject', 'claim_rejected'),
+            paymentDone: pickNum(d, 'payment_done', 'inst_pay_done'),
+            paymentPending: pickNum(d, 'payment_pending', 'inst_pay_pending'),
+          };
+        })
       );
 
-      const rawVendors: any[] = Array.isArray(root?.vendorwise)
+      // Build vendor name lookup from root.vendors ([{ installation_vendor, vendor, name }])
+      const vendorNameMap = new Map<string, string>();
+      if (Array.isArray(root?.vendors)) {
+        root.vendors.forEach((vn: any) => {
+          const id = String(vn?.installation_vendor ?? vn?.vendor_id ?? vn?.id ?? '').trim();
+          const name = typeof vn?.name === 'string' && vn.name.trim()
+            ? vn.name.trim()
+            : typeof vn?.vendor_name === 'string' && vn.vendor_name.trim()
+            ? vn.vendor_name.trim()
+            : '';
+          if (id && name) vendorNameMap.set(id, name);
+        });
+      }
+
+      // Live API returns `vendorswise` (with `s`); keep fallback for `vendorwise`
+      const rawVendors: any[] = Array.isArray(root?.vendorswise)
+        ? root.vendorswise
+        : Array.isArray(root?.vendorwise)
         ? root.vendorwise
-        : Array.isArray(root?.vendors)
-        ? root.vendors
         : [];
       setVendorData(
-        rawVendors.map((v: any, idx: number) => ({
-          vendor: v.vendor || v.vendor_name || v.name || `Vendor #${v.vendor_id || idx + 1}`,
-          volume: v.volume || '-',
-          totalAllocation: pickNum(v, 'total_allocation', 'total_assigned', 'site_count', 'total_light', 'assigned'),
-          completed: pickNum(v, 'inst_complete', 'complete', 'completed', 'total_installed'),
-          pending: pickNum(v, 'inst_pending', 'pending', 'pending_installation'),
-          approved: pickNum(v, 'verify_approved', 'approved'),
-          verifyPending: pickNum(v, 'verify_pending'),
-          rejected: pickNum(v, 'verify_reject', 'verify_rejected', 'rejected'),
-          cmsPending: pickNum(v, 'cms_approve_pending', 'cms_pending', 'cms_upload_pending'),
-          claimRaised: pickNum(v, 'claim_raised'),
-          claimApproved: pickNum(v, 'claim_approved', 'claim_verify_approved'),
-          claimRejected: pickNum(v, 'claim_reject', 'claim_verify_reject', 'claim_rejected'),
-          paymentDone: pickNum(v, 'payment_done', 'inst_pay_done'),
-          paymentPending: pickNum(v, 'payment_pending', 'inst_pay_pending'),
-        }))
+        rawVendors.map((v: any, idx: number) => {
+          const vendorId = String(v?.installation_vendor ?? v?.vendor_id ?? v?.id ?? '').trim();
+          const mappedName = vendorId ? vendorNameMap.get(vendorId) : undefined;
+          const explicitName =
+            typeof v?.vendor_name === 'string' && v.vendor_name.trim()
+              ? v.vendor_name.trim()
+              : typeof v?.name === 'string' && v.name.trim()
+              ? v.name.trim()
+              : typeof v?.vendor === 'string' && v.vendor.trim()
+              ? v.vendor.trim()
+              : '';
+          const displayName = mappedName || explicitName || (vendorId ? `Vendor #${vendorId}` : `Vendor #${idx + 1}`);
+          const todayInstall = vendorId
+            ? todayMap.get(vendorId) ?? pickNum(v, 'today_install')
+            : pickNum(v, 'today_install');
+          return {
+            vendorId: vendorId || String(idx + 1),
+            vendor: displayName,
+            todayInstall,
+            totalAllocation: pickNum(v, 'site_count', 'total_allocation', 'total_assigned', 'total_light', 'assigned'),
+            completed: pickNum(v, 'inst_complete', 'complete', 'completed', 'total_installed'),
+            pending: pickNum(v, 'inst_pending', 'pending', 'pending_installation'),
+            approved: pickNum(v, 'verify_approved', 'approved'),
+            verifyPending: pickNum(v, 'verify_pending'),
+            rejected: pickNum(v, 'verify_reject', 'verify_rejected', 'rejected'),
+            cmsPending: pickNum(v, 'cms_approve_pending', 'cms_pending', 'cms_upload_pending'),
+            claimRaised: pickNum(v, 'claim_raised'),
+            claimApproved: pickNum(v, 'claim_approved', 'claim_verify_approved'),
+            claimRejected: pickNum(v, 'claim_reject', 'claim_verify_reject', 'claim_rejected'),
+            paymentDone: pickNum(v, 'payment_done', 'inst_pay_done'),
+            paymentPending: pickNum(v, 'payment_pending', 'inst_pay_pending'),
+          };
+        })
+      );
+
+      // Monthly installation trend sorted chronologically ascending
+      const rawMonthly: any[] = Array.isArray(root?.vendor_installation_month)
+        ? root.vendor_installation_month
+        : [];
+      setMonthlyData(
+        rawMonthly
+          .map((m: any) => {
+            const monthYear = String(m?.month_year ?? m?.month ?? '').trim();
+            return {
+              monthYear,
+              label: formatMonthLabel(monthYear),
+              count: pickNum(m, 'monthly_installations', 'count', 'total'),
+            };
+          })
+          .filter((m) => m.monthYear)
+          .sort((a, b) => a.monthYear.localeCompare(b.monthYear))
       );
 
       setUpdatedAt(new Date());
     } catch (err: any) {
+      if (gen !== loadGenRef.current) return;
       console.error('[Bihar SSL Installation Dashboard] Error:', err);
       setApiError(err?.message || 'Failed to fetch live SSL installation analytics.');
     } finally {
-      setLoading(false);
+      if (gen === loadGenRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDashboardData();
-  }, [loadDashboardData]);
+    loadDashboardData(selectedVolume);
+  }, [loadDashboardData, selectedVolume]);
 
   const districtOptions = useMemo(
     () => [...new Set(districtData.map((d) => d.district).filter(Boolean))].sort(),
@@ -520,23 +634,47 @@ export function BiharSSLInstallationDashboard() {
 
   const filtersActive = selectedDistrict !== 'All' || selectedStatus !== 'All';
 
-  // Light counts follow filtered districts; claim/payment stay state level
+  // When district/status filter is active, sum all per-district metrics returned in districtwise.
+  // claim_applicable, payment_amount, and todayInstall are only provided at state/volume level.
   const stats = useMemo(() => {
     if (!filtersActive) return rawStats;
     const sum = filteredDistricts.reduce(
       (a, d) => ({
         totalLights: a.totalLights + d.totalLights,
+        assignedLights: a.assignedLights + d.totalAssigned,
         completeLights: a.completeLights + d.completed,
         pendingLights: a.pendingLights + d.pending,
         approveLights: a.approveLights + d.approved,
+        verifyPending: a.verifyPending + d.verifyPending,
         rejectLights: a.rejectLights + d.rejected,
+        cmsPending: a.cmsPending + d.cmsPending,
+        claimRaised: a.claimRaised + d.claimRaised,
+        claimApproved: a.claimApproved + d.claimApproved,
+        claimRejected: a.claimRejected + d.claimRejected,
+        paymentDone: a.paymentDone + d.paymentDone,
+        paymentPending: a.paymentPending + d.paymentPending,
       }),
-      { totalLights: 0, completeLights: 0, pendingLights: 0, approveLights: 0, rejectLights: 0 }
+      {
+        totalLights: 0,
+        assignedLights: 0,
+        completeLights: 0,
+        pendingLights: 0,
+        approveLights: 0,
+        verifyPending: 0,
+        rejectLights: 0,
+        cmsPending: 0,
+        claimRaised: 0,
+        claimApproved: 0,
+        claimRejected: 0,
+        paymentDone: 0,
+        paymentPending: 0,
+      }
     );
     return {
       ...rawStats,
       ...sum,
-      verifyPending: Math.max(0, sum.completeLights - sum.approveLights - sum.rejectLights),
+      notAssignedLights: Math.max(0, sum.totalLights - sum.assignedLights),
+      claimPending: Math.max(0, sum.claimRaised - sum.claimApproved - sum.claimRejected),
     };
   }, [rawStats, filteredDistricts, filtersActive]);
 
@@ -558,13 +696,13 @@ export function BiharSSLInstallationDashboard() {
 
   useEffect(() => {
     setPage(1);
-  }, [tableQuery, selectedDistrict, selectedStatus, setPage]);
+  }, [tableQuery, selectedDistrict, selectedStatus, selectedVolume, setPage]);
 
   // Vendor table
   const deferredVendorQuery = useDeferredValue(vendorTableQuery);
   const tableVendors = useMemo(() => {
     const q = deferredVendorQuery.trim().toLowerCase();
-    return vendorData.filter((v) => !q || v.vendor.toLowerCase().includes(q) || v.volume.toLowerCase().includes(q));
+    return vendorData.filter((v) => !q || v.vendor.toLowerCase().includes(q) || v.vendorId.toLowerCase().includes(q));
   }, [vendorData, deferredVendorQuery]);
 
   const {
@@ -578,21 +716,25 @@ export function BiharSSLInstallationDashboard() {
 
   useEffect(() => {
     setVendorPage(1);
-  }, [vendorTableQuery, setVendorPage]);
+  }, [vendorTableQuery, selectedVolume, setVendorPage]);
 
   // Percentages
   const pctComplete = pctOf(stats.completeLights, stats.totalLights);
+  const pctAssigned = pctOf(stats.assignedLights, stats.totalLights);
   const pctPending = pctOf(stats.pendingLights, stats.totalLights);
   const pctApproved = pctOf(stats.approveLights, stats.completeLights || 1);
-  const pctClaim = pctOf(stats.claimApplicable, stats.completeLights || 1);
-  const pctPaid = pctOf(stats.paymentDone, stats.completeLights || 1);
+  const pctClaimRaised = pctOf(stats.claimRaised, stats.completeLights || 1);
+  const pctClaimApproved = pctOf(stats.claimApproved, stats.claimRaised || 1);
+  const pctPaidOfApproved = pctOf(stats.paymentDone, stats.claimApproved || 1);
 
   const milestones = [
-    { label: '1. Allocated Street Lights', v: stats.totalLights, of: stats.totalLights || 1, color: LIGHT_BLUE },
-    { label: '2. Lights Installed', v: stats.completeLights, of: stats.totalLights || 1, color: LIGHT_GREEN },
-    { label: '3. Verification Approved', v: stats.approveLights, of: stats.completeLights || stats.totalLights || 1, color: LIGHT_CYAN },
-    { label: '4. Claims Applicable', v: stats.claimApplicable, of: stats.completeLights || stats.totalLights || 1, color: LIGHT_VIOLET },
-    { label: '5. Payment Done', v: stats.paymentDone, of: stats.completeLights || stats.totalLights || 1, color: LIGHT_AMBER },
+    { label: '1. Total Allocated Lights', v: stats.totalLights, of: stats.totalLights || 1, color: LIGHT_BLUE },
+    { label: '2. Sites Assigned', v: stats.assignedLights, of: stats.totalLights || 1, color: LIGHT_CYAN },
+    { label: '3. Lights Installed', v: stats.completeLights, of: stats.assignedLights || stats.totalLights || 1, color: LIGHT_GREEN },
+    { label: '4. Verification Approved', v: stats.approveLights, of: stats.completeLights || 1, color: LIGHT_CYAN },
+    { label: '5. Claims Raised', v: stats.claimRaised, of: stats.completeLights || 1, color: LIGHT_VIOLET },
+    { label: '6. Claims Approved', v: stats.claimApproved, of: stats.claimRaised || 1, color: LIGHT_GREEN },
+    { label: '7. Payment Done', v: stats.paymentDone, of: stats.claimApproved || 1, color: LIGHT_AMBER },
   ];
 
   const chartDistricts = useMemo(
@@ -603,9 +745,12 @@ export function BiharSSLInstallationDashboard() {
   const sp = (fn: (d: DistrictSSLStat) => number) =>
     filteredDistricts.length > 1 ? filteredDistricts.slice(0, 10).map(fn) : undefined;
   const totalSpark = sp((d) => d.totalLights);
+  const assignedSpark = sp((d) => d.totalAssigned);
   const completeSpark = sp((d) => d.completed);
   const pendingSpark = sp((d) => d.pending);
   const approvedSpark = sp((d) => d.approved);
+  const claimRaisedSpark = sp((d) => d.claimRaised);
+  const payDoneSpark = sp((d) => d.paymentDone);
   const execRateSpark = sp((d) => pctOf(d.completed, d.totalLights));
   const auditPassSpark = sp((d) => pctOf(d.approved, d.approved + d.rejected || 1));
 
@@ -627,8 +772,10 @@ export function BiharSSLInstallationDashboard() {
   ], []);
 
   const vendorCols: ExportColumn<VendorSSLStat>[] = useMemo(() => [
+    { header: 'Vendor ID', accessor: 'vendorId' },
     { header: 'Vendor', accessor: 'vendor' },
-    { header: 'Total allocation', accessor: 'totalAllocation' },
+    { header: 'Today Install', accessor: 'todayInstall' },
+    { header: 'Total Allocation', accessor: 'totalAllocation' },
     { header: 'Total Installed', accessor: 'completed' },
     { header: 'Pending Installation', accessor: 'pending' },
     { header: 'Verify Approved', accessor: 'approved' },
@@ -644,7 +791,7 @@ export function BiharSSLInstallationDashboard() {
 
   const stamp = new Date().toISOString().slice(0, 10);
   const distFileBase = 'Bihar_SSL_District_Summary';
-  const distFileTitle = 'Bihar SSL District & Volume Installation Summary';
+  const distFileTitle = 'Bihar SSL District Installation Summary';
   const vendorFileBase = 'Bihar_SSL_Vendor_Performance';
   const vendorFileTitle = 'Bihar SSL Vendor Allotment & Performance';
 
@@ -676,7 +823,7 @@ export function BiharSSLInstallationDashboard() {
             <span className="ax-badge ax-badge--soft ax-badge--success ax-badge--pill" style={{ fontWeight: 600, paddingInline: 'var(--ax-space-3)' }}>
               <span className="ax-badge__dot" /> State: Bihar
             </span>
-            <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={loadDashboardData} disabled={loading}>
+            <button type="button" className="ax-btn ax-btn--secondary ax-btn--sm" onClick={() => loadDashboardData(selectedVolume)} disabled={loading}>
               {loading ? 'Refreshing...' : 'Refresh'}
             </button>
             <Link to={`${BASE}/view-assign`} className="ax-btn ax-btn--secondary ax-btn--sm">
@@ -720,6 +867,24 @@ export function BiharSSLInstallationDashboard() {
                 {ICON_FILTER} Filter Operations
               </span>
 
+              {volumeOptions.length > 0 && (
+                <div className="ax-cluster asw-filter-item">
+                  <label htmlFor="ssl-volume-select" style={labelStyle}>Volume:</label>
+                  <select
+                    id="ssl-volume-select"
+                    className="ax-input ax-input--sm"
+                    style={{ height: 30, fontSize: 'var(--ax-text-xs)', paddingInline: '8px' }}
+                    value={selectedVolume}
+                    onChange={(e) => setSelectedVolume(e.target.value)}
+                  >
+                    <option value="all">All Volumes ({volumeOptions.length})</option>
+                    {volumeOptions.map((vol) => (
+                      <option key={vol} value={vol}>Volume {vol}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="ax-cluster asw-filter-item">
                 <label htmlFor="ssl-district-select" style={labelStyle}>District:</label>
                 <select
@@ -751,12 +916,12 @@ export function BiharSSLInstallationDashboard() {
                 </select>
               </div>
 
-              {filtersActive && (
+              {(filtersActive || selectedVolume !== 'all') && (
                 <button
                   type="button"
                   className="ax-btn ax-btn--ghost ax-btn--sm"
                   style={{ height: 28, padding: '0 8px', fontSize: 'var(--ax-text-xs)' }}
-                  onClick={() => { setSelectedDistrict('All'); setSelectedStatus('All'); setTableQuery(''); }}
+                  onClick={() => { setSelectedVolume('all'); setSelectedDistrict('All'); setSelectedStatus('All'); setTableQuery(''); }}
                 >
                   Reset Filters
                 </button>
@@ -804,13 +969,13 @@ export function BiharSSLInstallationDashboard() {
               <p className="ax-welcome__lede">
                 {selectedDistrict !== 'All' ? (
                   <>
-                    Bihar SSL execution overview for <b>{selectedDistrict}</b>: <b>{num(stats.totalLights)} street lights</b> allocated.
-                    <b> {num(stats.completeLights)} ({pctComplete}%)</b> installed, with <b>{num(stats.approveLights)}</b> verified approved, <b>{num(stats.claimApplicable)}</b> claims applicable, and <b>{num(stats.paymentDone)}</b> payment settlements.
+                    Bihar SSL execution overview for <b>{selectedDistrict}</b>{selectedVolume !== 'all' ? ` (Volume ${selectedVolume})` : ''}: <b>{num(stats.totalLights)} street lights</b> allocated.
+                    <b> {num(stats.completeLights)} ({pctComplete}%)</b> installed, <b>{num(stats.approveLights)}</b> verified approved, <b>{num(stats.claimRaised)}</b> claims raised, and <b>{num(stats.paymentDone)}</b> payment settlements.
                   </>
                 ) : (
                   <>
-                    Bihar SSL execution overview: <b>{num(stats.totalLights)} street lights</b> allocated across <b>{districtOptions.length} districts</b>.
-                    <b> {num(stats.completeLights)} ({pctComplete}%)</b> installed, with <b>{num(stats.approveLights)}</b> verified approved, <b>{num(stats.claimApplicable)}</b> claims applicable, and <b>{num(stats.paymentDone)}</b> payment settlements.
+                    Bihar SSL execution overview{selectedVolume !== 'all' ? ` (Volume ${selectedVolume})` : ''}: <b>{num(stats.totalLights)} street lights</b> allocated across <b>{districtOptions.length} districts</b>.
+                    <b> {num(stats.completeLights)} ({pctComplete}%)</b> installed, <b>{num(stats.approveLights)}</b> verified approved, <b>{num(stats.claimRaised)}</b> claims raised, and <b>{num(stats.paymentDone)}</b> payment settlements.
                   </>
                 )}
               </p>
@@ -829,7 +994,9 @@ export function BiharSSLInstallationDashboard() {
               <div className="ax-welcome__stat">
                 <dt>Allocated Lights</dt>
                 <dd className="ax-num">{num(stats.totalLights)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--asw-primary)' }}>Scope across Bihar</small>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--asw-primary)' }}>
+                  {selectedVolume !== 'all' ? `Volume ${selectedVolume}` : 'Scope across Bihar'}
+                </small>
               </div>
               <div className="ax-welcome__stat">
                 <dt>Installed Lights</dt>
@@ -837,23 +1004,36 @@ export function BiharSSLInstallationDashboard() {
                 <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-emerald, #10b981)' }}>{pctComplete}% Complete</small>
               </div>
               <div className="ax-welcome__stat">
-                <dt>Verify Approved</dt>
-                <dd className="ax-num">{num(stats.approveLights)}</dd>
-                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(stats.verifyPending)} In Audit</small>
+                <dt>Today&apos;s Install</dt>
+                <dd className="ax-num">{num(rawStats.todayInstall)}</dd>
+                <small style={{ fontSize: 'var(--ax-text-xs)', color: 'var(--ax-viz-cyan, #0891b2)' }}>
+                  {filtersActive ? 'State total today' : 'Across all vendors'}
+                </small>
               </div>
             </dl>
           </div>
         </section>
 
-        {/* 4. Core KPI Cards */}
-        <KpiCard icon={I_PIN} tone="accent" label="Total Light" value={num(stats.totalLights)} unit="Lights" sub={`${num(rawStats.assignedLights)} / ${num(rawStats.notAssignedLights)} Assigned / Pending`} spark={totalSpark} onClick={() => go('view-assign')} />
-        <KpiCard icon={I_DONE} tone="emerald" label="Installation Status" value={`${num(stats.completeLights)} / ${num(stats.pendingLights)}`} sub="Installed / Pending" badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Verification Status" value={`${num(stats.approveLights)} / ${num(stats.verifyPending)} / ${num(stats.rejectLights)}`} sub="Approved / Pending / Rejected" badge={`${pctApproved}%`} spark={approvedSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_CLOCK} tone="amber" label="CMS Upload Status" value={num(rawStats.cmsPending)} unit="Pending" sub="Awaiting CMS upload" onClick={() => go('verify')} />
-        <KpiCard icon={I_DOC} tone="violet" label="Claim Status" value={`${num(rawStats.claimApplicable)} / ${num(rawStats.claimRaised)}`} sub="Applicable / Raised" badge={`${pctClaim}%`} onClick={() => go('claim-request')} />
-        <KpiCard icon={I_SHIELD} tone="cyan" label="Claim Verify Status" value={`${num(rawStats.claimApproved)} / ${num(rawStats.claimPending)}`} sub="Approved / Pending" onClick={() => go('claim-request')} />
-        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment Status" value={`${num(rawStats.paymentDone)} / ${num(rawStats.paymentPending)}`} sub="Done / Pending" badge={`${pctPaid}%`} onClick={() => go('payment-request')} />
-        <KpiCard icon={I_CREDIT} tone="accent" label="Payment Amount" value={`? ${num(rawStats.paymentAmount)}`} sub="Done" onClick={() => go('payment-request')} />
+        {/* 4. Core KPI Cards — Single Metric per Card (16 cards = 4 rows x 4) */}
+        <KpiCard icon={I_PIN} tone="accent" label="Total Lights" value={num(stats.totalLights)} unit="Lights" sub={selectedDistrict !== 'All' ? `${selectedDistrict} total` : 'Total site count'} spark={totalSpark} onClick={() => go('view-assign')} />
+        <KpiCard icon={I_PIN} tone="cyan" label="Site Assigned" value={num(stats.assignedLights)} unit="Lights" sub={`${pctAssigned}% of total lights`} spark={assignedSpark} onClick={() => go('view-assign')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Not Assigned" value={num(stats.notAssignedLights)} unit="Lights" sub={`${pctOf(stats.notAssignedLights, stats.totalLights)}% unassigned`} onClick={() => go('assign')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="Installed Lights" value={num(stats.completeLights)} unit="Lights" sub={`${pctComplete}% of total lights`} badge={`${pctComplete}%`} spark={completeSpark} onClick={() => go('verify')} />
+
+        <KpiCard icon={I_CLOCK} tone="amber" label="Pending Installation" value={num(stats.pendingLights)} unit="Lights" sub={`${pctPending}% awaiting install`} badge={`${pctPending}%`} spark={pendingSpark} onClick={() => go('verify')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Verify Approved" value={num(stats.approveLights)} unit="Lights" sub={`${pctApproved}% of installed`} badge={`${pctApproved}%`} spark={approvedSpark} onClick={() => go('verify')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Verify Pending" value={num(stats.verifyPending)} unit="Lights" sub="Awaiting verification" onClick={() => go('verify')} />
+        <KpiCard icon={I_X} tone="red" label="Verify Rejected" value={num(stats.rejectLights)} unit="Lights" sub="Audit rejected lights" onClick={() => go('verify')} />
+
+        <KpiCard icon={I_CLOCK} tone="violet" label="CMS Upload Pending" value={num(stats.cmsPending)} unit="Lights" sub="Awaiting CMS upload" onClick={() => go('verify')} />
+        <KpiCard icon={I_DOC} tone="accent" label="Claim Applicable" value={num(rawStats.claimApplicable)} unit="Lights" sub={filtersActive ? 'State total eligible' : 'Eligible for claim'} onClick={() => go('claim-request')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim Raised" value={num(stats.claimRaised)} unit="Claims" sub={`${pctClaimRaised}% of installed`} badge={`${pctClaimRaised}%`} spark={claimRaisedSpark} onClick={() => go('claim-request')} />
+        <KpiCard icon={I_SHIELD} tone="emerald" label="Claim Approved" value={num(stats.claimApproved)} unit="Claims" sub={`${pctClaimApproved}% of raised`} onClick={() => go('claim-request')} />
+
+        <KpiCard icon={I_CLOCK} tone="amber" label="Claim Pending" value={num(stats.claimPending)} unit="Claims" sub="Awaiting claim approval" onClick={() => go('claim-request')} />
+        <KpiCard icon={I_CREDIT} tone="emerald" label="Payment Done" value={num(stats.paymentDone)} unit="Lights" sub={`${pctPaidOfApproved}% of approved`} badge={`${pctPaidOfApproved}%`} spark={payDoneSpark} onClick={() => go('payment-request')} />
+        <KpiCard icon={I_CREDIT} tone="red" label="Payment Pending" value={num(stats.paymentPending)} unit="Lights" sub="Approved, awaiting pay" onClick={() => go('payment-request')} />
+        <KpiCard icon={I_CREDIT} tone="accent" label="Payment Amount" value={`₹ ${num(rawStats.paymentAmount)}`} sub={filtersActive ? 'State total disbursed' : 'Total amount disbursed'} onClick={() => go('payment-request')} />
 
         {/* 5. Operations header */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -874,8 +1054,8 @@ export function BiharSSLInstallationDashboard() {
 
         <KpiCard icon={I_BOLT} tone="emerald" label="Execution Rate" value={`${pctComplete}%`} sub={`${num(stats.completeLights)} of ${num(stats.totalLights)} lights installed`} badge="Installed" spark={execRateSpark} onClick={() => go('verify')} />
         <KpiCard icon={I_SHIELD} tone="cyan" label="Audit Pass Rate" value={`${pctOf(stats.approveLights, stats.approveLights + stats.rejectLights || 1)}%`} sub={`${num(stats.approveLights)} Passed · ${num(stats.rejectLights)} Rejected`} spark={auditPassSpark} onClick={() => go('verify')} />
-        <KpiCard icon={I_DOC} tone="violet" label="Claim Rate" value={`${pctClaim}%`} sub={`${num(stats.claimApplicable)} claims applicable`} onClick={() => go('claim-request')} />
-        <KpiCard icon={I_CREDIT} tone="accent" label="Payment Disbursement" value={`${pctPaid}%`} sub={`${num(stats.paymentDone)} lights disbursed`} onClick={() => go('payment-request')} />
+        <KpiCard icon={I_DOC} tone="violet" label="Claim Rate" value={`${pctClaimRaised}%`} sub={`${num(stats.claimRaised)} claims raised`} onClick={() => go('claim-request')} />
+        <KpiCard icon={I_CREDIT} tone="accent" label="Payment Disbursement" value={`${pctPaidOfApproved}%`} sub={`${num(stats.paymentDone)} of ${num(stats.claimApproved)} approved`} onClick={() => go('payment-request')} />
 
         {/* State Operations Card */}
         <section className="ax-card ax-col--12" role="region" aria-label="Bihar SSL Operations Summary">
@@ -883,10 +1063,10 @@ export function BiharSSLInstallationDashboard() {
             <div className="ax-card__titles">
               <span className="ax-card__eyebrow" style={{ color: 'var(--asw-primary)' }}>State Operations</span>
               <h3 className="ax-card__title">Bihar · Solar Street Light (SSL) Operations</h3>
-              <p className="ax-card__subtitle">{num(stats.completeLights)} street lights installed across {districtOptions.length} districts in Bihar</p>
+              <p className="ax-card__subtitle">{num(stats.completeLights)} street lights installed across {filteredDistricts.length} {filteredDistricts.length === 1 ? 'district' : 'districts'} in Bihar</p>
             </div>
             <Link to={`${BASE}/verify`} className="ax-btn ax-btn--sm ax-btn--primary">
-              View Installation Register ?
+              View Installation Register →
             </Link>
           </div>
           <div className="ax-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-3)' }}>
@@ -918,8 +1098,49 @@ export function BiharSSLInstallationDashboard() {
             </div>
 
             <div style={{ paddingTop: 'var(--ax-space-2)', borderTop: '1px solid var(--ax-border-subtle, #f1f5f9)', fontSize: 'var(--ax-text-xs)', color: 'var(--ax-text-muted)' }}>
-              <b>Verification & Compliance:</b> {num(stats.approveLights)} lights approved by auditor ({pctApproved}%) · {num(stats.claimApplicable)} claims applicable · {num(stats.paymentDone)} payment settlements confirmed.
+              <b>Verification & Compliance:</b> {num(stats.approveLights)} lights approved ({pctApproved}%) · {num(stats.claimRaised)} claims raised · {num(stats.paymentDone)} payment settlements confirmed.
             </div>
+          </div>
+        </section>
+
+        {/* 6. Monthly Installation Trend */}
+        <section className="ax-card ax-card--chart ax-col--12" role="region" aria-label="Monthly installations trend">
+          <div className="ax-card__header">
+            <div className="ax-card__titles">
+              <span className="ax-card__eyebrow">Time Series</span>
+              <h2 className="ax-card__title">Monthly Installations Trend</h2>
+              <p className="ax-card__subtitle">
+                {monthlyData.length > 0
+                  ? `${num(monthlyData.reduce((a, m) => a + m.count, 0))} installations across ${monthlyData.length} months (${monthlyData[0].label} – ${monthlyData[monthlyData.length - 1].label})`
+                  : 'Monthly installation throughput from server'}
+              </p>
+            </div>
+          </div>
+          <div className="ax-card__body" style={{ paddingTop: 0 }}>
+            {monthlyData.length > 0 ? (
+              <Suspense fallback={<div className="ax-skeleton" style={{ height: monthChartH }} />}>
+                <ApexChart
+                  key={`month-chart-${monthChartH}-${monthlyData.map((m) => `${m.monthYear}-${m.count}`).join('-')}`}
+                  type="bar"
+                  height={monthChartH}
+                  legend="none"
+                  ariaLabel="Monthly SSL installations"
+                  series={[{ name: 'Monthly Installations', data: monthlyData.map((m) => m.count) }]}
+                  apex={{
+                    colors: [LIGHT_BLUE],
+                    plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '45%', dataLabels: { position: 'top' } } },
+                    dataLabels: { enabled: true, style: { fontSize: '10px', colors: [LIGHT_BLUE] }, offsetY: -18 },
+                    grid: { padding: { top: 20 } },
+                    xaxis: { categories: monthlyData.map((m) => m.label), labels: { style: { fontSize: '11px' } } },
+                    yaxis: { forceNiceScale: true, title: { text: 'Installations (Nos.)', style: { color: 'var(--ax-text-muted)' } } },
+                  }}
+                />
+              </Suspense>
+            ) : (
+              <div style={{ height: monthChartH, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ax-text-muted)' }}>
+                <span style={{ fontSize: 'var(--ax-text-sm)', fontWeight: 500 }}>{loading ? 'Loading monthly trend...' : 'No monthly installation data returned by server.'}</span>
+              </div>
+            )}
           </div>
         </section>
 
@@ -1056,7 +1277,8 @@ export function BiharSSLInstallationDashboard() {
                 <tr>
                   <th className="ax-table__th" scope="col">Sr. No.</th>
                   <th className="ax-table__th" scope="col">Vendor</th>
-                  <th className="ax-table__th ax-table__th--num" scope="col">Total allocation</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Today Install</th>
+                  <th className="ax-table__th ax-table__th--num" scope="col">Total Allocation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Total Installed</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Pending Installation</th>
                   <th className="ax-table__th ax-table__th--num" scope="col">Verify Approved</th>
@@ -1072,9 +1294,15 @@ export function BiharSSLInstallationDashboard() {
               </thead>
               <tbody>
                 {pagedVendors.map((v, idx) => (
-                  <tr key={`${v.vendor}-${idx}`} className="ax-table__row">
+                  <tr key={`${v.vendorId}-${idx}`} className="ax-table__row">
                     <td className="ax-table__td">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.vendor}</b></td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                      <b>{v.vendor}</b>
+                      {v.vendor !== `Vendor #${v.vendorId}` && (
+                        <small style={{ display: 'block', fontWeight: 500, fontSize: '11px', color: 'var(--ax-text-muted)' }}>ID: {v.vendorId}</small>
+                      )}
+                    </td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)', fontWeight: 600 }}>{num(v.todayInstall)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>{num(v.totalAllocation)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>{num(v.completed)}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)', fontWeight: 600 }}>{num(v.pending)}</td>
@@ -1091,7 +1319,7 @@ export function BiharSSLInstallationDashboard() {
                 ))}
                 {!loading && pagedVendors.length === 0 && (
                   <tr>
-                    <td className="ax-table__td" colSpan={14} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
+                    <td className="ax-table__td" colSpan={15} style={{ textAlign: 'center', color: 'var(--ax-text-muted)', padding: 24 }}>
                       No vendors match the search criteria.
                     </td>
                   </tr>
@@ -1100,6 +1328,7 @@ export function BiharSSLInstallationDashboard() {
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
                     <td className="ax-table__td" />
                     <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                    <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-cyan, #0891b2)' }}>{num(tableVendors.reduce((a, v) => a + v.todayInstall, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num">{num(tableVendors.reduce((a, v) => a + v.totalAllocation, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)' }}>{num(tableVendors.reduce((a, v) => a + v.completed, 0))}</td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-amber, #f59e0b)' }}>{num(tableVendors.reduce((a, v) => a + v.pending, 0))}</td>
@@ -1271,19 +1500,19 @@ export function BiharSSLInstallationDashboard() {
                 Quick Module Actions
               </span>
               <Link to={`${BASE}/view-assign`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Assigned SSL</span><span>?</span>
+                <span>View Assigned SSL</span><span>→</span>
               </Link>
               <Link to={`${BASE}/assign`} className="ax-btn ax-btn--primary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
                 <span>Assign New Light</span><span>+</span>
               </Link>
               <Link to={`${BASE}/verify`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Verify Lights</span><span>??</span>
+                <span>Verify Lights</span><span>→</span>
               </Link>
               <Link to={`${BASE}/claim-request`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Review Claim Requests</span><span>?</span>
+                <span>Review Claim Requests</span><span>→</span>
               </Link>
               <Link to={`${BASE}/payment-request`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>Review Payment Requests</span><span>?</span>
+                <span>Review Payment Requests</span><span>→</span>
               </Link>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useDeferredValue, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useDeferredValue, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHead } from '../../../shell/PageHead';
 import {
@@ -335,13 +335,30 @@ const EMPTY_STATS = {
   self: 0,
   onsite: 0,
   pending: 0,
+  amc_total: 0,
+  truly_pending: 0,
   overall_pending: 0,
 };
 
 const kw = (x: number) => (x ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-const vendorLabel = (id: unknown) => {
+const resolveVendorName = (v: any): string => {
+  const nestedName =
+    (v?.vendors && typeof v.vendors === 'object' ? v.vendors.name || v.vendors.vendor_name || v.vendors.company || v.vendors.firm_name : '') ||
+    (v?.vendor && typeof v.vendor === 'object' ? v.vendor.name || v.vendor.vendor_name || v.vendor.company || v.vendor.firm_name : '');
+  const flatName =
+    typeof v?.vendor_name === 'string' && v.vendor_name.trim()
+      ? v.vendor_name.trim()
+      : typeof v?.name === 'string' && v.name.trim()
+      ? v.name.trim()
+      : typeof v?.vendor === 'string' && v.vendor.trim() && isNaN(Number(v.vendor))
+      ? v.vendor.trim()
+      : '';
+  const found = String(nestedName || flatName || '').trim();
+  if (found) return found;
+
+  const id = v?.amc_assigned_to ?? v?.vendor_id ?? v?.vendors?.id;
   if (id === null || id === undefined || id === '') return 'Not Mapped';
-  const s = String(id);
+  const s = String(id).trim();
   if (s.toUpperCase() === 'NA') return 'Not Assigned';
   if (s.toLowerCase() === 'self') return 'Self';
   return `Vendor #${s}`;
@@ -355,6 +372,7 @@ const NumTd = ({ v, color, text }: { v: number | string; color?: string; text?: 
 
 export function BiharSRTAMCDashboard() {
   const navigate = useNavigate();
+  const loadGenRef = useRef(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [apiError, setApiError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -373,49 +391,60 @@ export function BiharSRTAMCDashboard() {
   const donutH = useChartHeight(230, 210);
 
   const loadDashboardData = useCallback(async () => {
+    const gen = ++loadGenRef.current;
     setLoading(true);
     setApiError(null);
     try {
       const res: any = await biharAdminService.getSrtAmcDashboard();
+      if (gen !== loadGenRef.current) return;
       const d = res?.data ?? res ?? {};
       const s = d.srtdatas ?? {};
 
+      const siteCount = Number(s.site_count) || 0;
+      const complete = Number(s.amc_complete) || 0;
+      const assigned = Number(s.amc_assigned) || 0;
+      const amcTotal = s.amc_total !== undefined ? Number(s.amc_total) || 0 : complete + assigned;
+      const trulyPending = s.truly_pending !== undefined ? Number(s.truly_pending) || 0 : Math.max(0, siteCount - amcTotal);
+      const overallPending = s.overall_pending !== undefined ? Number(s.overall_pending) || 0 : Math.max(0, siteCount - complete);
+
       setRawStats({
-        site_count: Number(s.site_count) || 0,
+        site_count: siteCount,
         sanction_load: Number(s.sanction_load) || 0,
-        assigned: Number(s.amc_assigned) || 0,
-        not_assigned: Number(s.not_assigned) || 0,
-        complete: Number(s.amc_complete) || 0,
+        assigned,
+        not_assigned: s.not_assigned !== undefined ? Number(s.not_assigned) || 0 : Math.max(0, siteCount - assigned),
+        complete,
         self: Number(s.amc_complete_self) || 0,
         onsite: Number(s.amc_complete_onsite) || 0,
         pending: Number(s.amc_pending) || 0,
-        overall_pending: Number(s.overall_pending) || 0,
+        amc_total: amcTotal,
+        truly_pending: trulyPending,
+        overall_pending: overallPending,
       });
       setSelectedAmc(String(d.selectedAmc ?? '1'));
 
       setDistrictData(
         (Array.isArray(d.districts) ? d.districts : []).map((x: any) => {
           const site = Number(x.site_count) || 0;
-          const assigned = Number(x.total_assigned) || 0;
+          const xAssigned = Number(x.total_assigned ?? x.amc_assigned) || 0;
           return {
             district: String(x.district ?? 'Unknown'),
             site_count: site,
-            capacity: Number(x.capacity) || 0,
-            assigned,
-            not_assigned: Math.max(0, site - assigned),
+            capacity: Number(x.capacity ?? x.sanction_load) || 0,
+            assigned: xAssigned,
+            not_assigned: x.not_assigned !== undefined ? Number(x.not_assigned) || 0 : Math.max(0, site - xAssigned),
             complete: Number(x.amc_complete) || 0,
             self: Number(x.amc_complete_self) || 0,
             onsite: Number(x.amc_complete_onsite) || 0,
             pending: Number(x.amc_pending) || 0,
-            overall_pending: Number(x.overall_pending) || 0,
+            overall_pending: x.overall_pending !== undefined ? Number(x.overall_pending) || 0 : Math.max(0, site - (Number(x.amc_complete) || 0)),
           };
         })
       );
 
       setVendorData(
-        (Array.isArray(d.vendors) ? d.vendors : []).map((v: any) => ({
-          key: String(v.amc_assigned_to ?? 'none'),
-          name: vendorLabel(v.amc_assigned_to),
+        (Array.isArray(d.vendors) ? d.vendors : []).map((v: any, idx: number) => ({
+          key: String(v.amc_assigned_to ?? v.vendors?.id ?? idx),
+          name: resolveVendorName(v),
           site_count: Number(v.site_count) || 0,
           capacity: Number(v.capacity) || 0,
           complete: Number(v.amc_complete) || 0,
@@ -425,10 +454,11 @@ export function BiharSRTAMCDashboard() {
 
       setUpdatedAt(new Date());
     } catch (err: any) {
+      if (gen !== loadGenRef.current) return;
       console.error('[Bihar SRT AMC Dashboard] Error:', err);
       setApiError(err?.message || 'Failed to load SRT AMC dashboard data.');
     } finally {
-      setLoading(false);
+      if (gen === loadGenRef.current) setLoading(false);
     }
   }, []);
 
@@ -457,7 +487,7 @@ export function BiharSRTAMCDashboard() {
 
   const stats = useMemo(() => {
     if (!filtersActive) return rawStats;
-    return filteredDistricts.reduce(
+    const sum = filteredDistricts.reduce(
       (a, d) => ({
         site_count: a.site_count + d.site_count,
         sanction_load: a.sanction_load + d.capacity,
@@ -469,8 +499,24 @@ export function BiharSRTAMCDashboard() {
         pending: a.pending + d.pending,
         overall_pending: a.overall_pending + d.overall_pending,
       }),
-      { ...EMPTY_STATS }
+      {
+        site_count: 0,
+        sanction_load: 0,
+        assigned: 0,
+        not_assigned: 0,
+        complete: 0,
+        self: 0,
+        onsite: 0,
+        pending: 0,
+        overall_pending: 0,
+      }
     );
+    const amc_total = sum.complete + sum.assigned;
+    return {
+      ...sum,
+      amc_total,
+      truly_pending: Math.max(0, sum.site_count - amc_total),
+    };
   }, [rawStats, filteredDistricts, filtersActive]);
 
   // District table
@@ -497,7 +543,7 @@ export function BiharSRTAMCDashboard() {
   const deferredVendorQuery = useDeferredValue(vendorTableQuery);
   const tableVendors = useMemo(() => {
     const q = deferredVendorQuery.trim().toLowerCase();
-    return vendorData.filter((v) => !q || v.name.toLowerCase().includes(q));
+    return vendorData.filter((v) => !q || v.name.toLowerCase().includes(q) || v.key.toLowerCase().includes(q));
   }, [vendorData, deferredVendorQuery]);
 
   const {
@@ -513,20 +559,22 @@ export function BiharSRTAMCDashboard() {
     setVendorPage(1);
   }, [vendorTableQuery, setVendorPage]);
 
-  // Rates
+  // Rates (use site_count for overall AMC completion since self-completed sites are outside amc_assigned)
   const pctAssigned = pctOf(stats.assigned, stats.site_count);
   const pctNotAssigned = pctOf(stats.not_assigned, stats.site_count);
-  const pctComplete = pctOf(stats.complete, stats.assigned);
+  const pctComplete = pctOf(stats.complete, stats.site_count);
+  const pctVendorOnsite = pctOf(stats.onsite, stats.assigned);
   const pctOnsite = pctOf(stats.onsite, stats.complete);
   const pctSelf = pctOf(stats.self, stats.complete);
   const pctOverall = pctOf(stats.overall_pending, stats.site_count);
 
   const milestones = [
     { label: '1. Total SRT Sites', v: stats.site_count, of: stats.site_count || 1, color: LIGHT_BLUE },
-    { label: '2. AMC Assigned', v: stats.assigned, of: stats.site_count || 1, color: LIGHT_CYAN },
-    { label: '3. AMC Completed', v: stats.complete, of: stats.assigned || stats.site_count || 1, color: LIGHT_GREEN },
-    { label: '4. Completed Onsite', v: stats.onsite, of: stats.complete || 1, color: LIGHT_VIOLET },
-    { label: '5. Completed by Self', v: stats.self, of: stats.complete || 1, color: LIGHT_AMBER },
+    { label: '2. AMC Total (Complete + Assigned)', v: stats.amc_total, of: stats.site_count || 1, color: LIGHT_CYAN },
+    { label: '3. AMC Completed', v: stats.complete, of: stats.site_count || 1, color: LIGHT_GREEN },
+    { label: '4. Completed by Self', v: stats.self, of: stats.complete || 1, color: LIGHT_AMBER },
+    { label: '5. Completed Onsite', v: stats.onsite, of: stats.complete || 1, color: LIGHT_VIOLET },
+    { label: '6. AMC Assigned (Pending)', v: stats.assigned, of: stats.site_count || 1, color: LIGHT_CYAN },
   ];
 
   const chartDistricts = useMemo(
@@ -763,7 +811,7 @@ export function BiharSRTAMCDashboard() {
         <KpiCard icon={I_BOLT} tone="violet" label="Onsite Complete" value={num(stats.onsite)} unit="Sites" sub="Visited by vendor onsite" badge={`${pctOnsite}%`} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_DOC} tone="pink" label="Self Complete" value={num(stats.self)} unit="Sites" sub="Completed by self" badge={`${pctSelf}%`} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_X} tone="red" label="AMC Pending" value={num(stats.pending)} unit="Sites" sub="Assigned but pending" onClick={() => go('view-assign')} />
-        <KpiCard icon={I_CLOCK} tone="amber" label="Overall Pending" value={num(stats.overall_pending)} unit="Sites" sub="All sites without AMC done" badge={`${pctOverall}%`} spark={pendingSpark} onClick={() => go('view-assign')} />
+        <KpiCard icon={I_CLOCK} tone="amber" label="Overall Pending" value={num(stats.overall_pending)} unit="Sites" sub={`Truly pending ${num(stats.truly_pending)} · Assigned ${num(stats.pending)}`} badge={`${pctOverall}%`} spark={pendingSpark} onClick={() => go('view-assign')} />
 
         {/* Operations Header */}
         <div className="ax-col--12" style={{ marginTop: 'var(--ax-space-3)', marginBottom: 'var(--ax-space-1)' }}>
@@ -783,8 +831,8 @@ export function BiharSRTAMCDashboard() {
         </div>
 
         <KpiCard icon={I_PIN} tone="cyan" label="Assignment Rate" value={`${pctAssigned}%`} sub={`${num(stats.assigned)} of ${num(stats.site_count)} sites assigned`} spark={assignRateSpark} onClick={() => go('assign-vendor')} />
-        <KpiCard icon={I_DONE} tone="emerald" label="AMC Completion Rate" value={`${pctComplete}%`} sub={`${num(stats.complete)} of ${num(stats.assigned)} assigned done`} badge="Complete" spark={completionRateSpark} onClick={() => go('view-installation-amc')} />
-        <KpiCard icon={I_BOLT} tone="violet" label="Onsite Share" value={`${pctOnsite}%`} sub={`${num(stats.onsite)} of ${num(stats.complete)} completed onsite`} onClick={() => go('view-installation-amc')} />
+        <KpiCard icon={I_DONE} tone="emerald" label="AMC Completion Rate" value={`${pctComplete}%`} sub={`${num(stats.complete)} of ${num(stats.site_count)} total sites done`} badge="Complete" spark={completionRateSpark} onClick={() => go('view-installation-amc')} />
+        <KpiCard icon={I_BOLT} tone="violet" label="Vendor Onsite Rate" value={`${pctVendorOnsite}%`} sub={`${num(stats.onsite)} of ${num(stats.assigned)} assigned done`} onClick={() => go('view-installation-amc')} />
         <KpiCard icon={I_SHIELD} tone="accent" label="Capacity Under AMC" value={kw(stats.sanction_load)} unit="kW" sub={`Across ${num(stats.site_count)} rooftop sites`} onClick={() => go('view-assign')} />
 
         {/* Charts */}
@@ -952,14 +1000,14 @@ export function BiharSRTAMCDashboard() {
                 {pagedDistricts.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
                     <td className="ax-table__td" />
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({filteredDistricts.length} Districts)</td>
-                    <NumTd v={stats.site_count} />
-                    <NumTd v={kw(stats.sanction_load)} text />
-                    <NumTd v={stats.assigned} color="var(--ax-viz-cyan, #0891b2)" />
-                    <NumTd v={stats.complete} color="var(--ax-viz-emerald, #10b981)" />
-                    <NumTd v={`${num(stats.self)} / ${num(stats.onsite)}`} text />
-                    <NumTd v={stats.pending} color="var(--ax-viz-red, #ef4444)" />
-                    <NumTd v={stats.overall_pending} color="var(--ax-viz-amber, #f59e0b)" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableDistricts.length} Districts)</td>
+                    <NumTd v={tableDistricts.reduce((a, d) => a + d.site_count, 0)} />
+                    <NumTd v={kw(tableDistricts.reduce((a, d) => a + d.capacity, 0))} text />
+                    <NumTd v={tableDistricts.reduce((a, d) => a + d.assigned, 0)} color="var(--ax-viz-cyan, #0891b2)" />
+                    <NumTd v={tableDistricts.reduce((a, d) => a + d.complete, 0)} color="var(--ax-viz-emerald, #10b981)" />
+                    <NumTd v={`${num(tableDistricts.reduce((a, d) => a + d.self, 0))} / ${num(tableDistricts.reduce((a, d) => a + d.onsite, 0))}`} text />
+                    <NumTd v={tableDistricts.reduce((a, d) => a + d.pending, 0)} color="var(--ax-viz-red, #ef4444)" />
+                    <NumTd v={tableDistricts.reduce((a, d) => a + d.overall_pending, 0)} color="var(--ax-viz-amber, #f59e0b)" />
                   </tr>
                 )}
               </tbody>
@@ -990,7 +1038,7 @@ export function BiharSRTAMCDashboard() {
           </div>
           <div className="ax-card__body" style={{ paddingTop: 0, display: 'flex', flexDirection: 'column', gap: 'var(--ax-space-4)' }}>
             {milestones.map((m) => {
-              const p = pctOf(m.v, m.of);
+              const p = Math.min(100, Math.max(0, pctOf(m.v, m.of)));
               return (
                 <div key={m.label}>
                   <div className="ax-cluster" style={{ justifyContent: 'space-between', marginBottom: 4, flexWrap: 'wrap', gap: 4 }}>
@@ -1016,10 +1064,10 @@ export function BiharSRTAMCDashboard() {
                 <span>Assign Site AMC</span><span>+</span>
               </Link>
               <Link to={`${BASE}/view-assign`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Assigned SRT Sites</span><span>?</span>
+                <span>View Assigned SRT Sites</span><span>→</span>
               </Link>
               <Link to={`${BASE}/view-installation-amc`} className="ax-btn ax-btn--secondary ax-btn--sm" style={{ justifyContent: 'space-between' }}>
-                <span>View Completed SRT Sites</span><span>??</span>
+                <span>View Completed SRT Sites</span><span>→</span>
               </Link>
             </div>
           </div>
@@ -1062,7 +1110,12 @@ export function BiharSRTAMCDashboard() {
                 {pagedVendors.map((v, idx) => (
                   <tr key={v.key} className="ax-table__row">
                     <td className="ax-table__td">{(vendorCurrentPage - 1) * vendorPageSize + idx + 1}</td>
-                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}><b>{v.name}</b></td>
+                    <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
+                      <b>{v.name}</b>
+                      {v.key && v.key !== 'none' && !v.name.startsWith('Vendor #') && (
+                        <small style={{ display: 'block', fontWeight: 500, fontSize: '11px', color: 'var(--ax-text-muted)' }}>ID: {v.key}</small>
+                      )}
+                    </td>
                     <NumTd v={v.site_count} />
                     <NumTd v={kw(v.capacity)} text />
                     <NumTd v={v.complete} color="var(--ax-viz-emerald, #10b981)" />
@@ -1079,11 +1132,11 @@ export function BiharSRTAMCDashboard() {
                 {pagedVendors.length > 0 && (
                   <tr className="ax-table__row" style={{ background: 'var(--ax-surface-subtle, #f8fafc)', fontWeight: 'var(--ax-weight-bold)' }}>
                     <td className="ax-table__td" />
-                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({vendorData.length} Vendors)</td>
-                    <NumTd v={vendorData.reduce((a, v) => a + v.site_count, 0)} />
-                    <NumTd v={kw(vendorData.reduce((a, v) => a + v.capacity, 0))} text />
-                    <NumTd v={vendorData.reduce((a, v) => a + v.complete, 0)} color="var(--ax-viz-emerald, #10b981)" />
-                    <NumTd v={vendorData.reduce((a, v) => a + v.pending, 0)} color="var(--ax-viz-amber, #f59e0b)" />
+                    <td className="ax-table__td" style={{ color: 'var(--ax-text-strong)' }}>Total ({tableVendors.length} Vendors)</td>
+                    <NumTd v={tableVendors.reduce((a, v) => a + v.site_count, 0)} />
+                    <NumTd v={kw(tableVendors.reduce((a, v) => a + v.capacity, 0))} text />
+                    <NumTd v={tableVendors.reduce((a, v) => a + v.complete, 0)} color="var(--ax-viz-emerald, #10b981)" />
+                    <NumTd v={tableVendors.reduce((a, v) => a + v.pending, 0)} color="var(--ax-viz-amber, #f59e0b)" />
                   </tr>
                 )}
               </tbody>

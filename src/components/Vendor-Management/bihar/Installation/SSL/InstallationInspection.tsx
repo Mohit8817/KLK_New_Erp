@@ -1,4 +1,5 @@
-﻿import { useState, useMemo, useEffect, useCallback } from 'react';
+﻿import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { PageHead } from '../../../../shell/PageHead';
 import {
   Pagination,
@@ -12,10 +13,16 @@ import {
   printTableData,
   type ExportColumn,
 } from '../../../../../common';
-import { biharAdminService, resolveBiharMediaUrl } from '../../bihar-services/biharAdminService';
+import {
+  biharAdminService,
+  getBiharMediaCandidates,
+  parseBiharArrayField,
+  resolveBiharMediaUrl,
+} from '../../bihar-services/biharAdminService';
 
 export interface BiharSSLInstInspectionItem {
   id: number;
+  vendor_id: string;
   vendor_name: string;
   state: string;
   district: string;
@@ -26,125 +33,382 @@ export interface BiharSSLInstInspectionItem {
   amount: string;
   inspection_remark: string;
   file: string;
+  file_url: string;
+  inspection_status_code: number;
   inspection_status: string;
+  verify_status_code: number;
   verify_status: string;
   verify_remarks: string;
   payment_date: string;
   payment_by: string;
   payment_remark: string;
+  payment_status_code: number;
   payment_status: string;
+}
+
+const DASH = '-';
+
+const normalizeCode = (raw: unknown): number => {
+  if (raw === null || raw === undefined || raw === '') return 0;
+  if (raw === 1 || raw === '1') return 1;
+  if (raw === 2 || raw === '2') return 2;
+  if (raw === 0 || raw === '0') return 0;
+  const s = String(raw).trim().toLowerCase();
+  if (s.includes('reject')) return 2;
+  if (s.includes('partial')) return 2;
+  if (
+    s.includes('approv') ||
+    s.includes('verify') ||
+    s.includes('verified') ||
+    s.includes('complete') ||
+    s === 'paid'
+  ) {
+    return 1;
+  }
+  return 0;
+};
+
+const statusLabel = (code: number, kind: 'inspection' | 'verify' | 'payment'): string => {
+  if (kind === 'payment') {
+    if (code === 1) return 'Paid';
+    if (code === 2) return 'Partially Paid';
+    return 'Pending';
+  }
+  if (kind === 'verify') {
+    if (code === 1) return 'Verified';
+    if (code === 2) return 'Rejected';
+    return 'Pending';
+  }
+  if (code === 1) return 'Approved';
+  if (code === 2) return 'Rejected';
+  return 'Pending';
+};
+
+const statusBadgeClass = (code: number, kind: 'inspection' | 'verify' | 'payment'): string => {
+  if (code === 1) return 'ax-badge--success';
+  if (code === 2) return kind === 'payment' ? 'ax-badge--info' : 'ax-badge--danger';
+  return 'ax-badge--warning';
+};
+
+const fmtDate = (val?: string | null): string => {
+  if (!val || val === DASH) return DASH;
+  const s = String(val).trim();
+  const dmy = s.match(/^(\d{2})-(\d{2})-(\d{4})/);
+  if (dmy) {
+    const d = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+  }
+  const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymd) {
+    const d = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+  }
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  return s.slice(0, 10);
+};
+
+const isPdfFile = (val?: string | null): boolean => /\.pdf($|\?)/i.test(String(val || '').trim());
+
+function InspectionFileThumbnail({
+  rawPath,
+  label,
+  onOpen,
+}: {
+  rawPath?: string | null;
+  label: string;
+  onOpen: (url: string, title: string, isPdf: boolean, candidates: string[]) => void;
+}) {
+  const clean = String(rawPath || '').trim().replace(/\\\//g, '/').replace(/\\/g, '/');
+  const candidates = useMemo(() => (clean ? getBiharMediaCandidates(clean) : []), [clean]);
+  const [index, setIndex] = useState(0);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setIndex(0);
+    setBroken(false);
+  }, [clean]);
+
+  if (!clean || clean === DASH || candidates.length === 0) {
+    return <span style={{ color: '#94a3b8' }}>{DASH}</span>;
+  }
+
+  const currentSrc = candidates[index] || '';
+
+  if (isPdfFile(clean)) {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(currentSrc, label, true, candidates)}
+        className="ax-btn ax-btn--secondary ax-btn--xs"
+        style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px' }}
+        title={`Preview ${clean.split('/').pop()}`}
+      >
+        📄 PDF
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(currentSrc, label, false, candidates)}
+      title={`View ${label}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 44,
+        height: 44,
+        padding: 0,
+        borderRadius: 6,
+        border: '1px solid #cbd5e1',
+        background: '#f8fafc',
+        overflow: 'hidden',
+        cursor: 'pointer',
+      }}
+    >
+      {broken ? (
+        <span style={{ fontSize: 10, fontWeight: 700, color: '#2563eb' }}>IMG</span>
+      ) : (
+        <img
+          src={currentSrc}
+          alt={label}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          onError={() => {
+            if (index + 1 < candidates.length) {
+              setIndex((prev) => prev + 1);
+            } else {
+              setBroken(true);
+            }
+          }}
+        />
+      )}
+    </button>
+  );
 }
 
 export function BiharSSLInstallationInspectionRequest() {
   const [items, setItems] = useState<BiharSSLInstInspectionItem[]>([]);
+  const [serverKpis, setServerKpis] = useState<{
+    total?: number;
+    pending?: number;
+    verify?: number;
+    reject?: number;
+  }>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const loadGenRef = useRef(0);
+
+  // Lightbox preview
+  const [lightbox, setLightbox] = useState<{
+    url: string;
+    title: string;
+    isPdf: boolean;
+    candidates: string[];
+    idx: number;
+  } | null>(null);
 
   // Action / Verification Modal
   const [actionItem, setActionItem] = useState<BiharSSLInstInspectionItem | null>(null);
   const [verifyStatusChoice, setVerifyStatusChoice] = useState<'1' | '2'>('1');
   const [verifyRemarkInput, setVerifyRemarkInput] = useState('');
+  const [modalError, setModalError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
 
   const loadData = useCallback(async () => {
+    const gen = ++loadGenRef.current;
     try {
       setLoading(true);
       setError(null);
-      const res = await biharAdminService.getViewSslInspectionRequests();
-      const rawList = Array.isArray(res)
-        ? res
-        : Array.isArray(res?.data)
-        ? res.data
-        : Array.isArray(res?.inspections)
-        ? res.inspections
-        : Array.isArray(res?.requests)
-        ? res.requests
-        : [];
+      const [res, masterRes] = await Promise.all([
+        biharAdminService.getViewSslInspectionRequests(),
+        biharAdminService.getSslAssignMaster().catch(() => null),
+      ]);
+      if (loadGenRef.current !== gen) return;
 
-      const mapped: BiharSSLInstInspectionItem[] = rawList.map((item: any, idx: number) => ({
-        id: item.id ?? idx + 1,
-        vendor_name: item.vendor_name || item.vendor || item.agency_name || '-',
-        state: item.state || 'Bihar',
-        district: item.district || '-',
-        block: item.block || '-',
-        panchayat: item.panchayat || '-',
-        date: item.date || item.created_at || item.inspection_date || '-',
-        no_of_lights: Number(item.no_of_lights || item.lights_count || item.site_count || 0),
-        amount: item.amount || item.claim_amount || '-',
-        inspection_remark: item.inspection_remark || item.remarks || item.remark || '-',
-        file: item.file || item.invoice || '',
-        inspection_status:
-          item.inspection_status ||
-          (item.status === 1 ? 'Approved' : item.status === 2 ? 'Rejected' : 'Pending'),
-        verify_status:
-          item.verify_status ||
-          (item.status === 1 ? 'Complete' : 'Pending'),
-        verify_remarks: item.verify_remarks || item.verify_remark || '-',
-        payment_date: item.payment_date || item.pay_date || '-',
-        payment_by: item.payment_by || '-',
-        payment_remark: item.payment_remark || item.pay_remarks || '-',
-        payment_status: item.payment_status || (item.pay_status === 2 ? 'Complete' : item.pay_status === 1 ? 'Partially' : 'Pending'),
-      }));
+      const d = res?.data && !Array.isArray(res.data) ? res.data : res || {};
+
+      // Build vendor lookup map to resolve numeric vendor_id (e.g. "145")
+      const vendorMap = new Map<string, string>();
+      const addVendors = (vList: any) => {
+        if (!Array.isArray(vList)) return;
+        vList.forEach((v: any) => {
+          if (!v || typeof v !== 'object') return;
+          const idKey = v.id !== undefined && v.id !== null ? String(v.id).trim() : '';
+          const codeKey = v.vendor_id !== undefined && v.vendor_id !== null ? String(v.vendor_id).trim() : '';
+          const nameVal = String(v.company || v.firm_name || v.name || v.vendor_name || '').trim();
+          if (!nameVal) return;
+          if (idKey && !vendorMap.has(idKey)) vendorMap.set(idKey, nameVal);
+          if (codeKey && !vendorMap.has(codeKey)) vendorMap.set(codeKey, nameVal);
+        });
+      };
+      addVendors(d.vendors ?? d.vendor ?? res?.vendors ?? res?.vendor);
+      addVendors(
+        masterRes?.vendors ??
+          masterRes?.data?.vendors ??
+          (Array.isArray(masterRes?.data) ? masterRes.data : Array.isArray(masterRes) ? masterRes : [])
+      );
+
+      // Capture backend KPI counts
+      const numOrUndef = (v: unknown) => {
+        if (v === undefined || v === null || v === '') return undefined;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : undefined;
+      };
+      setServerKpis({
+        total: numOrUndef(d.total ?? res?.total),
+        pending: numOrUndef(d.pending ?? res?.pending),
+        verify: numOrUndef(d.verify ?? res?.verify),
+        reject: numOrUndef(d.reject ?? res?.reject),
+      });
+
+      // Extract `data.inspections` (plus fallback shapes)
+      const candidates = [
+        d.inspections?.data,
+        d.inspections,
+        d.requests?.data,
+        d.requests,
+        d.inspection_requests?.data,
+        d.inspection_requests,
+        res?.inspections?.data,
+        res?.inspections,
+        res?.requests,
+        Array.isArray(res?.data) ? res.data : null,
+        Array.isArray(res) ? res : null,
+      ];
+      const rawList: any[] = candidates.find(Array.isArray) ?? [];
+
+      const mapped: BiharSSLInstInspectionItem[] = rawList.map((item: any, idx: number) => {
+        const vendorIdStr = String(item.vendor_id ?? (typeof item.vendor !== 'object' ? item.vendor : '') ?? '').trim();
+        const vendorObjName =
+          typeof item.vendor === 'object' && item.vendor !== null
+            ? item.vendor.company || item.vendor.firm_name || item.vendor.name || item.vendor.vendor_name
+            : '';
+        const resolvedVendor =
+          String(item.vendor_name || item.agency_name || item.firm_name || vendorObjName || '').trim() ||
+          (vendorIdStr && vendorMap.get(vendorIdStr)) ||
+          (vendorIdStr ? `Vendor #${vendorIdStr}` : DASH);
+
+        const rawState = String(item.state || 'bihar').trim();
+        const stateFormatted = rawState ? rawState.charAt(0).toUpperCase() + rawState.slice(1) : 'Bihar';
+
+        const panchayatList = parseBiharArrayField(item.panchayat ?? item.panchyat);
+        const panchayatDisplay = panchayatList.length > 0 ? panchayatList.join(', ') : DASH;
+
+        const rawFile = String(item.file || item.invoice || '').trim().replace(/\\\//g, '/').replace(/\\/g, '/');
+        const amountNum = Number(item.amount ?? item.claim_amount ?? 0);
+        const inspCode = normalizeCode(item.inspection_status ?? item.status);
+        const verCode = normalizeCode(item.verify_status);
+        const payCode = normalizeCode(item.payment_status ?? item.pay_status);
+
+        return {
+          id: item.id ?? idx + 1,
+          vendor_id: vendorIdStr,
+          vendor_name: resolvedVendor,
+          state: stateFormatted,
+          district: String(item.district || DASH).trim() || DASH,
+          block: String(item.block || DASH).trim() || DASH,
+          panchayat: panchayatDisplay,
+          date: item.date || item.inspection_date || item.created_at || DASH,
+          no_of_lights: Number(item.no_of_lights ?? item.lights_count ?? item.site_count ?? 0),
+          amount: Number.isFinite(amountNum) ? `₹ ${amountNum.toLocaleString('en-IN')}` : String(item.amount || DASH),
+          inspection_remark: String(item.inspection_remark || item.remarks || item.remark || DASH).trim() || DASH,
+          file: rawFile,
+          file_url: resolveBiharMediaUrl(rawFile),
+          inspection_status_code: inspCode,
+          inspection_status: statusLabel(inspCode, 'inspection'),
+          verify_status_code: verCode,
+          verify_status: statusLabel(verCode, 'verify'),
+          verify_remarks: String(item.verify_remarks || item.verify_remark || DASH).trim() || DASH,
+          payment_date: item.payment_date || item.pay_date || '',
+          payment_by: String(item.payment_by || DASH).trim() || DASH,
+          payment_remark: String(item.payment_remarks || item.payment_remark || item.pay_remarks || DASH).trim() || DASH,
+          payment_status_code: payCode,
+          payment_status: statusLabel(payCode, 'payment'),
+        };
+      });
 
       setItems(mapped);
     } catch (err: any) {
+      if (loadGenRef.current !== gen) return;
       console.error('Failed to load Bihar SSL installation inspection requests:', err);
       setError(err?.message || 'Failed to load installation inspection data from server.');
       setItems([]);
     } finally {
-      setLoading(false);
+      if (loadGenRef.current === gen) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!actionSuccessMsg) return;
+    const t = window.setTimeout(() => setActionSuccessMsg(''), 4000);
+    return () => window.clearTimeout(t);
+  }, [actionSuccessMsg]);
+
+  useEffect(() => {
+    if (!lightbox && !actionItem) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (lightbox) setLightbox(null);
+        else if (actionItem && !submitting) setActionItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightbox, actionItem, submitting]);
 
   const handleVerifySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!actionItem) return;
+    setModalError('');
     try {
       setSubmitting(true);
-      await biharAdminService.updateSslInspectionStatus({
+      const res: any = await biharAdminService.updateSslInspectionStatus({
         id: actionItem.id,
         status: verifyStatusChoice,
+        verify_status: Number(verifyStatusChoice),
         verify_remark: verifyRemarkInput,
+        verify_remarks: verifyRemarkInput,
       });
-      setActionSuccessMsg(`Installation inspection for ${actionItem.vendor_name} updated successfully!`);
+      if (res?.status === 'error' || res?.status === false || res?.success === false) {
+        throw new Error(res?.message || res?.error || 'Failed to update status.');
+      }
+      setActionSuccessMsg(res?.message || `Installation inspection #${actionItem.id} updated successfully!`);
       setActionItem(null);
       setVerifyRemarkInput('');
       await loadData();
-      setTimeout(() => setActionSuccessMsg(''), 4000);
     } catch (err: any) {
-      alert(`Failed to update status: ${err?.message || 'Server error'}`);
+      setModalError(err?.message || 'Server error while updating verification status.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // KPIs
-  const totalRequests = items.length;
-  const completeCount = useMemo(
-    () =>
-      items.filter(
-        (i) =>
-          i.verify_status.toLowerCase().includes('complete') ||
-          i.verify_status.toLowerCase().includes('approved') ||
-          i.inspection_status.toLowerCase().includes('approved')
-      ).length,
-    [items]
-  );
-  const pendingCount = useMemo(
-    () =>
-      items.filter(
-        (i) =>
-          i.verify_status.toLowerCase().includes('pending') ||
-          i.inspection_status.toLowerCase().includes('pending')
-      ).length,
-    [items]
-  );
+  // KPIs (use backend summary counts when present)
+  const kpiStats = useMemo(() => {
+    const rowVerify = items.filter((i) => i.verify_status_code === 1).length;
+    const rowPending = items.filter((i) => i.verify_status_code === 0).length;
+    const rowReject = items.filter((i) => i.verify_status_code === 2).length;
+    return {
+      total: serverKpis.total ?? items.length,
+      verify: serverKpis.verify ?? rowVerify,
+      pending: serverKpis.pending ?? rowPending,
+      reject: serverKpis.reject ?? rowReject,
+    };
+  }, [items, serverKpis]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -152,6 +416,7 @@ export function BiharSSLInstallationInspectionRequest() {
     return items.filter((r) =>
       [
         r.vendor_name,
+        r.vendor_id,
         r.state,
         r.district,
         r.block,
@@ -169,6 +434,11 @@ export function BiharSSLInstallationInspectionRequest() {
 
   const pagination = usePagination(filtered, { initialPageSize: 100 });
 
+  useEffect(() => {
+    pagination.setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
   const exportCols: ExportColumn<BiharSSLInstInspectionItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
@@ -177,18 +447,24 @@ export function BiharSSLInstallationInspectionRequest() {
       { header: 'District', accessor: (r) => r.district },
       { header: 'Block', accessor: (r) => r.block },
       { header: 'Panchayat', accessor: (r) => r.panchayat },
-      { header: 'Date', accessor: (r) => r.date },
+      { header: 'Date', accessor: (r) => fmtDate(r.date) },
       { header: 'No of Lights', accessor: (r) => r.no_of_lights },
       { header: 'Amount', accessor: (r) => r.amount },
+      { header: 'Inspection Remark', accessor: (r) => r.inspection_remark },
+      { header: 'File', accessor: (r) => r.file_url || r.file || DASH },
       { header: 'Inspection Status', accessor: (r) => r.inspection_status },
       { header: 'Verify Status', accessor: (r) => r.verify_status },
+      { header: 'Verify Remarks', accessor: (r) => r.verify_remarks },
+      { header: 'Payment Date', accessor: (r) => fmtDate(r.payment_date) },
+      { header: 'Payment By', accessor: (r) => r.payment_by },
+      { header: 'Payment Remark', accessor: (r) => r.payment_remark },
+      { header: 'Payment Status', accessor: (r) => r.payment_status },
     ],
     []
   );
 
   return (
     <div className="solar-erp-page" style={{ maxWidth: '100%', margin: '0 auto', paddingBottom: 40 }}>
-      {/* Page Head */}
       <PageHead
         title="View Bihar SSL Installation Inspection"
         subtitle="Manage assigned vendor work orders, view farmer allocations, and authorize dispatches"
@@ -198,47 +474,64 @@ export function BiharSSLInstallationInspectionRequest() {
           { label: 'Bihar SSL', href: '/vendor-management/bihar/ssl/installation/dashboard' },
           { label: 'View Bihar SSL Installation Inspection' },
         ]}
+        actions={
+          <button
+            type="button"
+            className="ax-btn ax-btn--secondary ax-btn--sm"
+            onClick={() => void loadData()}
+            disabled={loading}
+          >
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
+        }
       />
 
-      {/* Success Banner */}
       {actionSuccessMsg && (
-        <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#047857', borderRadius: 8, marginBottom: 16, fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>✓</span>
-          <span>{actionSuccessMsg}</span>
+        <div style={{ padding: '12px 16px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#047857', borderRadius: 8, marginBottom: 16, fontSize: 13.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <span>✓ {actionSuccessMsg}</span>
+          <button type="button" onClick={() => setActionSuccessMsg('')} style={{ background: 'none', border: 'none', color: '#047857', cursor: 'pointer', fontSize: 16 }}>×</button>
         </div>
       )}
 
-      {/* Error Banner */}
       {error && (
-        <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13.5 }}>
-          ✕ {error}
+        <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, marginBottom: 16, fontSize: 13.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <span>✕ {error}</span>
+          <button type="button" onClick={() => setError(null)} style={{ background: 'none', border: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 16 }}>×</button>
         </div>
       )}
 
-      {/* ── Top 3 KPI Metric Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, marginBottom: 20 }}>
+      {/* ── Top 4 KPI Metric Cards ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Installation Inspection Request</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Total Requests</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
-            {loading ? '-' : totalRequests}
+            {loading ? '-' : kpiStats.total}
           </div>
           <div style={{ fontSize: 11.5, color: '#64748b' }}>Inspection requests</div>
         </div>
 
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#047857', textTransform: 'uppercase' }}>Verify Status</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#047857', textTransform: 'uppercase' }}>Verified</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#16a34a', margin: '4px 0' }}>
-            {loading ? '-' : completeCount}
+            {loading ? '-' : kpiStats.verify}
           </div>
-          <div style={{ fontSize: 11.5, color: '#047857', fontWeight: 600 }}>Complete</div>
+          <div style={{ fontSize: 11.5, color: '#047857', fontWeight: 600 }}>Approved / Verified</div>
         </div>
 
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#b45309', textTransform: 'uppercase' }}>Verify Status</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#b45309', textTransform: 'uppercase' }}>Pending</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#d97706', margin: '4px 0' }}>
-            {loading ? '-' : pendingCount}
+            {loading ? '-' : kpiStats.pending}
           </div>
-          <div style={{ fontSize: 11.5, color: '#b45309', fontWeight: 600 }}>Pending</div>
+          <div style={{ fontSize: 11.5, color: '#b45309', fontWeight: 600 }}>Awaiting verification</div>
+        </div>
+
+        <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#b91c1c', textTransform: 'uppercase' }}>Rejected</div>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#dc2626', margin: '4px 0' }}>
+            {loading ? '-' : kpiStats.reject}
+          </div>
+          <div style={{ fontSize: 11.5, color: '#b91c1c', fontWeight: 600 }}>Verification rejected</div>
         </div>
       </div>
 
@@ -254,7 +547,7 @@ export function BiharSSLInstallationInspectionRequest() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <SearchInput
               value={search}
               onChange={setSearch}
@@ -285,7 +578,7 @@ export function BiharSSLInstallationInspectionRequest() {
                 <th className="ax-table__th" style={{ textAlign: 'center' }}>No of Lights</th>
                 <th className="ax-table__th">Amount</th>
                 <th className="ax-table__th">Inspection Remark</th>
-                <th className="ax-table__th">File</th>
+                <th className="ax-table__th" style={{ textAlign: 'center' }}>File</th>
                 <th className="ax-table__th">Inspection Status</th>
                 <th className="ax-table__th">Verify Status</th>
                 <th className="ax-table__th">Verify Remarks</th>
@@ -319,7 +612,7 @@ export function BiharSSLInstallationInspectionRequest() {
                 </tr>
               ) : (
                 (pagination.paged ?? []).map((r, idx) => {
-                  const srNo = (pagination.page - 1) * pagination.pageSize + idx + 1;
+                  const srNo = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
                   return (
                     <tr key={r.id} className="ax-table__row">
                       <td className="ax-table__td ax-num">{srNo}</td>
@@ -328,7 +621,7 @@ export function BiharSSLInstallationInspectionRequest() {
                       <td className="ax-table__td">{r.district}</td>
                       <td className="ax-table__td">{r.block}</td>
                       <td className="ax-table__td">{r.panchayat}</td>
-                      <td className="ax-table__td ax-num">{r.date}</td>
+                      <td className="ax-table__td ax-num">{fmtDate(r.date)}</td>
                       <td className="ax-table__td ax-num" style={{ textAlign: 'center' }}>
                         <span className="ax-badge ax-badge--soft ax-badge--info" style={{ fontWeight: 700 }}>
                           {r.no_of_lights}
@@ -336,53 +629,69 @@ export function BiharSSLInstallationInspectionRequest() {
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: '#047857' }}>{r.amount}</td>
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.inspection_remark}</td>
-                      <td className="ax-table__td">
-                        {r.file ? (
-                          <a
-                            href={resolveBiharMediaUrl(r.file)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: '#2563eb', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                          >
-                            <span>📎</span>
-                            <span>{r.file.split('/').pop()}</span>
-                          </a>
-                        ) : (
-                          <span style={{ color: '#94a3b8' }}>-</span>
-                        )}
+                      <td className="ax-table__td" style={{ textAlign: 'center' }}>
+                        <InspectionFileThumbnail
+                          rawPath={r.file}
+                          label={`Inspection #${r.id} File`}
+                          onOpen={(url, title, isPdf, candidates) =>
+                            setLightbox({ url, title, isPdf, candidates, idx: 0 })
+                          }
+                        />
                       </td>
                       <td className="ax-table__td">
-                        <span className={`ax-badge ax-badge--soft ${r.inspection_status.toLowerCase().includes('approv') ? 'ax-badge--success' : r.inspection_status.toLowerCase().includes('reject') ? 'ax-badge--danger' : 'ax-badge--warning'}`}>
+                        <span className={`ax-badge ax-badge--soft ${statusBadgeClass(r.inspection_status_code, 'inspection')}`}>
                           {r.inspection_status}
                         </span>
                       </td>
                       <td className="ax-table__td">
-                        <span className={`ax-badge ax-badge--soft ${r.verify_status.toLowerCase().includes('complete') || r.verify_status.toLowerCase().includes('approv') ? 'ax-badge--success' : 'ax-badge--warning'}`}>
+                        <span className={`ax-badge ax-badge--soft ${statusBadgeClass(r.verify_status_code, 'verify')}`}>
                           {r.verify_status}
                         </span>
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.verify_remarks}</td>
-                      <td className="ax-table__td ax-num">{r.payment_date}</td>
+                      <td className="ax-table__td ax-num">{fmtDate(r.payment_date)}</td>
                       <td className="ax-table__td">{r.payment_by}</td>
                       <td className="ax-table__td" style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.payment_remark}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <span className={`ax-badge ax-badge--soft ${r.payment_status.toLowerCase().includes('comp') ? 'ax-badge--success' : r.payment_status.toLowerCase().includes('part') ? 'ax-badge--info' : 'ax-badge--warning'}`}>
+                        <span className={`ax-badge ax-badge--soft ${statusBadgeClass(r.payment_status_code, 'payment')}`}>
                           {r.payment_status}
                         </span>
                       </td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActionItem(r);
-                            setVerifyStatusChoice('1');
-                            setVerifyRemarkInput('');
-                          }}
-                          className="ax-btn ax-btn--secondary ax-btn--sm"
-                          style={{ height: 28, padding: '0 10px', fontSize: 12, fontWeight: 600 }}
-                        >
-                          Verify
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                          {r.verify_status_code === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionItem(r);
+                                setVerifyStatusChoice('1');
+                                setVerifyRemarkInput('');
+                                setModalError('');
+                              }}
+                              className="ax-btn ax-btn--secondary ax-btn--sm"
+                              style={{ height: 28, padding: '0 10px', fontSize: 12, fontWeight: 600 }}
+                            >
+                              Verify
+                            </button>
+                          )}
+                          <Link
+                            to={`/vendor-management/bihar/ssl/installation/installation-inspection/lights/${encodeURIComponent(String(r.id))}`}
+                            className="ax-btn ax-btn--primary ax-btn--sm"
+                            style={{
+                              height: 28,
+                              padding: '0 10px',
+                              fontSize: 12,
+                              fontWeight: 600,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            View Light
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -394,12 +703,12 @@ export function BiharSSLInstallationInspectionRequest() {
 
         <div className="ax-card__footer" style={{ padding: '12px 16px', borderTop: '1px solid #e2e8f0' }}>
           <Pagination
-            currentPage={pagination.page}
-            totalPages={pagination.totalPages}
-            pageSize={pagination.pageSize}
+            currentPage={pagination.curPage}
             totalItems={filtered.length}
+            pageSize={pagination.pageSize}
             onPageChange={pagination.setPage}
             onPageSizeChange={pagination.setPageSize}
+            pageSizeOptions={[10, 25, 50, 100]}
           />
         </div>
       </section>
@@ -410,11 +719,11 @@ export function BiharSSLInstallationInspectionRequest() {
           className="ax-modal ax-modal--centered"
           role="dialog"
           aria-modal="true"
-          style={{ position: 'fixed', inset: 0, zIndex: 9999 }}
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(6px)' }}
         >
-          <div className="ax-modal__backdrop" onClick={() => !submitting && setActionItem(null)} />
-          <div className="ax-modal__dialog" style={{ maxWidth: 520 }}>
-            <div className="ax-modal__header">
+          <div className="ax-modal__backdrop" onClick={() => !submitting && setActionItem(null)} style={{ position: 'fixed', inset: 0 }} />
+          <div className="ax-modal__dialog" style={{ maxWidth: 520, width: '100%', position: 'relative', zIndex: 1, background: '#fff', borderRadius: 16, overflow: 'hidden' }}>
+            <div className="ax-modal__header" style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc' }}>
               <div>
                 <h3 className="ax-modal__title" style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
                   Verify Installation Inspection
@@ -435,7 +744,13 @@ export function BiharSSLInstallationInspectionRequest() {
             </div>
 
             <form onSubmit={handleVerifySubmit}>
-              <div className="ax-modal__body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="ax-modal__body" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {modalError && (
+                  <div role="alert" style={{ padding: '10px 12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, fontSize: 12.5 }}>
+                    ✕ {modalError}
+                  </div>
+                )}
+
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: 'var(--ax-text-strong)' }}>
                     Verification Status <span style={{ color: '#ef4444' }}>*</span>
@@ -447,7 +762,7 @@ export function BiharSSLInstallationInspectionRequest() {
                     className="ax-select"
                     style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
                   >
-                    <option value="1">Approved / Complete</option>
+                    <option value="1">Verified / Approved</option>
                     <option value="2">Rejected</option>
                   </select>
                 </div>
@@ -467,7 +782,7 @@ export function BiharSSLInstallationInspectionRequest() {
                 </div>
               </div>
 
-              <div className="ax-modal__footer">
+              <div className="ax-modal__footer" style={{ padding: '14px 20px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: 10, background: '#f8fafc' }}>
                 <button
                   type="button"
                   onClick={() => setActionItem(null)}
@@ -508,6 +823,89 @@ export function BiharSSLInstallationInspectionRequest() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* File / Image Lightbox Preview Modal */}
+      {lightbox && (
+        <div
+          onClick={() => setLightbox(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Inspection file preview"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 24,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#ffffff',
+              borderRadius: 16,
+              maxWidth: 860,
+              width: '100%',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{lightbox.title}</h4>
+              <button
+                type="button"
+                aria-label="Close preview"
+                onClick={() => setLightbox(null)}
+                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 20, lineHeight: 1 }}
+              >
+                ×
+              </button>
+            </div>
+            <div style={{ padding: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
+              {lightbox.isPdf ? (
+                <iframe
+                  src={lightbox.url}
+                  title={lightbox.title}
+                  style={{ width: '100%', height: 500, border: '1px solid #e2e8f0', borderRadius: 8, background: '#fff' }}
+                />
+              ) : (
+                <img
+                  src={lightbox.url}
+                  alt={lightbox.title}
+                  style={{ maxWidth: '100%', maxHeight: 500, objectFit: 'contain' }}
+                  onError={() => {
+                    if (lightbox.idx + 1 < lightbox.candidates.length) {
+                      const nextIdx = lightbox.idx + 1;
+                      setLightbox((prev) =>
+                        prev ? { ...prev, idx: nextIdx, url: prev.candidates[nextIdx] } : null
+                      );
+                    }
+                  }}
+                />
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, padding: '12px 20px', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+              <a
+                href={lightbox.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download
+                className="ax-btn ax-btn--secondary ax-btn--sm"
+                style={{ textDecoration: 'none' }}
+              >
+                Open / Download ↗
+              </a>
+              <button type="button" onClick={() => setLightbox(null)} className="ax-btn ax-btn--primary ax-btn--sm">
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
