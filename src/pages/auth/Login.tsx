@@ -1158,7 +1158,7 @@ const LOGIN_CSS = `
    DEV TEST ACCOUNTS (TEMPORARY - QUICK CREDENTIAL SELECTOR FOR DEVELOPMENT)
    To remove in production: set ENABLE_DEV_ACCOUNTS = false or delete this block
    ═══════════════════════════════════════════════════════════════════════════ */
-export const ENABLE_DEV_ACCOUNTS = true;
+export const ENABLE_DEV_ACCOUNTS = false;
 
 export interface DevLoginAccount {
   id: string;
@@ -1250,10 +1250,10 @@ export function SolarLoginPage() {
   const { loginUser, loginVendor, isAuthenticated, user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'user' | 'vendor'>('user');
-  const [selectedDevAccount, setSelectedDevAccount] = useState<string>('user_superadmin');
-  const [email, setEmail] = useState('Superadmin@klkerp.com');
+  const [selectedDevAccount, setSelectedDevAccount] = useState<string>(ENABLE_DEV_ACCOUNTS ? 'user_superadmin' : '');
+  const [email, setEmail] = useState(ENABLE_DEV_ACCOUNTS ? 'Superadmin@klkerp.com' : '');
   const [vendorId, setVendorId] = useState('');
-  const [password, setPassword] = useState('KLKadmin@1234@');
+  const [password, setPassword] = useState(ENABLE_DEV_ACCOUNTS ? 'KLKadmin@1234@' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
@@ -1351,8 +1351,8 @@ export function SolarLoginPage() {
     setErrorMessage('');
     setSuccessMessage('');
 
-    // Auto-select first test account for the selected tab
-    const firstAcc = DEV_ACCOUNTS.find((a) => a.type === tab);
+    // Auto-select first test account for the selected tab when dev accounts are enabled
+    const firstAcc = ENABLE_DEV_ACCOUNTS ? DEV_ACCOUNTS.find((a) => a.type === tab) : undefined;
     if (firstAcc) {
       setSelectedDevAccount(firstAcc.id);
       if (tab === 'user') {
@@ -1365,6 +1365,9 @@ export function SolarLoginPage() {
       setPassword(firstAcc.password);
     } else {
       setSelectedDevAccount('');
+      setEmail('');
+      setVendorId('');
+      setPassword('');
     }
   };
 
@@ -1709,21 +1712,23 @@ export function SolarLoginPage() {
             <div className="line" />
           </div>
 
-          <div className="klk-login-fill-wrap">
-            <button
-              type="button"
-              className="klk-login-fill"
-              onClick={() => {
-                if (activeTab === 'user') {
-                  handleDevAccountSelect(DEV_ACCOUNTS[0]);
-                } else {
-                  handleDevAccountSelect(DEV_ACCOUNTS[2]);
-                }
-              }}
-            >
-              Auto-fill {activeTab === 'user' ? 'KLK ERP (Superadmin)' : 'vendor Mohit Testing (KLK72016)'}
-            </button>
-          </div>
+          {ENABLE_DEV_ACCOUNTS && (
+            <div className="klk-login-fill-wrap">
+              <button
+                type="button"
+                className="klk-login-fill"
+                onClick={() => {
+                  if (activeTab === 'user') {
+                    handleDevAccountSelect(DEV_ACCOUNTS[0]);
+                  } else {
+                    handleDevAccountSelect(DEV_ACCOUNTS[2]);
+                  }
+                }}
+              >
+                Auto-fill {activeTab === 'user' ? 'KLK ERP (Superadmin)' : 'vendor Mohit Testing (KLK72016)'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
