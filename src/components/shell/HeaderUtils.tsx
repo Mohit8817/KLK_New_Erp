@@ -174,7 +174,6 @@ export function HeaderUtils({ onCustomizer: _onCustomizer }: { onCustomizer: () 
               </li>
             ))}
           </ul>
-          <Link className="ax-dropdown__foot" to="/pages/notifications">View all notifications</Link>
         </Dropdown>
       )}
 

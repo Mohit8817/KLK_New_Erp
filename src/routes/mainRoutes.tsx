@@ -11,8 +11,6 @@ const Error403 = lazy(() => import('../pages/error/Error403'));
 const Error404 = lazy(() => import('../pages/error/Error404'));
 const Error500 = lazy(() => import('../pages/error/Error500'));
 const Error503 = lazy(() => import('../pages/error/Error503'));
-const PagesComingSoon = lazy(() => import('../pages/pages/ComingSoon'));
-const PagesLanding = lazy(() => import('../pages/pages/Landing'));
 const PagesLogout = lazy(() => import('../pages/pages/Logout'));
 
 export const standaloneRoutesMap: Record<string, PageComponent> = {
@@ -20,27 +18,11 @@ export const standaloneRoutesMap: Record<string, PageComponent> = {
   'pages/login': SolarLogin,
   'auth/login': SolarLogin,
   'auth/solar-login': SolarLogin,
-  'auth/sign-in-basic': SolarLogin,
-  'auth/sign-in-cover': SolarLogin,
-  'auth/coming-soon': PagesComingSoon,
-  'auth/create-password-basic': SolarLogin,
-  'auth/create-password-cover': SolarLogin,
-  'auth/lock-screen-basic': SolarLogin,
-  'auth/lock-screen-cover': SolarLogin,
-  'auth/maintenance': PagesComingSoon,
-  'auth/reset-password-basic': SolarLogin,
-  'auth/reset-password-cover': SolarLogin,
-  'auth/sign-up-basic': SolarLogin,
-  'auth/sign-up-cover': SolarLogin,
-  'auth/two-step-basic': SolarLogin,
-  'auth/two-step-cover': SolarLogin,
   'error/401': Error401,
   'error/403': Error403,
   'error/404': Error404,
   'error/500': Error500,
   'error/503': Error503,
-  'pages/coming-soon': PagesComingSoon,
-  'pages/landing': PagesLanding,
   'pages/logout': PagesLogout,
 };
 
@@ -51,36 +33,12 @@ export const standaloneRoutes: ReactElement[] = Object.entries(standaloneRoutesM
 // ═══════════════════════════════════════════════════════════════════════════
 // FULL-SCREEN APP SHELL (apps/*)
 // ═══════════════════════════════════════════════════════════════════════════
-const AppsCalendar = lazy(() => import('../pages/apps/Calendar'));
-const AppsChat = lazy(() => import('../pages/apps/Chat'));
-const AppsContacts = lazy(() => import('../pages/apps/Contacts'));
-const AppsEmail = lazy(() => import('../pages/apps/Email'));
-const AppsEmailCompose = lazy(() => import('../pages/apps/EmailCompose'));
-const AppsEmailSettings = lazy(() => import('../pages/apps/EmailSettings'));
-const AppsFileManager = lazy(() => import('../pages/apps/FileManager'));
 const StateDocuments = lazy(() => import('../pages/apps/StateDocuments'));
 const SettingsEmployeeAccess = lazy(() => import('../pages/apps/SettingsEmployeeAccess'));
 const AppsGallery = lazy(() => import('../pages/apps/Gallery'));
-const AppsKanban = lazy(() => import('../pages/apps/Kanban'));
-const AppsMediaPlayer = lazy(() => import('../pages/apps/MediaPlayer'));
-const AppsNotes = lazy(() => import('../pages/apps/Notes'));
-const AppsTasks = lazy(() => import('../pages/apps/Tasks'));
-const AppsTodo = lazy(() => import('../pages/apps/Todo'));
 
 export const appShellRoutesMap: Record<string, PageComponent> = {
-  'apps/calendar': AppsCalendar,
-  'apps/chat': AppsChat,
-  'apps/contacts': AppsContacts,
-  'apps/email': AppsEmail,
-  'apps/email-compose': AppsEmailCompose,
-  'apps/email-settings': AppsEmailSettings,
-  'apps/file-manager': AppsFileManager,
   'apps/gallery': AppsGallery,
-  'apps/kanban': AppsKanban,
-  'apps/media-player': AppsMediaPlayer,
-  'apps/notes': AppsNotes,
-  'apps/tasks': AppsTasks,
-  'apps/todo': AppsTodo,
 };
 
 export const appShellRoutes: ReactElement[] = Object.entries(appShellRoutesMap).map(([slug, C]) => (
@@ -92,9 +50,6 @@ export const appShellRoutes: ReactElement[] = Object.entries(appShellRoutesMap).
 // ═══════════════════════════════════════════════════════════════════════════
 const ErpMainDashboard = lazy(() => import('../pages/dashboards/ErpMainDashboard'));
 const StateOverview = lazy(() => import('../pages/dashboards/StateOverview'));
-const ModulePlaceholder = lazy(() => import('../pages/dashboards/ModulePlaceholder'));
-const DashboardsAnalytics = lazy(() => import('../pages/dashboards/Analytics'));
-const MapsLeaflet = lazy(() => import('../pages/maps/Leaflet'));
 
 // DLE Portal Modules
 const DLEDashboard = lazy(() => import('../components/DLE/DLEDashboard'));
@@ -169,8 +124,6 @@ export const mainPortalRoutes: ReactElement[] = [
 
   // ERP General Modules
   <Route key="main.gallery" path="gallery" element={wrap(AppsGallery)} />,
-  <Route key="main.reports.analytics" path="reports/analytics" element={wrap(DashboardsAnalytics)} />,
-  <Route key="main.reports.geo" path="reports/geo-reports" element={wrap(MapsLeaflet)} />,
   <Route key="main.settings" path="settings" element={wrap(SettingsEmployeeAccess)} />,
   <Route key="main.profile-settings" path="pages/profile-settings" element={wrap(SettingsEmployeeAccess)} />,
 

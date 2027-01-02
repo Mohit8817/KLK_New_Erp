@@ -16,7 +16,6 @@ import {
   vPortalRoutes,
   vendorManagementRoutes,
   complaintsRoutes,
-  templateRoutes,
   notFoundRoute,
 } from './routes';
 
@@ -69,7 +68,7 @@ export function App() {
               </Route>
             </Route>
 
-            {/* Main Shell (ERP Portal, DLE Portal, V-Portal, Super Admin Vendor Management, Templates) */}
+            {/* Main Shell (ERP Portal, DLE Portal, V-Portal, Super Admin Vendor Management) */}
             <Route
               element={
                 <ProtectedRoute>
@@ -83,7 +82,6 @@ export function App() {
                 {mainPortalStateRoutes}
                 {complaintsRoutes}
                 {vendorManagementRoutes}
-                {templateRoutes}
               </Route>
 
               {/* Vendor-Only Routes (V-Portal) */}
