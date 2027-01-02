@@ -23,6 +23,9 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
     --asw-primary-rgb: var(--ax-accent-rgb, 37, 99, 235);
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -37,12 +40,26 @@ const PAGE_CSS = `
     gap: var(--ax-space-4, 16px);
     margin-bottom: var(--ax-space-5, 20px);
   }
+  .solar-erp-page .asw-amc-select { width: 140px; height: 32px; font-size: var(--ax-text-xs); }
+  .solar-erp-page .asw-amc-select--wide { width: 150px; height: 32px; font-size: var(--ax-text-xs); }
+  .solar-erp-page .asw-assign-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 12px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
   @media (max-width: 992px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -166,6 +183,14 @@ const PAGE_CSS = `
       max-width: 100%;
       min-width: 0;
     }
+    .solar-erp-page .ax-card__actions .asw-amc-select,
+    .solar-erp-page .ax-card__actions .asw-amc-select--wide,
+    .solar-erp-page .ax-card__actions .asw-assign-btn {
+      flex: 1 1 100%;
+      width: 100%;
+      max-width: 100%;
+      min-height: 36px;
+    }
     .solar-erp-page .ax-card__actions .ax-export-toolbar,
     .solar-erp-page .ax-card__actions [class*="export-toolbar"] {
       flex: 1 1 100%;
@@ -179,6 +204,10 @@ const PAGE_CSS = `
       height: 30px;
       padding: 0 8px !important;
     }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
   }
 
   @media (max-width: 490px) {
@@ -230,6 +259,28 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  .asw-modal-summary-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px; margin-bottom: 16px; background: #f8fafc; padding: 14px; border-radius: 8px;
+  }
+  .asw-modal-two-col {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog {
+      width: 100% !important; max-width: 100% !important;
+      max-height: 92vh !important; border-radius: 14px;
+    }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
+    .asw-modal-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .asw-modal-two-col { grid-template-columns: 1fr; gap: 12px; }
+  }
+  @media (max-width: 380px) {
+    .asw-modal-summary-grid { grid-template-columns: 1fr; }
   }
 `;
 
@@ -764,8 +815,7 @@ export function GoaSRTAMCAssignViewSite() {
               {/* AMC Type Filter */}
               <select
                 id="amc_type_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                className="ax-input ax-input--sm asw-amc-select"
                 value={amcFilter}
                 onChange={(e) => {
                   setAmcFilter(e.target.value);
@@ -784,8 +834,7 @@ export function GoaSRTAMCAssignViewSite() {
               {/* District Filter */}
               <select
                 id="amc_district_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                className="ax-input ax-input--sm asw-amc-select"
                 value={districtFilter}
                 onChange={(e) => {
                   setDistrictFilter(e.target.value);
@@ -807,8 +856,7 @@ export function GoaSRTAMCAssignViewSite() {
               {/* Vendor Filter */}
               <select
                 id="amc_vendor_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 150, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                className="ax-input ax-input--sm asw-amc-select--wide"
                 value={vendorFilter}
                 onChange={(e) => {
                   setVendorFilter(e.target.value);
@@ -843,17 +891,7 @@ export function GoaSRTAMCAssignViewSite() {
 
               <Link
                 to="/vendor-management/goa/srt/amc/assign"
-                className="ax-btn ax-btn--primary ax-btn--sm"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  height: 32,
-                  padding: '0 12px',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                }}
+                className="ax-btn ax-btn--primary ax-btn--sm asw-assign-btn"
               >
                 + Assign New AMC
               </Link>
@@ -1044,7 +1082,7 @@ export function GoaSRTAMCAssignViewSite() {
       >
         {selectedAssign && (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 14, borderRadius: 8 }}>
+            <div className="asw-modal-summary-grid">
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Assigned Vendor</span>
                 <strong style={{ fontSize: 13, color: '#0f172a' }}>{getVendorName(selectedAssign.amc_assigned_to)}</strong>
@@ -1059,7 +1097,7 @@ export function GoaSRTAMCAssignViewSite() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+            <div className="asw-modal-two-col">
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
                 <h4 style={{ margin: '0 0 10px 0', fontSize: 13, fontWeight: 700, color: '#1e293b', borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
                   Site & Plant Information

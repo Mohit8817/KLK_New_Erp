@@ -22,6 +22,9 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
     --asw-primary-rgb: 37, 99, 235;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -41,7 +44,27 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .shl-kpi-card {
+      padding: 11px 12px !important;
+    }
+    .solar-erp-page .shl-kpi-value {
+      font-size: 19px !important;
+    }
+    .solar-erp-page .shl-kpi-label {
+      font-size: 10px !important;
+    }
+    .solar-erp-page .shl-kpi-sub {
+      font-size: 11px !important;
+      line-height: 1.3;
+    }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -53,6 +76,11 @@ const PAGE_CSS = `
     gap: 10px;
     margin-bottom: 16px;
     flex-wrap: wrap;
+  }
+  .solar-erp-page .asw-bifurcation-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ax-text-muted);
   }
   .solar-erp-page .asw-pill-btn {
     display: inline-flex;
@@ -136,11 +164,43 @@ const PAGE_CSS = `
     min-width: 0;
   }
 
-  /* All table columns fully scrollable horizontally - no sticky/fixed columns */
+  /* Table scroll container (shown on all viewports including mobile) */
   .solar-erp-page .ax-table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     width: 100%;
+    max-width: 100%;
+  }
+
+  /* Details modal responsive grids */
+  .shl-detail-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .shl-detail-hw-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    font-size: 12px;
+  }
+  .shl-detail-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .shl-detail-kv {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    row-gap: 6px;
+    column-gap: 8px;
+    font-size: 12px;
+  }
+  .shl-detail-kv--wide {
+    grid-template-columns: 136px minmax(0, 1fr);
+  }
+  .shl-detail-kv > span {
+    word-break: break-word;
   }
 
   @media (max-width: 1100px) {
@@ -160,6 +220,11 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 760px) {
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td {
+      padding: 9px 10px;
+      font-size: 12px;
+    }
     .solar-erp-page .ax-card__header {
       flex-direction: column;
       flex-wrap: nowrap;
@@ -210,6 +275,41 @@ const PAGE_CSS = `
       height: 30px;
       padding: 0 8px !important;
     }
+    .solar-erp-page .asw-bifurcation-row {
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .solar-erp-page .asw-bifurcation-label {
+      width: 100%;
+      font-size: 12px;
+    }
+    .solar-erp-page .asw-pill-btn {
+      flex: 1 1 auto;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      min-height: 38px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .solar-erp-page .ax-container {
+      padding-inline: 10px;
+      padding-bottom: 24px !important;
+    }
+    .solar-erp-page .ax-card__header {
+      padding: 12px 14px;
+    }
+    .solar-erp-page .ax-card__footer {
+      padding: 10px 12px !important;
+    }
+    .shl-detail-two-col {
+      grid-template-columns: 1fr;
+    }
+    .shl-detail-kv,
+    .shl-detail-kv--wide {
+      grid-template-columns: 108px minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 490px) {
@@ -219,6 +319,14 @@ const PAGE_CSS = `
       padding: 0 6px !important;
     }
     .solar-erp-page .ax-export-toolbar { gap: 4px; }
+  }
+
+  @media (max-width: 380px) {
+    .shl-detail-kv,
+    .shl-detail-kv--wide {
+      grid-template-columns: 1fr;
+      row-gap: 2px;
+    }
   }
 `;
 
@@ -241,12 +349,12 @@ const OVERLAY_CSS = `
     overflow: hidden; width: 100%;
   }
   .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
   }
   .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%;
+    width: 32px; height: 32px; padding: 0; border-radius: 50%; flex-shrink: 0;
     border: none; background: transparent; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
@@ -261,6 +369,29 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  @media (max-width: 640px) {
+    .ax-modal {
+      padding: 10px;
+      align-items: flex-end;
+    }
+    .ax-modal__dialog {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 92vh !important;
+      border-radius: 14px;
+    }
+    .ax-modal__header {
+      padding: 14px 16px;
+    }
+    .ax-modal__body {
+      padding: 14px 16px;
+      max-height: calc(92vh - 118px);
+    }
+    .ax-modal__footer {
+      padding: 12px 16px;
+      flex-wrap: wrap;
+    }
   }
 `;
 
@@ -369,7 +500,7 @@ function KpiCard({
 }) {
   const t = TONE[tone];
   return (
-    <div className="ax-card" style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}>
+    <div className="ax-card shl-kpi-card" style={{ padding: '14px 18px', borderRadius: 12, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span
           style={{
@@ -386,17 +517,46 @@ function KpiCard({
         >
           <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
         </span>
-        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
+        <span className="shl-kpi-label" style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-text-muted)', letterSpacing: '0.04em' }}>
           {label}
         </span>
       </div>
-      <div style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>
+      <div className="shl-kpi-value" style={{ fontSize: 24, fontWeight: 800, color: t.fg, marginTop: 4, fontFamily: 'var(--ax-font-display)' }}>
         {value}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>
+      <div className="shl-kpi-sub" style={{ fontSize: 12, color: 'var(--ax-text-muted)', marginTop: 2 }}>
         {sub}
       </div>
     </div>
+  );
+}
+
+function VerifyStatusBadge({ status, large = false }: { status: number; large?: boolean }) {
+  const cfg =
+    status === 1
+      ? { label: 'Approved', color: '#16a34a', bg: 'rgba(22, 163, 74, 0.1)', border: 'rgba(22, 163, 74, 0.25)' }
+      : status === 2
+      ? { label: 'Rejected', color: '#dc2626', bg: 'rgba(220, 38, 38, 0.1)', border: 'rgba(220, 38, 38, 0.25)' }
+      : { label: 'Pending', color: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', border: 'rgba(217, 119, 6, 0.25)' };
+  return (
+    <span
+      className="ax-badge"
+      style={{
+        padding: large ? '4px 10px' : '3px 8px',
+        fontSize: large ? 12 : 11,
+        fontWeight: 700,
+        color: cfg.color,
+        background: cfg.bg,
+        border: `1px solid ${cfg.border}`,
+        borderRadius: 6,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+      }}
+    >
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: cfg.color }} />
+      {cfg.label}
+    </span>
   );
 }
 
@@ -1018,7 +1178,7 @@ export function VerifyLights() {
 
         {/* ── Report Wise Bifurcation Pills ── */}
         <div className="asw-bifurcation-row">
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
+          <span className="asw-bifurcation-label">Report Wise Bifurcation:</span>
           <button
             type="button"
             className={`asw-pill-btn ${activeTab === 'pending' ? 'active ax-btn--primary' : ''}`}
@@ -1291,64 +1451,7 @@ export function VerifyLights() {
 
                         {/* 20. Verify Status */}
                         <td className="ax-table__td" style={{ textAlign: 'center' }}>
-                          {vStatus === 1 ? (
-                            <span
-                              className="ax-badge"
-                              style={{
-                                padding: '3px 8px',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                color: '#16a34a',
-                                background: 'rgba(22, 163, 74, 0.1)',
-                                border: '1px solid rgba(22, 163, 74, 0.25)',
-                                borderRadius: 6,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
-                            >
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#16a34a' }} />
-                              Approved
-                            </span>
-                          ) : vStatus === 2 ? (
-                            <span
-                              className="ax-badge"
-                              style={{
-                                padding: '3px 8px',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                color: '#dc2626',
-                                background: 'rgba(220, 38, 38, 0.1)',
-                                border: '1px solid rgba(220, 38, 38, 0.25)',
-                                borderRadius: 6,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
-                            >
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#dc2626' }} />
-                              Rejected
-                            </span>
-                          ) : (
-                            <span
-                              className="ax-badge"
-                              style={{
-                                padding: '3px 8px',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                color: '#d97706',
-                                background: 'rgba(217, 119, 6, 0.1)',
-                                border: '1px solid rgba(217, 119, 6, 0.25)',
-                                borderRadius: 6,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
-                            >
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#d97706' }} />
-                              Pending
-                            </span>
-                          )}
+                          <VerifyStatusBadge status={vStatus} />
                         </td>
 
                         {/* 21. Action (Only displayed for Verification Pending tab) */}
@@ -1425,7 +1528,7 @@ export function VerifyLights() {
         }
         maxWidth={860}
         footer={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, width: '100%' }}>
             <div>
               {selectedSiteForDetails && Number(selectedSiteForDetails.inst_verify_status) === 0 && (
                 <button
@@ -1495,30 +1598,18 @@ export function VerifyLights() {
                 )}
               </div>
               <div>
-                {Number(selectedSiteForDetails.inst_verify_status) === 1 ? (
-                  <span className="ax-badge" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700, color: '#16a34a', background: 'rgba(22, 163, 74, 0.1)', border: '1px solid rgba(22, 163, 74, 0.25)', borderRadius: 6 }}>
-                    Approved
-                  </span>
-                ) : Number(selectedSiteForDetails.inst_verify_status) === 2 ? (
-                  <span className="ax-badge" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700, color: '#dc2626', background: 'rgba(220, 38, 38, 0.1)', border: '1px solid rgba(220, 38, 38, 0.25)', borderRadius: 6 }}>
-                    Rejected
-                  </span>
-                ) : (
-                  <span className="ax-badge" style={{ padding: '4px 10px', fontSize: 12, fontWeight: 700, color: '#d97706', background: 'rgba(217, 119, 6, 0.1)', border: '1px solid rgba(217, 119, 6, 0.25)', borderRadius: 6 }}>
-                    Pending Review
-                  </span>
-                )}
+                <VerifyStatusBadge status={Number(selectedSiteForDetails.inst_verify_status ?? 0)} large />
               </div>
             </div>
 
             {/* Grid 1: Beneficiary & Location */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+            <div className="shl-detail-two-col">
               {/* Contact Person Details */}
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff', minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-accent, #2563eb)', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Contact & Vendor Details
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', rowGap: 6, fontSize: 12 }}>
+                <div className="shl-detail-kv">
                   <span style={{ color: '#64748b' }}>Contact Person:</span>
                   <span style={{ fontWeight: 600, color: '#0f172a' }}>
                     {selectedSiteForDetails.beneficiary_name || selectedSiteForDetails.contact_person || selectedSiteForDetails.farmer_name || selectedSiteForDetails.customer_name || '—'}
@@ -1537,11 +1628,11 @@ export function VerifyLights() {
               </div>
 
               {/* Location Details */}
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff', minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-accent, #2563eb)', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Site Location
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 6, fontSize: 12 }}>
+                <div className="shl-detail-kv">
                   <span style={{ color: '#64748b' }}>State:</span>
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.state || 'Arunachal Pradesh'}</span>
 
@@ -1581,11 +1672,11 @@ export function VerifyLights() {
             </div>
 
             {/* Grid 2: Hardware & Luminary Specs */}
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff', minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-accent, #2563eb)', marginBottom: 10, letterSpacing: '0.04em' }}>
                 Hardware & Equipment Specifications
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, fontSize: 12 }}>
+              <div className="shl-detail-hw-grid">
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Panel Serial No.</div>
                   <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>
@@ -1614,11 +1705,11 @@ export function VerifyLights() {
             </div>
 
             {/* Grid 3: Photographic Evidence */}
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff', minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-accent, #2563eb)', marginBottom: 12, letterSpacing: '0.04em' }}>
                 Photographic Evidence
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+              <div className="shl-detail-media-grid">
                 {(() => {
                   const mediaRaw = selectedSiteForDetails.light_file || selectedSiteForDetails.file || selectedSiteForDetails.inst_file;
                   return (
@@ -1658,11 +1749,11 @@ export function VerifyLights() {
             </div>
 
             {/* Grid 4: Audit & QA Verification Notes */}
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff', minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ax-accent, #2563eb)', marginBottom: 10, letterSpacing: '0.04em' }}>
                 Remarks & Audit Log
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
+              <div className="shl-detail-kv shl-detail-kv--wide">
                 <span style={{ color: '#64748b' }}>Installation Remark:</span>
                 <span style={{ color: '#0f172a', fontWeight: 600 }}>{selectedSiteForDetails.inst_remark || '—'}</span>
 

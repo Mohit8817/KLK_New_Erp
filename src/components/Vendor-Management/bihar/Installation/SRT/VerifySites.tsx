@@ -206,6 +206,11 @@ const PAGE_CSS = `
   }
 
   /* Image thumbnails */
+  .solar-erp-page {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
   .solar-erp-page .kswp-thumb {
     display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
     border: 1px solid var(--ax-border, #e2e8f0); background: var(--ax-surface-subtle, #f8fafc);
@@ -213,6 +218,35 @@ const PAGE_CSS = `
   }
   .solar-erp-page .kswp-thumb:hover { transform: scale(1.08); }
   .solar-erp-page .kswp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  @media (max-width: 760px) {
+    .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: wrap !important; width: 100%; justify-content: flex-start; gap: 8px; }
+    .solar-erp-page .ax-card__actions .ax-export-toolbar,
+    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+    .solar-erp-page .asw-bifurcation-row { gap: 6px; padding: 10px 12px; }
+    .solar-erp-page .asw-bifurcation-row > span { width: 100%; font-size: 12px !important; }
+    .solar-erp-page .asw-pill-btn { flex: 1 1 auto; justify-content: center; padding: 7px 10px; font-size: 12px; min-height: 38px; }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+  }
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+  }
+  @media (max-width: 490px) {
+    .solar-erp-page .ax-export-toolbar__button { font-size: 11px; height: 28px; padding: 0 6px !important; }
+    .solar-erp-page .ax-export-toolbar { gap: 4px; }
+  }
+  @media (max-width: 340px) {
+    .solar-erp-page .asw-cards-row { grid-template-columns: 1fr !important; }
+  }
 `;
 
 /* ───────── Overlay CSS (Exact Karnataka SWP Modal) ───────── */
@@ -254,6 +288,16 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog {
+      width: 100% !important; max-width: 100% !important;
+      max-height: 92vh !important; border-radius: 14px;
+    }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
   }
 `;
 

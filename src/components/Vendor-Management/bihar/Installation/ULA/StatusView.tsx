@@ -443,6 +443,33 @@ export function BiharULAInstallationStatusView() {
   return (
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
+      <style>{`
+        .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; }
+        .solar-erp-page .asw-filter-select { width: 140px; height: 32px; font-size: var(--ax-text-xs); }
+        @media (max-width: 760px) {
+          .solar-erp-page .ax-card__actions .asw-filter-select { flex: 1 1 100%; width: 100%; max-width: 100%; min-height: 36px; }
+          .solar-erp-page .ax-card__actions .ax-export-toolbar,
+          .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+          .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+          .solar-erp-page .ax-table-wrap { max-width: 100%; }
+          .solar-erp-page .ax-table th,
+          .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+          .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+        }
+        @media (max-width: 640px) {
+          .solar-erp-page .ax-dash-grid { gap: 10px !important; }
+          .solar-erp-page .ax-dash-grid .ax-col--3 { grid-column: span 6; }
+          .solar-erp-page .ax-dash-grid .ax-col--3 .ax-card { padding: 11px 12px !important; }
+          .ax-modal { padding: 10px !important; align-items: flex-end !important; }
+          .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px !important; }
+          .ax-modal__header { padding: 14px 16px !important; }
+          .ax-modal__body { padding: 14px 16px !important; max-height: calc(92vh - 115px) !important; }
+          .ax-modal__footer { padding: 12px 16px !important; flex-wrap: wrap; gap: 8px; }
+        }
+        @media (max-width: 340px) {
+          .solar-erp-page .ax-dash-grid .ax-col--3 { grid-column: span 12; }
+        }
+      `}</style>
 
       <PageHead
         title={pageTitle}
@@ -549,14 +576,13 @@ export function BiharULAInstallationStatusView() {
             <div className="ax-card__actions">
               <div className="ax-cluster" style={actionsRowStyle}>
                 <select
-                  className="ax-input ax-input--sm"
+                  className="ax-input ax-input--sm asw-filter-select"
                   aria-label="Filter by district"
                   value={selectedDistrict}
                   onChange={(e) => {
                     setSelectedDistrict(e.target.value);
                     setCurrentPage(1);
                   }}
-                  style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
                 >
                   <option value="all">All Districts</option>
                   {districtOptions.map((d) => (
@@ -565,14 +591,13 @@ export function BiharULAInstallationStatusView() {
                 </select>
 
                 <select
-                  className="ax-input ax-input--sm"
+                  className="ax-input ax-input--sm asw-filter-select"
                   aria-label="Filter by verify status"
                   value={verifyFilter}
                   onChange={(e) => {
                     setVerifyFilter(e.target.value as VerifyFilter);
                     setCurrentPage(1);
                   }}
-                  style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
                 >
                   <option value="all">All Verify Status</option>
                   <option value="approved">Approved</option>
@@ -739,7 +764,7 @@ export function BiharULAInstallationStatusView() {
               </button>
             </div>
             <div className="ax-modal__body">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 20 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: 14, marginBottom: 20 }}>
                 <div style={{ padding: 12, background: 'var(--ax-bg-subtle, #f8fafc)', borderRadius: 8 }}>
                   <div style={{ fontSize: 11, color: 'var(--ax-text-muted)', textTransform: 'uppercase' }}>Vendor Partner</div>
                   <div style={{ fontWeight: 600, marginTop: 4 }}>{selectedRecord.vendor_name || 'N/A'}</div>
@@ -762,7 +787,7 @@ export function BiharULAInstallationStatusView() {
               <h4 style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, textTransform: 'uppercase', color: 'var(--ax-text-muted)' }}>
                 Field Photo Evidence
               </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 14 }}>
                 {selectedRecord.structure_image ? (
                   <div style={{ border: '1px solid var(--ax-border, #e2e8f0)', borderRadius: 8, padding: 8, textAlign: 'center' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Structure Photo</div>

@@ -157,6 +157,16 @@ const PAGE_CSS = `
   .solar-erp-page .dle-filter-item { display: flex; align-items: center; gap: 6px; }
   .solar-erp-page .dle-filter-item select { width: 165px; }
 
+  @media (min-width: 1024px) and (max-width: 1440px) {
+    .solar-erp-page .dle-kpi-card-inner {
+      padding: 11px 13px !important;
+      gap: 6px !important;
+    }
+    .solar-erp-page .dle-kpi-spark {
+      width: 56px !important;
+    }
+  }
+
   /* ───── Tablet (<=1100px) ───── */
   @media (max-width: 1100px) {
     .solar-erp-page .ax-col--8,
@@ -319,13 +329,14 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
       onClick={onClick}
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
       style={{
+        height: '100%',
         borderRadius: 'var(--ax-radius-lg)',
         background: 'var(--ax-bg-surface)',
         cursor: onClick ? 'pointer' : undefined,
         transition: 'transform 160ms ease, box-shadow 160ms ease',
       }}
     >
-      <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <div className="dle-kpi-card-inner" style={{ padding: '12px 14px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
             <span style={{ width: 28, height: 28, borderRadius: 'var(--ax-radius-md)', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -339,15 +350,28 @@ function KpiCard({ icon, tone, label, value, unit, sub, badge, spark, sparkType 
             </span>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px' }}>
-          <div style={{ minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--ax-font-display)', fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.1, color: 'var(--ax-text-strong)', fontVariantNumeric: 'tabular-nums' }}>
               {value} {unit && <small style={{ fontSize: '11px', fontWeight: 500, color: 'var(--ax-text-muted)' }}>{unit}</small>}
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--ax-text-muted)', marginTop: '2px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+            <div
+              title={sub}
+              style={{
+                fontSize: '11px',
+                color: 'var(--ax-text-muted)',
+                marginTop: '3px',
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {sub}
+            </div>
           </div>
           {hasSpark && (
-            <div style={{ width: 68, height: 26, overflow: 'hidden', flexShrink: 0 }}>
+            <div className="dle-kpi-spark" style={{ width: 64, height: 26, overflow: 'hidden', flexShrink: 0 }}>
               <Suspense fallback={<div style={{ width: 68, height: 26 }} />}>
                 <ApexChart
                   key={`${label}-${safeSpark!.join(',')}-${sparkType}`}

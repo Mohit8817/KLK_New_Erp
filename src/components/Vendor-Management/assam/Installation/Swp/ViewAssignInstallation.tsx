@@ -23,6 +23,9 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
     --asw-primary-rgb: var(--ax-accent-rgb, 37, 99, 235);
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -42,7 +45,17 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card {
+      padding: 11px 12px !important;
+    }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -85,6 +98,21 @@ const PAGE_CSS = `
     min-width: 0;
     justify-content: flex-end;
   }
+  .solar-erp-page .asw-status-select {
+    width: 140px;
+    height: 32px;
+    font-size: var(--ax-text-xs);
+  }
+  .solar-erp-page .asw-modal-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+  }
 
   .solar-erp-page .ax-card__actions .ax-search,
   .solar-erp-page .ax-card__actions [class*="search"] {
@@ -110,6 +138,7 @@ const PAGE_CSS = `
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     width: 100%;
+    max-width: 100%;
   }
 
   @media (max-width: 1100px) {
@@ -129,6 +158,11 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 760px) {
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td {
+      padding: 9px 10px;
+      font-size: 12px;
+    }
     .solar-erp-page .ax-card__header {
       flex-direction: column;
       flex-wrap: nowrap;
@@ -159,6 +193,13 @@ const PAGE_CSS = `
       justify-content: flex-start;
       gap: 8px;
     }
+    .solar-erp-page .asw-status-select,
+    .solar-erp-page .asw-assign-btn {
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: 1 1 100%;
+      justify-content: center;
+    }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] {
       flex: 1 1 100%;
@@ -178,6 +219,14 @@ const PAGE_CSS = `
       gap: 4px;
       height: 30px;
       padding: 0 8px !important;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .solar-erp-page .ax-card__header { padding: 12px 14px; }
+    .solar-erp-page .ax-card__footer { padding: 10px 12px !important; }
+    .solar-erp-page .asw-modal-summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -210,12 +259,12 @@ const OVERLAY_CSS = `
     overflow: hidden; width: 100%;
   }
   .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
   }
   .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%;
+    width: 32px; height: 32px; padding: 0; border-radius: 50%; flex-shrink: 0;
     border: none; background: transparent; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
@@ -230,6 +279,13 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px; }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 118px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
   }
 `;
 
@@ -795,8 +851,7 @@ export function ViewAssignInstallation() {
             <div className="ax-cluster" style={actionsRowStyle}>
               <select
                 id="assign_status_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                className="ax-input ax-input--sm asw-status-select"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -827,7 +882,7 @@ export function ViewAssignInstallation() {
 
               <Link
                 to="/vendor-management/assam/swp/assign-installation"
-                className="ax-btn ax-btn--primary ax-btn--sm"
+                className="ax-btn ax-btn--primary ax-btn--sm asw-assign-btn"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1177,7 +1232,7 @@ export function ViewAssignInstallation() {
       >
         {selectedAssignForSites && (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 8 }}>
+            <div className="asw-modal-summary-grid">
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Vendor</span>
                 <strong style={{ fontSize: 13 }}>{selectedAssignForSites.vendors?.name || 'N/A'}</strong>
@@ -1208,7 +1263,7 @@ export function ViewAssignInstallation() {
               </div>
             </div>
 
-            <div style={{ maxHeight: 380, overflowY: 'auto' }}>
+            <div className="ax-table-wrap" style={{ maxHeight: 380, overflowY: 'auto' }}>
               <table className="ax-table ax-table--hover" style={{ width: '100%', fontSize: 12 }}>
                 <thead>
                   <tr>
@@ -1329,7 +1384,8 @@ export function ViewAssignInstallation() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 background: '#0f172a',
-                minWidth: 320,
+                width: '100%',
+                minWidth: 'min(260px, 100%)',
                 minHeight: 240,
                 maxHeight: '80vh',
                 overflow: 'auto',

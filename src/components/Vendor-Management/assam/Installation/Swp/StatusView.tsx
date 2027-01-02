@@ -439,6 +439,13 @@ const OVERLAY_CSS = `
     background: var(--ax-surface-subtle, #f8fafc);
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
   }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px; }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { max-height: calc(92vh - 118px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+  }
   .ax-modal img { border-radius: 0 !important; }
 
   .ula-m-stage {
@@ -457,8 +464,12 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
     --asw-primary-rgb: var(--ax-accent-rgb, 37, 99, 235);
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
+  .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
   .solar-erp-page .asw-cards-row {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -470,10 +481,46 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card {
+      padding: 11px 12px !important;
+    }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
+  }
+  .solar-erp-page .ax-card__header {
+    display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 220px; max-width: 100%; }
+  .solar-erp-page .ax-card__actions {
+    flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px;
+  }
+  .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: nowrap !important; min-width: 0; justify-content: flex-end; }
+  .solar-erp-page .swp-status-select { width: 180px; height: 32px; font-size: var(--ax-text-xs); }
+  .solar-erp-page .swp-district-select { width: 140px; height: 32px; font-size: var(--ax-text-xs); }
+  .solar-erp-page .swp-search-wrap { width: 220px; min-width: 0; }
+  @media (max-width: 760px) {
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td {
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+    .solar-erp-page .ax-card__header { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
+    .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; }
+    .solar-erp-page .ax-card__actions { width: 100%; margin-left: 0; justify-content: flex-start; }
+    .solar-erp-page .ax-card__actions .ax-cluster { flex-wrap: wrap !important; width: 100%; justify-content: flex-start; gap: 8px; }
+    .solar-erp-page .swp-status-select,
+    .solar-erp-page .swp-district-select,
+    .solar-erp-page .swp-search-wrap { width: 100% !important; max-width: 100%; flex: 1 1 100%; }
+    .solar-erp-page .ax-export-toolbar { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
   }
   .solar-erp-page img,
   .solar-erp-page .ax-card img {
@@ -859,8 +906,7 @@ export function AssamStatusView() {
               {/* Category Status Dropdown */}
               <select
                 id="swp_status_category_select"
-                className="ax-input ax-input--sm"
-                style={{ width: 180, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                className="ax-input ax-input--sm swp-status-select"
                 value={activeStatus}
                 onChange={(e) => handleStatusChange(e.target.value)}
                 aria-label="Filter by installation status category"
@@ -875,8 +921,7 @@ export function AssamStatusView() {
               {/* District Dropdown */}
               <select
                 id="swp_district_filter"
-                className="ax-input ax-input--sm"
-                style={{ width: 140, height: 32, fontSize: 'var(--ax-text-xs)' }}
+                className="ax-input ax-input--sm swp-district-select"
                 value={activeDistrict || 'All'}
                 onChange={(e) => handleDistrictChange(e.target.value)}
                 aria-label="Filter by district"
@@ -900,7 +945,7 @@ export function AssamStatusView() {
                 </button>
               )}
 
-              <div style={{ width: 220 }}>
+              <div className="swp-search-wrap">
                 <SearchInput
                   value={search}
                   onChange={(val) => {

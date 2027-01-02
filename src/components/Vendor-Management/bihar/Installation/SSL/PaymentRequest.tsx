@@ -1108,6 +1108,34 @@ export function BiharSSLInstallationPaymentRequest() {
     <div className="solar-erp-page">
       <style>{PAGE_CSS}</style>
       <style>{OVERLAY_CSS}</style>
+      <style>{`
+        .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; }
+        @media (max-width: 760px) {
+          .solar-erp-page .ax-table-wrap { max-width: 100%; }
+          .solar-erp-page .ax-table th,
+          .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+          .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+        }
+        @media (max-width: 640px) {
+          .solar-erp-page .asw-cards-row {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px;
+            margin-bottom: 14px;
+          }
+          .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+          .solar-erp-page .asw-filter-card { padding: 12px 14px; }
+          .solar-erp-page .asw-filter-actions { width: 100%; }
+          .solar-erp-page .asw-filter-actions button { flex: 1 1 0; }
+          .ax-modal { padding: 10px !important; align-items: flex-end !important; }
+          .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px !important; }
+          .ax-modal__header { padding: 14px 16px !important; }
+          .ax-modal__body { padding: 14px 16px !important; max-height: calc(92vh - 115px) !important; }
+          .ax-modal__footer { padding: 12px 16px !important; flex-wrap: wrap; gap: 8px; }
+        }
+        @media (max-width: 340px) {
+          .solar-erp-page .asw-cards-row { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
 
       <PageHead
         title="View Bihar SSL Payment"
@@ -1295,7 +1323,7 @@ export function BiharSSLInstallationPaymentRequest() {
             </select>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="asw-filter-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button
               type="submit"
               className="ax-btn ax-btn--primary ax-btn--sm"

@@ -40,6 +40,9 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
     --asw-primary-rgb: 37, 99, 235;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -59,7 +62,18 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+    .solar-erp-page .asw-filter-card { padding: 12px 14px; }
+    .solar-erp-page .asw-filter-actions { width: 100%; }
+    .solar-erp-page .asw-filter-actions button { flex: 1 1 0; }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -75,12 +89,25 @@ const PAGE_CSS = `
 
   .solar-erp-page .asw-tabs-wrap {
     display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 8px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
+    margin-bottom: 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    max-width: 100%;
+    padding-bottom: 4px;
+  }
+  .solar-erp-page .asw-tabs-wrap::-webkit-scrollbar {
+    display: none;
   }
   .solar-erp-page .asw-tab-btn {
-    padding: 8px 18px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 8px 16px;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 700;
@@ -235,6 +262,10 @@ const PAGE_CSS = `
       height: 30px;
       padding: 0 8px !important;
     }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
   }
 
   @media (max-width: 490px) {
@@ -286,6 +317,25 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  .goa-pay-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px; }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 560px) {
+    .goa-pay-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 `;
 
@@ -1255,7 +1305,7 @@ export function GoaSRTInstallationViewPayment() {
             </select>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="asw-filter-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button
               type="submit"
               className="ax-btn ax-btn--primary ax-btn--sm"
@@ -1722,17 +1772,7 @@ export function GoaSRTInstallationViewPayment() {
           const balAmt = Math.max(0, totalAmt - paidAmt);
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                  gap: 10,
-                  padding: 12,
-                  background: '#f8fafc',
-                  borderRadius: 10,
-                  border: '1px solid #e2e8f0',
-                }}
-              >
+              <div className="goa-pay-summary-grid">
                 <div>
                   <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
                   <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>₹ {totalAmt.toLocaleString('en-IN')}</div>
@@ -1933,7 +1973,7 @@ export function GoaSRTInstallationViewPayment() {
               }}
             >
               <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>Claim Invoice Preview</span>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div className="asw-filter-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <a
                   href={lightboxUrl}
                   target="_blank"

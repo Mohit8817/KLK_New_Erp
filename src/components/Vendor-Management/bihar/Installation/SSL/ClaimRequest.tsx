@@ -108,6 +108,7 @@ const statusTone = (s: BiharSSLClaimItem['status']): 'success' | 'danger' | 'war
 
 /* ───────── Responsive page CSS ───────── */
 const PAGE_CSS = `
+  .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
   .solar-erp-page .ula-pagination-left {
@@ -146,9 +147,24 @@ const PAGE_CSS = `
     .solar-erp-page .ax-card__header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
     .solar-erp-page .ax-card__titles { flex: 0 0 auto; min-width: 0; width: 100%; max-width: 100%; }
     .solar-erp-page .ax-card__actions { width: 100%; justify-content: stretch; margin-left: 0; }
-    .solar-erp-page .ax-card__actions .ax-cluster { width: 100%; flex-wrap: wrap !important; }
+    .solar-erp-page .ax-card__actions .ax-cluster { width: 100%; flex-wrap: wrap !important; justify-content: flex-start; gap: 8px; }
     .solar-erp-page .ax-card__actions .ax-search,
     .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; max-width: 100%; }
+    .solar-erp-page .ax-card__actions .ax-export-toolbar,
+    .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+  }
+  @media (max-width: 640px) {
+    .solar-erp-page .ax-dash-grid { gap: 10px !important; }
+    .solar-erp-page .ax-dash-grid .ax-col--3 { grid-column: span 6; }
+    .solar-erp-page .ax-dash-grid .ax-col--3 .ax-card { padding: 11px 12px !important; }
+  }
+  @media (max-width: 340px) {
+    .solar-erp-page .ax-dash-grid .ax-col--3 { grid-column: span 12; }
   }
 
   /* Modal Styles */
@@ -174,6 +190,21 @@ const PAGE_CSS = `
   .ax-modal__footer {
     padding: 14px 20px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc); display: flex; align-items: center; justify-content: space-between;
+  }
+  .bssl-detail-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 12px;
+    background: var(--ax-surface-subtle, #f8fafc); border: 1px solid var(--ax-border, #e2e8f0);
+    padding: 14px; border-radius: 8px;
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px; }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+  }
+  @media (max-width: 520px) {
+    .bssl-detail-grid { grid-template-columns: 1fr; padding: 12px; }
   }
 
   /* Image thumbnails */
@@ -1012,7 +1043,7 @@ export function BiharSSLInstallationClaimRequest() {
       >
         {detailItem && (
           <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 12, background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)', padding: 14, borderRadius: 8 }}>
+            <div className="bssl-detail-grid">
               <div><b>Company ID:</b> {detailItem.company_id}</div>
               <div><b>State:</b> {detailItem.state}</div>
               <div><b>Vendor:</b> {detailItem.vendor_name}{detailItem.vendor_id !== DASH ? ` (ID: ${detailItem.vendor_id})` : ''}</div>
@@ -1043,7 +1074,7 @@ export function BiharSSLInstallationClaimRequest() {
             </div>
 
             {detailItem.claim_invoice !== DASH && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--ax-border, #e2e8f0)', background: '#fff', fontSize: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '10px 14px', borderRadius: 8, border: '1px solid var(--ax-border, #e2e8f0)', background: '#fff', fontSize: 12 }}>
                 <div>
                   <b>Claim Invoice:</b>{' '}
                   <span style={{ color: 'var(--ax-text-muted)', wordBreak: 'break-all' }}>{detailItem.claim_invoice}</span>
@@ -1152,7 +1183,7 @@ export function BiharSSLInstallationClaimRequest() {
             </div>
           )}
           {verifyItem && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 12, background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)', padding: 12, borderRadius: 8 }}>
+            <div className="bssl-detail-grid">
               <div><b>Vendor:</b> {verifyItem.vendor_name}</div>
               <div><b>Site Count:</b> {verifyItem.site_count.toLocaleString('en-IN')}</div>
               <div><b>Claim Amount:</b> {verifyItem.claim_amount}</div>
@@ -1224,7 +1255,7 @@ export function BiharSSLInstallationClaimRequest() {
             </div>
           )}
           {payItem && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 12, background: 'var(--ax-surface-subtle, #f8fafc)', border: '1px solid var(--ax-border, #e2e8f0)', padding: 12, borderRadius: 8 }}>
+            <div className="bssl-detail-grid">
               <div><b>Claim Amount:</b> {payItem.claim_amount}</div>
               <div><b>Already Paid:</b> {payItem.payment_amount}</div>
               <div><b>Balance:</b> ₹ {Math.max(0, payItem.claim_amount_num - payItem.payment_amount_num).toLocaleString('en-IN')}</div>
