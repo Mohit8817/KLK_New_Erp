@@ -743,7 +743,7 @@ export function BiharSSLAMCStatusView() {
 
       if (rawCombined.length > 0) {
         const mapped: BiharSslAmcSite[] = rawCombined.map((item: any, idx: number) => {
-          const isAssigned = !!(item.amc_assigned_to || item.vendor_name || item.vendor_id || item.vendor || item.installed_by || item.installation_vendor);
+          const isAssigned = !!(item.amc_assigned_to || item.vendors?.name || item.vendor_name || item.vendor_id || item.vendor || item.installed_by || item.installation_vendor);
           const isComplete = Number(item.amc_complete ?? item.status ?? item.amc_status ?? item.amc_v_status ?? 0) === 1 || !!item.amc_date || !!item.amc_v_date;
           const isToday = !!item.is_today || (item.amc_date && String(item.amc_date).includes(new Date().toISOString().slice(0, 10)));
           
@@ -772,7 +772,7 @@ export function BiharSSLAMCStatusView() {
             panchayat: item.panchayat || item.panchyat || item.village || 'Gram Panchayat',
             ward_no: item.ward_no && item.ward_no !== 'NA' ? String(item.ward_no) : item.ward && item.ward !== 'NA' ? String(item.ward) : 'Ward 01',
             vendor_id: item.vendor_id || item.amc_assigned_to || item.installed_by || item.installation_vendor,
-            vendor_name: item.vendor_name || (item.amc_assigned_to ? `Vendor #${item.amc_assigned_to}` : isAssigned ? 'Assigned Field Agency' : 'Unassigned'),
+            vendor_name: item.vendors?.name || item.vendor_name || (item.amc_assigned_to ? '-' : isAssigned ? 'Assigned Field Agency' : 'Unassigned'),
             assign_status: isAssigned ? 'Assigned' : 'Not Assigned',
             amc_status: isComplete ? 'Complete' : 'Pending',
             is_today: isToday,

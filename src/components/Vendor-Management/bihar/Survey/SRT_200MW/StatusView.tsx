@@ -70,7 +70,7 @@ const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : 
 
 const siteNameOf = (r: Row) => r.site_name || `Rooftop Site #${r.id}`;
 
-const vendorNameOf = (r: Row) => r.vendor_display || r.vendor_name || r.vendor || 'Vendor Partner';
+const vendorNameOf = (r: Row) => r.vendor_display || r.vendors?.name || r.vendor_name || r.vendor || 'Vendor Partner';
 
 const isFeasible = (r: Row): boolean => {
   const f = String(r.site_feasible ?? r.feasible ?? '').toLowerCase().trim();

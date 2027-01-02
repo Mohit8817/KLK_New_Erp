@@ -586,7 +586,7 @@ export function VerifyRescoDocument() {
           inst_id: effectiveInstId,
           rawItem: item,
           state: 'Jammu',
-          vendorName: item.vendor_name || item.vendor || item.firm_name || (item.vendors?.name ? item.vendors.name : (item.inst_vendor ? `Vendor #${item.inst_vendor}` : '—')),
+          vendorName: item.vendors?.name || item.vendor_name || item.vendor || item.firm_name || (item.vendors?.name ? item.vendors.name : (item.inst_vendor ? '-' : '—')),
           district: item.district || item.f_district || 'Jammu',
           block: item.block || item.f_block || '—',
           village: item.village || item.panchayat || item.f_village || '—',

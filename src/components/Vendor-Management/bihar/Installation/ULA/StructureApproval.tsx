@@ -672,7 +672,7 @@ export function BiharULAInstallationStructureApproval() {
                   : typeof item.vendor === 'object' && item.vendor !== null
                   ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
                   : item.inst_vendor
-                  ? `Vendor #${item.inst_vendor}`
+                  ? '-'
                   : (item.vendor || '-')),
               state: stateFormatted,
               district: item.district || '-',

@@ -725,7 +725,7 @@ export function UPRescoSurveyVerify() {
       if (r.vendor_name) return r.vendor_name;
       const vid = r.survey_vendor ?? r.vendor_id ?? r.vendor;
       if (vid !== undefined && vid !== null && String(vid).trim() !== '') {
-        return vendorMap[String(vid)] || `Vendor #${vid}`;
+        return vendorMap[String(vid)] || '-';
       }
       return 'Vendor';
     },

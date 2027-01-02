@@ -505,9 +505,8 @@ export function PunjabSslDashboard() {
       vendorswise.map((v) => ({
         id: v.inst_vendor,
         name:
-          v.vendor_name ||
-          vendorMap[String(v.inst_vendor)] ||
-          (v.inst_vendor ? `Vendor ${v.inst_vendor}` : '—'),
+          v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] ||
+          (v.inst_vendor ? '-' : '—'),
       })),
     [vendorswise, vendorMap]
   );
@@ -654,9 +653,8 @@ export function PunjabSslDashboard() {
     const q = deferredVendorQuery.trim().toLowerCase();
     return filteredVendors.filter((v) => {
       const vName = (
-        v.vendor_name ||
-        vendorMap[String(v.inst_vendor)] ||
-        (v.inst_vendor ? `Vendor ${v.inst_vendor}` : '—')
+        v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] ||
+        (v.inst_vendor ? '-' : '—')
       ).toLowerCase();
       return !q || vName.includes(q);
     });
@@ -727,9 +725,8 @@ export function PunjabSslDashboard() {
     {
       header: 'Vendor Name',
       accessor: (v) =>
-        v.vendor_name ||
-        vendorMap[String(v.inst_vendor)] ||
-        (v.inst_vendor ? `Vendor ${v.inst_vendor}` : '—'),
+        v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] ||
+        (v.inst_vendor ? '-' : '—'),
     },
     { header: 'Allocated Lights', accessor: 'light_count' },
     { header: 'Assigned Lights', accessor: (v) => v.site_assigned ?? (Number(v.light_count) - Number(v.site_not_assigned ?? 0)) },
@@ -1721,7 +1718,7 @@ export function PunjabSslDashboard() {
                     style={{ width: '100%', justifyContent: 'space-between', fontSize: 'var(--ax-text-xs)', padding: '5px 0', borderBottom: '1px solid var(--ax-border-subtle, #f1f5f9)' }}
                   >
                     <span style={{ color: 'var(--ax-text-muted)', fontWeight: 500 }}>
-                      {t.vendor_name || vendorMap[String(t.inst_vendor)] || `Vendor ${t.inst_vendor}`}
+                      {t.vendor_name || vendorMap[String(t.inst_vendor)] || '-'}
                     </span>
                     <b className="ax-num" style={{ color: t.today_install > 0 ? 'var(--ax-viz-emerald, #10b981)' : 'var(--ax-text-muted)' }}>
                       {num(t.today_install)} Installed
@@ -1805,9 +1802,8 @@ export function PunjabSslDashboard() {
               <tbody>
                 {pagedVendors.map((v) => {
                   const resolvedVendorName =
-                    v.vendor_name ||
-                    vendorMap[String(v.inst_vendor)] ||
-                    (v.inst_vendor ? `Vendor ${v.inst_vendor}` : '—');
+                    v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] ||
+                    (v.inst_vendor ? '-' : '—');
                   const assignedCount = v.site_assigned !== undefined ? v.site_assigned : (Number(v.light_count || 0) - Number(v.site_not_assigned || 0));
 
                   return (

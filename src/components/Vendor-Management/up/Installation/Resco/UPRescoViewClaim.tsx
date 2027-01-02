@@ -658,7 +658,7 @@ export function UPRescoViewClaim() {
       {
         header: 'Vendor',
         accessor: (r: UpRescoClaimRecord) =>
-          vendorMap[String(r.vendor_id)] || r.vendor_name || r.vendors?.name || (r.vendor_id ? 'Vendor' : '—'),
+          vendorMap[String(r.vendor_id)] || r.vendors?.name || r.vendor_name || (r.vendor_id ? 'Vendor' : '—'),
       },
       {
         header: 'Sites',
@@ -1012,7 +1012,7 @@ export function UPRescoViewClaim() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.date || row.created_at)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {vendorMap[String(row.vendor_id)] || row.vendor_name || row.vendors?.name || (row.vendor_id ? 'Vendor' : '—')}
+                        {vendorMap[String(row.vendor_id)] || row.vendors?.name || row.vendor_name || (row.vendor_id ? 'Vendor' : '—')}
                       </td>
                       <td className="ax-table__td">
                         <button

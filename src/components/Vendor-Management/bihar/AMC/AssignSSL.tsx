@@ -208,7 +208,7 @@ export function BiharSSLAMCAssignSSL() {
             rawV
               .map((v: any) => ({
                 id: v.id ?? v.vendor_id,
-                name: v.name || v.vendor_name || v.firm_name || `Vendor #${v.id ?? v.vendor_id}`,
+                name: v.name || v.vendors?.name || v.vendor_name || v.firm_name || '-',
               }))
               .filter((v: DropdownItem) => v.id !== undefined && v.id !== null)
           );

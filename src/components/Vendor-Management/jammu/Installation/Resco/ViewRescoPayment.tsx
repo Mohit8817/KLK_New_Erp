@@ -626,7 +626,7 @@ export function ViewRescoPayment() {
 
   const extractRowTransactions = useCallback((row: any): JammuRescoPaymentTransaction[] => {
     const claimAmt = Number(row.inst_claim_amount || row.amount || 0);
-    const vendorName = row.vendor_name || (row as any).vendor || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : '—');
+    const vendorName = row.vendors?.name || row.vendor_name || (row as any).vendor || (row.inst_vendor ? '-' : '—');
     const district = row.district || '—';
     const siteName = row.site_name || '—';
 
@@ -772,7 +772,7 @@ export function ViewRescoPayment() {
   const exportCols: ExportColumn<any>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || '—' },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'District', accessor: (r) => r.district || '—' },
       { header: 'Site Name', accessor: (r) => r.site_name || '—' },
@@ -1466,7 +1466,7 @@ export function ViewRescoPayment() {
                     <tr key={row.id ?? idx}>
                       <td className="ax-table__td" style={{ textAlign: 'center', fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor_name || (row as any).vendor || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : '—')}
+                        {row.vendors?.name || row.vendor_name || (row as any).vendor || (row.inst_vendor ? '-' : '—')}
                       </td>
                       <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
                       <td className="ax-table__td">{row.district || '—'}</td>

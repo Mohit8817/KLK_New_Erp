@@ -41,7 +41,7 @@ const clean = (v: unknown): string => {
 const txt = (v: unknown) => clean(v) || DASH;
 
 const applicantOf = (r: Row) => clean(r.f_farmer_name);
-const vendorOf = (r: Row) => clean(r.vendor_name) || (clean(r.inst_vendor) ? `Vendor #${clean(r.inst_vendor)}` : '');
+const vendorOf = (r: Row) => clean(r.vendor_name) || (clean(r.inst_vendor) ? '-' : '');
 const isInstalled = (r: Row) => Number(r.inst_status) === 1;
 const verifyState = (r: Row): 'approved' | 'rejected' | 'pending' => {
   const v = Number(r.inst_verify_status ?? 0);

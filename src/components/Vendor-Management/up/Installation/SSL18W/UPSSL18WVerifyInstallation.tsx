@@ -124,7 +124,7 @@ export function UPSSL18WVerifyInstallation() {
       const hay = [
         r.id,
         r.uid || r.unique_id,
-        r.vendor_name || r.vendors?.name,
+        r.vendors?.name || r.vendor_name,
         r.district,
         r.block,
         r.panchayat,
@@ -152,7 +152,7 @@ export function UPSSL18WVerifyInstallation() {
   const exportCols = useMemo<ExportColumn<UpSsl18wSiteRow>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpSsl18wSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || (r.inst_vendor ? '-' : DASH) },
       { header: 'UID', accessor: (r) => r.uid || r.unique_id || DASH },
       { header: 'Installation Date', accessor: (r) => fmtDate(r.inst_date || r.installation_date) },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
@@ -353,7 +353,7 @@ export function UPSSL18WVerifyInstallation() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || row.vendors?.name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH)}
+                        {row.vendors?.name || row.vendor_name || (row.inst_vendor ? '-' : DASH)}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.uid || row.unique_id || DASH}</td>
                       <td className="ax-table__td">{fmtDate(row.inst_date || row.installation_date)}</td>

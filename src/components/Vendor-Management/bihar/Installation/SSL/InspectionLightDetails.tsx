@@ -287,7 +287,7 @@ export function BiharSSLInstallationInspectionLightDetails({ mode = 'inspection'
         const vendorName =
           firstNonEmpty(item.vendor_name, item.firm_name, vendorObjName) ||
           (vendorKey && vendorMap.get(vendorKey)) ||
-          (vendorKey ? `Vendor #${vendorKey}` : DASH);
+          (vendorKey ? '-' : DASH);
 
         const rawState = firstNonEmpty(item.state) || 'bihar';
         const stateFormatted = rawState.charAt(0).toUpperCase() + rawState.slice(1);

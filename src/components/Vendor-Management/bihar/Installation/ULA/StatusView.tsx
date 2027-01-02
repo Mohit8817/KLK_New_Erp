@@ -141,7 +141,7 @@ const resolveVendor = (r: Row, vendorMap: Record<string, string>): string => {
     if (vn !== DASH) return vn;
   }
   const key = txt(r.inst_vendor ?? r.vendor_id ?? r.vendor);
-  if (key !== DASH) return vendorMap[key] || `Vendor #${key}`;
+  if (key !== DASH) return vendorMap[key] || '-';
   return DASH;
 };
 

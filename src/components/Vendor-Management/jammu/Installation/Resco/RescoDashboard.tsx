@@ -448,7 +448,7 @@ export function RescoDashboard() {
       const vId = String(v.inst_vendor ?? '');
       return {
         ...v,
-        name: vendorMap.get(vId) || v.name || (vId === 'NA' ? 'Unknown' : `Vendor #${vId}`),
+        name: vendorMap.get(vId) || v.name || (vId === 'NA' ? 'Unknown' : '-'),
         today_install: todayInstallMap.get(vId) ?? Number(v.today_install || 0),
         site_count: Number(v.site_count || 0),
         assigned: Number(v.assigned || (v as any).total_assigned || 0),

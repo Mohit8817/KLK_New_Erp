@@ -488,7 +488,7 @@ export function BiharULAInstallationAssignSites() {
           setVendorList(
             rawVendors.map((v: any) => ({
               id: v.id ?? v.vendor_id,
-              name: v.name || v.vendor_name || v.firm_name || 'Vendor',
+              name: v.name || v.vendors?.name || v.vendor_name || v.firm_name || 'Vendor',
             }))
           );
         }

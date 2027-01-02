@@ -590,7 +590,7 @@ export function UPRescoAMCVerifySite() {
     r.location || r.resco?.location || r.resco?.address || r.address || '—';
 
   const resolveRescoVendor = (r: UpRescoAmcReportRecord) =>
-    r.vendor_name || r.vendors?.name || r.vendor?.name || r.assignment?.vendors?.name || '—';
+    r.vendors?.name || r.vendor_name || r.vendor?.name || r.assignment?.vendors?.name || '—';
 
   const resolveRescoRemarks = (r: UpRescoAmcReportRecord) =>
     r.remarks || r.remark || '—';

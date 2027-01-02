@@ -626,7 +626,7 @@ export function VerifySrtSites() {
 
           return {
             id: item.id,
-            vendor: item.vendor_name || (item as any).vendor || (item.inst_vendor ? `Vendor #${item.inst_vendor}` : '—'),
+            vendor: item.vendors?.name || item.vendor_name || (item as any).vendor || (item.inst_vendor ? '-' : '—'),
             state: 'Jammu',
             district: item.district || '—',
             siteName: item.site_name || `Site #${item.id}`,

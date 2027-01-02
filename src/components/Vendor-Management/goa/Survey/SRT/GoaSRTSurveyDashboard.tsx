@@ -523,7 +523,7 @@ export function GoaSRTSurveyDashboard() {
     const q = deferredVendorQuery.trim().toLowerCase();
     return rawVendors.filter((v) => {
       const vId = String(v.survey_vendor ?? '');
-      const vName = String(v.vendor_name ?? `Vendor ${vId}`);
+      const vName = String(v.vendor_name ?? '-');
       return !q || vName.toLowerCase().includes(q) || vId.toLowerCase().includes(q);
     });
   }, [rawVendors, deferredVendorQuery]);
@@ -588,7 +588,7 @@ export function GoaSRTSurveyDashboard() {
   // Export Columns definition for Vendor Table
   const vendorCols: ExportColumn<GoaSurveyVendorwiseRow>[] = useMemo(
     () => [
-      { header: 'Surveyor Vendor', accessor: (r) => (r.vendor_name ? `${r.vendor_name} (ID: ${r.survey_vendor})` : `Vendor ${r.survey_vendor}`) },
+      { header: 'Surveyor Vendor', accessor: (r) => (r.vendor_name ? `${r.vendor_name} (ID: ${r.survey_vendor})` : '-') },
       { header: 'Total Sites', accessor: 'total' },
       { header: 'Assigned Sites', accessor: 'assigned' },
       { header: 'Survey Done', accessor: 'survey_done' },
@@ -1349,7 +1349,7 @@ export function GoaSRTSurveyDashboard() {
                   </tr>
                 ) : (
                   pagedVendors.map((v: any) => {
-                    const vName = v.vendor_name || `Vendor ${v.survey_vendor}`;
+                    const vName = v.vendors?.name || v.vendor_name || '-';
                     const doneRate = pctOf(v.survey_done, v.total);
                     return (
                       <tr key={String(v.survey_vendor)} className="ax-table__row">

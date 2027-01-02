@@ -602,7 +602,7 @@ export function BiharSSLInstallationPaymentRequest() {
             if (!v || typeof v !== 'object') return;
             const idKey = v.id !== undefined && v.id !== null ? String(v.id).trim() : '';
             const codeKey = v.vendor_id !== undefined && v.vendor_id !== null ? String(v.vendor_id).trim() : '';
-            const displayName = String(v.company || v.firm_name || v.name || v.vendor_name || '').trim();
+            const displayName = String(v.company || v.firm_name || v.name || v.vendors?.name || v.vendor_name || '').trim();
             if (!displayName) return;
             if (idKey && !vendorMap.has(idKey)) vendorMap.set(idKey, displayName);
             if (codeKey && !vendorMap.has(codeKey)) vendorMap.set(codeKey, displayName);
@@ -686,10 +686,10 @@ export function BiharSSLInstallationPaymentRequest() {
               ? r.vendors.company || r.vendors.firm_name || r.vendors.name || r.vendors.vendor_name
               : '';
           const vendorNameResolved =
-            String(r.vendor_name || r.firm_name || vendorNameFromObj || '').trim() ||
+            String(r.vendors?.name || r.vendor_name || r.firm_name || vendorNameFromObj || '').trim() ||
             (vendorRawKey && vendorMap.get(vendorRawKey)) ||
             (vendorRawKey && isNaN(Number(vendorRawKey)) ? vendorRawKey : '') ||
-            (vendorRawKey ? `Vendor #${vendorRawKey}` : 'Vendor');
+            (vendorRawKey ? '-' : 'Vendor');
 
           const rawFileCandidate =
             r.file ||
@@ -815,7 +815,7 @@ export function BiharSSLInstallationPaymentRequest() {
           setVendorOptions(
             list.map((v: any) => ({
               id: v.id || v.vendor_id,
-              name: v.company || v.firm_name || v.name || v.vendor_name || `Vendor #${v.id}`,
+              name: v.company || v.firm_name || v.name || v.vendors?.name || v.vendor_name || '-',
             }))
           );
         }
@@ -904,7 +904,7 @@ export function BiharSSLInstallationPaymentRequest() {
       // Vendor filter
       if (appliedFilters.vendor) {
         const vTarget = appliedFilters.vendor.trim().toLowerCase();
-        const vName = (item.vendor_name || '').trim().toLowerCase();
+        const vName = (item.vendors?.name || item.vendor_name || '').trim().toLowerCase();
         const vId = String(item.vendor_id ?? '').trim().toLowerCase();
         if (vName !== vTarget && vId !== vTarget) return false;
       }
@@ -918,7 +918,7 @@ export function BiharSSLInstallationPaymentRequest() {
       // Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const vendor = (item.vendor_name || '').toLowerCase();
+        const vendor = (item.vendors?.name || item.vendor_name || '').toLowerCase();
         const invoice = (item.claim_invoice || '').toLowerCase();
         const district = (item.district || '').toLowerCase();
         const block = (item.block || '').toLowerCase();

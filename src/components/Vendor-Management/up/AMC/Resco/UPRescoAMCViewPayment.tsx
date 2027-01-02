@@ -539,7 +539,7 @@ export function UPRescoAMCViewPayment() {
       const found = vendors.find((v) => String(v.id) === strId || String((v as any).vendor_id) === strId);
       if (found?.name) return found.name;
       if (vendorMap[strId]) return vendorMap[strId];
-      return `Vendor ${vendorId}`;
+      return '-';
     },
     [vendors, vendorMap]
   );

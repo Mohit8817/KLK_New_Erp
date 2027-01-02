@@ -361,9 +361,7 @@ export function VerifyBiharSRT200Survey() {
           id: item.id,
           uid: item.uid || item.unique_id || DASH,
          vendor_name:
-  item.vendors?.name ||
-  item.vendor_name ||
-  (item.survey_vendor ? 'Vendor' : item.vendor || DASH),
+  item.vendors?.name || item.vendor_name || (item.survey_vendor ? 'Vendor' : item.vendor || DASH),
           state: item.state || DASH,
           district: item.district || DASH,
           division: item.division || DASH,

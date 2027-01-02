@@ -492,7 +492,7 @@ export const jammuAdminSwpService = {
     const rawVendors = Array.isArray(payload.vendor) ? payload.vendor : Array.isArray(payload.vendors) ? payload.vendors : [];
     const vendors: JammuSwpVendorItem[] = rawVendors.map((v: any) => ({
       id: Number(v.id || v.vendor_id || v.inst_vendor || 0),
-      name: v.name || v.vendor_name || `Vendor #${v.id}`,
+      name: v.name || v.vendors?.name || v.vendor_name || '-',
       state: v.state || 'jammu',
       company_id: v.company_id,
       email: v.email,
@@ -807,7 +807,7 @@ export const jammuAdminSwpService = {
 
     const mapRowToSite = (item: any, defaultSt = 0): JammuSwpInstalledSiteItem => ({
       id: item.id,
-      vendor_name: item.vendor_name || item.c_firm || item.vendor || (item.inst_vendor ? `Vendor #${item.inst_vendor}` : '—'),
+      vendor_name: item.vendors?.name || item.vendor_name || item.c_firm || item.vendor || (item.inst_vendor ? '-' : '—'),
       f_farmer_name: item.f_farmer_name || item.farmer_name || item.applicant_name || `Farmer #${item.id}`,
       f_father_name: item.f_father_name || item.father_name || '—',
       f_farmer_id: item.f_farmer_id || item.farmer_id || item.f_app_no || `SWP-${item.id}`,
@@ -939,7 +939,7 @@ export const jammuAdminSwpService = {
 
     const mapDocRow = (item: any, defaultSt = 1): JammuSwpInstalledSiteItem => ({
       id: item.id,
-      vendor_name: item.vendor_name || item.vendor || (item.inst_vendor ? `Vendor #${item.inst_vendor}` : '—'),
+      vendor_name: item.vendors?.name || item.vendor_name || item.vendor || (item.inst_vendor ? '-' : '—'),
       f_farmer_name: item.f_farmer_name || item.farmer_name || item.applicant_name || `Farmer #${item.id}`,
       f_farmer_id: item.f_farmer_id || item.farmer_id || `SWP-${item.id}`,
       contact_no: item.contact_no || item.mobile || item.phone || '—',
@@ -1099,8 +1099,8 @@ export const jammuAdminSwpService = {
     const payments: JammuSwpPaymentRecord[] = rawPayments.map((p: any) => ({
       id: p.id,
       vendor_id: p.vendor_id,
-      vendor: p.vendor_name || `Vendor #${p.vendor_id}`,
-      vendor_name: p.vendor_name || `Vendor #${p.vendor_id}`,
+      vendor: p.vendor_name || '-',
+      vendor_name: p.vendor_name || '-',
       claim_id: p.id,
       amount: p.amount,
       pay_status: Number(p.pay_status ?? 0),

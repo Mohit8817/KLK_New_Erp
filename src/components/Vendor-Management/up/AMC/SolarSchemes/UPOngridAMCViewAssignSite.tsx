@@ -105,7 +105,7 @@ function getSiteCount(row: UpOngridAmcAssignedRecord): number {
 }
 
 function getVendorLabel(row: UpOngridAmcAssignedRecord): string {
-  return cleanVal(row.vendor_name) || cleanVal(row.vendors?.name) || (row.vendor ? `Vendor ${row.vendor}` : DASH);
+  return cleanVal(row.vendor_name) || cleanVal(row.vendors?.name) || (row.vendor ? '-' : DASH);
 }
 
 function getAssignStatusMeta(status: unknown): { label: string; tone: 'warning' | 'info' | 'success' } {

@@ -641,7 +641,7 @@ export function UPRescoSurveyStatusView() {
       { header: 'Department', accessor: (r) => r.dept_name || r.department || DASH },
       { header: 'Location', accessor: (r) => r.site_address || r.location || DASH },
       { header: 'CA No.', accessor: (r) => r.ca_no || DASH },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.survey_vendor ? 'Vendor' : DASH) },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || (r.survey_vendor ? 'Vendor' : DASH) },
       { header: 'Agency Contact', accessor: (r) => r.agency_contact_person_name || r.agency_person_name || DASH },
       { header: 'Contact No.', accessor: (r) => r.agency_contact_number || r.agency_person_contact || DASH },
       { header: 'Nodal Person', accessor: (r) => r.nodal_person || DASH },
@@ -1000,7 +1000,7 @@ export function UPRescoSurveyStatusView() {
                       </td>
                       <td className="ax-table__td" style={monoCell}>{row.ca_no || DASH}</td>
                       <td className="ax-table__td">
-                        {row.vendor_name || row.vendors?.name || (row.survey_vendor ? 'Vendor' : DASH)}
+                        {row.vendors?.name || row.vendor_name || (row.survey_vendor ? 'Vendor' : DASH)}
                       </td>
                       <td className="ax-table__td">{row.agency_contact_person_name || row.agency_person_name || DASH}</td>
                       <td className="ax-table__td" style={monoCell}>{row.agency_contact_number || row.agency_person_contact || DASH}</td>

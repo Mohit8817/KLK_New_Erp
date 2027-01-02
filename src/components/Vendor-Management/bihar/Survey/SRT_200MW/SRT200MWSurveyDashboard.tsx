@@ -561,7 +561,7 @@ export function BiharSRT200MWSurveyDashboard() {
         if (Array.isArray(vMaster)) {
           vMaster.forEach((v: any) => {
             const vid = String(v.id || v.vendor_id || '');
-            const vname = v.name || v.vendor_name || v.firm_name;
+            const vname = v.name || v.vendors?.name || v.vendor_name || v.firm_name;
             if (vid && vname) vendorNameMap[vid] = vname;
           });
         }
@@ -584,7 +584,7 @@ export function BiharSRT200MWSurveyDashboard() {
             ...item,
             survey_verify_status: Number(item.survey_verify_status ?? 0),
             verify_status: 'Pending',
-            vendor_display: vendorNameMap[String(item.survey_vendor || '')] || item.vendor_name || (item.survey_vendor ? `Vendor #${item.survey_vendor}` : 'Vendor Partner'),
+            vendor_display: vendorNameMap[String(item.survey_vendor || '')] || item.vendors?.name || item.vendor_name || (item.survey_vendor ? '-' : 'Vendor Partner'),
           });
         });
 
@@ -600,7 +600,7 @@ export function BiharSRT200MWSurveyDashboard() {
             ...item,
             survey_verify_status: st,
             verify_status: st === 2 ? 'Rejected' : 'Approved',
-            vendor_display: vendorNameMap[String(item.survey_vendor || '')] || item.vendor_name || (item.survey_vendor ? `Vendor #${item.survey_vendor}` : 'Vendor Partner'),
+            vendor_display: vendorNameMap[String(item.survey_vendor || '')] || item.vendors?.name || item.vendor_name || (item.survey_vendor ? '-' : 'Vendor Partner'),
           });
         });
 
@@ -621,7 +621,7 @@ export function BiharSRT200MWSurveyDashboard() {
               ...item,
               survey_verify_status: st,
               verify_status: st === 1 ? 'Approved' : st === 2 ? 'Rejected' : 'Pending',
-              vendor_display: vendorNameMap[String(item.survey_vendor || item.installation_vendor || '')] || item.vendor_name || (item.survey_vendor ? `Vendor #${item.survey_vendor}` : 'Vendor Partner'),
+              vendor_display: vendorNameMap[String(item.survey_vendor || item.installation_vendor || '')] || item.vendors?.name || item.vendor_name || (item.survey_vendor ? '-' : 'Vendor Partner'),
             });
           });
         }
@@ -644,7 +644,7 @@ export function BiharSRT200MWSurveyDashboard() {
             ...item,
             survey_verify_status: st,
             verify_status: st === 1 ? 'Approved' : st === 2 ? 'Rejected' : 'Pending',
-            vendor_display: vendorNameMap[String(item.survey_vendor || item.installation_vendor || '')] || item.vendor_name || 'Vendor Partner',
+            vendor_display: vendorNameMap[String(item.survey_vendor || item.installation_vendor || '')] || item.vendors?.name || item.vendor_name || 'Vendor Partner',
           });
         });
       }
@@ -806,7 +806,7 @@ export function BiharSRT200MWSurveyDashboard() {
       if (rawVendorsApi.length > 0) {
         parsedVendors = rawVendorsApi.map((v: any) => {
           const vid = String(v.survey_vendor ?? v.vendor ?? v.id);
-          const vName = vendorNameMap[vid] || (v.vendor_name || v.name ? (v.vendor_name || v.name) : `Vendor #${vid}`);
+          const vName = vendorNameMap[vid] || (v.vendors?.name || v.vendor_name || v.name ? (v.vendors?.name || v.vendor_name || v.name) : '-');
 
           const vDone = Number(v.survey_done ?? v.complete ?? 0);
           const vTotal = Number(v.total ?? v.assigned ?? vDone);
@@ -830,7 +830,7 @@ export function BiharSRT200MWSurveyDashboard() {
         const vMap = new Map<string, BiharVendorSurveyDetail>();
         allSurveys.forEach((s) => {
           const vid = String(s.survey_vendor);
-          const vName = s.vendor_display || vendorNameMap[vid] || `Vendor #${vid}`;
+          const vName = s.vendor_display || vendorNameMap[vid] || '-';
           const curr = vMap.get(vid) || {
             id: vid,
             name: vName,
@@ -1142,7 +1142,7 @@ export function BiharSRT200MWSurveyDashboard() {
     return modalRows.filter((r) =>
       String(r.site_name || '').toLowerCase().includes(q) ||
       String(r.district || '').toLowerCase().includes(q) ||
-      String(r.vendor || r.vendor_name || r.vendor_display || '').toLowerCase().includes(q) ||
+      String(r.vendor || r.vendors?.name || r.vendor_name || r.vendor_display || '').toLowerCase().includes(q) ||
       String(r.ca_no || r.uid || '').toLowerCase().includes(q)
     );
   }, [modalRows, modalSearch]);
@@ -2150,7 +2150,7 @@ export function BiharSRT200MWSurveyDashboard() {
             onClick={() => {
               const csv = [
                 ['Sr', 'Site Name', 'District', 'Vendor', 'CA No', 'Sanction Load', 'Status'].join(','),
-                ...filteredModalRows.map((r, i) => [i + 1, `"${r.site_name || ''}"`, `"${r.district || ''}"`, `"${r.vendor_display || r.vendor_name || r.vendor || ''}"`, `"${r.ca_no || ''}"`, `"${r.sanction_load || ''}"`, `"${r.verify_status || r.status || ''}"`].join(','))
+                ...filteredModalRows.map((r, i) => [i + 1, `"${r.site_name || ''}"`, `"${r.district || ''}"`, `"${r.vendor_display || r.vendors?.name || r.vendor_name || r.vendor || ''}"`, `"${r.ca_no || ''}"`, `"${r.sanction_load || ''}"`, `"${r.verify_status || r.status || ''}"`].join(','))
               ].join('\r\n');
               downloadTextFile(`\ufeff${csv}`, `Bihar_SRT_Drilldown_${stamp}.csv`, 'text/csv');
             }}
@@ -2189,7 +2189,7 @@ export function BiharSRT200MWSurveyDashboard() {
                       <td className="ax-table__td" style={{ fontSize: 13 }}>{idx + 1}</td>
                       <td className="ax-table__td" style={{ fontSize: 13, fontWeight: 600 }}>{row.site_name || 'Rooftop Site'}</td>
                       <td className="ax-table__td" style={{ fontSize: 13 }}>{row.district || 'Bihar'}</td>
-                      <td className="ax-table__td" style={{ fontSize: 13 }}>{row.vendor_display || row.vendor_name || row.vendor || 'Vendor Partner'}</td>
+                      <td className="ax-table__td" style={{ fontSize: 13 }}>{row.vendor_display || row.vendors?.name || row.vendor_name || row.vendor || 'Vendor Partner'}</td>
                       <td className="ax-table__td" style={{ fontSize: 13, fontFamily: 'monospace' }}>{row.ca_no || row.uid || 'N/A'}</td>
                       <td className="ax-table__td ax-table__td--num ax-num" style={{ fontSize: 13 }}>{row.sanction_load || row.connected_load || '-'}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>

@@ -493,7 +493,7 @@ export function AssignBiharSRT200MWSurvey() {
           setVendors(
             list.map((v: any) => ({
               id: v.id || v.vendor_id,
-              name: v.name || v.vendor_name || 'Vendor',
+              name: v.name || v.vendors?.name || v.vendor_name || 'Vendor',
             }))
           );
         } else {

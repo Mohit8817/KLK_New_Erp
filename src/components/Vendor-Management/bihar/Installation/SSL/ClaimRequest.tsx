@@ -528,7 +528,7 @@ export function BiharSSLInstallationClaimRequest() {
                   : vendorIdRaw !== DASH && vendorMap[vendorIdRaw]
                   ? vendorMap[vendorIdRaw]
                   : vendorIdRaw !== DASH
-                  ? `Vendor #${vendorIdRaw}`
+                  ? '-'
                   : 'Vendor';
 
               const rawState = cleanText(r.state);

@@ -484,7 +484,7 @@ export function GoaSRTAMCVerifySite() {
     (vId: string | number | null | undefined) => {
       if (!vId) return '—';
       const sId = String(vId);
-      return vendorMap.get(sId) || `Vendor #${sId}`;
+      return vendorMap.get(sId) || '-';
     },
     [vendorMap]
   );

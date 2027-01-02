@@ -522,7 +522,7 @@ class JammuSrtExpenseService {
     const dynamicVendors: JammuExpenseVendor[] = Array.isArray(rawData?.vendors)
       ? rawData.vendors.map((v: any) => ({
           id: Number(v.id),
-          name: String(v.name || v.vendor_name || ''),
+          name: String(v.name || v.vendors?.name || v.vendor_name || ''),
         }))
       : [];
 

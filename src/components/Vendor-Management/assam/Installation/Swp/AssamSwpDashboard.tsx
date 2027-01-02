@@ -458,7 +458,7 @@ export function AssamSwpDashboard() {
   const getVendorName = useCallback(
     (vendorId: string | number) => {
       const key = String(vendorId ?? '');
-      return vendorMap.get(key) || `Vendor #${key}`;
+      return vendorMap.get(key) || '-';
     },
     [vendorMap]
   );

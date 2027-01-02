@@ -51,7 +51,7 @@ export function resolveBiharVendorName(item: any, vendorMap?: Record<string, str
   if (item.inst_vendor !== undefined && item.inst_vendor !== null && String(item.inst_vendor).trim() !== '') {
     const key = String(item.inst_vendor).trim();
     if (vendorMap?.[key]) return vendorMap[key];
-    return item.firm_name ? `${item.firm_name} (#${key})` : `Vendor #${key}`;
+    return item.firm_name ? `${item.firm_name} (#${key})` : '-';
   }
   if (typeof item.firm_name === 'string' && item.firm_name.trim()) return item.firm_name.trim();
   return '-';

@@ -664,7 +664,7 @@ export const jammuAdminSslService = {
 
     const vendors: VendorItem[] = rawVendors.map((v: any) => ({
       id: v.id ?? v.vendor ?? v.inst_vendor,
-      name: v.name || v.vendor_name || `Vendor #${v.id ?? v.vendor}`,
+      name: v.name || v.vendors?.name || v.vendor_name || '-',
       state: v.state || 'jammu',
       phone: v.phone || v.contact_number,
       email: v.email,
@@ -872,9 +872,7 @@ export const jammuAdminSslService = {
         id: item.id,
         vendor: item.vendor,
         vendor_name:
-          item.vendors?.name ||
-          item.vendor_name ||
-          (item.vendor !== undefined && item.vendor !== null ? `Vendor #${item.vendor}` : ''),
+          item.vendors?.name || item.vendor_name || (item.vendor !== undefined && item.vendor !== null ? '-' : ''),
         state: item.state || '',
         district: item.district || '',
         block: item.block || '',
@@ -1071,7 +1069,7 @@ export const jammuAdminSslService = {
         volume: item.volume,
         inst_vendor: item.inst_vendor ?? item.vendor,
         vendor: item.vendor ?? item.inst_vendor,
-        vendor_name: item.vendor_name || (typeof item.vendors === 'object' ? item.vendors?.name : undefined),
+        vendor_name: item.vendors?.name || item.vendor_name || (typeof item.vendors === 'object' ? item.vendors?.name : undefined),
         vendors: item.vendors,
         beneficiary_name: item.beneficiary_name || item.contact_person,
         contact_person: item.contact_person || item.beneficiary_name,
@@ -1337,7 +1335,7 @@ export const jammuAdminSslService = {
       state: c.state || '',
       claim_id: c.claim_id || `JK-CLM-${c.id}`,
       vendor_id: c.vendor_id ?? c.vendor,
-      vendor_name: c.vendor_name || (typeof c.vendor === 'object' ? c.vendor?.name : (c.vendor_id ?? c.vendor ? `Vendor ${c.vendor_id ?? c.vendor}` : '')),
+      vendor_name: c.vendors?.name || c.vendor_name || (typeof c.vendor === 'object' ? c.vendor?.name : (c.vendor_id ?? c.vendor ? '-' : '')),
       volume: c.volume ?? undefined,
       phase: c.phase,
       district: c.district,
@@ -1429,7 +1427,7 @@ export const jammuAdminSslService = {
       voucher_no: p.voucher_no || `JK-VCH-${p.id}`,
       claim_id: p.claim_id ?? p.id,
       vendor_id: p.vendor_id ?? p.vendor ?? p.inst_vendor,
-      vendor_name: p.vendor_name || (typeof p.vendor === 'object' ? p.vendor?.name : (p.vendor_id ?? p.vendor ? `Vendor ${p.vendor_id ?? p.vendor}` : '')),
+      vendor_name: p.vendor_name || (typeof p.vendor === 'object' ? p.vendor?.name : (p.vendor_id ?? p.vendor ? '-' : '')),
       site_count: Number(p.site_count ?? p.claim_site_count ?? p.total_sites ?? 1),
       claim_site_count: Number(p.claim_site_count ?? p.site_count ?? p.total_sites ?? 1),
       claim_invoice: p.claim_invoice || p.invoice_file || p.invoice,
@@ -1470,7 +1468,7 @@ export const jammuAdminSslService = {
       payment_pending: Number(payload.payment_pending ?? payments.filter((x) => x.status !== 1).length),
       vendors: rawVendors.map((v: any) => ({
         id: v.id ?? v.vendor,
-        name: v.name || v.vendor_name || `Vendor #${v.id ?? v.vendor}`,
+        name: v.name || v.vendors?.name || v.vendor_name || '-',
         state: v.state || 'jammu',
       })),
       payments,

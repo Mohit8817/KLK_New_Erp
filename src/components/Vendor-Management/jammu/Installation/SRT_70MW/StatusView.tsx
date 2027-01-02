@@ -236,7 +236,7 @@ export function StatusView() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: JammuSrtSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || (r.inst_vendor ? '-' : DASH) },
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Department Name', accessor: (r) => r.department_name || r.dept_name || DASH },
       { header: 'Site / Building Name', accessor: (r) => r.site_name || DASH },
@@ -529,7 +529,7 @@ export function StatusView() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || row.vendors?.name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH)}
+                        {row.vendors?.name || row.vendor_name || (row.inst_vendor ? '-' : DASH)}
                       </td>
                       <td className="ax-table__td">{row.district || DASH}</td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>

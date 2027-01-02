@@ -114,7 +114,7 @@ export function StatusView() {
       // 3. Vendor filter from URL
       if (vendorParam && vendorParam !== 'All') {
         const vId = String(r.survey_vendor || '');
-        const vName = String(r.vendor_name || '');
+        const vName = String(r.vendors?.name || r.vendor_name || '');
         if (vId !== vendorParam && !vName.toLowerCase().includes(vendorParam.toLowerCase())) return false;
       }
 
@@ -125,7 +125,7 @@ export function StatusView() {
         const matchesName = (r.site_name || '').toLowerCase().includes(q);
         const matchesDistrict = (r.district || '').toLowerCase().includes(q);
         const matchesContact = (r.contact_person || '').toLowerCase().includes(q) || String(r.contact_no || '').includes(q);
-        const matchesVendor = String(r.vendor_name || r.survey_vendor || '').toLowerCase().includes(q);
+        const matchesVendor = String(r.vendors?.name || r.vendor_name || r.survey_vendor || '').toLowerCase().includes(q);
         if (!matchesId && !matchesName && !matchesDistrict && !matchesContact && !matchesVendor) return false;
       }
 
@@ -161,7 +161,7 @@ export function StatusView() {
       id: r.id,
       siteName: r.site_name || DASH,
       district: r.district || DASH,
-      vendor: r.vendor_name || r.survey_vendor || DASH,
+      vendor: r.vendors?.name || r.vendor_name || r.survey_vendor || DASH,
       sanctionLoad: r.sanction_load || DASH,
       surveyStatus: Number(r.survey_status) === 1 ? 'Survey Done' : 'Pending',
       verifyStatus:
@@ -354,7 +354,7 @@ export function StatusView() {
                       </td>
                       <td>
                         <span style={{ fontSize: 13, color: '#334155', fontWeight: 500 }}>
-                          {r.vendor_name || (r.survey_vendor ? 'Vendor' : DASH)}
+                          {r.vendors?.name || r.vendor_name || (r.survey_vendor ? 'Vendor' : DASH)}
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 600 }}>

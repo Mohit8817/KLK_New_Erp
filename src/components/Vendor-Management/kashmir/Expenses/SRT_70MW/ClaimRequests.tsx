@@ -489,7 +489,7 @@ export function ClaimRequests() {
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
       { header: 'State', accessor: (r) => r.state || 'Kashmir' },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || DASH },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || DASH },
       { header: 'Claim Date', accessor: (r) => fmtDate(r.date) },
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Claim Count', accessor: (r) => r.claim_count ?? 1 },

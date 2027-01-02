@@ -92,7 +92,7 @@ function getSiteCount(row: UpKusumBAmcAssignedRecord): number {
 }
 
 function getVendorLabel(row: UpKusumBAmcAssignedRecord): string {
-  return row.vendor_name || row.vendors?.name || (row.vendor ? `Vendor ${row.vendor}` : DASH);
+  return row.vendors?.name || row.vendor_name || (row.vendor ? '-' : DASH);
 }
 
 export function UPKusumBAMCViewAssignSite() {
@@ -144,7 +144,7 @@ export function UPKusumBAMCViewAssignSite() {
 
     assigns.forEach((r) => {
       totalPumps += getSiteCount(r);
-      const v = r.vendor_name || r.vendors?.name;
+      const v = r.vendors?.name || r.vendor_name;
       if (v) vendorSet.add(v);
       if (r.district && r.district.trim()) districtSet.add(r.district.trim());
       const cycle = formatUpAmcStatusLabel(r.amc_type || r.amc_status, 'Monthly');

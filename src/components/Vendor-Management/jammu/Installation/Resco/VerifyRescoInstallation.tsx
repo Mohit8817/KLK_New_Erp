@@ -624,7 +624,10 @@ export function VerifyRescoInstallation() {
 
           return {
             id: Number(item.id),
-            vendor: item.vendor_name || item.vendor || (item.inst_vendor ? `Vendor #${item.inst_vendor}` : '—'),
+            vendor:
+              item.vendors?.name ||
+              (typeof item.vendor === 'object' ? item.vendor?.name : item.vendor) ||
+              item.vendors?.name || item.vendor_name || (item.inst_vendor ? '-' : '—'),
             state: 'Jammu',
             district: item.district || 'Jammu',
             siteName: item.site_name || item.farmer_name || `Site #${item.id}`,

@@ -647,7 +647,7 @@ export function VerifySites() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return activeList;
     return activeList.filter((site) => {
-      const vName = (site.vendor_name || (site.inst_vendor ? `Vendor #${site.inst_vendor}` : '')).toLowerCase();
+      const vName = (site.vendor_name || (site.inst_vendor ? '-' : '')).toLowerCase();
       const sName = fmtSiteName(site.site_name).toLowerCase();
       const dist = (site.district || '').toLowerCase();
       const person = (site.contact_person || '').toLowerCase();
@@ -687,7 +687,7 @@ export function VerifySites() {
       { header: 'State', accessor: (r: Row) => r.state || 'Kashmir' },
       { header: 'District', accessor: (r: Row) => r.district || '—' },
       { header: 'Site Name', accessor: (r: Row) => fmtSiteName(r.site_name) },
-      { header: 'Vendor Name', accessor: (r: Row) => r.vendor_name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : '—') },
+      { header: 'Vendor Name', accessor: (r: Row) => r.vendors?.name || r.vendor_name || (r.inst_vendor ? '-' : '—') },
       { header: 'Contact Person', accessor: (r: Row) => r.contact_person || '—' },
       { header: 'Contact Number', accessor: (r: Row) => r.contact_number || '—' },
       { header: 'Solar Meter No.', accessor: (r: Row) => r.solarmeter_no || '—' },
@@ -1085,7 +1085,7 @@ export function VerifySites() {
                         )}
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : '—')}
+                        {row.vendors?.name || row.vendor_name || (row.inst_vendor ? '-' : '—')}
                       </td>
                       <td className="ax-table__td">
                         <div>{row.contact_person || '—'}</div>
@@ -1403,7 +1403,7 @@ export function VerifySites() {
               <div>
                 <span style={{ fontSize: 12, color: '#64748b' }}>Vendor: </span>
                 <strong style={{ fontSize: 13, color: '#0f172a' }}>
-                  {selectedSiteForDetails.vendor_name || (selectedSiteForDetails.inst_vendor ? `Vendor #${selectedSiteForDetails.inst_vendor}` : '—')}
+                  {selectedSiteForDetails.vendor_name || (selectedSiteForDetails.inst_vendor ? '-' : '—')}
                 </strong>
                 <span style={{ marginLeft: 16, fontSize: 12, color: '#64748b' }}>
                   District: <strong>{selectedSiteForDetails.district || '—'}</strong>

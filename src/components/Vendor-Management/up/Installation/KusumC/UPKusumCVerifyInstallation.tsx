@@ -205,7 +205,7 @@ export function UPKusumCVerifyInstallation() {
   const exportCols = useMemo<ExportColumn<UpKusumCSiteRow>[]>(() => {
     const baseCols: ExportColumn<UpKusumCSiteRow>[] = [
       { header: 'Sr. No.', accessor: ((_r: UpKusumCSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || DASH },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || DASH },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
       { header: 'District', accessor: (r) => r.f_district || r.district || DASH },
       { header: 'Block', accessor: (r) => r.f_block || r.block || r.f_post || DASH },
@@ -423,7 +423,7 @@ export function UPKusumCVerifyInstallation() {
                   return (
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || DASH}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendors?.name || row.vendor_name || DASH}</td>
                       <td className="ax-table__td">{(row.state || 'UP').toUpperCase()}</td>
                       <td className="ax-table__td">{row.f_district || row.district || DASH}</td>
                       <td className="ax-table__td">{row.f_block || row.block || row.f_post || DASH}</td>

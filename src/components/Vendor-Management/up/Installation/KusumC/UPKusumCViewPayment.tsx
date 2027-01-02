@@ -181,7 +181,7 @@ export function UPKusumCViewPayment() {
     () => [
       { header: 'S.No.', accessor: ((_r: UpKusumCPaymentRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'Date', accessor: (r) => fmtDate(r.date) },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || 'Vendor' },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || 'Vendor' },
       { header: 'Sites', accessor: (r) => (r.site_details || []).length },
       { header: 'Amount', accessor: (r) => r.amount },
       { header: 'Remarks', accessor: (r) => r.remarks || DASH },
@@ -359,7 +359,7 @@ export function UPKusumCViewPayment() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.date)}</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || 'Vendor'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendors?.name || row.vendor_name || 'Vendor'}</td>
                       <td className="ax-table__td">
                         <button
                           type="button"

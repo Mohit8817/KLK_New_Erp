@@ -427,7 +427,7 @@ export function SwpDashboard() {
   const getVendorName = useCallback(
     (vendorId: string | number) => {
       const key = String(vendorId ?? '');
-      return vendorMap.get(key) || `Vendor #${key}`;
+      return vendorMap.get(key) || '-';
     },
     [vendorMap]
   );
@@ -592,7 +592,7 @@ export function SwpDashboard() {
     const q = deferredVendorQuery.trim().toLowerCase();
     return vendorswise.filter((v) => {
       if (!q) return true;
-      const vName = (v.vendor_name || getVendorName(v.inst_vendor)).toLowerCase();
+      const vName = (v.vendors?.name || v.vendor_name || getVendorName(v.inst_vendor)).toLowerCase();
       const vId = String(v.inst_vendor || '').toLowerCase();
       return vName.includes(q) || vId.includes(q);
     });
@@ -661,7 +661,7 @@ export function SwpDashboard() {
 
   // Export Columns definition for Vendor Performance Table
   const vendorCols: ExportColumn<any>[] = useMemo(() => [
-    { header: 'Vendor Name', accessor: (v) => v.vendor_name || getVendorName(v.inst_vendor) },
+    { header: 'Vendor Name', accessor: (v) => v.vendors?.name || v.vendor_name || getVendorName(v.inst_vendor) },
     { header: 'Vendor ID', accessor: 'inst_vendor' },
     { header: 'Allocated Sites', accessor: 'site_count' },
     { header: 'Installed Sites', accessor: 'inst_complete' },
@@ -1634,7 +1634,7 @@ export function SwpDashboard() {
               <tbody>
                 {pagedVendors.map((v) => {
                   const pct = pctOf(v.inst_complete, v.site_count);
-                  const vName = v.vendor_name || getVendorName(v.inst_vendor);
+                  const vName = v.vendors?.name || v.vendor_name || getVendorName(v.inst_vendor);
                   return (
                     <tr
                       key={String(v.inst_vendor)}

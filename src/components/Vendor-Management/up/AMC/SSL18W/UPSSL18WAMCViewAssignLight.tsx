@@ -558,7 +558,7 @@ export function UPSSL18WAMCViewAssignLight() {
     if (!q) return list;
 
     return list.filter((r) => {
-      const vendorName = (r.vendor_name || r.vendors?.name || '').toLowerCase();
+      const vendorName = (r.vendors?.name || r.vendor_name || '').toLowerCase();
       const dist = (r.district || '').toLowerCase();
       const blk = (r.block || '').toLowerCase();
       const vil = getVillagesList(r).join(' ').toLowerCase();
@@ -597,7 +597,7 @@ export function UPSSL18WAMCViewAssignLight() {
     data.forEach((r) => {
       const villages = getVillagesList(r);
       totalLights += getSsl18wLightCount(r, villages);
-      const v = r.vendor_name || r.vendors?.name;
+      const v = r.vendors?.name || r.vendor_name;
       if (v) vendorSet.add(v);
       if (r.district && r.district.trim()) districtSet.add(r.district.trim());
     });
@@ -627,7 +627,7 @@ export function UPSSL18WAMCViewAssignLight() {
           return vils.length > 0 ? vils.join(', ') : '—';
         },
       },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || '—' },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'Total Lights Allotted', accessor: (r) => String(getSsl18wLightCount(r, getVillagesList(r))) },
       {
         header: 'Beneficiaries / Lights',
@@ -1001,7 +1001,7 @@ export function UPSSL18WAMCViewAssignLight() {
                   const ssl18wList = getSsl18wLightsList(row);
                   const count = getSsl18wLightCount(row, villages);
                   const firstLight = ssl18wList[0];
-                  const vendorName = row.vendor_name || row.vendors?.name || '—';
+                  const vendorName = row.vendors?.name || row.vendor_name || '—';
                   const docUrl = row.file;
                   const villageText = villages.length > 0 ? villages.join(', ') : '—';
 

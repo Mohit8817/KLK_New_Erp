@@ -172,7 +172,7 @@ export function UPSSL18WStatusView() {
       const hay = [
         r.id,
         r.state,
-        r.vendor_name || r.vendors?.name,
+        r.vendors?.name || r.vendor_name,
         r.inst_vendor,
         r.uid || r.unique_id,
         r.phase || r.volume,
@@ -231,7 +231,7 @@ export function UPSSL18WStatusView() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpSsl18wSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || (r.inst_vendor ? '-' : DASH) },
       { header: 'UID', accessor: (r) => r.uid || r.unique_id || DASH },
       { header: 'Phase', accessor: (r) => r.phase || r.volume || DASH },
       { header: 'District', accessor: (r) => r.district || DASH },
@@ -506,7 +506,7 @@ export function UPSSL18WStatusView() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{(row.state || 'UP').toUpperCase()}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || rVendorFallback(row)}
+                        {row.vendors?.name || row.vendor_name || rVendorFallback(row)}
                       </td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>
                         {row.uid || row.unique_id || `#${row.id}`}
@@ -616,7 +616,7 @@ export function UPSSL18WStatusView() {
 
 function rVendorFallback(row: UpSsl18wSiteRow): string {
   if (row.vendors?.name) return String(row.vendors.name);
-  if (row.inst_vendor) return `Vendor #${row.inst_vendor}`;
+  if (row.inst_vendor) return '-';
   return DASH;
 }
 

@@ -824,7 +824,7 @@ export function BiharSRTAMCVerifySite() {
               dept_name: srt.dept_name || item.dept_name || '',
               site_name: item.site_name || srt.site_name || '',
               location: srt.location || item.location || '',
-              firm_name: srt.firm_name || item.firm_name || item.vendor_name || '',
+              firm_name: srt.firm_name || item.firm_name || item.vendors?.name || item.vendor_name || '',
               ca_no: srt.ca_no || item.ca_no || '',
               sanction_load: srt.sanction_load
                 ? (String(srt.sanction_load).includes('kW') ? String(srt.sanction_load) : `${srt.sanction_load} kW`)

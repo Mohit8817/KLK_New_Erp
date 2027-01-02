@@ -325,8 +325,7 @@ export function BiharSRTAMCAssignViewSite() {
         const vendorId = rawVendorId !== null && rawVendorId !== undefined ? String(rawVendorId) : '';
         const vendorNameFromObj =
           (item.vendors && typeof item.vendors === 'object' ? item.vendors.name || item.vendors.vendor_name : '') ||
-          item.vendor_name ||
-          '';
+          item.vendors?.name || item.vendor_name || '';
 
         return {
           id: batchId,
@@ -336,7 +335,7 @@ export function BiharSRTAMCAssignViewSite() {
           sites,
           assigned_date: item.assign_date || item.amc_assigned_time || item.created_at || '',
           vendor_id: vendorId,
-          vendor_name: vendorNameFromObj || (vendorId ? vendorMap[vendorId] || `Vendor #${vendorId}` : '-'),
+          vendor_name: vendorNameFromObj || (vendorId ? vendorMap[vendorId] || '-' : '-'),
         };
       });
       setRows(mapped);

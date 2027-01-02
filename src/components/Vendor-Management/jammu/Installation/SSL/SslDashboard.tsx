@@ -570,7 +570,7 @@ export function SslDashboard() {
     const q = deferredVendorQuery.trim().toLowerCase();
     return vendorswise.filter((v) => {
       if (!q) return true;
-      const vName = (v.vendor_name || `Vendor #${v.inst_vendor}`).toLowerCase();
+      const vName = (v.vendors?.name || v.vendor_name || '-').toLowerCase();
       const vId = String(v.inst_vendor || '').toLowerCase();
       return vName.includes(q) || vId.includes(q);
     });
@@ -635,7 +635,7 @@ export function SslDashboard() {
 
   // Export Columns definition for Vendor Performance Table
   const vendorCols: ExportColumn<VendorWiseItem>[] = useMemo(() => [
-    { header: 'Vendor Name', accessor: (v) => v.vendor_name || `Vendor #${v.inst_vendor}` },
+    { header: 'Vendor Name', accessor: (v) => v.vendors?.name || v.vendor_name || '-' },
     { header: 'Vendor ID', accessor: 'inst_vendor' },
     { header: 'Allocated Lights', accessor: 'site_count' },
     { header: 'Installed Lights', accessor: 'complete' },
@@ -1573,7 +1573,7 @@ export function SslDashboard() {
               <tbody>
                 {pagedVendors.map((v) => {
                   const pct = pctOf(v.complete, v.site_count);
-                  const vName = v.vendor_name || `Vendor #${v.inst_vendor}`;
+                  const vName = v.vendors?.name || v.vendor_name || '-';
                   return (
                     <tr
                       key={String(v.inst_vendor)}

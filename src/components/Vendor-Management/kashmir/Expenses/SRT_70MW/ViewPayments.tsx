@@ -539,7 +539,7 @@ export function ViewPayments() {
       const strId = String(vendorId);
       const found = vendors.find((v) => String(v.id) === strId);
       if (found?.name) return found.name;
-      return `Vendor #${vendorId}`;
+      return '-';
     },
     [vendors]
   );

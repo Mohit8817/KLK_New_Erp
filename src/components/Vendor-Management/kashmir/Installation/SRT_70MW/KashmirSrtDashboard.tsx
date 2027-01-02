@@ -468,7 +468,7 @@ export function KashmirSrtDashboard() {
   const getVendorName = useCallback(
     (vendorId: string | number) => {
       const s = String(vendorId);
-      return vendorMap[s] || `Vendor #${vendorId}`;
+      return vendorMap[s] || '-';
     },
     [vendorMap]
   );

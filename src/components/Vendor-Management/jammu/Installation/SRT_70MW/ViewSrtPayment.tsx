@@ -569,7 +569,7 @@ export function ViewSrtPayment() {
       if (typeof row?.vendor === 'string' && row.vendor.trim()) return row.vendor;
       const vid = row?.vendor ?? row?.vendor_id ?? row?.inst_vendor;
       if (vid !== undefined && vid !== null && vid !== '') {
-        return vendorMap.get(String(vid)) || `Vendor #${vid}`;
+        return vendorMap.get(String(vid)) || '-';
       }
       return '—';
     },

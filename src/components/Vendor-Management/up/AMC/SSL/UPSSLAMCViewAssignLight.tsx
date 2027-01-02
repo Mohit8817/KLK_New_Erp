@@ -607,7 +607,7 @@ export function UPSSLAMCViewAssignLight() {
     if (!q) return list;
 
     return list.filter((r) => {
-      const vendorName = (r.vendor_name || r.vendors?.name || '').toLowerCase();
+      const vendorName = (r.vendors?.name || r.vendor_name || '').toLowerCase();
       const dist = (r.district || '').toLowerCase();
       const blk = (r.block || '').toLowerCase();
       const vil = (Array.isArray(r.village) ? r.village.join(' ') : String(r.village || '')).toLowerCase();
@@ -646,7 +646,7 @@ export function UPSSLAMCViewAssignLight() {
 
     source.forEach((r) => {
       totalLights += getSslLightCount(r);
-      const v = String(r.vendor_name || r.vendors?.name || '').trim();
+      const v = String(r.vendors?.name || r.vendor_name || '').trim();
       if (v) vendorSet.add(v);
       if (r.district && r.district.trim()) districtSet.add(r.district.trim());
     });
@@ -673,7 +673,7 @@ export function UPSSLAMCViewAssignLight() {
         accessor: (r) => (Array.isArray(r.village) ? r.village.join(', ') : String(r.village || r.panchayat || '—')),
       },
       { header: 'Volume', accessor: (r) => formatVolumeLabel(r.volume) },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || '—' },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'Total Lights Allotted', accessor: (r) => String(getSslLightCount(r)) },
       {
         header: 'Beneficiaries / Lights',
@@ -1047,7 +1047,7 @@ export function UPSSLAMCViewAssignLight() {
                   const sslList = getSslLightsList(row);
                   const count = getSslLightCount(row);
                   const firstLight = sslList[0];
-                  const vendorName = row.vendor_name || row.vendors?.name || '—';
+                  const vendorName = row.vendors?.name || row.vendor_name || '—';
                   const villageText = Array.isArray(row.village)
                     ? row.village.join(', ')
                     : String(row.village || row.panchayat || '—');

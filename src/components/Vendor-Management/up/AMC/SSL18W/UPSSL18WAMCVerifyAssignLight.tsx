@@ -555,7 +555,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
       const benName = (r.beneficiary_name || '').toLowerCase();
       const benContact = String(r.beneficiary_contact || '').toLowerCase();
       const monthYr = (r.month_year || '').toLowerCase();
-      const vendor = (r.vendor_name || r.vendors?.name || '').toLowerCase();
+      const vendor = (r.vendors?.name || r.vendor_name || '').toLowerCase();
       const dist = (r.district || '').toLowerCase();
       const blk = (r.block || '').toLowerCase();
       const vil = (r.village || r.panchayat || r.site_name || '').toLowerCase();
@@ -601,7 +601,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
       { header: 'AMC Image-2', accessor: (r) => { const s = r.image2 || r.amc_image_2 || r.battery_image; return s ? resolveUpAmcMediaUrl(s, 'ssl18w') : '—'; } },
       { header: 'AMC Image-3', accessor: (r) => { const s = r.image3 || r.amc_image_3 || r.panel_image; return s ? resolveUpAmcMediaUrl(s, 'ssl18w') : '—'; } },
       { header: 'AMC Image-4', accessor: (r) => { const s = r.image4 || r.amc_image_4 || r.luminary_image; return s ? resolveUpAmcMediaUrl(s, 'ssl18w') : '—'; } },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || '—' },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'AMC Status', accessor: (r) => formatUpAmcDoneStatus(r.amc_status, 'Pending') },
       {
         header: 'Verify Status',
@@ -1047,7 +1047,7 @@ export function UPSSL18WAMCVerifyAssignLight() {
                       <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img2} label="AMC Image-2" onOpen={setLightboxUrl} /></td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img3} label="AMC Image-3" onOpen={setLightboxUrl} /></td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}><MediaThumb path={img4} label="AMC Image-4" onOpen={setLightboxUrl} /></td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || row.vendors?.name || '—'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendors?.name || row.vendor_name || '—'}</td>
                       <td className="ax-table__td" style={{ textAlign: 'center' }}>
                         <PillBadge tone="success" label={formatUpAmcDoneStatus(row.amc_status, 'Pending')} />
                       </td>

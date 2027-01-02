@@ -227,7 +227,7 @@ export function UPKusumCStatusView() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpKusumCSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || (r.inst_vendor ? '-' : DASH) },
       { header: 'District', accessor: (r) => r.f_district || r.district || DASH },
       { header: 'Tehsil', accessor: (r) => r.f_tehsil || r.tehsil || DASH },
       { header: 'Block', accessor: (r) => r.f_block || r.block || r.f_post || DASH },
@@ -505,7 +505,7 @@ export function UPKusumCStatusView() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{(row.state || 'UP').toUpperCase()}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH)}
+                        {row.vendors?.name || row.vendor_name || (row.inst_vendor ? '-' : DASH)}
                       </td>
                       <td className="ax-table__td">{row.f_district || row.district || DASH}</td>
                       <td className="ax-table__td">{row.f_tehsil || row.tehsil || DASH}</td>

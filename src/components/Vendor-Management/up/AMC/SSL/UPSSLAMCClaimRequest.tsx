@@ -123,7 +123,7 @@ export function UPSSLAMCClaimRequest() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter((c) => {
-      const vendor = (c.vendor_name || c.vendors?.name || '').toLowerCase();
+      const vendor = (c.vendors?.name || c.vendor_name || '').toLowerCase();
       const siteNames = extractAmcLinkedSites(c)
         .map((s) =>
           [
@@ -165,7 +165,7 @@ export function UPSSLAMCClaimRequest() {
     () => [
       { header: 'S.No.', accessor: ((_r: UpSslAmcClaimRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'Date', accessor: (r) => fmtDate(r.date || r.created_at) },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || DASH },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || DASH },
       {
         header: 'Lights / Sites',
         accessor: (r) => {
@@ -336,7 +336,7 @@ export function UPSSLAMCClaimRequest() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.date || row.created_at)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor_name || row.vendors?.name || DASH}
+                        {row.vendors?.name || row.vendor_name || DASH}
                       </td>
                       <td className="ax-table__td">
                         <button

@@ -361,7 +361,7 @@ const resolveVendorName = (v: any): string => {
   const s = String(id).trim();
   if (s.toUpperCase() === 'NA') return 'Not Assigned';
   if (s.toLowerCase() === 'self') return 'Self';
-  return `Vendor #${s}`;
+  return '-';
 };
 
 const NumTd = ({ v, color, text }: { v: number | string; color?: string; text?: boolean }) => (

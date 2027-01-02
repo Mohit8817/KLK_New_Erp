@@ -928,7 +928,7 @@ export const jammuSurveyAdminService = {
             sitecount: 1,
             assign_date: site.assign_date || site.created_at || '',
             remarks: site.remarks || '',
-            vendors: site.vendors || (site.survey_vendor ? { id: Number(site.survey_vendor), name: vendorsMap.get(Number(site.survey_vendor)) || `Vendor #${site.survey_vendor}` } : undefined),
+            vendors: site.vendors || (site.survey_vendor ? { id: Number(site.survey_vendor), name: vendorsMap.get(Number(site.survey_vendor)) || '-' } : undefined),
             site_details: [{ id: site.id, site_name: site.site_name || '' }],
             site_names: [site.site_name || ''],
             status: site.survey_status ?? 0,

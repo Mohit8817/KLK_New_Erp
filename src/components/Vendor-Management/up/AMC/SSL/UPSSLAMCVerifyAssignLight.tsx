@@ -551,7 +551,7 @@ export function UPSSLAMCVerifyAssignLight() {
       const dist = String(r.district || '').toLowerCase();
       const blk = String(r.block || '').toLowerCase();
       const vil = String(r.village || r.panchayat || '').toLowerCase();
-      const vendor = String(r.vendor_name || r.vendors?.name || '').toLowerCase();
+      const vendor = String(r.vendors?.name || r.vendor_name || '').toLowerCase();
       const remarks = String(r.remark || r.remarks || '').toLowerCase();
       const verifyBy = String(r.verify_by || '').toLowerCase();
 
@@ -623,7 +623,7 @@ export function UPSSLAMCVerifyAssignLight() {
       { header: 'AMC Image-2', accessor: (r) => { const s = r.image2 || r.amc_image_2 || r.battery_image; return s ? resolveUpAmcMediaUrl(s, 'ssl') : '—'; } },
       { header: 'AMC Image-3', accessor: (r) => { const s = r.image3 || r.amc_image_3 || r.panel_image; return s ? resolveUpAmcMediaUrl(s, 'ssl') : '—'; } },
       { header: 'AMC Image-4', accessor: (r) => { const s = r.image4 || r.amc_image_4 || r.luminary_image; return s ? resolveUpAmcMediaUrl(s, 'ssl') : '—'; } },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || '—' },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'AMC Status', accessor: (r) => formatUpAmcDoneStatus(r.amc_status, 'Pending') },
       { header: 'Verify Status', accessor: (r) => (Number(r.verify_status) === 1 ? 'Approved' : Number(r.verify_status) === 2 ? 'Rejected' : 'Pending') },
     ];
@@ -1263,7 +1263,7 @@ export function UPSSLAMCVerifyAssignLight() {
 
                       {/* 18. Vendor Name */}
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || row.vendors?.name || '—'}
+                        {row.vendors?.name || row.vendor_name || '—'}
                       </td>
 
                       {/* 19. AMC Status */}
@@ -1564,7 +1564,7 @@ function SslInspectionModal({
               </div>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b' }}>Vendor Name:</span>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.vendor_name || row.vendors?.name || '—'}</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{row.vendors?.name || row.vendor_name || '—'}</div>
               </div>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b' }}>Remarks:</span>

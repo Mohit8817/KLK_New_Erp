@@ -474,7 +474,7 @@ export function KarnatakaSwpDashboard() {
   const vendorswise: KarnatakaVendorDetail[] = useMemo(() => {
     return (data?.vendorswise || []).map((v: any) => ({
       inst_vendor: v.inst_vendor ?? v.vendor ?? '',
-      name: v.name || `Vendor #${v.inst_vendor ?? ''}`,
+      name: v.name || '-',
       site_count: Number(v.site_count ?? v.total ?? 0),
       acceptance_pending: Number(v.acceptance_pending ?? 0),
       complete: Number(v.inst_complete ?? v.complete ?? 0),

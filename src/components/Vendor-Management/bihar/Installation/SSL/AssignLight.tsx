@@ -460,7 +460,7 @@ export function BiharSSLInstallationAssignLight() {
         if (!mounted) return;
         const list = res?.vendors || res?.data?.vendors || res?.data || (Array.isArray(res) ? res : []);
         if (Array.isArray(list)) {
-          setVendorList(list.map((v: any) => ({ id: v.id || v.vendor_id, name: v.name || v.vendor_name || 'Vendor' })));
+          setVendorList(list.map((v: any) => ({ id: v.id || v.vendor_id, name: v.name || v.vendors?.name || v.vendor_name || 'Vendor' })));
         }
       })
       .catch((err) => console.warn('Failed to fetch SSL vendors:', err))

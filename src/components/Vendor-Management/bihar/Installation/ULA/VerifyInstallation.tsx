@@ -603,7 +603,7 @@ export function BiharULAInstallationViewSite() {
           : [];
         vendorsList.forEach((v: any) => {
           if (v && v.id !== undefined) {
-            vendorMap[String(v.id)] = v.name || v.vendor_name || v.firm_name || `${v.id}`;
+            vendorMap[String(v.id)] = v.name || v.vendors?.name || v.vendor_name || v.firm_name || `${v.id}`;
           }
         });
 
@@ -646,7 +646,7 @@ export function BiharULAInstallationViewSite() {
             id: item.id || idx + 1,
             unique_id: String(item.unique_id ?? item.site_code ?? item.id ?? `ULA-${idx + 1}`),
             volume: item.volume || '',
-            vendor: vendorResolved && vendorResolved !== '-' ? vendorResolved : item.inst_vendor ? `Vendor #${item.inst_vendor}` : '-',
+            vendor: vendorResolved && vendorResolved !== '-' ? vendorResolved : item.inst_vendor ? '-' : '-',
             state: stateFormatted,
             district: item.district || '-',
             block: item.block || '-',

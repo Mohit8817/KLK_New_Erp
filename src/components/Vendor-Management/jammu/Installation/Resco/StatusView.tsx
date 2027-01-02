@@ -258,7 +258,7 @@ export function StatusView() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: RescoSiteRow, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || (typeof r.vendors === 'object' ? r.vendors?.name : r.vendors) || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || (typeof r.vendors === 'object' ? r.vendors?.name : r.vendors) || (r.inst_vendor ? '-' : DASH) },
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Block / Tehsil', accessor: (r) => r.block || r.tehsil || DASH },
       { header: 'Panchayat / Village', accessor: (r) => r.panchayat || r.village || DASH },
@@ -309,9 +309,8 @@ export function StatusView() {
   const stamp = new Date().toISOString().slice(0, 10);
 
   const vendorDisp = (row: RescoSiteRow) =>
-    row.vendor_name ||
-    (typeof row.vendors === 'object' ? row.vendors?.name : row.vendors) ||
-    (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH);
+    row.vendors?.name || row.vendor_name || (typeof row.vendors === 'object' ? row.vendors?.name : row.vendors) ||
+    (row.inst_vendor ? '-' : DASH);
 
   return (
     <div className="solar-erp-page">

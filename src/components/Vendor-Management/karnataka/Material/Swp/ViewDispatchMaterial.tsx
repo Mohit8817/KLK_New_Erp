@@ -24,7 +24,7 @@ type Row = DispatchMaterialRecord;
 
 const DASH = '-';
 const txt = (v: unknown) => (v === null || v === undefined || v === '' ? DASH : String(v));
-const vendorOf = (r: Row) => r.vendor_name || r.vendors?.name || `Vendor #${r.vendor_id}`;
+const vendorOf = (r: Row) => r.vendors?.name || r.vendor_name || '-';
 const materialsOf = (r?: Row | null) => (r?.material || r?.Material || []) as NonNullable<Row['material']>;
 const isDelivered = (r: Row) => Boolean(r.received_date) || String(r.status).toLowerCase() === 'delivered';
 
@@ -245,7 +245,7 @@ export function ViewDispatchMaterial() {
     () => [
       { header: 'Sr. No.', accessor: (_r, idx) => (idx !== undefined ? idx + 1 : '') },
       { header: 'State', accessor: (r) => r.state || 'Karnataka' },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendors?.name || DASH },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || DASH },
       { header: 'Vendor Contact', accessor: (r) => r.vendor_contact || r.vendors?.phone || DASH },
       { header: 'Site Count', accessor: (r) => r.site_count || 1 },
       { header: 'Dispatch Date', accessor: (r) => fmtDate(r.dispatch_date) },

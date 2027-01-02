@@ -871,7 +871,7 @@ export function BiharULAInstallationViewDocument() {
     () => [
       { header: 'Sr. No.', accessor: (_r: UlaDocumentItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
       { header: 'State', accessor: () => 'BIHAR' },
-      { header: 'Vendor Name', accessor: (r: UlaDocumentItem) => r.vendor_name || '-' },
+      { header: 'Vendor Name', accessor: (r: UlaDocumentItem) => r.vendors?.name || r.vendor_name || '-' },
       { header: 'District', accessor: (r: UlaDocumentItem) => r.district || '-' },
       { header: 'Block', accessor: (r: UlaDocumentItem) => r.block || '-' },
       { header: 'Village', accessor: (r: UlaDocumentItem) => r.village || '-' },
@@ -1230,7 +1230,7 @@ export function BiharULAInstallationViewDocument() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">BIHAR</td>
-                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendor_name || '-'}</td>
+                      <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.vendors?.name || row.vendor_name || '-'}</td>
                       <td className="ax-table__td">{row.district || '-'}</td>
                       <td className="ax-table__td">{row.block || '-'}</td>
                       <td className="ax-table__td">{row.village || '-'}</td>

@@ -559,7 +559,7 @@ export function BiharSSLInstallationDashboard() {
               : typeof v?.vendor === 'string' && v.vendor.trim()
               ? v.vendor.trim()
               : '';
-          const displayName = mappedName || explicitName || (vendorId ? `Vendor #${vendorId}` : `Vendor #${idx + 1}`);
+          const displayName = mappedName || explicitName || (vendorId ? '-' : '-');
           const todayInstall = vendorId
             ? todayMap.get(vendorId) ?? pickNum(v, 'today_install')
             : pickNum(v, 'today_install');

@@ -669,7 +669,7 @@ export function SslPaymentRequest() {
   const extractRowTransactions = useCallback(
     (row: SslPaymentRegisterItem): JammuSslPaymentTransaction[] => {
       const claimAmt = Number(row.claim_amount || 0);
-      const vendorName = row.vendor_name || `Vendor #${row.vendor_id ?? row.id}`;
+      const vendorName = row.vendors?.name || row.vendor_name || '-';
       const siteCount = Number(row.site_count ?? row.claim_site_count ?? 1);
       const payAmt = Number(row.pay_amount || row.payment_amount || 0);
       const payDate = row.payment_date || row.disbursed_date || row.date || '';
@@ -849,7 +849,7 @@ export function SslPaymentRequest() {
   const exportCols: ExportColumn<SslPaymentRegisterItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: SslPaymentRegisterItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || `Vendor #${r.vendor_id ?? r.id}` },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || '-' },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : '—') },
       { header: 'Site Count', accessor: (r) => r.site_count ?? r.claim_site_count ?? 1 },
       { header: 'Claim Invoice', accessor: (r) => r.claim_invoice || '—' },
@@ -1438,7 +1438,7 @@ export function SslPaymentRequest() {
                     <tr key={row.id ?? idx}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor_name || `Vendor #${row.vendor_id ?? row.id}`}
+                        {row.vendors?.name || row.vendor_name || '-'}
                       </td>
                       <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : '—'}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
@@ -1560,7 +1560,7 @@ export function SslPaymentRequest() {
         title={`Payment Transactions — Claim #${historyTarget?.id ?? ''}`}
         subtitle={
           historyTarget
-            ? `${historyTarget.vendor_name || `Vendor #${historyTarget.vendor_id ?? historyTarget.id}`} · ${historyTarget.site_count ?? historyTarget.claim_site_count ?? 1} Light(s)`
+            ? `${historyTarget.vendor_name || '-'} · ${historyTarget.site_count ?? historyTarget.claim_site_count ?? 1} Light(s)`
             : ''
         }
         maxWidth={760}

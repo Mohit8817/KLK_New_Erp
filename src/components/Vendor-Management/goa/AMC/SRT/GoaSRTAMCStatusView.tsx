@@ -580,7 +580,7 @@ export function GoaSRTAMCStatusView() {
   const getVendorName = useCallback(
     (vendorId: string | number | null | undefined) => {
       if (!vendorId) return DASH;
-      return vendorMap.get(String(vendorId)) || `Vendor #${vendorId}`;
+      return vendorMap.get(String(vendorId)) || '-';
     },
     [vendorMap]
   );
@@ -702,7 +702,7 @@ export function GoaSRTAMCStatusView() {
       { header: 'Plant SC', accessor: (r) => r.srtdata?.plant_sc || r.srtdata?.plant_sc_no || r.srtdata?.sc_no || DASH },
       { header: 'WO No', accessor: (r) => r.srtdata?.wo_no || r.srtdata?.work_order_no || r.srtdata?.workorder_no || DASH },
       { header: 'Phase', accessor: (r) => r.srtdata?.phase || r.srtdata?.project_phase || DASH },
-      { header: 'Assigned Vendor', accessor: (r) => r.vendor_name || getVendorName(r.amc_assigned_to || r.vendor) },
+      { header: 'Assigned Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || getVendorName(r.amc_assigned_to || r.vendor) },
       { header: 'Assigned Time', accessor: (r) => r.amc_assigned_time || DASH },
       {
         header: 'AMC Status',
@@ -1022,7 +1022,7 @@ export function GoaSRTAMCStatusView() {
                   const amcRound = row.amc || srt.amc || null;
                   const vStatus = Number(row.amcverify_status ?? row.verify_status ?? 0);
                   const isVerifyApproved = vStatus === 1;
-                  const vendorName = row.vendor_name || getVendorName(row.amc_assigned_to || row.vendor);
+                  const vendorName = row.vendors?.name || row.vendor_name || getVendorName(row.amc_assigned_to || row.vendor);
 
                   return (
                     <tr key={row.id || index} className="ax-table__row">

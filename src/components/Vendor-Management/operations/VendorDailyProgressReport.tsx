@@ -522,7 +522,7 @@ export function VendorDailyProgressReport() {
       { header: 'Sr. No.', accessor: (_r: VendorDailyProgressItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
       { header: 'Date', accessor: (r) => r.date || '—' },
       { header: 'Work Order', accessor: (r) => r.workorder || '—' },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || '—' },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'State', accessor: (r) => r.state || '—' },
       { header: 'District', accessor: (r) => r.district || '—' },
       { header: 'WO Quantity', accessor: (r) => String(r.workorder_quantity || 0) },

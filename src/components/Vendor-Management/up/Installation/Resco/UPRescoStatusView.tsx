@@ -826,7 +826,7 @@ export function UPRescoStatusView() {
     { header: 'Department', accessor: (r) => r.dept_name || DASH },
     { header: 'CA No', accessor: (r) => r.ca_no || DASH },
     { header: 'Sanction Load (kW)', accessor: (r) => r.sanction_load || DASH },
-    { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || `Vendor #${r.inst_vendor}` },
+    { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || '-' },
     { header: 'Solar Meter No.', accessor: (r) => r.solarmeter_no || DASH },
     { header: 'Net Meter No.', accessor: (r) => r.nm_sm_no || DASH },
     { header: 'Inverter No.', accessor: (r) => r.Inverter_no || r.inverter_no || DASH },
@@ -1182,7 +1182,7 @@ export function UPRescoStatusView() {
                   const vStatus = Number(row.inst_verify_status ?? 0);
                   const isVerifyApproved = vStatus === 1;
                   const dStatus = Number(row.inst_doc_status ?? 0);
-                  const vendorDisplay = row.vendors?.name || row.vendor_name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH);
+                  const vendorDisplay = row.vendors?.name || row.vendor_name || (row.inst_vendor ? '-' : DASH);
 
                   return (
                     <tr key={row.id} className="ax-table__row">

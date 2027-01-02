@@ -1065,7 +1065,7 @@ class JammuRescoAdminService {
         installation_id: effectiveInstId,
         inst_id: effectiveInstId,
         rawItem: d,
-        vendor_name: d.vendor_name || d.vendor || d.firm_name || (d.inst_vendor ? `Vendor #${d.inst_vendor}` : '') || d.vendors?.name || '',
+        vendor_name: d.vendor_name || d.vendor || d.firm_name || (d.inst_vendor ? '-' : '') || d.vendors?.name || '',
         state: 'jammu',
         district: d.district || 'Jammu',
         site_name: d.site_name || d.farmer_name || '',
@@ -1540,7 +1540,7 @@ class JammuRescoAdminService {
       const districtName = Array.isArray(p.sites) && p.sites.length > 0 && p.sites[0].district
         ? p.sites[0].district
         : p.district || 'Jammu';
-      const vendorName = p.vendors?.name || p.vendor_name || (p.vendor_id ? `Vendor #${p.vendor_id}` : '—');
+      const vendorName = p.vendors?.name || p.vendor_name || (p.vendor_id ? '-' : '—');
       const firstDisbursed = Array.isArray(p.allpayment) && p.allpayment.length > 0 ? p.allpayment[0] : null;
       const secondDisbursed = Array.isArray(p.allpayment) && p.allpayment.length > 1 ? p.allpayment[1] : null;
 

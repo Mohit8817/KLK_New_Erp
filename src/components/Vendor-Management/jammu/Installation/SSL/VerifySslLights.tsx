@@ -504,7 +504,7 @@ export function VerifySslLights() {
       if (vid !== undefined && vid !== null && String(vid).trim() !== '') {
         const key = String(vid).trim();
         if (vendorMap[key]) return vendorMap[key];
-        return `Vendor ${key}`;
+        return '-';
       }
       return '—';
     },

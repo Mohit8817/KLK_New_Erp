@@ -513,7 +513,7 @@ export function UPRescoAMCViewAssignSite() {
 
     return list.filter((r) => {
       const siteName = (r.site_name || r.resco?.site_name || '').toLowerCase();
-      const vendorName = (r.vendor_name || r.vendors?.name || '').toLowerCase();
+      const vendorName = (r.vendors?.name || r.vendor_name || '').toLowerCase();
       const dist = (r.district || r.resco?.district || '').toLowerCase();
       const state = (r.state || r.resco?.state || '').toLowerCase();
       const ca = (r.ca_no || r.resco?.ca_no || '').toLowerCase();
@@ -545,7 +545,7 @@ export function UPRescoAMCViewAssignSite() {
     const vendorSet = new Set<string>();
     const districtSet = new Set<string>();
     data.forEach((r) => {
-      const v = r.vendor_name || r.vendors?.name;
+      const v = r.vendors?.name || r.vendor_name;
       if (v) vendorSet.add(v);
       const d = r.district || r.resco?.district;
       if (d) districtSet.add(d);
@@ -585,7 +585,7 @@ export function UPRescoAMCViewAssignSite() {
       },
       {
         header: 'Assigned Vendor',
-        accessor: (r: UpRescoAmcAssignedRecord) => r.vendor_name || r.vendors?.name || '—',
+        accessor: (r: UpRescoAmcAssignedRecord) => r.vendors?.name || r.vendor_name || '—',
       },
     ],
     []
@@ -974,7 +974,7 @@ export function UPRescoAMCViewAssignSite() {
                   const woVal = row.wo_no || row.resco?.wo_no || '—';
                   const phaseVal = row.phase || row.resco?.phase || '—';
                   const assignDateVal = fmtDate(row.assigned_date || row.resco?.assigned_date || row.created_at);
-                  const vendorVal = row.vendor_name || row.vendors?.name || '—';
+                  const vendorVal = row.vendors?.name || row.vendor_name || '—';
 
                   return (
                     <tr key={row.id}>
