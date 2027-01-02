@@ -116,7 +116,7 @@ export function UPKusumCDashboard() {
     const nameMap = new Map<number, string>();
     (data?.vendors || []).forEach((v) => {
       const id = Number(v.inst_vendor);
-      if (!isNaN(id)) nameMap.set(id, v.name || `Vendor #${id}`);
+      if (!isNaN(id)) nameMap.set(id, v.name || '-');
     });
     const todayMap = new Map<number, number>();
     (data?.vendor_today_installation || []).forEach((t) => {
@@ -129,7 +129,7 @@ export function UPKusumCDashboard() {
       const id = Number(v.inst_vendor);
       rowMap.set(id, {
         vendor_id: id,
-        vendor_name: nameMap.get(id) || `Vendor #${id}`,
+        vendor_name: nameMap.get(id) || '-',
         today_install: todayMap.get(id) || 0,
         site_count: Number(v.site_count || 0),
         complete: Number(v.inst_complete || 0),
@@ -152,7 +152,7 @@ export function UPKusumCDashboard() {
       if (!isNaN(id) && !rowMap.has(id)) {
         rowMap.set(id, {
           vendor_id: id,
-          vendor_name: v.name || `Vendor #${id}`,
+          vendor_name: v.name || '-',
           today_install: todayMap.get(id) || 0,
           site_count: 0,
           complete: 0,

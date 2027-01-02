@@ -458,7 +458,7 @@ export function UPRescoSurveyDashboard() {
   const getVendorName = useCallback(
     (vendorId: string | number) => {
       const key = String(vendorId ?? '');
-      return vendorMap.get(key) || `Vendor #${key}`;
+      return vendorMap.get(key) || '-';
     },
     [vendorMap]
   );
@@ -588,7 +588,7 @@ export function UPRescoSurveyDashboard() {
     const q = deferredVendorQuery.trim().toLowerCase();
     return vendorwises.filter((v) => {
       if (!q) return true;
-      const vName = (v.vendor_name || getVendorName(v.survey_vendor)).toLowerCase();
+      const vName = (v.vendors?.name || v.vendor_name || getVendorName(v.survey_vendor)).toLowerCase();
       const vId = String(v.survey_vendor || '').toLowerCase();
       return vName.includes(q) || vId.includes(q);
     });
@@ -652,7 +652,7 @@ export function UPRescoSurveyDashboard() {
   // Export Columns definition for Vendor Performance Table
   const vendorCols: ExportColumn<VendorSurveyRow>[] = useMemo(
     () => [
-      { header: 'Vendor Name', accessor: (v) => v.vendor_name || getVendorName(v.survey_vendor) },
+      { header: 'Vendor Name', accessor: (v) => v.vendors?.name || v.vendor_name || getVendorName(v.survey_vendor) },
       { header: 'Vendor ID', accessor: 'survey_vendor' },
       { header: 'Assigned Sites', accessor: 'assigned' },
       { header: 'Survey Done', accessor: 'survey_done' },
@@ -1483,7 +1483,7 @@ export function UPRescoSurveyDashboard() {
               <tbody>
                 {pagedVendors.map((v) => {
                   const pct = pctOf(v.survey_done, v.assigned);
-                  const vName = v.vendor_name || getVendorName(v.survey_vendor);
+                  const vName = v.vendors?.name || v.vendor_name || getVendorName(v.survey_vendor);
                   return (
                     <tr
                       key={String(v.survey_vendor)}

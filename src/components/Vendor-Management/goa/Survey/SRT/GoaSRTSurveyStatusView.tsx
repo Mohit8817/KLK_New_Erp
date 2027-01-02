@@ -699,7 +699,7 @@ export function GoaSRTSurveyStatusView() {
       { header: 'Site Name', accessor: (r) => r.site_name || DASH },
       {
         header: 'Surveyor Vendor',
-        accessor: (r) => (typeof r.vendors === 'object' ? r.vendors?.name : r.vendor_name || (r.vendor || r.survey_vendor ? `Vendor ${r.vendor || r.survey_vendor}` : DASH)),
+        accessor: (r) => (typeof r.vendors === 'object' ? r.vendors?.name : r.vendors?.name || r.vendor_name || (r.vendor || r.survey_vendor ? '-' : DASH)),
       },
       { header: 'CA No.', accessor: (r) => r.ca_no || DASH },
       { header: 'Agency Contact', accessor: (r) => r.agency_person_name || DASH },
@@ -794,7 +794,7 @@ export function GoaSRTSurveyStatusView() {
       {/* ── Page Head ── */}
       <PageHead
         title={`Goa SRT Survey: ${currentStatusMeta.label}`}
-        subtitle={`${currentStatusMeta.desc} · Showing records for ${activeDistrict ? `District: ${activeDistrict}` : activeVendor ? `Vendor ${activeVendor}` : 'All Goa Districts'}`}
+        subtitle={`${currentStatusMeta.desc} · Showing records for ${activeDistrict ? `District: ${activeDistrict}` : activeVendor ? '-' : 'All Goa Districts'}`}
         breadcrumbs={[
           { label: 'ERP Dashboard', href: '/' },
           { label: 'Vendor Management', href: '/vendor-management' },
@@ -844,7 +844,7 @@ export function GoaSRTSurveyStatusView() {
         <KpiCard
           tone="cyan"
           label="Districts Covered"
-          value={activeDistrict || (activeVendor ? `Vendor ${activeVendor}` : 'All Districts')}
+          value={activeDistrict || (activeVendor ? '-' : 'All Districts')}
           sub={activeDistrict ? `Filtered: ${activeDistrict}` : `${districtOptions.length} total districts`}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -1037,7 +1037,7 @@ export function GoaSRTSurveyStatusView() {
                   const vendorName =
                     typeof row.vendors === 'object'
                       ? row.vendors?.name
-                      : row.vendor_name || (row.vendor || row.survey_vendor ? `Vendor ${row.vendor || row.survey_vendor}` : DASH);
+                      : row.vendors?.name || row.vendor_name || (row.vendor || row.survey_vendor ? '-' : DASH);
 
                   return (
                     <tr key={row.id} className="ax-table__row">

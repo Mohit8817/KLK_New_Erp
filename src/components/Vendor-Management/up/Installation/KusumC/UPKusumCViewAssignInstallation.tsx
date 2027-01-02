@@ -191,7 +191,7 @@ export function UPKusumCViewAssignInstallation() {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter((row) => {
-      const vName = (row.vendor_name || row.vendors?.name || '').toLowerCase();
+      const vName = (row.vendors?.name || row.vendor_name || '').toLowerCase();
       const dist = (row.district || '').toLowerCase();
       const vol = String(row.volume ?? '').toLowerCase();
       const rem = (row.remarks || '').toLowerCase();
@@ -214,7 +214,7 @@ export function UPKusumCViewAssignInstallation() {
   const exportCols = useMemo<ExportColumn<UpKusumCAssignRecord>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpKusumCAssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || 'Vendor' },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || 'Vendor' },
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date || r.created_at) },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
       { header: 'District', accessor: (r) => r.district || DASH },
@@ -375,7 +375,7 @@ export function UPKusumCViewAssignInstallation() {
               ) : (
                 pagination.paged.map((row, idx) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendor_name || row.vendors?.name || 'Vendor';
+                  const vendorName = row.vendors?.name || row.vendor_name || 'Vendor';
                   const sites = getSiteList(row);
                   const count = row.site_count || sites.length;
                   const fileUrl = row.file ? resolveUpMediaUrl(row.file, 'kusumc') : '';

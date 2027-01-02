@@ -446,14 +446,13 @@ export function BiharSSLInstallationVerifyLight() {
             rawStatus === 1 ? 'Approved' : rawStatus === 2 ? 'Rejected' : 'Pending';
 
           const vendor =
-            item.vendor_name ||
-            item.firm_name ||
+            item.vendors?.name || item.vendor_name || item.firm_name ||
             (item.installation_assigned_by
               ? `${item.installation_assigned_by}${item.installation_vendor ? `` : ''}`
               : item.installation_vendor
-              ? `Vendor ${item.installation_vendor}`
+              ? '-'
               : item.installed_by
-              ? `Vendor ${item.installed_by}`
+              ? '-'
               : item.created_by
               ? item.created_by
               : 'Vendor');

@@ -832,7 +832,7 @@ export function BiharULAInstallationDashboard() {
               ? v.name.trim()
               : typeof v.vendor === 'string' && v.vendor.trim() && isNaN(Number(v.vendor))
               ? v.vendor.trim()
-              : `Vendor #${vId}`;
+              : '-';
           return {
             id: vId,
             vendor: vName,

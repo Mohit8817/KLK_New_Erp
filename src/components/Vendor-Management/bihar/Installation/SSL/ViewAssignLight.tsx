@@ -482,9 +482,8 @@ export function BiharSSLInstallationViewAssignLight() {
               const vendorName =
                 r.vendors?.name ||
                 r.vendors?.company ||
-                r.vendor_name ||
-                (typeof r.vendor === 'string' && isNaN(Number(r.vendor)) ? r.vendor : '') ||
-                (r.vendor ? `Vendor #${r.vendor}` : 'Vendor');
+                r.vendors?.name || r.vendor_name || (typeof r.vendor === 'string' && isNaN(Number(r.vendor)) ? r.vendor : '') ||
+                (r.vendor ? '-' : 'Vendor');
 
               const volVal = r.volume ? String(r.volume).trim() : '1';
               const volumeStr = volVal.toLowerCase().startsWith('volume') ? volVal : `Volume ${volVal}`;

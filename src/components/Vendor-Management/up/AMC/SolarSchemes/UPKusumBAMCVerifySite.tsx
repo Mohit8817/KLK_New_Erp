@@ -98,7 +98,7 @@ const getMonthYear = (r: UpKusumBAmcReportRecord): string => {
 };
 
 const getVendorName = (r: UpKusumBAmcReportRecord): string =>
-  cleanVal(r.vendors?.name) || cleanVal(r.vendor_name) || (r.vendor_id || r.vendor ? `Vendor ${r.vendor_id || r.vendor}` : DASH);
+  cleanVal(r.vendors?.name) || cleanVal(r.vendor_name) || (r.vendor_id || r.vendor ? '-' : DASH);
 
 const getVendorRemarks = (r: UpKusumBAmcReportRecord): string =>
   cleanVal(r.remark) || cleanVal(r.remarks) || DASH;

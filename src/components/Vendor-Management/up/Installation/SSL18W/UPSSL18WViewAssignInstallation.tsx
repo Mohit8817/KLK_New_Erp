@@ -100,7 +100,7 @@ export function UPSSL18WViewAssignInstallation() {
       const panchayats = parseStringArray(row.village).join(' ');
       const hay = [
         row.id,
-        row.vendor_name || row.vendors?.name || row.vendor,
+        row.vendors?.name || row.vendor_name || row.vendor,
         row.district,
         row.block,
         panchayats,
@@ -118,7 +118,7 @@ export function UPSSL18WViewAssignInstallation() {
   const exportCols = useMemo<ExportColumn<UpSsl18wAssignRecord>[]>(
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpSsl18wAssignRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || 'Vendor' },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || 'Vendor' },
       { header: 'Assign Date', accessor: (r) => fmtDate(r.assign_date || r.created_at) },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
       { header: 'District', accessor: (r) => r.district || DASH },
@@ -267,7 +267,7 @@ export function UPSSL18WViewAssignInstallation() {
               ) : (
                 pagination.paged.map((row, idx) => {
                   const globalIdx = (pagination.curPage - 1) * pagination.pageSize + idx + 1;
-                  const vendorName = row.vendor_name || row.vendors?.name || 'Vendor';
+                  const vendorName = row.vendors?.name || row.vendor_name || 'Vendor';
                   const panchayats = parseStringArray(row.village);
                   const previewPanchayats =
                     panchayats.slice(0, 2).join(', ') + (panchayats.length > 2 ? ` +${panchayats.length - 2} more` : '');

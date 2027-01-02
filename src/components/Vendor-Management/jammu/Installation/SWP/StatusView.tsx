@@ -158,7 +158,7 @@ export function StatusView() {
         r.f_farmer_name || r.farmer_name,
         r.f_farmer_id || r.farmer_id,
         r.contact_no || r.mobile,
-        r.vendor_name || r.vendor,
+        r.vendors?.name || r.vendor_name || r.vendor,
         r.pump_capacity,
         r.pump_type,
         r.vfd_no || r.controller_sr_no,
@@ -205,7 +205,7 @@ export function StatusView() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: any, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || (r.inst_vendor ? '-' : DASH) },
       { header: 'District', accessor: (r) => r.f_district || r.district || DASH },
       { header: 'Block', accessor: (r) => r.post || r.f_block || r.block || DASH },
       { header: 'Village', accessor: (r) => r.f_village || r.village || DASH },
@@ -472,7 +472,7 @@ export function StatusView() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{row.state ? String(row.state).toUpperCase() : DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH)}
+                        {row.vendors?.name || row.vendor_name || (row.inst_vendor ? '-' : DASH)}
                       </td>
                       <td className="ax-table__td">{row.f_district || row.district || DASH}</td>
                       <td className="ax-table__td">{row.f_block || row.block || DASH}</td>

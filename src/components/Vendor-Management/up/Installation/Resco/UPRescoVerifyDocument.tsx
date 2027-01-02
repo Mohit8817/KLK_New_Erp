@@ -1159,9 +1159,9 @@ export function UPRescoVerifyDocument() {
                               {row.contact_number}
                             </div>
                           )}
-                          {(row.vendor_name || row.vendors?.name) && (
+                          {(row.vendors?.name || row.vendor_name) && (
                             <div style={{ fontSize: 10, color: '#64748b' }}>
-                              Vendor: {row.vendor_name || row.vendors?.name}
+                              Vendor: {row.vendors?.name || row.vendor_name}
                             </div>
                           )}
                         </div>

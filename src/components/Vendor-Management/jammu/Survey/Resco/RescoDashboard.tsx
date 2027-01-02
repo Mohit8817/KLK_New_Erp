@@ -743,7 +743,7 @@ export function RescoDashboard() {
   const surveyCols: ExportColumn<JKRescoSurveyItem>[] = useMemo(() => [
     { header: 'ID', accessor: 'id' },
     { header: 'Site Name', accessor: 'site_name' },
-    { header: 'Vendor Name', accessor: (r) => r.vendor_name || r.vendor || 'N/A' },
+    { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || r.vendor || 'N/A' },
     { header: 'District', accessor: 'district' },
     { header: 'Department', accessor: 'dept_name' },
     { header: 'Proposed Cap (KW)', accessor: (r) => r.proposed_capacity || r.capacity || r.sanction_load || '-' },
@@ -1484,19 +1484,19 @@ export function RescoDashboard() {
 
                     return (
                       <tr
-                        key={v.vendor_name || i}
+                        key={v.vendors?.name || v.vendor_name || i}
                         className="ax-table__row"
                         style={{ cursor: 'pointer' }}
                         onClick={() =>
                           openDrillDown(
                             `/vendor-management/jammu/survey/resco/status-view?status=total&mode=vendor&value=${encodeURIComponent(
-                              v.vendor_name || v.survey_vendor || ''
+                              v.vendors?.name || v.vendor_name || v.survey_vendor || ''
                             )}`
                           )
                         }
                       >
                         <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                          {v.vendor_name || 'Vendor Partner'}
+                          {v.vendors?.name || v.vendor_name || 'Vendor Partner'}
                         </td>
                         <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
                           {num(total)}

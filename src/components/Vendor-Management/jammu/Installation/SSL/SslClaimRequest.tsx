@@ -507,7 +507,7 @@ export function SslClaimRequest() {
 
     return filteredByTab.filter((item) => {
       const claimId = (item.claim_id || `JK-CLM-${item.id}`).toLowerCase();
-      const vName = (item.vendor_name || '').toLowerCase();
+      const vName = (item.vendors?.name || item.vendor_name || '').toLowerCase();
       const dist = (item.district || '').toLowerCase();
       const vol = (item.volume || '').toLowerCase();
 

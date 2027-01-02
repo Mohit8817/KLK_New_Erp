@@ -101,7 +101,7 @@ function getSiteCount(row: UpOffgridAmcAssignedRecord): number {
 }
 
 function getVendorLabel(row: UpOffgridAmcAssignedRecord): string {
-  return cleanVal(row.vendor_name) || cleanVal(row.vendors?.name) || (row.vendor ? `Vendor ${row.vendor}` : DASH);
+  return cleanVal(row.vendor_name) || cleanVal(row.vendors?.name) || (row.vendor ? '-' : DASH);
 }
 
 export function UPOffgridAMCViewAssignSite() {

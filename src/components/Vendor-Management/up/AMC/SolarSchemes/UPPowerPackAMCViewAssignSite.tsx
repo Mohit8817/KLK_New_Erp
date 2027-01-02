@@ -102,7 +102,7 @@ function getSiteCount(row: UpPowerPackAmcAssignedRecord): number {
 }
 
 function getVendorLabel(row: UpPowerPackAmcAssignedRecord): string {
-  return cleanVal(row.vendor_name) || cleanVal(row.vendors?.name) || (row.vendor ? `Vendor ${row.vendor}` : DASH);
+  return cleanVal(row.vendor_name) || cleanVal(row.vendors?.name) || (row.vendor ? '-' : DASH);
 }
 
 function getAssignStatusMeta(status: unknown): { label: string; tone: 'warning' | 'info' | 'success' } {

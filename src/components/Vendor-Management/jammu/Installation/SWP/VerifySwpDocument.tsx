@@ -523,7 +523,7 @@ export function VerifySwpDocument() {
         return {
           id: item.id,
           state: 'Jammu',
-          vendorName: item.vendor_name || item.vendor || (item.inst_vendor ? `Vendor #${item.inst_vendor}` : '—'),
+          vendorName: item.vendors?.name || item.vendor_name || item.vendor || (item.inst_vendor ? '-' : '—'),
           district: item.district || item.f_district || '—',
           block: item.post || item.block || item.f_block || item.tehsil || item.f_tehsil || item.sub_district || item.taluka || '—',
           village: item.village || item.f_village || '—',

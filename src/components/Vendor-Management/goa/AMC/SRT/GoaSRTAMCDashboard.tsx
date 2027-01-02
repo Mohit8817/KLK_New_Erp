@@ -439,7 +439,7 @@ export function GoaSRTAMCDashboard() {
   }, [vendorsList]);
 
   const getVendorName = useCallback(
-    (vendorId: string | number) => vendorMap.get(String(vendorId)) || `Vendor #${vendorId}`,
+    (vendorId: string | number) => vendorMap.get(String(vendorId)) || '-',
     [vendorMap]
   );
 
@@ -598,7 +598,7 @@ export function GoaSRTAMCDashboard() {
 
   // Export Columns definition for Vendor Table
   const vendorCols: ExportColumn<any>[] = useMemo(() => [
-    { header: 'Vendor', accessor: (r: any) => r.vendor_name || r.name || getVendorName(r.amc_assigned_to) },
+    { header: 'Vendor', accessor: (r: any) => r.vendors?.name || r.vendor_name || r.name || getVendorName(r.amc_assigned_to) },
     { header: 'Total Assigned Sites', accessor: (r: any) => Number(r.site_count ?? r.total_assigned ?? 0) },
     { header: 'AMC Completed', accessor: 'amc_complete' },
     { header: 'AMC Pending', accessor: 'amc_pending' },
@@ -1468,7 +1468,7 @@ export function GoaSRTAMCDashboard() {
                   >
                     <td className="ax-table__td">{(currentVendorPage - 1) * vendorPageSize + idx + 1}</td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                      <b>{v.vendor_name || v.name || getVendorName(v.amc_assigned_to)}</b>
+                      <b>{v.vendors?.name || v.vendor_name || v.name || getVendorName(v.amc_assigned_to)}</b>
                     </td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ fontWeight: 600 }}>
                       {num(v.site_count ?? v.total_assigned ?? 0)}
@@ -1538,7 +1538,7 @@ export function GoaSRTAMCDashboard() {
                   <tr key={`${v.amc_assigned_to ?? v.vendor ?? idx}-${idx}`} className="ax-table__row">
                     <td className="ax-table__td">{idx + 1}</td>
                     <td className="ax-table__td" style={{ fontWeight: 'var(--ax-weight-semibold)', color: 'var(--ax-text-strong)' }}>
-                      <b>{v.vendor_name || v.name || getVendorName(v.amc_assigned_to)}</b>
+                      <b>{v.vendors?.name || v.vendor_name || v.name || getVendorName(v.amc_assigned_to)}</b>
                     </td>
                     <td className="ax-table__td ax-table__td--num ax-num" style={{ color: 'var(--ax-viz-emerald, #10b981)', fontWeight: 600 }}>
                       {num(Number(v.amc_complete ?? v.today_complete ?? v.count ?? 0))}

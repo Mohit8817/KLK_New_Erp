@@ -345,7 +345,7 @@ const vendorLabel = (id: unknown) => {
   const s = String(id);
   if (s.toUpperCase() === 'NA') return 'Not Assigned';
   if (s.toLowerCase() === 'self') return 'Self';
-  return `Vendor #${s}`;
+  return '-';
 };
 const isRealVendor = (key: string) => !['none', 'NA', 'na', 'self'].includes(key);
 

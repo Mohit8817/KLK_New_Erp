@@ -527,7 +527,7 @@ export function ArunachalStatusView() {
       if (vid !== undefined && vid !== null && String(vid).trim() !== '') {
         const key = String(vid).trim();
         if (vendorMap[key]) return vendorMap[key];
-        return `Vendor ${key}`;
+        return '-';
       }
       return DASH;
     },
@@ -876,7 +876,7 @@ export function ArunachalStatusView() {
     if (!vid) return '';
     const key = String(vid).trim();
     if (vendorMap[key]) return vendorMap[key];
-    return `Vendor ${key}`;
+    return '-';
   };
 
   return (

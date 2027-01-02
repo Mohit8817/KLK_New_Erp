@@ -536,7 +536,7 @@ export function ViewAssignSslLights() {
     if (!q) return filteredByTab;
 
     return filteredByTab.filter((item) => {
-      const vName = (item.vendor_name || `Vendor ${item.vendor}`).toLowerCase();
+      const vName = (item.vendors?.name || item.vendor_name || '-').toLowerCase();
       const dist = (item.district || '').toLowerCase();
       const blk = (item.block || '').toLowerCase();
       const pan = (Array.isArray(item.panchayat) ? item.panchayat.join(' ') : String(item.panchayat || '')).toLowerCase();
@@ -560,7 +560,7 @@ export function ViewAssignSslLights() {
   const exportCols: ExportColumn<AdminAssignLightItem>[] = useMemo(
     () => [
       { header: 'Sr. No.', accessor: (_r: AdminAssignLightItem, idx?: number) => (idx !== undefined ? idx + 1 : '') } as any,
-      { header: 'Vendor', accessor: (r: AdminAssignLightItem) => r.vendor_name || (r.vendor ? `Vendor #${r.vendor}` : '—') },
+      { header: 'Vendor', accessor: (r: AdminAssignLightItem) => r.vendors?.name || r.vendor_name || (r.vendor ? '-' : '—') },
       { header: 'State', accessor: (r: AdminAssignLightItem) => (r.state ? r.state.toUpperCase() : '—') },
       { header: 'District', accessor: (r: AdminAssignLightItem) => r.district || '—' },
       { header: 'Block', accessor: (r: AdminAssignLightItem) => r.block || '—' },
@@ -1029,7 +1029,7 @@ export function ViewAssignSslLights() {
                     <tr key={row.id}>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || (row.vendor ? `Vendor #${row.vendor}` : '—')}
+                        {row.vendors?.name || row.vendor_name || (row.vendor ? '-' : '—')}
                       </td>
                       <td className="ax-table__td">{row.state ? row.state.toUpperCase() : '—'}</td>
                       <td className="ax-table__td">{row.district || '—'}</td>
@@ -1428,7 +1428,7 @@ export function ViewAssignSslLights() {
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Contracted Vendor</span>
                 <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2 }}>
-                  {selectedDetails.vendor_name || `Vendor #${selectedDetails.vendor}`}
+                  {selectedDetails.vendor_name || '-'}
                 </div>
               </div>
               <div>

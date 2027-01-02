@@ -597,8 +597,7 @@ export function VerifySrt70MWSurvey() {
 
           const vId = item.survey_vendor || item.vendor;
           const vendorName =
-            item.vendor_name ||
-            (vId ? vendorMap.get(String(vId)) : undefined) ||
+            item.vendors?.name || item.vendor_name || (vId ? vendorMap.get(String(vId)) : undefined) ||
             (vId ? 'Vendor' : DASH);
 
           const rawBld = item.image1 || item.building_image;

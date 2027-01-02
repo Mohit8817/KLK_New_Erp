@@ -81,7 +81,7 @@ export function UPSSL18WAMCClaimRequest() {
       if (c.vendor_id !== undefined && c.vendor_id !== null && c.vendor_id !== '') {
         const mapped = vendorMap[String(c.vendor_id)];
         if (mapped) return mapped;
-        return `Vendor ${c.vendor_id}`;
+        return '-';
       }
       return DASH;
     },

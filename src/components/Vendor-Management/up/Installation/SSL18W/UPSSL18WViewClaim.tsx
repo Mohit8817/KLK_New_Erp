@@ -119,7 +119,7 @@ export function UPSSL18WViewClaim() {
       const hay = [
         c.id,
         c.state,
-        c.vendor_name || c.vendors?.name,
+        c.vendors?.name || c.vendor_name,
         c.amount,
         c.remarks,
         c.approved_remarks || c.verify_remarks,
@@ -137,7 +137,7 @@ export function UPSSL18WViewClaim() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: UpSsl18wClaimRecord, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state || 'UP').toUpperCase() },
-      { header: 'Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.vendor_id ? 'Vendor' : DASH) },
+      { header: 'Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || (r.vendor_id ? 'Vendor' : DASH) },
       { header: 'Claim Date', accessor: (r) => fmtDate(r.date || r.created_at) },
       { header: 'Light Count', accessor: (r) => getLightCount(r) },
       { header: 'Claim Amount', accessor: (r) => r.amount },
@@ -283,7 +283,7 @@ export function UPSSL18WViewClaim() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{(row.state || 'UP').toUpperCase()}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || row.vendors?.name || (row.vendor_id ? 'Vendor' : DASH)}
+                        {row.vendors?.name || row.vendor_name || (row.vendor_id ? 'Vendor' : DASH)}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.date || row.created_at)}</td>
                       <td className="ax-table__td">

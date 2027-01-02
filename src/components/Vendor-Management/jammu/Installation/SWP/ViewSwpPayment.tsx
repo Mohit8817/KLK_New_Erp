@@ -888,7 +888,7 @@ export function ViewSwpPayment() {
               <option value="all">All Vendors</option>
               {vendorList.map((v) => (
                 <option key={v.id || v.inst_vendor} value={v.id || v.inst_vendor}>
-                  {v.name || v.vendor_name || 'Vendor'}
+                  {v.name || v.vendors?.name || v.vendor_name || 'Vendor'}
                 </option>
               ))}
             </select>

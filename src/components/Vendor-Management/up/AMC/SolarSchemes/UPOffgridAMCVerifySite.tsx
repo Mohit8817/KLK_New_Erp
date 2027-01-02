@@ -91,7 +91,7 @@ const getMonthYear = (r: UpOffgridAmcReportRecord): string => {
 };
 
 const getVendorName = (r: UpOffgridAmcReportRecord): string =>
-  cleanVal(r.vendors?.name) || cleanVal(r.vendor_name) || (r.vendor_id || r.vendor ? `Vendor ${r.vendor_id || r.vendor}` : DASH);
+  cleanVal(r.vendors?.name) || cleanVal(r.vendor_name) || (r.vendor_id || r.vendor ? '-' : DASH);
 
 const getVendorRemarks = (r: UpOffgridAmcReportRecord): string =>
   cleanVal(r.remark) || cleanVal(r.remarks) || DASH;

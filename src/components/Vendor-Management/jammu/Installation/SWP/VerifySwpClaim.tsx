@@ -393,8 +393,12 @@ export function VerifySwpClaim() {
       const rawList = Array.isArray(res.claims) ? res.claims : [];
       const mapped: JammuSwpClaimRecord[] = rawList.map((c: any) => ({
         id: c.id,
-        vendorId: c.vendor_id || c.vendor?.id,
-        vendorName: c.vendor_name || c.vendor?.name || c.vendor || (c.vendor_id ? 'Vendor' : '—'),
+        vendorId: c.vendor_id || c.vendors?.id || c.vendor?.id,
+        vendorName:
+          c.vendors?.name ||
+          (typeof c.vendor === 'object' ? c.vendor?.name : c.vendor) ||
+          c.vendors?.name || c.vendor_name || c.firm_name ||
+          '-',
         date: c.date || c.claim_date || c.created_at || '—',
         sites: Array.isArray(c.sites) ? c.sites : [],
         invoice: c.invoice || c.file || c.claim_invoice ? resolveJammuSwpMediaUrl(c.invoice || c.file || c.claim_invoice) : undefined,

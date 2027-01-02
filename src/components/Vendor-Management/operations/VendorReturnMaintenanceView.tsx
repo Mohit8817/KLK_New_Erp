@@ -511,7 +511,7 @@ export function VendorReturnMaintenanceView() {
       { header: 'Sr. No.', accessor: (_r: RmRequestItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
       { header: 'Required Date', accessor: (r) => r.required_date || '—' },
       { header: 'Work Order', accessor: (r) => r.workorder || '—' },
-      { header: 'Requester / Vendor', accessor: (r) => r.vendor_name || '—' },
+      { header: 'Requester / Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'Product / Hardware', accessor: (r) => r.product || '—' },
       { header: 'Address', accessor: (r) => r.address || '—' },
       { header: 'Defect Remarks', accessor: (r) => r.remarks || '—' },
@@ -815,7 +815,7 @@ export function VendorReturnMaintenanceView() {
                         <div style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{row.workorder}</div>
                       </td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.vendor_name || (row.vendor_id ? 'Vendor' : '—')}</div>
+                        <div style={{ fontWeight: 600 }}>{row.vendors?.name || row.vendor_name || (row.vendor_id ? 'Vendor' : '—')}</div>
                       </td>
                       <td className="ax-table__td" style={{ maxWidth: 240 }}>
                         <span style={{ fontWeight: 700, color: '#2563eb' }}>{row.product}</span>

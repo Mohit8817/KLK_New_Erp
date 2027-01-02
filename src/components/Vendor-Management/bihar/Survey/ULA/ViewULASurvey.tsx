@@ -548,9 +548,9 @@ export function BiharULASurveyViewData() {
         };
 
         const normalize = (item: any, idx: number): Row => {
-          const rawVendor = item.vendor_name || item.vendor;
+          const rawVendor = item.vendors?.name || item.vendor_name || item.vendor;
           const vendorName = typeof rawVendor === 'object' && rawVendor !== null
-            ? (rawVendor.name || rawVendor.firm || rawVendor.company || (rawVendor.id ? `Vendor #${rawVendor.id}` : 'Vendor'))
+            ? (rawVendor.name || rawVendor.firm || rawVendor.company || (rawVendor.id ? '-' : 'Vendor'))
             : (typeof rawVendor === 'string' && rawVendor.trim() ? rawVendor.trim() : (item.agency_name || item.firm || 'Vendor'));
 
           const rawMeterNo =
@@ -1053,7 +1053,7 @@ export function BiharULASurveyViewData() {
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
                         {typeof r.vendor_name === 'object' && r.vendor_name !== null
                           ? ((r.vendor_name as any).name || (r.vendor_name as any).firm || (r.vendor_name as any).company || 'Vendor')
-                          : String(r.vendor_name || 'Vendor')}
+                          : String(r.vendors?.name || r.vendor_name || 'Vendor')}
                       </td>
                       <td className="ax-table__td">{r.district}</td>
                       <td className="ax-table__td">{r.block}</td>

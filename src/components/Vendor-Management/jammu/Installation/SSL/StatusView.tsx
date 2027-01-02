@@ -210,7 +210,7 @@ export function StatusView() {
     () => [
       { header: 'Sr. No.', accessor: ((_r: LightVerificationItem, idx?: number) => (idx !== undefined ? idx + 1 : '')) as any },
       { header: 'State', accessor: (r) => (r.state ? String(r.state).toUpperCase() : DASH) },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || (typeof r.vendors === 'object' ? r.vendors?.name : r.vendors) || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || (typeof r.vendors === 'object' ? r.vendors?.name : r.vendors) || (r.inst_vendor ? '-' : DASH) },
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Block', accessor: (r) => r.block || DASH },
       { header: 'Panchayat', accessor: (r) => r.panchayat || DASH },
@@ -471,7 +471,7 @@ export function StatusView() {
                   const batImg = row.battery_image;
                   const siteImg = row.system_image || row.lat_long_image;
 
-                  const vendorDisp = row.vendor_name || (typeof row.vendors === 'object' ? row.vendors?.name : row.vendors) || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH);
+                  const vendorDisp = row.vendors?.name || row.vendor_name || (typeof row.vendors === 'object' ? row.vendors?.name : row.vendors) || (row.inst_vendor ? '-' : DASH);
 
                   return (
                     <tr key={row.id || idx}>

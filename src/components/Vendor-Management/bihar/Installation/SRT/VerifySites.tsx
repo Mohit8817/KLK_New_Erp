@@ -79,8 +79,7 @@ const vendorOf = (r: Row) =>
   r.vendors?.name ||
   r.vendors?.firm ||
   r.vendors?.company ||
-  r.vendor_name ||
-  (typeof r.vendor === 'object' && r.vendor !== null ? r.vendor.name : r.vendor) ||
+  r.vendors?.name || r.vendor_name || (typeof r.vendor === 'object' && r.vendor !== null ? r.vendor.name : r.vendor) ||
   r.firm_name ||
   r.inst_vendor ||
   DASH;

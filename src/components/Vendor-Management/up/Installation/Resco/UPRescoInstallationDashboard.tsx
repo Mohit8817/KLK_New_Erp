@@ -603,7 +603,7 @@ export function UPRescoInstallationDashboard() {
     (data?.vendors || []).forEach((v) => {
       const id = v.inst_vendor ?? v.vendor;
       if (id !== undefined) {
-        map.set(String(id), v.name || `Vendor #${id}`);
+        map.set(String(id), v.name || '-');
       }
     });
     return map;
@@ -612,7 +612,7 @@ export function UPRescoInstallationDashboard() {
   const getVendorName = useCallback(
     (vendorId: string | number) => {
       const key = String(vendorId ?? '');
-      return vendorMap.get(key) || `Vendor #${key}`;
+      return vendorMap.get(key) || '-';
     },
     [vendorMap]
   );
@@ -685,7 +685,7 @@ export function UPRescoInstallationDashboard() {
       const vid = String(v.inst_vendor ?? v.vendor ?? v.id ?? '');
       return {
         inst_vendor: vid,
-        vendor_name: v.vendor_name || v.name || getVendorName(vid),
+        vendor_name: v.vendors?.name || v.vendor_name || v.name || getVendorName(vid),
         site_count: Number(v.site_count ?? v.total ?? v.assigned ?? 0),
         complete: Number(v.complete ?? v.installed ?? v.inst_complete ?? 0),
         pending: Number(v.pending ?? 0),
@@ -958,7 +958,7 @@ export function UPRescoInstallationDashboard() {
     const q = deferredVendorQuery.trim().toLowerCase();
     return vendorwises.filter((v) => {
       if (!q) return true;
-      const vName = (v.vendor_name || getVendorName(v.inst_vendor)).toLowerCase();
+      const vName = (v.vendors?.name || v.vendor_name || getVendorName(v.inst_vendor)).toLowerCase();
       const vId = String(v.inst_vendor || '').toLowerCase();
       return vName.includes(q) || vId.includes(q);
     });
@@ -1042,7 +1042,7 @@ export function UPRescoInstallationDashboard() {
 
   // Export Columns definition for Vendor Performance Table
   const vendorCols: ExportColumn<RescoVendorWiseRow>[] = useMemo(() => [
-    { header: 'Vendor', accessor: (v) => v.vendor_name || getVendorName(v.inst_vendor) },
+    { header: 'Vendor', accessor: (v) => v.vendors?.name || v.vendor_name || getVendorName(v.inst_vendor) },
     { header: 'Total Assigned', accessor: 'site_count' },
     { header: 'Total Installed', accessor: 'complete' },
     { header: 'Pending Installation', accessor: 'pending' },
@@ -1985,7 +1985,7 @@ export function UPRescoInstallationDashboard() {
               </thead>
               <tbody>
                 {pagedVendors.map((v, idx) => {
-                  const vName = v.vendor_name || getVendorName(v.inst_vendor);
+                  const vName = v.vendors?.name || v.vendor_name || getVendorName(v.inst_vendor);
                   return (
                     <tr
                       key={String(v.inst_vendor)}

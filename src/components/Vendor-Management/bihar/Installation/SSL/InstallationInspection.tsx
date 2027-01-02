@@ -245,7 +245,7 @@ export function BiharSSLInstallationInspectionRequest() {
           if (!v || typeof v !== 'object') return;
           const idKey = v.id !== undefined && v.id !== null ? String(v.id).trim() : '';
           const codeKey = v.vendor_id !== undefined && v.vendor_id !== null ? String(v.vendor_id).trim() : '';
-          const nameVal = String(v.company || v.firm_name || v.name || v.vendor_name || '').trim();
+          const nameVal = String(v.company || v.firm_name || v.name || v.vendors?.name || v.vendor_name || '').trim();
           if (!nameVal) return;
           if (idKey && !vendorMap.has(idKey)) vendorMap.set(idKey, nameVal);
           if (codeKey && !vendorMap.has(codeKey)) vendorMap.set(codeKey, nameVal);
@@ -294,9 +294,9 @@ export function BiharSSLInstallationInspectionRequest() {
             ? item.vendor.company || item.vendor.firm_name || item.vendor.name || item.vendor.vendor_name
             : '';
         const resolvedVendor =
-          String(item.vendor_name || item.agency_name || item.firm_name || vendorObjName || '').trim() ||
+          String(item.vendors?.name || item.vendor_name || item.agency_name || item.firm_name || vendorObjName || '').trim() ||
           (vendorIdStr && vendorMap.get(vendorIdStr)) ||
-          (vendorIdStr ? `Vendor #${vendorIdStr}` : DASH);
+          (vendorIdStr ? '-' : DASH);
 
         const rawState = String(item.state || 'bihar').trim();
         const stateFormatted = rawState ? rawState.charAt(0).toUpperCase() + rawState.slice(1) : 'Bihar';

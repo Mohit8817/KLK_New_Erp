@@ -667,13 +667,12 @@ export function VerifySwpInstallation() {
 
         // Vendor Name resolution
         const vendorVal =
-          item.vendor_name ||
-          item.c_firm ||
+          item.vendors?.name || item.vendor_name || item.c_firm ||
           (item.inst_vendor
-            ? (item.c_firm ? `${item.c_firm} (#${item.inst_vendor})` : `Vendor #${item.inst_vendor}`)
+            ? (item.c_firm ? `${item.c_firm}` : '-')
             : (item.c_contractor_name
-                ? `Vendor #${item.c_contractor_name}`
-                : (item.vendor ? `Vendor #${item.vendor}` : '—')));
+                ? '-'
+                : (item.vendor ? '-' : '—')));
 
         // Block resolution (user specified: "post hee block hai reponse mai post hai but fileds ka name maine block dia h wahi fetch krna ia")
         const blockVal = item.post || item.block || item.f_block || item.tehsil || item.f_tehsil || '—';

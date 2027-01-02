@@ -573,9 +573,8 @@ export function ViewAssignBiharSRT200MWSurvey() {
       const vendorName =
         item.vendors?.name ||
         item.vendors?.company ||
-        item.vendor_name ||
-        item.vendor ||
-        (item.vendors?.vendor_id ? `Vendor ${item.vendors.vendor_id}` : 'Vendor');
+        item.vendors?.name || item.vendor_name || item.vendor ||
+        (item.vendors?.vendor_id ? '-' : 'Vendor');
 
       const siteName = fmtSiteName(item.site_name) || `Site`;
       const statusNum: 0 | 1 | 2 =

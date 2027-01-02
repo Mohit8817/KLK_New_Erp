@@ -250,7 +250,7 @@ export function StatusView() {
       { header: 'District', accessor: (r) => r.district || DASH },
       { header: 'Volume', accessor: (r) => r.volume || '1' },
       { header: 'Phase', accessor: (r) => r.phase || DASH },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || (r.survey_vendor && r.survey_vendor !== '0' ? 'Vendor' : 'Unassigned') },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || (r.survey_vendor && r.survey_vendor !== '0' ? 'Vendor' : 'Unassigned') },
       { header: 'Sanction Load', accessor: (r) => (r.sanction_load || r.connected_load || r.connected ? `${r.sanction_load || r.connected_load || r.connected} kW` : DASH) },
       { header: 'Contact Person', accessor: (r) => r.contact_person || r.agency_person_name || DASH },
       { header: 'Contact Phone', accessor: (r) => r.contact_number || r.agency_person_contact || DASH },
@@ -525,7 +525,7 @@ export function StatusView() {
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>#{row.id}</td>
                       <td className="ax-table__td" style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.uid || DASH}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendor_name || (row.survey_vendor && row.survey_vendor !== '0' ? 'Vendor' : 'Unassigned')}
+                        {row.vendors?.name || row.vendor_name || (row.survey_vendor && row.survey_vendor !== '0' ? 'Vendor' : 'Unassigned')}
                       </td>
                       <td className="ax-table__td">{row.district || DASH}</td>
                       <td className="ax-table__td" style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>

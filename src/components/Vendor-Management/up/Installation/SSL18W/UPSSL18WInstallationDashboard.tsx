@@ -109,7 +109,7 @@ export function UPSSL18WInstallationDashboard() {
     const nameMap = new Map<number, string>();
     (data?.vendors || []).forEach((v) => {
       const id = Number(v.inst_vendor);
-      if (!isNaN(id)) nameMap.set(id, v.name || `Vendor #${id}`);
+      if (!isNaN(id)) nameMap.set(id, v.name || '-');
     });
     const todayMap = new Map<number, number>();
     (data?.vendor_today_installation || []).forEach((t) => {
@@ -122,7 +122,7 @@ export function UPSSL18WInstallationDashboard() {
       const id = Number(v.inst_vendor);
       rowMap.set(id, {
         vendor_id: id,
-        vendor_name: v.name || nameMap.get(id) || `Vendor ${id}`,
+        vendor_name: v.name || nameMap.get(id) || '-',
         today_install: todayMap.get(id) || 0,
         site_count: Number(v.assigned ?? 0),
         complete: Number(v.complete ?? 0),
@@ -144,7 +144,7 @@ export function UPSSL18WInstallationDashboard() {
       if (!isNaN(id) && !rowMap.has(id)) {
         rowMap.set(id, {
           vendor_id: id,
-          vendor_name: v.name || `Vendor #${id}`,
+          vendor_name: v.name || '-',
           today_install: todayMap.get(id) || 0,
           site_count: Number(v.vendor ?? 0),
           complete: 0,

@@ -970,7 +970,7 @@ class VendorOperationsService {
       wo: workorder,
       workorder,
       vendor_id: raw?.vendor_id ?? raw?.vendors?.id,
-      vendor: vendorName || (raw?.vendor_id ? `Vendor #${raw.vendor_id}` : '—'),
+      vendor: vendorName || (raw?.vendor_id ? '-' : '—'),
       state: String(raw?.state ?? '').trim(),
       district: String(raw?.district ?? '').trim(),
       block: String(raw?.block ?? '').trim(),
@@ -1169,7 +1169,7 @@ class VendorOperationsService {
       address: String(raw?.address ?? raw?.location ?? '').trim() || '—',
       remarks: String(raw?.remarks ?? '').trim(),
       vendor_name: String(
-        raw?.vendor_name ?? raw?.vendors?.name ?? (raw?.vendor_id ? `Vendor #${raw.vendor_id}` : '')
+        raw?.vendor_name ?? raw?.vendors?.name ?? (raw?.vendor_id ? '-' : '')
       ).trim(),
       created_at: raw?.created_at,
     };
@@ -1504,7 +1504,7 @@ class VendorOperationsService {
       report: raw?.report ?? null,
       vendor_id: createdBy,
       created_by: createdBy,
-      vendor_name: String(raw?.vendor_name ?? mappedName ?? (createdBy ? `Vendor #${createdBy}` : '—')).trim(),
+      vendor_name: String(raw?.vendor_name ?? mappedName ?? (createdBy ? '-' : '—')).trim(),
     };
   }
 

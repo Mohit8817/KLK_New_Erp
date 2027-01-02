@@ -459,9 +459,8 @@ export function ArunachalShlDashboard() {
       vendorswise.map((v) => ({
         id: v.inst_vendor,
         name:
-          v.vendor_name ||
-          vendorMap[String(v.inst_vendor)] ||
-          `Vendor ${v.inst_vendor}`,
+          v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] ||
+          '-',
       })),
     [vendorswise, vendorMap]
   );
@@ -608,9 +607,8 @@ export function ArunachalShlDashboard() {
     const q = deferredVendorQuery.trim().toLowerCase();
     return filteredVendors.filter((v) => {
       const vName = (
-        v.vendor_name ||
-        vendorMap[String(v.inst_vendor)] ||
-        `Vendor ${v.inst_vendor}`
+        v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] ||
+        '-'
       ).toLowerCase();
       return !q || vName.includes(q);
     });
@@ -684,7 +682,7 @@ export function ArunachalShlDashboard() {
   // Export definitions for Vendor Table
   const vendorCols: ExportColumn<VendorWiseItem>[] = useMemo(
     () => [
-      { header: 'Vendor', accessor: (v) => v.vendor_name || vendorMap[String(v.inst_vendor)] || `Vendor ${v.inst_vendor}` },
+      { header: 'Vendor', accessor: (v) => v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] || '-' },
       { header: 'Total allocation', accessor: 'light_count' },
       { header: 'Total Installed', accessor: 'inst_complete' },
       { header: 'Pending Installation', accessor: 'inst_pending' },
@@ -1592,9 +1590,8 @@ export function ArunachalShlDashboard() {
               <tbody>
                 {pagedVendors.map((v, idx) => {
                   const resolvedVendorTitle =
-                    v.vendor_name ||
-                    vendorMap[String(v.inst_vendor)] ||
-                    `Vendor ${v.inst_vendor}`;
+                    v.vendors?.name || v.vendor_name || vendorMap[String(v.inst_vendor)] ||
+                    '-';
                   return (
                   <tr
                     key={v.inst_vendor}

@@ -829,9 +829,9 @@ export function BiharULAInstallationViewPayment() {
           id: item.id || idx + 1,
           date: item.date || item.created_at || item.claim_date || '',
           created_at: item.created_at || '',
-          vendor: vendorName || (vendorId ? `Vendor #${vendorId}` : '-'),
+          vendor: vendorName || (vendorId ? '-' : '-'),
           vendor_id: vendorId,
-          vendor_name: vendorName || (vendorId ? `Vendor #${vendorId}` : ''),
+          vendor_name: vendorName || (vendorId ? '-' : ''),
           state: item.state || 'bihar',
           district: firstSite.district || item.district || '',
           block: firstSite.block || item.block || '',
@@ -863,7 +863,7 @@ export function BiharULAInstallationViewPayment() {
       const vMap = new Map<string, string>();
       mapped.forEach((item) => {
         const vId = String(item.vendor_id || item.vendor || '').trim();
-        const vName = String(item.vendor_name || item.vendor || '').trim();
+        const vName = String(item.vendors?.name || item.vendor_name || item.vendor || '').trim();
         if (vId && vName && vName !== '-') {
           vMap.set(vId, vName);
         }
@@ -890,7 +890,7 @@ export function BiharULAInstallationViewPayment() {
       if (res && res.vendors && Array.isArray(res.vendors)) {
         setVendorList(res.vendors.map((v: any) => ({
           id: String(v.id || v.vendor_id || v.name),
-          name: v.name || v.firm_name || `Vendor ${v.id}`,
+          name: v.name || v.firm_name || '-',
         })));
       }
     }).catch(() => {});
@@ -1689,7 +1689,7 @@ export function BiharULAInstallationViewPayment() {
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{globalIdx}</td>
                       <td className="ax-table__td">{fmtDate(row.date || row.created_at)}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>
-                        {row.vendor_name || row.vendor || '-'}
+                        {row.vendors?.name || row.vendor_name || row.vendor || '-'}
                       </td>
                       <td className="ax-table__td">
                         <div style={{ fontWeight: 600, color: 'var(--ax-text-strong)' }}>

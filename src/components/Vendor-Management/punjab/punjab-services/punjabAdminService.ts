@@ -591,7 +591,7 @@ class PunjabAdminService {
               ? { id: Number(v) || 0, name: String(v) }
               : {
                   id: Number(v.id ?? v.vendor_id ?? v.inst_vendor ?? 0),
-                  name: String(v.name ?? v.vendor_name ?? `Vendor ${v.id}`),
+                  name: String(v.name ?? v.vendor_name ?? '-'),
                   state: v.state,
                   company_id: v.company_id,
                   email: v.email,
@@ -1444,7 +1444,7 @@ class PunjabAdminService {
           const vId = Number(v.inst_vendor ?? v.vendor ?? v.id ?? 0);
           return {
             inst_vendor: vId,
-            vendor_name: String(v.vendor_name || v.name || vendorLookup[String(vId)] || `Vendor ${vId || ''}`),
+            vendor_name: String(v.vendors?.name || v.vendor_name || v.name || vendorLookup[String(vId)] || '-'),
             light_count: Number(v.light_count ?? v.site_assigned ?? v.allocated ?? 0),
             site_assigned: Number(v.site_assigned ?? (v.site_not_assigned !== undefined ? (Number(v.light_count ?? 0) - Number(v.site_not_assigned ?? 0)) : (v.light_count ?? 0))),
             site_not_assigned: Number(v.site_not_assigned ?? 0),
@@ -1493,7 +1493,7 @@ class PunjabAdminService {
           return {
             inst_vendor: vid,
             today_install: Number(t.today_install ?? t.install ?? 0),
-            vendor_name: String(t.vendor_name || t.name || vendorLookup[String(vid)] || `Vendor ${vid || ''}`),
+            vendor_name: String(t.vendor_name || t.name || vendorLookup[String(vid)] || '-'),
           };
         });
 
@@ -1749,7 +1749,7 @@ class PunjabAdminService {
       if (!key || key === '-' || key === '-') return '-';
       if (map && map[key]) return map[key];
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
-      return `Vendor ${key}`;
+      return '-';
     }
 
     const r = recordOrId;
@@ -1766,7 +1766,7 @@ class PunjabAdminService {
       const key = String(vid).trim();
       if (map && map[key]) return map[key];
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
-      return `Vendor ${key}`;
+      return '-';
     }
     return '-';
   }

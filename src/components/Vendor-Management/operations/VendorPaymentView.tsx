@@ -570,7 +570,7 @@ export function VendorPaymentView() {
       { header: 'Sr. No.', accessor: (_r: PaymentRecordItem, idx?: number) => (idx !== undefined ? idx + 1 : '') },
       { header: 'Date', accessor: (r) => r.date || '—' },
       { header: 'Work Order', accessor: (r) => r.workorder || '—' },
-      { header: 'Vendor Name', accessor: (r) => r.vendor_name || '—' },
+      { header: 'Vendor Name', accessor: (r) => r.vendors?.name || r.vendor_name || '—' },
       { header: 'Project Head', accessor: (r) => r.project_head || '—' },
       { header: 'Payment Mode', accessor: (r) => r.payment_mode || '—' },
       { header: 'Amount (₹)', accessor: (r) => String(r.amount || 0) },
@@ -844,7 +844,7 @@ export function VendorPaymentView() {
                         <div style={{ fontWeight: 700, color: 'var(--ax-text-strong)' }}>{row.workorder || '—'}</div>
                       </td>
                       <td className="ax-table__td">
-                        <div style={{ fontWeight: 600 }}>{row.vendor_name || '—'}</div>
+                        <div style={{ fontWeight: 600 }}>{row.vendors?.name || row.vendor_name || '—'}</div>
                       </td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>{row.project_head || '—'}</td>
                       <td className="ax-table__td">

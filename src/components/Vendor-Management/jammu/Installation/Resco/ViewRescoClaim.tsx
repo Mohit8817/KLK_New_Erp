@@ -168,7 +168,7 @@ export function ViewRescoClaim() {
     return list.filter((c) => {
       const siteNames = Array.isArray(c.sites) ? c.sites.map((s) => s.site_name).join(' ') : String(c.site_id || '');
       const district = Array.isArray(c.sites) && c.sites.length > 0 ? c.sites[0].district : (c as any).district || '';
-      const vendorName = c.vendors?.name || (c as any).vendor_name || (c.vendor_id ? `Vendor #${c.vendor_id}` : '');
+      const vendorName = c.vendors?.name || (c as any).vendor_name || (c.vendor_id ? '-' : '');
       const hay = [
         c.id,
         'JAMMU',
@@ -199,7 +199,7 @@ export function ViewRescoClaim() {
       },
       {
         header: 'Vendor',
-        accessor: (r) => r.vendors?.name || (r as any).vendor_name || (r.vendor_id ? `Vendor #${r.vendor_id}` : DASH),
+        accessor: (r) => r.vendors?.name || (r as any).vendor_name || (r.vendor_id ? '-' : DASH),
       },
       { header: 'Claim Date', accessor: (r) => fmtDate(r.date || (r as any).created_at) },
       {
@@ -368,7 +368,7 @@ export function ViewRescoClaim() {
                       <td className="ax-table__td">{(row as any).state ? String((row as any).state).toUpperCase() : DASH}</td>
                       <td className="ax-table__td">{districtName}</td>
                       <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                        {row.vendors?.name || (row as any).vendor_name || (row.vendor_id ? `Vendor #${row.vendor_id}` : DASH)}
+                        {row.vendors?.name || (row as any).vendor_name || (row.vendor_id ? '-' : DASH)}
                       </td>
                       <td className="ax-table__td">{fmtDate(row.date || (row as any).inst_claim_date || (row as any).created_at)}</td>
                       <td className="ax-table__td">

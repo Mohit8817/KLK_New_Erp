@@ -34,7 +34,7 @@ export function ViewAssignVendorInstallation() {
     srtRecords.forEach((s) => {
       const vid = Number(s.inst_vendor || 0);
       if (vid > 0 && !map.has(vid)) {
-        map.set(vid, s.vendor_name || `Vendor #${vid}`);
+        map.set(vid, s.vendor_name || '-');
       }
     });
     return map;
@@ -50,7 +50,7 @@ export function ViewAssignVendorInstallation() {
         existingIds.add(vid);
         list.push({
           id: vid,
-          name: s.vendor_name || `Vendor #${vid}`,
+          name: s.vendor_name || '-',
         });
       }
     });
@@ -494,7 +494,7 @@ export function ViewAssignVendorInstallation() {
                   <option value="">-- Select Site --</option>
                   {srtRecords.map((s) => {
                     const vid = Number(s.inst_vendor || 0);
-                    const vName = vid > 0 ? vendorMap.get(vid) || `Vendor #${vid}` : null;
+                    const vName = vid > 0 ? vendorMap.get(vid) || '-' : null;
                     return (
                       <option key={s.id} value={String(s.id)}>
                         {s.site_name || s.farmer_name || `Site #${s.id}`} (Site ID: #{s.id}) {vid > 0 ? `— Vendor: ${vName} (ID: #${vid})` : '— (No Vendor Assigned)'}
@@ -554,7 +554,7 @@ export function ViewAssignVendorInstallation() {
                       <strong>Assigned Vendor (inst_vendor):</strong>{' '}
                       {currentSiteVendorId > 0 ? (
                         <span style={{ color: '#0f172a', fontWeight: 700 }}>
-                          {currentSiteVendorName ? `${currentSiteVendorName} (ID: #${currentSiteVendorId})` : `Vendor #${currentSiteVendorId}`}
+                          {currentSiteVendorName ? `${currentSiteVendorName} (ID: #${currentSiteVendorId})` : '-'}
                         </span>
                       ) : (
                         <span style={{ color: '#64748b' }}>Not Assigned (0)</span>
@@ -717,7 +717,7 @@ export function ViewAssignVendorInstallation() {
                 <input
                   type="text"
                   className="ax-float__input"
-                  value={currentSiteVendorId > 0 ? (currentSiteVendorName ? `${currentSiteVendorName} (ID: #${currentSiteVendorId})` : `Vendor #${currentSiteVendorId}`) : '—'}
+                  value={currentSiteVendorId > 0 ? (currentSiteVendorName ? `${currentSiteVendorName} (ID: #${currentSiteVendorId})` : '-') : '—'}
                   readOnly
                   disabled
                 />

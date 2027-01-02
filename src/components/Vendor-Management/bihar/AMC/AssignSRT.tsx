@@ -219,7 +219,7 @@ export function BiharSRTAMCAssignSRT() {
             rawV
               .map((v: any) => ({
                 id: v.id ?? v.vendor_id,
-                name: v.name || v.vendor_name || v.firm_name || v.company || 'Vendor',
+                name: v.name || v.vendors?.name || v.vendor_name || v.firm_name || v.company || 'Vendor',
               }))
               .filter((v: any) => v.id !== undefined && v.id !== null)
           );

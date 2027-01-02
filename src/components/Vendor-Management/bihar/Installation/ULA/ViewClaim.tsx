@@ -676,7 +676,7 @@ export function BiharULAInstallationViewClaim() {
                   (typeof item.vendor === 'object' && item.vendor !== null
                     ? (item.vendor.name || item.vendor.firm || item.vendor.company || '-')
                     : item.vendor_id
-                    ? `Vendor #${item.vendor_id}`
+                    ? '-'
                     : (item.vendor || '-')),
                 vendor_id:
                   (typeof item.vendors === 'object' && item.vendors !== null ? item.vendors.id : undefined) ??

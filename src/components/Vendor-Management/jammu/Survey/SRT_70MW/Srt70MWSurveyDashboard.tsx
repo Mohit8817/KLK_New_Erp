@@ -384,7 +384,7 @@ export function Srt70MWSurveyDashboard() {
   const tableVendors = useMemo(() => {
     const q = deferredVendorQuery.trim().toLowerCase();
     return rawVendors.filter((v) => {
-      const name = String(v.vendor_name || (v as any).vendor || v.survey_vendor || '');
+      const name = String(v.vendors?.name || v.vendor_name || (v as any).vendor || v.survey_vendor || '');
       return !q || name.toLowerCase().includes(q);
     });
   }, [rawVendors, deferredVendorQuery]);
@@ -449,7 +449,7 @@ export function Srt70MWSurveyDashboard() {
   ], []);
 
   const vendorExportCols: ExportColumn<JammuSrt70SurveyVendorwise>[] = useMemo(() => [
-    { header: 'Vendor Name', accessor: (v) => String(v.vendor_name || (v as any).vendor || v.survey_vendor || '') },
+    { header: 'Vendor Name', accessor: (v) => String(v.vendors?.name || v.vendor_name || (v as any).vendor || v.survey_vendor || '') },
     { header: 'Total Sites', accessor: 'total' },
     { header: 'Survey Done', accessor: 'survey_done' },
     { header: 'Survey Pending', accessor: 'survey_pending' },
@@ -970,7 +970,7 @@ export function Srt70MWSurveyDashboard() {
               <TableExportToolbar
                 onExportCSV={() => {
                   const rows = tableVendors.map((v) => ({
-                    vendor_name: String(v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
+                    vendor_name: String(v.vendors?.name || v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
                     total: v.total || 0,
                     survey_done: v.survey_done || 0,
                     survey_pending: v.survey_pending || 0,
@@ -982,7 +982,7 @@ export function Srt70MWSurveyDashboard() {
                 }}
                 onExportExcel={() => {
                   const rows = tableVendors.map((v) => ({
-                    vendor_name: String(v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
+                    vendor_name: String(v.vendors?.name || v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
                     total: v.total || 0,
                     survey_done: v.survey_done || 0,
                     survey_pending: v.survey_pending || 0,
@@ -994,7 +994,7 @@ export function Srt70MWSurveyDashboard() {
                 }}
                 onExportPDF={() => {
                   const rows = tableVendors.map((v) => ({
-                    vendor_name: String(v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
+                    vendor_name: String(v.vendors?.name || v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
                     total: v.total || 0,
                     survey_done: v.survey_done || 0,
                     survey_pending: v.survey_pending || 0,
@@ -1006,7 +1006,7 @@ export function Srt70MWSurveyDashboard() {
                 }}
                 onCopy={() => {
                   const rows = tableVendors.map((v) => ({
-                    vendor_name: String(v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
+                    vendor_name: String(v.vendors?.name || v.vendor_name || (v as any).vendor || v.survey_vendor || ''),
                     total: v.total || 0,
                     survey_done: v.survey_done || 0,
                     survey_pending: v.survey_pending || 0,
@@ -1044,7 +1044,7 @@ export function Srt70MWSurveyDashboard() {
                 </tr>
               ) : (
                 pagedVendors.map((v, i) => {
-                  const name = String(v.vendor_name || (v as any).vendor || v.survey_vendor || `Vendor #${i + 1}`);
+                  const name = String(v.vendors?.name || v.vendor_name || (v as any).vendor || v.survey_vendor || '-');
                   return (
                     <tr key={name || i}>
                       <td style={{ textAlign: 'center' }}>

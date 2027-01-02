@@ -465,7 +465,7 @@ export function StatusView() {
   const uniqueVendors = useMemo(() => {
     const set = new Set<string>();
     items.forEach((r) => {
-      const v = r.vendor_name || r.vendors?.name;
+      const v = r.vendors?.name || r.vendor_name;
       if (v) set.add(String(v).trim());
     });
     return Array.from(set).sort();
@@ -488,7 +488,7 @@ export function StatusView() {
       }
       if (
         selectedVendor !== 'all' &&
-        String(r.vendor_name || r.vendors?.name || '').trim().toLowerCase() !== selectedVendor.toLowerCase()
+        String(r.vendors?.name || r.vendor_name || '').trim().toLowerCase() !== selectedVendor.toLowerCase()
       ) {
         return false;
       }
@@ -583,7 +583,7 @@ export function StatusView() {
       { header: 'CA No', accessor: (r) => r.ca_no || DASH },
       { header: 'Material Status', accessor: (r) => (isMaterialDispatched(r) ? 'Dispatched' : 'Pending') },
       { header: 'Material Dispatch Date', accessor: (r) => fmtDate(r.material_dispatch_date) },
-      { header: 'Installation Vendor', accessor: (r) => r.vendor_name || r.vendors?.name || (r.inst_vendor ? `Vendor #${r.inst_vendor}` : DASH) },
+      { header: 'Installation Vendor', accessor: (r) => r.vendors?.name || r.vendor_name || (r.inst_vendor ? '-' : DASH) },
       { header: 'Installation Date', accessor: (r) => fmtDate(r.inst_date || r.installation_date) },
       { header: 'Contact Person', accessor: (r) => r.contact_person || DASH },
       { header: 'Contact Person Phone', accessor: (r) => r.contact_person_phone || r.contact_number || DASH },
@@ -971,7 +971,7 @@ export function StatusView() {
 
                         {/* 18. Installation Vendor */}
                         <td className="ax-table__td" style={{ fontWeight: 600 }}>
-                          {txt(row.vendor_name || row.vendors?.name || (row.inst_vendor ? `Vendor #${row.inst_vendor}` : DASH))}
+                          {txt(row.vendors?.name || row.vendor_name || (row.inst_vendor ? '-' : DASH))}
                         </td>
 
                         {/* 19. Installation Date */}

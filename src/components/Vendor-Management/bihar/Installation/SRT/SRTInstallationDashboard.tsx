@@ -445,7 +445,7 @@ export function BiharSRTInstallationDashboard() {
         if (Array.isArray(dashData.vendorswise)) {
           setVendorData(
             dashData.vendorswise.map((v: any) => ({
-              vendor: v.name || v.vendor || `Vendor #${v.inst_vendor}`,
+              vendor: v.name || v.vendor || '-',
               assignedSites: Number(v.site_count ?? v.total_allocation ?? 0),
               completed: Number(v.inst_complete ?? v.complete ?? 0),
               pending: Number(v.inst_pending ?? v.pending ?? 0),

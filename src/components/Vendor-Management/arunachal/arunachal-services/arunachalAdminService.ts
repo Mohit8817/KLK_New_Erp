@@ -1336,7 +1336,7 @@ class ArunachalAdminService {
       if (!key || key === '—' || key === '-') return '—';
       if (map && map[key]) return map[key];
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
-      return `Vendor ${key}`;
+      return '-';
     }
 
     const r = recordOrId;
@@ -1353,7 +1353,7 @@ class ArunachalAdminService {
       const key = String(vid).trim();
       if (map && map[key]) return map[key];
       if (this.vendorMapCache && this.vendorMapCache[key]) return this.vendorMapCache[key];
-      return `Vendor ${key}`;
+      return '-';
     }
     return '—';
   }
