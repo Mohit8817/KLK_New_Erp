@@ -37,17 +37,25 @@ const PAGE_CSS = `
   .solar-erp-page .asw-cards-row {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--ax-space-4, 16px);
+    gap: var(--ax-space-4, 14px);
     margin-bottom: var(--ax-space-5, 20px);
   }
-  @media (max-width: 1280px) {
+  @media (min-width: 1024px) and (max-width: 1440px) {
+    .solar-erp-page .asw-cards-row {
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+  }
+  @media (max-width: 1180px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
     }
   }
   @media (max-width: 768px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
   }
   @media (max-width: 480px) {
@@ -305,57 +313,92 @@ function KpiCard({
   sub,
 }: {
   icon: ReactNode;
-  tone: 'accent' | 'cyan' | 'amber' | 'emerald' | 'violet';
+  tone: 'accent' | 'cyan' | 'amber' | 'emerald' | 'violet' | 'red';
   label: string;
   value: number | string;
   sub?: string;
 }) {
   const toneMap = {
-    accent: { bg: 'rgba(37,99,235,0.08)', text: '#2563eb', border: '#bfdbfe' },
-    cyan: { bg: 'rgba(8,145,178,0.08)', text: '#0891b2', border: '#a5f3fc' },
-    amber: { bg: 'rgba(245,158,11,0.08)', text: '#f59e0b', border: '#fde68a' },
-    emerald: { bg: 'rgba(16,185,129,0.08)', text: '#10b981', border: '#a7f3d0' },
-    violet: { bg: 'rgba(139,92,246,0.08)', text: '#8b5cf6', border: '#ddd6fe' },
+    accent: { bg: 'rgba(37,99,235,0.12)', fg: '#2563eb' },
+    cyan: { bg: 'rgba(8,145,178,0.12)', fg: '#0891b2' },
+    amber: { bg: 'rgba(245,158,11,0.12)', fg: '#d97706' },
+    emerald: { bg: 'rgba(16,185,129,0.12)', fg: '#059669' },
+    violet: { bg: 'rgba(139,92,246,0.12)', fg: '#7c3aed' },
+    red: { bg: 'rgba(239,68,68,0.12)', fg: '#dc2626' },
   }[tone];
 
   return (
     <div
+      className="ax-card"
       style={{
-        background: 'var(--ax-surface, #ffffff)',
-        border: '1px solid var(--ax-border, #e2e8f0)',
+        padding: '15px 18px',
         borderRadius: 12,
-        padding: '16px 20px',
+        border: '1px solid var(--ax-border, #e2e8f0)',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
         display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        height: '100%',
+        minWidth: 0,
       }}
     >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, minWidth: 0 }}>
+        <span
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 8,
+            background: toneMap.bg,
+            color: toneMap.fg,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
+        </span>
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            color: 'var(--ax-text-muted, #64748b)',
+            letterSpacing: '0.04em',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {label}
+        </span>
+      </div>
       <div
+        className="ax-num"
         style={{
-          width: 48,
-          height: 48,
-          borderRadius: 10,
-          background: toneMap.bg,
-          border: `1px solid ${toneMap.border}`,
-          color: toneMap.text,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
+          fontSize: 24,
+          fontWeight: 800,
+          color: toneMap.fg,
+          lineHeight: 1.15,
+          fontVariantNumeric: 'tabular-nums',
         }}
       >
-        <div style={{ width: 24, height: 24 }}>{icon}</div>
+        {typeof value === 'number' ? value.toLocaleString('en-IN') : value}
       </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ax-text-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-          {label}
+      {sub && (
+        <div
+          style={{
+            fontSize: 12,
+            color: 'var(--ax-text-muted, #64748b)',
+            marginTop: 4,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {sub}
         </div>
-        <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ax-text-strong, #0f172a)', lineHeight: 1.2, marginTop: 2 }}>
-          {value}
-        </div>
-        {sub && <div style={{ fontSize: 11, color: 'var(--ax-text-muted, #94a3b8)', marginTop: 2 }}>{sub}</div>}
-      </div>
+      )}
     </div>
   );
 }
@@ -976,7 +1019,7 @@ export function UPSSLAMCVerifyAssignLight() {
               <line x1="9" y1="9" x2="15" y2="15" />
             </svg>
           }
-          tone="violet"
+          tone="red"
           label="Verified Rejected"
           value={rejectedCount}
           sub="Requires rework / re-inspection"

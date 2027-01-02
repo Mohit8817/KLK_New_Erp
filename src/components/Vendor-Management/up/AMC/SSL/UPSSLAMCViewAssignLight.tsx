@@ -40,14 +40,22 @@ const PAGE_CSS = `
     gap: var(--ax-space-4, 16px);
     margin-bottom: var(--ax-space-5, 20px);
   }
+  @media (min-width: 1024px) and (max-width: 1440px) {
+    .solar-erp-page .asw-cards-row {
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+  }
   @media (max-width: 992px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
   }
   @media (max-width: 520px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
+      gap: 10px;
     }
   }
 
@@ -307,49 +315,49 @@ function KpiCard({
   sub?: string;
 }) {
   const toneMap = {
-    accent: { bg: 'rgba(37,99,235,0.1)', text: '#2563eb', border: 'rgba(37,99,235,0.22)' },
-    cyan: { bg: 'rgba(8,145,178,0.1)', text: '#0891b2', border: 'rgba(8,145,178,0.22)' },
-    emerald: { bg: 'rgba(16,185,129,0.1)', text: '#059669', border: 'rgba(16,185,129,0.22)' },
-    amber: { bg: 'rgba(245,158,11,0.1)', text: '#d97706', border: 'rgba(245,158,11,0.22)' },
+    accent: { bg: 'rgba(37,99,235,0.12)', fg: '#2563eb' },
+    cyan: { bg: 'rgba(8,145,178,0.12)', fg: '#0891b2' },
+    emerald: { bg: 'rgba(16,185,129,0.12)', fg: '#059669' },
+    amber: { bg: 'rgba(245,158,11,0.12)', fg: '#d97706' },
   }[tone];
 
   return (
     <div
       className="ax-card"
       style={{
-        padding: '14px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        minWidth: 0,
+        padding: '15px 18px',
         borderRadius: 12,
         border: '1px solid var(--ax-border, #e2e8f0)',
         boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        height: '100%',
+        minWidth: 0,
       }}
     >
-      <div
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 10,
-          background: toneMap.bg,
-          border: `1px solid ${toneMap.border}`,
-          color: toneMap.text,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</div>
-      </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, minWidth: 0 }}>
+        <span
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 8,
+            background: toneMap.bg,
+            color: toneMap.fg,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <span style={{ width: 15, height: 15, display: 'inline-flex' }}>{icon}</span>
+        </span>
+        <span
           style={{
             fontSize: 11,
             fontWeight: 700,
-            color: 'var(--ax-text-muted, #64748b)',
             textTransform: 'uppercase',
+            color: 'var(--ax-text-muted, #64748b)',
             letterSpacing: '0.04em',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
@@ -357,25 +365,34 @@ function KpiCard({
           }}
         >
           {label}
-        </div>
-        <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ax-text-strong, #0f172a)', lineHeight: 1.2, marginTop: 2 }}>
-          {typeof value === 'number' ? value.toLocaleString('en-IN') : value}
-        </div>
-        {sub && (
-          <div
-            style={{
-              fontSize: 11,
-              color: 'var(--ax-text-muted, #94a3b8)',
-              marginTop: 2,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {sub}
-          </div>
-        )}
+        </span>
       </div>
+      <div
+        className="ax-num"
+        style={{
+          fontSize: 24,
+          fontWeight: 800,
+          color: toneMap.fg,
+          lineHeight: 1.15,
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        {typeof value === 'number' ? value.toLocaleString('en-IN') : value}
+      </div>
+      {sub && (
+        <div
+          style={{
+            fontSize: 12,
+            color: 'var(--ax-text-muted, #64748b)',
+            marginTop: 4,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {sub}
+        </div>
+      )}
     </div>
   );
 }
