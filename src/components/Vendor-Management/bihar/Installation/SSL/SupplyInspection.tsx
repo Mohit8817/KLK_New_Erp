@@ -432,6 +432,52 @@ export function BiharSSLInstallationSupplyInspection() {
 
   return (
     <div className="solar-erp-page" style={{ width: '100%', maxWidth: '100%', paddingBottom: 40 }}>
+      <style>{`
+        .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; }
+        .solar-erp-page .ax-card { min-width: 0; }
+        .solar-erp-page .asw-cards-row {
+          width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px;
+        }
+        .solar-erp-page .ax-card__header {
+          padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: nowrap; gap: 12px;
+        }
+        .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 0; }
+        .solar-erp-page .ax-card__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .solar-erp-page .ax-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%; }
+        @media (max-width: 1100px) {
+          .solar-erp-page .ax-export-toolbar__button { font-size: 0; gap: 0; padding: 0 8px !important; justify-content: center; }
+          .solar-erp-page .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
+        }
+        @media (max-width: 992px) {
+          .solar-erp-page .asw-cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 760px) {
+          .solar-erp-page .ax-card__header { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+          .solar-erp-page .ax-card__actions { width: 100%; justify-content: flex-start; }
+          .solar-erp-page .ax-card__actions .ax-search,
+          .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
+          .solar-erp-page .ax-card__actions input { width: 100%; min-width: 0; }
+          .solar-erp-page .ax-card__actions .ax-export-toolbar,
+          .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+          .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+          .solar-erp-page .ax-table th,
+          .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+          .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+        }
+        @media (max-width: 640px) {
+          .solar-erp-page .asw-cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+          .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+          .solar-erp-page .ax-modal { padding: 10px !important; align-items: flex-end !important; }
+          .solar-erp-page .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px !important; }
+          .solar-erp-page .ax-modal__header { padding: 14px 16px !important; }
+          .solar-erp-page .ax-modal__body { padding: 14px 16px !important; max-height: calc(92vh - 115px) !important; overflow-y: auto; }
+          .solar-erp-page .ax-modal__footer { padding: 12px 16px !important; flex-wrap: wrap; gap: 8px; }
+          .solar-erp-lightbox { padding: 10px !important; }
+        }
+        @media (max-width: 340px) {
+          .solar-erp-page .asw-cards-row { grid-template-columns: 1fr; }
+        }
+      `}</style>
       {/* Page Head */}
       <PageHead
         title="View Bihar SSL Supply Inspection"
@@ -471,7 +517,7 @@ export function BiharSSLInstallationSupplyInspection() {
       )}
 
       {/* ── Top 4 KPI Metric Cards ── */}
-      <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
+      <div className="asw-cards-row">
         <div className="ax-card" style={{ padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff' }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Total Requests</div>
           <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>
@@ -507,8 +553,8 @@ export function BiharSSLInstallationSupplyInspection() {
 
       {/* ── Table Card ── */}
       <section className="ax-card" style={{ width: '100%', minWidth: 0 }}>
-        <div className="ax-card__header" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div>
+        <div className="ax-card__header">
+          <div className="ax-card__titles">
             <h2 className="ax-card__title" style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0 }}>
               View Bihar SSL Supply Inspection
             </h2>
@@ -517,7 +563,7 @@ export function BiharSSLInstallationSupplyInspection() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="ax-card__actions">
             <SearchInput
               value={search}
               onChange={setSearch}
@@ -813,6 +859,7 @@ export function BiharSSLInstallationSupplyInspection() {
       {/* File / Image Lightbox Preview Modal */}
       {lightbox && (
         <div
+          className="solar-erp-lightbox"
           onClick={() => setLightbox(null)}
           role="dialog"
           aria-modal="true"

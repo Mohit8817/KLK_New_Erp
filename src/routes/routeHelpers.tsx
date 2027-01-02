@@ -3,12 +3,18 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { canAccessSlug } from '../services/stateAccess';
 import { isVendorUser } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
-import { DashboardSkeleton } from '../common/skeletons';
+import { DashboardSkeleton, TableSkeleton } from '../common/skeletons';
 
 export type PageComponent = ReturnType<typeof lazy>;
 
 export const wrap = (C: PageComponent): ReactElement => (
   <Suspense fallback={<DashboardSkeleton />}>
+    <C />
+  </Suspense>
+);
+
+export const wrapVerify = (C: PageComponent): ReactElement => (
+  <Suspense fallback={<TableSkeleton columns={6} rows={6} />}>
     <C />
   </Suspense>
 );

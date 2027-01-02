@@ -149,6 +149,22 @@ const PAGE_CSS = `
       flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px;
     }
     .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+    .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+  }
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+  }
+  @media (max-width: 340px) {
+    .solar-erp-page .asw-cards-row { grid-template-columns: 1fr !important; }
   }
 
   @media (max-width: 490px) {
@@ -191,6 +207,23 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  .srt-claim-summary-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px; font-size: 12px;
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog {
+      width: 100% !important; max-width: 100% !important;
+      max-height: 92vh !important; border-radius: 14px;
+    }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 420px) {
+    .srt-claim-summary-grid { grid-template-columns: 1fr; }
   }
 `;
 
@@ -944,7 +977,7 @@ export function BiharSRTInstallationViewClaim() {
                   {actionItem.claim_amount}
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px 12px', fontSize: 12 }}>
+              <div className="srt-claim-summary-grid">
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>Site Name</div>
                   <div style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{actionItem.site_name}</div>
@@ -1034,7 +1067,7 @@ export function BiharSRTInstallationViewClaim() {
             <div
               style={{
                 padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: '#0f172a', minWidth: 320, minHeight: 240, maxHeight: '80vh', overflow: 'auto',
+                background: '#0f172a', minWidth: 'min(260px, 100%)', minHeight: 240, maxHeight: '80vh', overflow: 'auto',
               }}
             >
               {/\.(pdf)($|\?)/i.test(lightbox.url) ? (

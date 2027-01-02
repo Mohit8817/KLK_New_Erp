@@ -406,8 +406,39 @@ const DASHBOARD_RESPONSIVE_CSS = `
   }
   .ax-erp-state-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
     gap: var(--ax-space-3);
+  }
+  .ax-erp-state-card__title,
+  .ax-erp-state-card__sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ax-erp-state-card__foot {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .ax-erp-state-card__stats {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    gap: 5px !important;
+  }
+  .ax-erp-state-card__stat {
+    white-space: nowrap;
+  }
+
+  @media (min-width: 1025px) and (max-width: 1480px) {
+    .ax-erp-state-cards-grid {
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .ax-erp-state-card {
+      padding: 12px 14px !important;
+      min-height: 126px !important;
+    }
   }
 
   @media (max-width: 1024px) {

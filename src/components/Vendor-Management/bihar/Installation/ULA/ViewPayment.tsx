@@ -19,8 +19,11 @@ import {
 /* ───────── Responsive page CSS (Exact Karnataka / Assam SWP Reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
-    --asw-primary: #2563eb;
-    --asw-primary-rgb: 37, 99, 235;
+    --asw-primary: var(--ax-accent, #1d4ed8);
+    --asw-primary-rgb: var(--ax-accent-rgb, 29, 78, 216);
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -40,7 +43,18 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+    .solar-erp-page .asw-filter-card { padding: 12px 14px; }
+    .solar-erp-page .asw-filter-actions { width: 100%; }
+    .solar-erp-page .asw-filter-actions button { flex: 1 1 0; }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -185,6 +199,10 @@ const PAGE_CSS = `
       height: 30px;
       padding: 0 8px !important;
     }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
   }
 
   @media (max-width: 490px) {
@@ -236,6 +254,60 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  .ula-pay-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .ula-pay-tabs::-webkit-scrollbar { display: none; }
+  .ula-pay-tabs > button { flex: 0 0 auto; white-space: nowrap; }
+  .ula-pay-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog {
+      width: 100% !important; max-width: 100% !important;
+      max-height: 92vh !important; border-radius: 14px;
+    }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 560px) {
+    .ula-pay-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .ula-pay-tabs::-webkit-scrollbar { display: none; }
+  .ula-pay-tabs > button { flex: 0 0 auto; white-space: nowrap; }
+  .ula-pay-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 `;
 
@@ -1324,7 +1396,7 @@ export function BiharULAInstallationViewPayment() {
             </select>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="asw-filter-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button
               type="submit"
               className="ax-btn ax-btn--primary ax-btn--sm"
@@ -1345,7 +1417,7 @@ export function BiharULAInstallationViewPayment() {
       </div>
 
       {/* ── View Switcher: Payment Vouchers vs Transactions ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+      <div className="ula-pay-tabs">
         <button
           type="button"
           onClick={() => {
@@ -1361,9 +1433,10 @@ export function BiharULAInstallationViewPayment() {
             fontSize: 13,
             fontWeight: 600,
             cursor: 'pointer',
-            border: `1px solid ${activeTab === 'payments' ? '#2563eb' : '#cbd5e1'}`,
-            background: activeTab === 'payments' ? '#2563eb' : '#ffffff',
-            color: activeTab === 'payments' ? '#ffffff' : '#64748b',
+            border: `1px solid ${activeTab === 'payments' ? 'var(--ax-accent, #1d4ed8)' : '#cbd5e1'}`,
+            background: activeTab === 'payments' ? 'var(--ax-gradient-accent, var(--ax-accent, #1d4ed8))' : '#ffffff',
+            color: activeTab === 'payments' ? 'var(--ax-on-accent, #ffffff)' : '#64748b',
+            boxShadow: activeTab === 'payments' ? 'var(--ax-glow-accent, 0 2px 6px rgba(29, 78, 216, 0.25))' : 'none',
           }}
         >
           Payment Vouchers
@@ -1394,9 +1467,10 @@ export function BiharULAInstallationViewPayment() {
             fontSize: 13,
             fontWeight: 600,
             cursor: 'pointer',
-            border: `1px solid ${activeTab === 'transactions' ? '#2563eb' : '#cbd5e1'}`,
-            background: activeTab === 'transactions' ? '#2563eb' : '#ffffff',
-            color: activeTab === 'transactions' ? '#ffffff' : '#64748b',
+            border: `1px solid ${activeTab === 'transactions' ? 'var(--ax-accent, #1d4ed8)' : '#cbd5e1'}`,
+            background: activeTab === 'transactions' ? 'var(--ax-gradient-accent, var(--ax-accent, #1d4ed8))' : '#ffffff',
+            color: activeTab === 'transactions' ? 'var(--ax-on-accent, #ffffff)' : '#64748b',
+            boxShadow: activeTab === 'transactions' ? 'var(--ax-glow-accent, 0 2px 6px rgba(29, 78, 216, 0.25))' : 'none',
           }}
         >
           Transactions
@@ -1719,8 +1793,8 @@ export function BiharULAInstallationViewPayment() {
                             style={{
                               padding: '4px 12px',
                               borderRadius: 6,
-                              background: '#2563eb',
-                              color: '#ffffff',
+                              background: 'var(--ax-gradient-accent, var(--ax-accent, #1d4ed8))',
+                              color: 'var(--ax-on-accent, #ffffff)',
                               border: 'none',
                               fontSize: 11,
                               fontWeight: 700,
@@ -1794,17 +1868,7 @@ export function BiharULAInstallationViewPayment() {
           const balAmt = historyRow.balance_amount != null ? Number(historyRow.balance_amount) : Math.max(0, totalAmt - paidAmt);
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                  gap: 10,
-                  padding: 12,
-                  background: '#f8fafc',
-                  borderRadius: 10,
-                  border: '1px solid #e2e8f0',
-                }}
-              >
+              <div className="ula-pay-summary-grid">
                 <div>
                   <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
                   <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>₹ {totalAmt.toLocaleString('en-IN')}</div>
@@ -1904,8 +1968,8 @@ export function BiharULAInstallationViewPayment() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                background: '#2563eb',
-                color: '#ffffff',
+                background: 'var(--ax-gradient-accent, var(--ax-accent, #1d4ed8))',
+                color: 'var(--ax-on-accent, #ffffff)',
                 border: 'none',
                 borderRadius: 6,
                 fontWeight: 700,

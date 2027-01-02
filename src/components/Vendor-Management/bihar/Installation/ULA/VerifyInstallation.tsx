@@ -20,8 +20,11 @@ import {
 /* ───────── Responsive page CSS (Exact Karnataka SWP / Assam SWP reference) ───────── */
 const PAGE_CSS = `
   .solar-erp-page {
-    --asw-primary: #2563eb;
-    --asw-primary-rgb: 37, 99, 235;
+    --asw-primary: var(--ax-accent, #1d4ed8);
+    --asw-primary-rgb: var(--ax-accent-rgb, 29, 78, 216);
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -46,7 +49,15 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -74,14 +85,14 @@ const PAGE_CSS = `
     color: var(--ax-text-muted, #64748b);
   }
   .solar-erp-page .asw-pill-btn:hover {
-    border-color: #2563eb;
-    color: #2563eb;
+    border-color: var(--ax-accent, #1d4ed8);
+    color: var(--ax-accent, #1d4ed8);
   }
   .solar-erp-page .asw-pill-btn.active {
-    background: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
-    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+    background: var(--ax-gradient-accent, var(--ax-accent, #1d4ed8));
+    color: var(--ax-on-accent, #ffffff);
+    border-color: var(--ax-accent, #1d4ed8);
+    box-shadow: var(--ax-glow-accent, 0 2px 4px rgba(29, 78, 216, 0.25));
   }
 
   .solar-erp-page .ax-card__header {
@@ -215,6 +226,13 @@ const PAGE_CSS = `
       height: 30px;
       padding: 0 8px !important;
     }
+    .solar-erp-page .asw-bifurcation-row { gap: 6px; padding: 10px 12px; }
+    .solar-erp-page .asw-bifurcation-row > span { width: 100%; font-size: 12px !important; }
+    .solar-erp-page .asw-pill-btn { flex: 1 1 auto; justify-content: center; padding: 7px 10px; font-size: 12px; min-height: 38px; }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
   }
 
   @media (max-width: 490px) {
@@ -266,6 +284,32 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  .asw-detail-two-col {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px;
+  }
+  .asw-kv-grid {
+    display: grid; grid-template-columns: 115px 1fr; row-gap: 6px; column-gap: 8px; font-size: 12px;
+  }
+  .asw-kv-grid--wide {
+    display: grid; grid-template-columns: 140px 1fr; row-gap: 8px; column-gap: 8px; font-size: 12px;
+  }
+  .asw-media-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px;
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog {
+      width: 100% !important; max-width: 100% !important;
+      max-height: 92vh !important; border-radius: 14px;
+    }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 420px) {
+    .asw-detail-two-col, .asw-media-grid { grid-template-columns: 1fr; }
+    .asw-kv-grid, .asw-kv-grid--wide { grid-template-columns: 1fr; row-gap: 2px; }
   }
 `;
 
@@ -1584,13 +1628,13 @@ export function BiharULAInstallationViewSite() {
             </div>
 
             {/* Grid 1: Beneficiary & Location */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+            <div className="asw-detail-two-col">
               {/* Beneficiary Details */}
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Beneficiary Details
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', rowGap: 6, fontSize: 12 }}>
+                <div className="asw-kv-grid">
                   <span style={{ color: '#64748b' }}>Beneficiary Name:</span>
                   <span style={{ fontWeight: 600, color: '#0f172a' }}>
                     {selectedSiteForDetails.beneficiary_name}
@@ -1614,7 +1658,7 @@ export function BiharULAInstallationViewSite() {
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Site Location
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 6, fontSize: 12 }}>
+                <div className="asw-kv-grid">
                   <span style={{ color: '#64748b' }}>State:</span>
                   <span style={{ fontWeight: 600 }}>{selectedSiteForDetails.state || 'Bihar'}</span>
 
@@ -1725,7 +1769,7 @@ export function BiharULAInstallationViewSite() {
               <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                 Remarks & Audit Log
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
+              <div className="asw-kv-grid--wide">
                 <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
                 <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.remark || '-'}</span>
 
@@ -1852,7 +1896,7 @@ export function BiharULAInstallationViewSite() {
         }
       >
         {galleryModal && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 14 }}>
+          <div className="asw-media-grid">
             {galleryModal.paths.map((path, i) => {
               const resolved = resolveImgUrl(path);
               return (

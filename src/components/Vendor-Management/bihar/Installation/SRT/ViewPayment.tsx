@@ -17,6 +17,9 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2563eb;
     --asw-primary-rgb: 37, 99, 235;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -190,6 +193,66 @@ const PAGE_CSS = `
       height: 30px;
       padding: 0 8px !important;
     }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+  }
+
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+    .solar-erp-page .asw-filter-card { padding: 12px 14px; }
+    .solar-erp-page .asw-filter-actions { width: 100%; }
+    .solar-erp-page .asw-filter-actions button { flex: 1 1 0; }
+  }
+  .solar-erp-page .asw-milestone-tabs-wrap {
+    width: 100%;
+    max-width: 100%;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--ax-border, #e2e8f0);
+  }
+  .solar-erp-page .asw-milestone-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 2px 10px;
+    scroll-snap-type: x proximity;
+  }
+  .solar-erp-page .asw-milestone-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .solar-erp-page .asw-milestone-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-milestone-tabs-wrap { margin-bottom: 12px; }
+    .solar-erp-page .asw-milestone-tabs { gap: 6px; padding: 2px 2px 8px; }
+    .solar-erp-page .asw-milestone-tab { height: 34px; padding: 0 12px; font-size: 12px; border-radius: 8px; gap: 6px; }
+  }
+  @media (max-width: 340px) {
+    .solar-erp-page .asw-cards-row { grid-template-columns: 1fr !important; }
   }
 
   @media (max-width: 490px) {
@@ -243,6 +306,27 @@ const OVERLAY_CSS = `
   .srt-pay-modal__footer {
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
+    background: var(--ax-surface-subtle, #f8fafc);
+  }
+  .srt-pay-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+  }
+  @media (max-width: 640px) {
+    .srt-pay-modal { padding: 10px; align-items: flex-end; }
+    .srt-pay-modal__dialog { max-width: 100% !important; max-height: 92vh !important; border-radius: 14px; }
+    .srt-pay-modal__header { padding: 14px 16px; }
+    .srt-pay-modal__body { padding: 14px 16px; }
+    .srt-pay-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 560px) {
+    .srt-pay-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
     background: var(--ax-surface-subtle, #f8fafc);
   }
 `;
@@ -1374,7 +1458,7 @@ export function BiharSRTInstallationViewPayment() {
               <option value="0">Pending</option>
             </select>
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="asw-filter-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button
               type="submit"
               className="ax-btn ax-btn--primary ax-btn--sm"
@@ -1395,8 +1479,8 @@ export function BiharSRTInstallationViewPayment() {
       </div>
 
       {/* ── Milestone & Transactions Tabs ── */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid var(--ax-border, #e2e8f0)', paddingBottom: 8 }}>
+      <div className="asw-milestone-tabs-wrap">
+        <div className="asw-milestone-tabs" role="tablist" aria-label="Payment milestones and transactions">
           {[
             ...MILESTONES.map((m) => ({ key: m.key as PaymentMilestoneTab, label: m.label })),
             { key: 'transactions' as PaymentMilestoneTab, label: 'Transactions' },
@@ -1406,18 +1490,10 @@ export function BiharSRTInstallationViewPayment() {
               <button
                 key={tab.key}
                 type="button"
-                className={`ax-btn ${active ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
-                style={{
-                  height: 36,
-                  padding: '0 16px',
-                  borderRadius: 8,
-                  fontSize: 12.5,
-                  fontWeight: active ? 700 : 500,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  cursor: 'pointer',
-                }}
+                role="tab"
+                aria-selected={active}
+                className={`ax-btn asw-milestone-tab ${active ? 'ax-btn--primary' : 'ax-btn--secondary'}`}
+                style={{ fontWeight: active ? 700 : 500 }}
                 onClick={() => {
                   setActiveMilestone(tab.key);
                   setSearchQuery('');
@@ -1748,17 +1824,7 @@ export function BiharSRTInstallationViewPayment() {
                 </button>
               </div>
               <div className="srt-pay-modal__body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                    gap: 10,
-                    padding: 12,
-                    background: '#f8fafc',
-                    borderRadius: 10,
-                    border: '1px solid #e2e8f0',
-                  }}
-                >
+                <div className="srt-pay-summary-grid">
                   <div>
                     <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Claim Amount</div>
                     <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{rupee(historyRow.claim_amount)}</div>

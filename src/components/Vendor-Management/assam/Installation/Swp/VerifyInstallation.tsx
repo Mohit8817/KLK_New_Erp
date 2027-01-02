@@ -21,6 +21,9 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: var(--ax-accent, #2563eb);
     --asw-primary-rgb: var(--ax-accent-rgb, 37, 99, 235);
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-card { min-width: 0; }
   .solar-erp-page .ax-card__footer { width: 100%; box-sizing: border-box; }
@@ -45,7 +48,17 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card {
+      padding: 11px 12px !important;
+    }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -58,6 +71,28 @@ const PAGE_CSS = `
     margin-bottom: 16px;
     flex-wrap: wrap;
   }
+  .solar-erp-page .asw-bifurcation-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ax-text-muted);
+  }
+  .swp-detail-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .swp-detail-kv {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    row-gap: 6px;
+    column-gap: 8px;
+    font-size: 12px;
+  }
+  .swp-detail-kv--wide {
+    grid-template-columns: 140px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .swp-detail-kv > span { word-break: break-word; }
   .solar-erp-page .asw-pill-btn {
     display: inline-flex;
     align-items: center;
@@ -164,6 +199,20 @@ const PAGE_CSS = `
   }
 
   @media (max-width: 760px) {
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td {
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+    .solar-erp-page .asw-bifurcation-row { gap: 8px; margin-bottom: 12px; }
+    .solar-erp-page .asw-bifurcation-label { width: 100%; font-size: 12px; }
+    .solar-erp-page .asw-pill-btn {
+      flex: 1 1 auto;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      min-height: 38px;
+    }
     .solar-erp-page .ax-card__header {
       flex-direction: column;
       flex-wrap: nowrap;
@@ -216,6 +265,13 @@ const PAGE_CSS = `
     }
   }
 
+  @media (max-width: 640px) {
+    .solar-erp-page .ax-card__header { padding: 12px 14px; }
+    .solar-erp-page .ax-card__footer { padding: 10px 12px !important; }
+    .swp-detail-two-col { grid-template-columns: 1fr; }
+    .swp-detail-kv--wide { grid-template-columns: 112px minmax(0, 1fr); }
+  }
+
   @media (max-width: 490px) {
     .solar-erp-page .ax-export-toolbar__button {
       font-size: 11px;
@@ -223,6 +279,11 @@ const PAGE_CSS = `
       padding: 0 6px !important;
     }
     .solar-erp-page .ax-export-toolbar { gap: 4px; }
+  }
+
+  @media (max-width: 380px) {
+    .swp-detail-kv,
+    .swp-detail-kv--wide { grid-template-columns: 1fr; row-gap: 2px; }
   }
 `;
 
@@ -245,12 +306,12 @@ const OVERLAY_CSS = `
     overflow: hidden; width: 100%;
   }
   .ax-modal__header {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 18px 24px; border-bottom: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
   }
   .ax-modal__close {
-    width: 32px; height: 32px; padding: 0; border-radius: 50%;
+    width: 32px; height: 32px; padding: 0; border-radius: 50%; flex-shrink: 0;
     border: none; background: transparent; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     color: var(--ax-text-muted, #64748b); font-size: 15px; font-weight: 700;
@@ -265,6 +326,13 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; border-radius: 14px; }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 118px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
   }
 `;
 
@@ -850,7 +918,7 @@ export function VerifyInstallation() {
 
       {/* ── Report Wise Bifurcation Pills ── */}
       <div className="asw-bifurcation-row">
-        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ax-text-muted)' }}>Report Wise Bifurcation:</span>
+        <span className="asw-bifurcation-label">Report Wise Bifurcation:</span>
         <button
           type="button"
           className={`asw-pill-btn ${activeTab === 'pending' ? 'active ax-btn--primary' : ''}`}
@@ -1401,13 +1469,13 @@ export function VerifyInstallation() {
             </div>
 
             {/* Grid 1: Beneficiary & Location */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14 }}>
+            <div className="swp-detail-two-col">
               {/* Beneficiary Details */}
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff', minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Beneficiary Details
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 6, fontSize: 12 }}>
+                <div className="swp-detail-kv">
                   <span style={{ color: '#64748b' }}>Farmer Name:</span>
                   <span style={{ fontWeight: 600, color: '#0f172a' }}>{selectedSiteForDetails.farmer_name || '—'}</span>
 
@@ -1428,11 +1496,11 @@ export function VerifyInstallation() {
               </div>
 
               {/* Location Details */}
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, background: '#ffffff', minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                   Site Location
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', rowGap: 6, fontSize: 12 }}>
+                <div className="swp-detail-kv">
                   <span style={{ color: '#64748b' }}>State:</span>
                   <span style={{ fontWeight: 600 }}>ASSAM</span>
 
@@ -1469,7 +1537,7 @@ export function VerifyInstallation() {
               <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                 Pump & Equipment Specifications
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, fontSize: 12, marginBottom: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, fontSize: 12, marginBottom: 12 }}>
                 <div>
                   <div style={{ color: '#64748b', fontSize: 11 }}>Pump Capacity</div>
                   <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{selectedSiteForDetails.pump_capacity || '—'}</div>
@@ -1660,7 +1728,7 @@ export function VerifyInstallation() {
               <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2563eb', marginBottom: 10, letterSpacing: '0.04em' }}>
                 Remarks & Audit Log
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 8, fontSize: 12 }}>
+              <div className="swp-detail-kv swp-detail-kv--wide">
                 <span style={{ color: '#64748b' }}>Vendor Remarks:</span>
                 <span style={{ color: '#0f172a' }}>{selectedSiteForDetails.inst_remarks || '—'}</span>
 

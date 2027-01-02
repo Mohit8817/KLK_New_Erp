@@ -21,6 +21,9 @@ const PAGE_CSS = `
   .solar-erp-page {
     --asw-primary: #2559bf;
     --asw-primary-rgb: 37, 89, 191;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .solar-erp-page .ax-btn--primary {
     background-color: #2559bf !important;
@@ -54,7 +57,15 @@ const PAGE_CSS = `
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 480px) {
+  @media (max-width: 640px) {
+    .solar-erp-page .asw-cards-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .solar-erp-page .asw-cards-row .ax-card { padding: 11px 12px !important; }
+  }
+  @media (max-width: 340px) {
     .solar-erp-page .asw-cards-row {
       grid-template-columns: 1fr;
     }
@@ -199,6 +210,14 @@ const PAGE_CSS = `
       justify-content: flex-start;
       gap: 6px;
     }
+    .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+    .solar-erp-page .asw-bifurcation-row { gap: 6px; padding: 10px 12px; }
+    .solar-erp-page .asw-bifurcation-row > span { width: 100%; font-size: 12px !important; }
+    .solar-erp-page .asw-pill-btn { flex: 1 1 auto; justify-content: center; padding: 7px 10px; font-size: 12px; min-height: 38px; }
+    .solar-erp-page .ax-table-wrap { max-width: 100%; }
+    .solar-erp-page .ax-table th,
+    .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+    .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
   }
 `;
 
@@ -237,6 +256,22 @@ const OVERLAY_CSS = `
     display: flex; align-items: center; justify-content: flex-end; gap: 10px;
     padding: 16px 24px; border-top: 1px solid var(--ax-border, #e2e8f0);
     background: var(--ax-surface-subtle, #f8fafc);
+  }
+  .asw-verify-two-col {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .ax-modal { padding: 10px; align-items: flex-end; }
+    .ax-modal__dialog {
+      width: 100% !important; max-width: 100% !important;
+      max-height: 92vh !important; border-radius: 14px;
+    }
+    .ax-modal__header { padding: 14px 16px; }
+    .ax-modal__body { padding: 14px 16px; max-height: calc(92vh - 115px); }
+    .ax-modal__footer { padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 520px) {
+    .asw-verify-two-col { grid-template-columns: 1fr; }
   }
 `;
 
@@ -1123,7 +1158,7 @@ export function GoaSRTInstallationVerifySites() {
       >
         {selectedForDetails && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, background: '#f8fafc', padding: 14, borderRadius: 8 }}>
+            <div className="asw-verify-two-col" style={{ background: '#f8fafc', padding: 14, borderRadius: 8 }}>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b' }}>Site Name</span>
                 <strong style={{ fontSize: 13, display: 'block' }}>{selectedForDetails.site_name}</strong>
@@ -1146,7 +1181,7 @@ export function GoaSRTInstallationVerifySites() {
               <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: '#2559bf', marginBottom: 10 }}>
                 Installed Hardware Serial Numbers
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, fontSize: 12 }}>
+              <div className="asw-verify-two-col" style={{ gap: 10, fontSize: 12 }}>
                 <div>Solar Meter No: <strong style={{ fontFamily: 'monospace' }}>{selectedForDetails.solar_meter_no}</strong></div>
                 <div>Inverter No: <strong style={{ fontFamily: 'monospace', color: '#2559bf' }}>{selectedForDetails.inverter_no}</strong></div>
                 <div>Net/Smart Meter No: <strong style={{ fontFamily: 'monospace' }}>{selectedForDetails.net_smart_meter_no}</strong></div>

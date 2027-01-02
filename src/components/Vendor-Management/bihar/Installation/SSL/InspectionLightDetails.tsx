@@ -463,6 +463,36 @@ export function BiharSSLInstallationInspectionLightDetails({ mode = 'inspection'
 
   return (
     <div className="solar-erp-page" style={{ width: '100%', maxWidth: '100%', paddingBottom: 40 }}>
+      <style>{`
+        .solar-erp-page { width: 100%; max-width: 100%; overflow-x: hidden; }
+        .solar-erp-page .ax-card { min-width: 0; }
+        .solar-erp-page .ax-card__header {
+          padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: nowrap; gap: 12px;
+        }
+        .solar-erp-page .ax-card__titles { flex: 1 1 220px; min-width: 0; }
+        .solar-erp-page .ax-card__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .solar-erp-page .ax-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%; }
+        @media (max-width: 1100px) {
+          .solar-erp-page .ax-export-toolbar__button { font-size: 0; gap: 0; padding: 0 8px !important; justify-content: center; }
+          .solar-erp-page .ax-export-toolbar__button svg { width: 16px; height: 16px; flex-shrink: 0; }
+        }
+        @media (max-width: 760px) {
+          .solar-erp-page .ax-card__header { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+          .solar-erp-page .ax-card__actions { width: 100%; justify-content: flex-start; }
+          .solar-erp-page .ax-card__actions .ax-search,
+          .solar-erp-page .ax-card__actions [class*="search"] { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
+          .solar-erp-page .ax-card__actions input { width: 100%; min-width: 0; }
+          .solar-erp-page .ax-card__actions .ax-export-toolbar,
+          .solar-erp-page .ax-card__actions [class*="export-toolbar"] { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+          .solar-erp-page .ax-export-toolbar__button { font-size: 12px; gap: 4px; height: 30px; padding: 0 8px !important; }
+          .solar-erp-page .ax-table th,
+          .solar-erp-page .ax-table td { padding: 9px 10px; font-size: 12px; }
+          .solar-erp-page .ax-card__footer { flex-wrap: wrap; gap: 10px; padding: 12px 14px !important; }
+        }
+        @media (max-width: 640px) {
+          .solar-erp-lightbox { padding: 10px !important; }
+        }
+      `}</style>
       <PageHead
         title="View Bihar SSL Installation"
         subtitle={`${entityLabel} #${id} — Light-wise installation, verification, claim, payment, and inspection details`}
@@ -521,18 +551,8 @@ export function BiharSSLInstallationInspectionLightDetails({ mode = 'inspection'
       )}
 
       <section className="ax-card" style={{ width: '100%', minWidth: 0 }}>
-        <div
-          className="ax-card__header"
-          style={{
-            padding: '16px 20px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <div>
+        <div className="ax-card__header">
+          <div className="ax-card__titles">
             <h2 className="ax-card__title" style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0 }}>
               View Bihar SSL Installation
             </h2>
@@ -541,7 +561,7 @@ export function BiharSSLInstallationInspectionLightDetails({ mode = 'inspection'
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="ax-card__actions">
             <SearchInput
               value={search}
               onChange={setSearch}
@@ -698,6 +718,7 @@ export function BiharSSLInstallationInspectionLightDetails({ mode = 'inspection'
 
       {lightbox && (
         <div
+          className="solar-erp-lightbox"
           onClick={() => setLightbox(null)}
           role="dialog"
           aria-modal="true"
